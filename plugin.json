@@ -1,0 +1,10 @@
+{
+  "name": "agy-ui-tweaks",
+  "displayName": "AGY UI Tweaks",
+  "version": "1.0.0",
+  "description": "Lightweight local CSS/JS injector for Antigravity desktop UI tweaks (auto-hide menu bar, collapsed sidebar edge peek, right-docked navigator).",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "farfaraway"
+  }
+}

@@ -1,0 +1,137 @@
+/* Auto-hide top-left window menu bar (Antigravity / Workspace / View / Window).
+   Eliminates app-region: drag cracks around the 4 menu wrappers while keeping the
+   rest of the title bar draggable. */
+[data-testid="title-menu-bar"] {
+  gap: 0 !important;
+  padding-left: 0 !important;
+}
+
+[data-testid="title-menu-bar"] > div:has(> [data-testid="title-menu-bar-item"]) {
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  padding-inline: 1px !important;
+}
+
+[data-testid="title-menu-bar"] > div:has(> [data-testid="title-menu-bar-item"]):first-child {
+  padding-left: 11px !important;
+}
+
+[data-testid="title-menu-bar"] > div:has(> [data-testid="title-menu-bar-item"]):last-child {
+  padding-right: 16px !important;
+}
+
+/* Default hidden state + smooth fade-out with a brief grace delay to avoid edge flicker */
+[data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"] {
+  opacity: 0 !important;
+  transition:
+    opacity 220ms ease-out 120ms,
+    color 150ms ease,
+    background-color 150ms ease !important;
+}
+
+/* Reveal all 4 buttons together on hover, keyboard focus-visible, or open dropdown menu */
+[data-testid="title-menu-bar"]:has(> div:hover) [data-testid="title-menu-bar-item"],
+[data-testid="title-menu-bar"]:has([data-testid="title-menu-bar-item"]:focus-visible) [data-testid="title-menu-bar-item"],
+[data-testid="title-menu-bar"]:has([role="menu"]) [data-testid="title-menu-bar-item"],
+[data-testid="title-menu-bar"]:has([aria-expanded="true"]) [data-testid="title-menu-bar-item"] {
+  opacity: 1 !important;
+  transition:
+    opacity 160ms cubic-bezier(0.16, 1, 0.3, 1) 0ms,
+    color 150ms ease,
+    background-color 150ms ease !important;
+}
+
+/* ============================================================================
+   Auto-peek collapsed left sidebar (floating overlay drawer on left-edge hover)
+   Active ONLY when html[data-agy-sidebar-peek] is set by custom.js (i.e. after
+   the sidebar is collapsed via Ctrl+B / Toggle Sidebar). Expanded state is
+   completely untouched.
+   ============================================================================ */
+html[data-agy-sidebar-peek] [data-testid="sidebar-split"] > div:first-child {
+  overflow: visible !important;
+  visibility: visible !important;
+  z-index: 40 !important;
+}
+
+html[data-agy-sidebar-peek] [data-testid="sidebar-split"] > div:first-child > div {
+  left: 0 !important;
+  right: auto !important;
+  border-radius: 0 12px 12px 0 !important;
+  overflow: hidden !important;
+  background: var(--ag-cs-sidebar, var(--sidebar, var(--shell-canvas, #1f1f1f))) !important;
+  border-right: 1px solid var(--ag-cs-border-1, var(--border, rgba(255, 255, 255, 0.1))) !important;
+  will-change: transform, opacity;
+}
+
+html[data-agy-sidebar-peek="closed"] [data-testid="sidebar-split"] > div:first-child > div {
+  transform: translateX(calc(-100% - 24px)) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
+  transition:
+    transform 190ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 150ms ease-in,
+    box-shadow 150ms ease-in,
+    visibility 0s linear 190ms !important;
+}
+
+html[data-agy-sidebar-peek="open"] [data-testid="sidebar-split"] > div:first-child > div {
+  transform: translateX(0) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  box-shadow:
+    12px 0 32px rgba(0, 0, 0, 0.38),
+    2px 0 8px rgba(0, 0, 0, 0.2) !important;
+  transition:
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms ease-out,
+    box-shadow 220ms ease-out,
+    visibility 0s linear 0s !important;
+}
+
+/* Softer elevation shadow in light palettes */
+html[data-agy-sidebar-peek="open"][data-ag-cs-palette="claude"] [data-testid="sidebar-split"] > div:first-child > div,
+html[data-agy-sidebar-peek="open"][data-ag-cs-palette="obsidian"] [data-testid="sidebar-split"] > div:first-child > div,
+html[data-agy-sidebar-peek="open"][data-ag-cs-host-theme="light"]:not([data-ag-cs-palette$="-dark"]) [data-testid="sidebar-split"] > div:first-child > div {
+  box-shadow:
+    12px 0 28px rgba(15, 23, 42, 0.14),
+    2px 0 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-agy-sidebar-peek-instant="true"] [data-testid="sidebar-split"] > div:first-child > div {
+  transition: none !important;
+}
+
+/* ============================================================================
+   Move conversation turn-step navigator rail from left edge to right edge
+   Keeps <nav data-testid="conversation-navigator"> anchored on the left so its
+   internal ResizeObserver fit check (content.left - nav.right >= 40) stays true
+   and hover preview cards remain enabled, while shifting the visible rail to the
+   right edge of the conversation column.
+   ============================================================================ */
+div:has(> [data-testid="conversation-navigator"]) {
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+  container-type: inline-size !important;
+}
+
+[data-testid="conversation-navigator"] {
+  left: -48px !important;
+}
+
+[data-testid="conversation-navigator"] > div {
+  transform: translateX(calc(100cqi + 48px - 100% - 14px)) !important;
+}
+
+/* Keep conversation-navigator preview cards on the left of the rail even when
+   the right aux pane is open (otherwise Floating UI places data-side="right"
+   behind the built-in browser WebContentsView or over the aux pane). */
+body:has([data-testid="conversation-navigator"] [data-popup-open]) [data-hover-card-popup][data-side="right"],
+body:has([data-testid="conversation-navigator"]:hover) [data-hover-card-popup][data-side="right"],
+body:has([data-testid="conversation-navigator"]:focus-within) [data-hover-card-popup][data-side="right"] {
+  translate: calc(-100% - var(--anchor-width, 28px) - 20px) 0 !important;
+}
