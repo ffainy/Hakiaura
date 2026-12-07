@@ -1053,3 +1053,10 @@ html[data-agy-ui-tweaks] body [data-base-ui-portal] :is([role="menu"], [role="li
 html[data-agy-ui-tweaks] body [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto):hover::-webkit-scrollbar-thumb {
   background: rgba(180, 224, 190, 0.22) !important;
 }
+
+/* ============================================================================
+   Hide New Conversation starter suggestions above the composer
+   ============================================================================ */
+html[data-agy-ui-tweaks] [data-testid="suggested-actions-section"] {
+  display: none !important;
+}

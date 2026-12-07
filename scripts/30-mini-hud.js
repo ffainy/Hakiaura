@@ -43,7 +43,7 @@
     if (!st || typeof st !== 'object') return null;
 
     const fp = AgyTweaks.getModelFiberProps(modelBtn);
-    const activeLabel = String(fp?.selectedModel?.label || modelBtn?.textContent || '').trim();
+    const activeLabel = String(fp?.selectedModel?.label || modelBtn?.getAttribute?.('data-model-label') || modelBtn?.textContent || '').trim();
     const activeNorm = normalizeName(activeLabel);
 
     // 1. Prefer RTK Query `modelQuotaApi.queries`

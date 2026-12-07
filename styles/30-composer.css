@@ -135,3 +135,196 @@ html[data-agy-ui-tweaks] [contenteditable="true"][data-agy-smooth-caret="1"] {
   background: var(--error, #e87a7a);
   box-shadow: 0 0 6px rgba(232, 122, 122, 0.55);
 }
+
+/* ============================================================================
+   Styled Model Selector Trigger (.agy-model-display)
+   ============================================================================ */
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"] > span.min-w-0 {
+  display: none !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"] {
+  --agy-model-ink: #dcead7;
+  --agy-model-dot: #8fa892;
+  --agy-model-tint: rgba(180, 224, 190, 0.08);
+  --agy-model-border: rgba(180, 224, 190, 0.16);
+
+  height: 26px !important;
+  padding: 0 7px 0 6px !important;
+  gap: 5px !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="neon"] {
+  --agy-model-ink: #7de8b2;
+  --agy-model-dot: #5ce09e;
+  --agy-model-tint: rgba(87, 184, 133, 0.12);
+  --agy-model-border: rgba(114, 209, 158, 0.28);
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="carbon"] {
+  --agy-model-ink: #f0d27f;
+  --agy-model-dot: #ebc975;
+  --agy-model-tint: rgba(235, 201, 117, 0.11);
+  --agy-model-border: rgba(235, 201, 117, 0.28);
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="hydrogen"] {
+  --agy-model-ink: #7cdbe3;
+  --agy-model-dot: #60ccd8;
+  --agy-model-tint: rgba(96, 204, 216, 0.11);
+  --agy-model-border: rgba(124, 219, 227, 0.28);
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="argon"] {
+  --agy-model-ink: #8ef0c7;
+  --agy-model-dot: #64dfa9;
+  --agy-model-tint: rgba(100, 223, 169, 0.11);
+  --agy-model-border: rgba(142, 240, 199, 0.28);
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="opus"] {
+  --agy-model-ink: #f0ad84;
+  --agy-model-dot: #e89668;
+  --agy-model-tint: rgba(232, 150, 104, 0.12);
+  --agy-model-border: rgba(240, 173, 132, 0.30);
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="sonnet"] {
+  --agy-model-ink: #e5c592;
+  --agy-model-dot: #d9b277;
+  --agy-model-tint: rgba(217, 178, 119, 0.11);
+  --agy-model-border: rgba(229, 197, 146, 0.28);
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="haiku"] {
+  --agy-model-ink: #c7bce9;
+  --agy-model-dot: #b1a2e2;
+  --agy-model-tint: rgba(177, 162, 226, 0.11);
+  --agy-model-border: rgba(199, 188, 233, 0.28);
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="gemini"] {
+  --agy-model-ink: #98dcb4;
+  --agy-model-dot: #72d19e;
+  --agy-model-tint: rgba(114, 209, 158, 0.11);
+  --agy-model-border: rgba(152, 220, 180, 0.26);
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"]:not([aria-disabled="true"]):hover {
+  background: var(--agy-model-tint) !important;
+  border-color: var(--agy-model-border) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"] > svg:last-of-type {
+  color: color-mix(in srgb, var(--agy-model-ink) 72%, #8fa892) !important;
+  transition: color 150ms ease, transform 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"]:not([aria-disabled="true"]):hover > svg:last-of-type {
+  color: var(--agy-model-ink) !important;
+}
+
+.agy-model-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.agy-model-orch-pill {
+  height: 19px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  flex-shrink: 0;
+  color: #f6e7b8;
+  background: linear-gradient(135deg, rgba(235, 201, 117, 0.19), rgba(87, 184, 133, 0.16));
+  border: 1px solid rgba(235, 201, 117, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.14);
+}
+
+.agy-model-orch-icon {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: #ebc975;
+  box-shadow: 0 0 6px rgba(235, 201, 117, 0.65);
+  flex-shrink: 0;
+}
+
+.agy-model-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--agy-model-ink);
+  font-size: 12.5px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.agy-model-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--agy-model-dot);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--agy-model-dot) 60%, transparent);
+}
+
+.agy-model-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agy-model-effort {
+  height: 17px;
+  padding: 0 5.5px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--agy-model-ink) 88%, #dcead7);
+  background: var(--agy-model-tint);
+  border: 1px solid color-mix(in srgb, var(--agy-model-border) 75%, transparent);
+}
+
+.agy-model-effort[data-effort-tier="peak"] {
+  color: #f3d786;
+  background: rgba(235, 201, 117, 0.15);
+  border-color: rgba(235, 201, 117, 0.34);
+}
+
+.agy-model-effort[data-effort-tier="low"] {
+  opacity: 0.78;
+}
+
+.agy-model-ctx {
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground, #7d9681);
+  flex-shrink: 0;
+  opacity: 0.85;
+}

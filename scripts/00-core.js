@@ -99,7 +99,7 @@
     if (!target || typeof target.closest !== 'function') return false;
     return Boolean(
       target.closest(
-        '.agy-ps-backdrop, .agy-ps-drawer, .agy-mascot, .agy-mini-hud, .agy-smooth-caret, [data-agy-footer-proxy], [data-agy-peek-resizer]',
+        '.agy-ps-backdrop, .agy-ps-drawer, .agy-mascot, .agy-mini-hud, .agy-smooth-caret, .agy-model-display, [data-agy-footer-proxy], [data-agy-peek-resizer]',
       ),
     );
   };
