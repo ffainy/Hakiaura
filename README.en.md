@@ -1,0 +1,61 @@
+<div align="center">
+  <img src="./assets/logo.svg" alt="Hakiaura Logo" width="112" height="112" />
+  <h1>Hakiaura</h1>
+  <p><em>Tuck Antigravity desktop into a quiet, breathing mossy forest.</em></p>
+  <p><a href="./README.md">简体中文</a> · <strong>English</strong></p>
+</div>
+
+When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) settles rigid high-contrast panels into a `#131a14` deep pine-needle canvas, edged with emerald light and restrained warm gold: seldom-used top and side bars tuck quietly behind frosted glass until your cursor approaches; a full-color pixel whalegirl curls up in the lower-right corner of the composer, keeping you company as you daydream, think, run commands, or celebrate with a thumbs-up; open a fresh chat and you're greeted by a WebGL2 mossy particle-mist floor that ripples beneath your pointer, beneath a softly glowing four-point star and a timely line — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
+
+---
+
+## What It Brings
+
+- **Calm Mossy Deep-Forest Aesthetic**: Dedicated dark palette, frosted-glass sidebar and command palette (`Ctrl+Shift+P` / `Ctrl+K`), softly glowing focused composer, plus a `2px` smooth-gliding emerald caret.
+- **Unobtrusive Workflow Polish**: Auto-hiding top-left menu and minimal three-icon footer, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, right-shifted navigation rail with serif preview cards, and automatic thinking-block expansion (without overriding manual collapses).
+- **Glanceable Micro-Widgets**: Zero-polling dual-capsule quota HUD reading passively from host Redux cache, an `18`-column periodic-table model selector (`Alt`/`Shift`-click anytime to fall back to the native menu), and the 22-animation full-color pixel mascot `whalegirl` enabled out of the box.
+- **Interactive New-Chat Home Stage**: WebGL2 drifting-mist character ripples paired with a luminous mossy particle-quote hero using standalone display fonts (independent of `typography.jsonc`); click anywhere to reveal 3 non-repeating Gemini-chan portraits from the mist, with a 5% chance to drop the golden **SSR Chibi Shuangyao** Easter egg.
+- **Zoned CJK / Latin Typography Engine**: Fine-tune UI chrome, body text, Markdown headings, code blocks, and the right-hand Git tree independently in `typography.jsonc`, with weight-based font-family mapping, CJK optical scaling, and hot reload.
+
+---
+
+## Installation & Technical Overview
+
+- **Prerequisite**: Launch the Antigravity desktop shortcut with `--remote-debugging-port=0` so it writes a local `DevToolsActivePort` file.
+- **Local Mounting**: Point `~/.gemini/config/plugins.json` to the source parent directory (disabling `Hakiaura` in Plugins Manager cleanly tears down and restores the native UI):
+
+```json
+{
+  "entries": [
+    {
+      "path": "G:/_dev",
+      "include_only": ["Hakiaura"]
+    }
+  ]
+}
+```
+
+- **Internal Structure** (Node 22+, zero build step, zero external dependencies; injected and hot-reloaded over local CDP):
+  - `styles/00~50-*.css`: Palette tokens, app shell, conversation stream, composer, widgets, and home stage styles
+  - `scripts/00~60-*.js`: Lifecycle & observers, edge drawer, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, and WebGL2 home stage
+  - `assets/`: Plugin emblem (`logo.svg`), pixel whalegirl sprite frames, and home stage Gemini-chan grayscale portraits
+  - `typography.jsonc`: Zoned CJK / Latin typography rules
+  - `sidecars/ui_tweaks/`: CDP watcher/injector, font CSS compiler, and host-exit watchdog
+
+```bash
+node sidecars/ui_tweaks/main.mjs --once           # Compile and inject into all windows immediately
+node sidecars/ui_tweaks/main.mjs --remove         # Unload all styles and scripts from windows
+node sidecars/ui_tweaks/main.mjs --print-css      # Preview compiled typography CSS
+node sidecars/ui_tweaks/main.mjs --inspect-fonts  # Inspect matched elements and resolved fonts per zone
+```
+
+---
+
+## Credits
+
+**Hakiaura** owes much of its existence to two inspiring open-source predecessors (both under the MIT License):
+
+- **[Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)** (`Claude Style` for DSH) — Provided the core aesthetic inspiration for the desktop suite and interactive stage; this project reuses its full-color pixel `whalegirl` sprite assets and derives ideas from its WebGL2 drifting-mist character-ripple canvas.
+- **[eosglyph/agy-claude-studio](https://github.com/eosglyph/agy-claude-studio)** (`Claude Studio` for AGY) — Inspired many of the Antigravity desktop UX refinements; the periodic-table model selector layout/data (`40-periodic-core.js`) and zero-polling passive host Redux cache reader are adapted and derived from this repository.
+
+*Note: All Gemini-chan / Shuangyao fanart variants shown in the home stage Easter egg are used strictly for personal desktop display and non-commercial tribute.*
