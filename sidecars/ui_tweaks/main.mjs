@@ -3,12 +3,20 @@ import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  GIT_TREE_ZONE_DEFINITIONS,
+  loadAllTypographyCss,
+  ZONE_DEFINITIONS,
+} from './typography.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const STYLE_ID = 'agy-ui-tweaks-css';
+const TYPOGRAPHY_STYLE_ID = 'agy-ui-tweaks-typography';
 const PLUGIN_NAME = 'agy-ui-tweaks';
-const CSS_FILE = resolve(__dirname, '..', '..', 'custom.css');
-const JS_FILE = resolve(__dirname, '..', '..', 'custom.js');
+const PLUGIN_ROOT = resolve(__dirname, '..', '..');
+const CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
+const JS_FILE = join(PLUGIN_ROOT, 'custom.js');
+const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
 const POLL_MS = 3000;
 const HEALTH_POLL_MS = 30_000;
 const HEALTH_MAX_FAILURES = 4;
@@ -105,6 +113,14 @@ function isHostPageTarget(t) {
   return /^(?:file|vscode-file):\/\//i.test(url);
 }
 
+function isGitTreeIframeTarget(t) {
+  if (!t || typeof t !== 'object' || !t.webSocketDebuggerUrl) return false;
+  const type = String(t.type || '').trim().toLowerCase();
+  if (type !== 'iframe') return false;
+  const url = String(t.url || '').trim();
+  return /^plugin:\/\/agy-git-tree--/i.test(url);
+}
+
 function isPluginEnabled() {
   try {
     const raw = readFileSync(HOST_CONFIG_FILE, 'utf8').replace(/^\uFEFF/, '');
@@ -129,6 +145,22 @@ function readJs() {
   } catch {
     return '';
   }
+}
+
+function resolveTypographyFile() {
+  for (const name of TYPOGRAPHY_FILES) {
+    const full = join(PLUGIN_ROOT, name);
+    if (existsSync(full)) return full;
+  }
+  return null;
+}
+
+function readAllTypographyCss(fallback = { hostCss: '', gitTreeCss: '' }) {
+  const filePath = resolveTypographyFile();
+  if (!filePath) return { hostCss: '', gitTreeCss: '' };
+  const res = loadAllTypographyCss(filePath);
+  if (res.ok) return { hostCss: res.hostCss, gitTreeCss: res.gitTreeCss };
+  return fallback;
 }
 
 function computeHash(str) {
@@ -251,7 +283,7 @@ class CdpSession {
   }
 }
 
-function buildInjectExpression(css, js = '') {
+function buildInjectExpression(css, js = '', typographyCss = '') {
   const jsHash = computeHash(js);
   const runtimeBlock = js.trim()
     ? `try {\n${js}\n} catch (err) { console.warn('[agy-ui-tweaks] runtime error:', err); }`
@@ -263,7 +295,9 @@ function buildInjectExpression(css, js = '') {
       return { status: 'skipped-subframe' };
     }
     const styleId = ${JSON.stringify(STYLE_ID)};
+    const typographyStyleId = ${JSON.stringify(TYPOGRAPHY_STYLE_ID)};
     const css = ${JSON.stringify(css)};
+    const typographyCss = ${JSON.stringify(typographyCss)};
     const jsHash = ${JSON.stringify(jsHash)};
     const hasHostMarker = () => Boolean(
       window.electronNative ||
@@ -271,18 +305,78 @@ function buildInjectExpression(css, js = '') {
       window.__APP_CONFIG__ ||
       document.querySelector('[data-testid="title-menu-bar"], [data-testid="sidebar-split"], .agy-home, link[href*="jetbox.css"]')
     );
-    const applyStyle = () => {
-      const targetParent = document.head || document.documentElement;
-      if (!targetParent) return false;
-      let style = document.getElementById(styleId);
+    const upsertStyle = (targetParent, id, text) => {
+      let style = document.getElementById(id);
       if (!style) {
         style = document.createElement('style');
-        style.id = styleId;
+        style.id = id;
       }
-      if (style.textContent !== css) style.textContent = css;
+      if (style.textContent !== text) style.textContent = text;
       if (style.parentNode !== targetParent || targetParent.lastElementChild !== style) {
         targetParent.appendChild(style);
       }
+    };
+    const ensureStyleOrder = (targetParent) => {
+      const baseStyle = document.getElementById(styleId);
+      const typoStyle = document.getElementById(typographyStyleId);
+      if (baseStyle && targetParent.lastElementChild !== baseStyle && !typoStyle) {
+        targetParent.appendChild(baseStyle);
+      } else if (baseStyle && typoStyle) {
+        if (baseStyle.nextElementSibling !== typoStyle || targetParent.lastElementChild !== typoStyle) {
+          targetParent.appendChild(baseStyle);
+          targetParent.appendChild(typoStyle);
+        }
+      } else if (typoStyle && targetParent.lastElementChild !== typoStyle) {
+        targetParent.appendChild(typoStyle);
+      }
+    };
+    const installHeadObserver = () => {
+      if (globalThis.__agyUiTweaksHeadObserver) {
+        try { globalThis.__agyUiTweaksHeadObserver.disconnect(); } catch {}
+        globalThis.__agyUiTweaksHeadObserver = null;
+      }
+      const head = document.head;
+      if (!head || typeof MutationObserver !== 'function') return;
+      let reorders = 0;
+      const obs = new MutationObserver((mutations) => {
+        if (reorders >= 5) return;
+        const baseStyle = document.getElementById(styleId);
+        const typoStyle = document.getElementById(typographyStyleId);
+        const studioStyle = document.getElementById('ag-claude-studio-css');
+        if (!studioStyle) return;
+        let touched = false;
+        for (const m of mutations) {
+          for (const node of m.addedNodes) {
+            if (node === studioStyle || (node?.id && node.id !== styleId && node.id !== typographyStyleId)) {
+              touched = true;
+              break;
+            }
+          }
+          if (touched) break;
+        }
+        if (!touched) return;
+        const needBase = baseStyle && (baseStyle.compareDocumentPosition(studioStyle) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const needTypo = typoStyle && (typoStyle.compareDocumentPosition(studioStyle) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (needBase || needTypo) {
+          reorders += 1;
+          ensureStyleOrder(head);
+        }
+      });
+      obs.observe(head, { childList: true });
+      globalThis.__agyUiTweaksHeadObserver = obs;
+    };
+    const applyStyle = () => {
+      const targetParent = document.head || document.documentElement;
+      if (!targetParent) return false;
+      upsertStyle(targetParent, styleId, css);
+      if (typographyCss && typographyCss.trim()) {
+        upsertStyle(targetParent, typographyStyleId, typographyCss);
+      } else {
+        const existingTypo = document.getElementById(typographyStyleId);
+        if (existingTypo) existingTypo.remove();
+      }
+      ensureStyleOrder(targetParent);
+      installHeadObserver();
       return true;
     };
     const applyRuntime = () => {
@@ -319,6 +413,11 @@ function buildInjectExpression(css, js = '') {
 
 const REMOVE_EXPRESSION = `(() => {
   let hadRuntime = false;
+  if (globalThis.__agyUiTweaksHeadObserver) {
+    hadRuntime = true;
+    try { globalThis.__agyUiTweaksHeadObserver.disconnect(); } catch {}
+    delete globalThis.__agyUiTweaksHeadObserver;
+  }
   if (typeof globalThis.__agyUiTweaksCleanup === 'function') {
     hadRuntime = true;
     try { globalThis.__agyUiTweaksCleanup(); } catch {}
@@ -328,16 +427,129 @@ const REMOVE_EXPRESSION = `(() => {
     delete globalThis.__agyUiTweaksRuntimeHash;
   }
   const el = document.getElementById(${JSON.stringify(STYLE_ID)});
-  const hadStyle = Boolean(el);
+  const typoEl = document.getElementById(${JSON.stringify(TYPOGRAPHY_STYLE_ID)});
+  const hadStyle = Boolean(el || typoEl);
   if (el) el.remove();
+  if (typoEl) typoEl.remove();
   return { removed: Boolean(hadStyle || hadRuntime) };
 })()`;
 
-async function listHostTargets(port) {
+function buildIframeStyleInjectExpression(typographyCss = '') {
+  return `(() => {
+    const typographyStyleId = ${JSON.stringify(TYPOGRAPHY_STYLE_ID)};
+    const typographyCss = ${JSON.stringify(typographyCss)};
+    const apply = () => {
+      const targetParent = document.head || document.documentElement;
+      if (!targetParent) return false;
+      const existing = document.getElementById(typographyStyleId);
+      if (!typographyCss || !typographyCss.trim()) {
+        if (existing) existing.remove();
+        return true;
+      }
+      const style = existing || document.createElement('style');
+      if (!existing) style.id = typographyStyleId;
+      if (style.textContent !== typographyCss) style.textContent = typographyCss;
+      if (style.parentNode !== targetParent || targetParent.lastElementChild !== style) {
+        targetParent.appendChild(style);
+      }
+      return true;
+    };
+    if (document.head || document.documentElement) {
+      apply();
+      return { status: 'ok' };
+    }
+    document.addEventListener('DOMContentLoaded', apply, { once: true });
+    return { status: 'deferred' };
+  })()`;
+}
+
+const REMOVE_IFRAME_STYLE_EXPRESSION = `(() => {
+  const typoEl = document.getElementById(${JSON.stringify(TYPOGRAPHY_STYLE_ID)});
+  const hadStyle = Boolean(typoEl);
+  if (typoEl) typoEl.remove();
+  return { removed: hadStyle };
+})()`;
+
+async function listManagedTargets(port) {
   const res = await httpGet('127.0.0.1', port, '/json/list', 2000);
   const targets = JSON.parse(res.body);
-  if (!Array.isArray(targets)) return [];
-  return targets.filter(isHostPageTarget);
+  if (!Array.isArray(targets)) return { hostTargets: [], gitTreeTargets: [] };
+  return {
+    hostTargets: targets.filter(isHostPageTarget),
+    gitTreeTargets: targets.filter(isGitTreeIframeTarget),
+  };
+}
+
+function buildInspectFontsExpression(definitions = ZONE_DEFINITIONS) {
+  const zones = definitions.map((d) => ({
+    path: d.path,
+    description: d.description,
+    inspectSelector: d.inspectSelector,
+  }));
+  return `(() => {
+    const zones = ${JSON.stringify(zones)};
+    const styleOrder = [];
+    const headChildren = document.head ? Array.from(document.head.children) : [];
+    headChildren.forEach((node, idx) => {
+      if (node.tagName === 'STYLE' || (node.tagName === 'LINK' && node.rel === 'stylesheet')) {
+        if (node.id || node.href) {
+          styleOrder.push({ index: idx, tag: node.tagName, id: node.id || null, href: node.href || null });
+        }
+      }
+    });
+    const results = zones.map((z) => {
+      let els = [];
+      try {
+        els = Array.from(document.querySelectorAll(z.inspectSelector));
+      } catch (err) {
+        return { path: z.path, count: 0, error: err?.message || String(err) };
+      }
+      const first = els[0] || null;
+      if (!first) {
+        return { path: z.path, count: 0, sample: null };
+      }
+      const cs = getComputedStyle(first);
+      return {
+        path: z.path,
+        count: els.length,
+        sample: {
+          tag: first.tagName,
+          fontFamily: cs.fontFamily,
+          fontSize: cs.fontSize,
+          fontWeight: cs.fontWeight,
+          lineHeight: cs.lineHeight,
+        },
+      };
+    });
+    return {
+      url: location.href,
+      styleOrder,
+      results,
+    };
+  })()`;
+}
+
+function runPrintCssCli() {
+  const filePath = resolveTypographyFile();
+  if (!filePath) {
+    console.error(`[${PLUGIN_NAME}] No typography.jsonc or typography.json found in ${PLUGIN_ROOT}`);
+    process.exit(1);
+  }
+  const res = loadAllTypographyCss(filePath);
+  if (!res.ok) {
+    console.error(`[${PLUGIN_NAME}] Typography compile failed: ${res.error}`);
+    process.exit(1);
+  }
+  if (!res.hostCss.trim() && !res.gitTreeCss.trim()) {
+    console.log(`/* [${PLUGIN_NAME}] Typography disabled or all fields are null/empty (${basename(filePath)}) */`);
+  } else {
+    if (res.hostCss.trim()) process.stdout.write(res.hostCss);
+    if (res.gitTreeCss.trim()) {
+      if (res.hostCss.trim()) process.stdout.write('\n/* === Git Tree iframe CSS === */\n');
+      process.stdout.write(res.gitTreeCss);
+    }
+  }
+  process.exit(0);
 }
 
 async function runCli(mode) {
@@ -346,38 +558,75 @@ async function runCli(mode) {
     console.error(`[${PLUGIN_NAME}] DevToolsActivePort not found at ${PORT_FILE}`);
     process.exit(1);
   }
-  let targets;
+  let managed;
   try {
-    targets = await listHostTargets(port);
+    managed = await listManagedTargets(port);
   } catch (err) {
     console.error(`[${PLUGIN_NAME}] Failed to query CDP on port ${port}: ${err?.message || err}`);
     process.exit(1);
   }
-  if (targets.length === 0) {
-    console.error(`[${PLUGIN_NAME}] No Antigravity host pages found on port ${port}`);
+  const { hostTargets, gitTreeTargets } = managed;
+  if (hostTargets.length === 0 && gitTreeTargets.length === 0) {
+    console.error(`[${PLUGIN_NAME}] No Antigravity host pages or git-tree frames found on port ${port}`);
     process.exit(1);
   }
 
-  const expr = mode === 'remove' ? REMOVE_EXPRESSION : buildInjectExpression(readCss(), readJs());
+  const allTypo = mode === 'once' ? readAllTypographyCss() : { hostCss: '', gitTreeCss: '' };
+  const tasks = [];
+
+  for (const target of hostTargets) {
+    const expr = mode === 'remove'
+      ? REMOVE_EXPRESSION
+      : mode === 'inspect-fonts'
+        ? buildInspectFontsExpression(ZONE_DEFINITIONS)
+        : buildInjectExpression(readCss(), readJs(), allTypo.hostCss);
+    tasks.push({ target, kind: 'host', expr });
+  }
+  for (const target of gitTreeTargets) {
+    const expr = mode === 'remove'
+      ? REMOVE_IFRAME_STYLE_EXPRESSION
+      : mode === 'inspect-fonts'
+        ? buildInspectFontsExpression(GIT_TREE_ZONE_DEFINITIONS)
+        : buildIframeStyleInjectExpression(allTypo.gitTreeCss);
+    tasks.push({ target, kind: 'git-tree', expr });
+  }
+
   let okCount = 0;
-  for (const target of targets) {
+  for (const item of tasks) {
+    const { target, kind, expr } = item;
     let session = null;
     try {
       session = await CdpSession.connect(target.webSocketDebuggerUrl);
       const res = await session.evaluate(expr);
+      const label = target.title || target.url;
       if (mode === 'remove') {
-        console.log(`[${PLUGIN_NAME}] ${target.title || target.url}: removed=${Boolean(res?.removed)}`);
+        console.log(`[${PLUGIN_NAME}] [${kind}] ${label}: removed=${Boolean(res?.removed)}`);
+      } else if (mode === 'inspect-fonts') {
+        console.log(`=== [${kind}] ${label} ===`);
+        const interesting = (res?.styleOrder || []).filter((s) =>
+          s.id === STYLE_ID || s.id === TYPOGRAPHY_STYLE_ID || s.id === 'ag-claude-studio-css' || /compiled_tailwind|jetbox|styles\.css/i.test(s.href || ''),
+        );
+        console.log('Style order:', JSON.stringify(interesting));
+        for (const r of res?.results || []) {
+          if (r.sample) {
+            console.log(
+              `${r.path.padEnd(28)} count=${String(r.count).padStart(3)} | ${r.sample.fontSize} w=${r.sample.fontWeight} lh=${r.sample.lineHeight} | ${r.sample.fontFamily}`,
+            );
+          } else {
+            console.log(`${r.path.padEnd(28)} count=  0 | (not currently rendered in DOM)`);
+          }
+        }
       } else {
-        console.log(`[${PLUGIN_NAME}] ${target.title || target.url}: status=${res?.status || 'unknown'}`);
+        console.log(`[${PLUGIN_NAME}] [${kind}] ${label}: status=${res?.status || 'unknown'}`);
       }
       okCount += 1;
     } catch (err) {
-      console.warn(`[${PLUGIN_NAME}] ${target.title || target.url}: failed (${err?.message || err})`);
+      console.warn(`[${PLUGIN_NAME}] [${kind}] ${target.title || target.url}: failed (${err?.message || err})`);
     } finally {
       session?.close();
     }
   }
-  process.exit(okCount > 0 ? 0 : 1);
+  process.exitCode = okCount > 0 ? 0 : 1;
 }
 
 function parseLsAddress(raw) {
@@ -396,6 +645,7 @@ function startDaemon() {
   let stopping = false;
   let currentCss = readCss();
   let currentJs = readJs();
+  let currentTypo = readAllTypographyCss();
   const sessions = new Map();
   let pollTimer = null;
   let watchdogTimer = null;
@@ -404,18 +654,22 @@ function startDaemon() {
   let healthFailures = 0;
   let polling = false;
 
-  const injectSession = async (id, session) => {
-    if (stopping || session.closed) return;
+  const injectEntry = async (entry) => {
+    if (stopping || !entry || entry.session.closed) return;
+    const expr = entry.kind === 'git-tree'
+      ? buildIframeStyleInjectExpression(currentTypo.gitTreeCss)
+      : buildInjectExpression(currentCss, currentJs, currentTypo.hostCss);
     try {
-      await session.evaluate(buildInjectExpression(currentCss, currentJs));
+      await entry.session.evaluate(expr);
     } catch {}
   };
 
   const removeFromAllSessions = async () => {
     const tasks = [];
-    for (const { session } of sessions.values()) {
-      if (session.closed) continue;
-      tasks.push(session.evaluate(REMOVE_EXPRESSION).catch(() => {}));
+    for (const entry of sessions.values()) {
+      if (entry.session.closed) continue;
+      const expr = entry.kind === 'git-tree' ? REMOVE_IFRAME_STYLE_EXPRESSION : REMOVE_EXPRESSION;
+      tasks.push(entry.session.evaluate(expr).catch(() => {}));
     }
     if (tasks.length > 0) {
       await Promise.allSettled(tasks);
@@ -429,7 +683,7 @@ function startDaemon() {
     }
   };
 
-  const attachTarget = async (target) => {
+  const attachTarget = async (target, kind) => {
     const id = target.id || target.webSocketDebuggerUrl;
     if (sessions.has(id) || stopping) return;
     let session = null;
@@ -439,19 +693,20 @@ function startDaemon() {
         session.close();
         return;
       }
-      sessions.set(id, { session, target });
+      const entry = { session, target, kind };
+      sessions.set(id, entry);
       session.onClose = () => {
         if (sessions.get(id)?.session === session) {
           sessions.delete(id);
         }
       };
       await session.send('Page.enable').catch(() => {});
-      await injectSession(id, session);
+      await injectEntry(entry);
       session.on('Page.domContentEventFired', () => {
-        void injectSession(id, session);
+        void injectEntry(entry);
       });
       session.on('Page.loadEventFired', () => {
-        void injectSession(id, session);
+        void injectEntry(entry);
       });
     } catch {
       session?.close();
@@ -477,23 +732,27 @@ function startDaemon() {
         closeAllSessions();
         return;
       }
-      let targets = [];
+      let managed;
       try {
-        targets = await listHostTargets(port);
+        managed = await listManagedTargets(port);
       } catch {
         return;
       }
-      const liveIds = new Set(targets.map((t) => t.id || t.webSocketDebuggerUrl));
+      const wanted = [
+        ...managed.hostTargets.map((target) => ({ target, kind: 'host' })),
+        ...managed.gitTreeTargets.map((target) => ({ target, kind: 'git-tree' })),
+      ];
+      const liveIds = new Set(wanted.map(({ target }) => target.id || target.webSocketDebuggerUrl));
       for (const [id, entry] of sessions.entries()) {
         if (!liveIds.has(id) || entry.session.closed) {
           entry.session.close();
           sessions.delete(id);
         }
       }
-      for (const target of targets) {
+      for (const { target, kind } of wanted) {
         const id = target.id || target.webSocketDebuggerUrl;
         if (!sessions.has(id)) {
-          await attachTarget(target);
+          await attachTarget(target, kind);
         }
       }
     } finally {
@@ -502,18 +761,17 @@ function startDaemon() {
   };
 
   const watchDir = dirname(CSS_FILE);
-  const cssBase = basename(CSS_FILE);
-  const jsBase = basename(JS_FILE);
+  const watchTargets = [basename(CSS_FILE), basename(JS_FILE), ...TYPOGRAPHY_FILES];
   if (existsSync(watchDir)) {
     try {
       cssWatcher = watch(watchDir, { persistent: false }, (_event, filename) => {
         if (stopping) return;
         if (filename) {
           const name = String(filename);
-          const isMatch = (targetBase) => (process.platform === 'win32'
+          const matched = watchTargets.some((targetBase) => (process.platform === 'win32'
             ? name.toLowerCase() === targetBase.toLowerCase()
-            : name === targetBase);
-          if (!isMatch(cssBase) && !isMatch(jsBase)) return;
+            : name === targetBase));
+          if (!matched) return;
         }
         if (cssDebounce !== null) clearTimeout(cssDebounce);
         cssDebounce = setTimeout(() => {
@@ -521,11 +779,17 @@ function startDaemon() {
           if (stopping || !isPluginEnabled()) return;
           const nextCss = readCss();
           const nextJs = readJs();
-          if (nextCss !== currentCss || nextJs !== currentJs) {
+          const nextTypo = readAllTypographyCss(currentTypo);
+          const hostChanged = nextCss !== currentCss || nextJs !== currentJs || nextTypo.hostCss !== currentTypo.hostCss;
+          const gitTreeChanged = nextTypo.gitTreeCss !== currentTypo.gitTreeCss;
+          if (hostChanged || gitTreeChanged) {
             currentCss = nextCss;
             currentJs = nextJs;
-            for (const [id, entry] of sessions.entries()) {
-              void injectSession(id, entry.session);
+            currentTypo = nextTypo;
+            for (const entry of sessions.values()) {
+              if ((entry.kind === 'git-tree' && gitTreeChanged) || (entry.kind === 'host' && hostChanged)) {
+                void injectEntry(entry);
+              }
             }
           }
         }, 150);
@@ -595,7 +859,11 @@ function startDaemon() {
   void poll();
 }
 
-if (process.argv.includes('--remove')) {
+if (process.argv.includes('--print-css')) {
+  runPrintCssCli();
+} else if (process.argv.includes('--inspect-fonts')) {
+  void runCli('inspect-fonts');
+} else if (process.argv.includes('--remove')) {
   void runCli('remove');
 } else if (process.argv.includes('--once')) {
   void runCli('once');

@@ -1,0 +1,594 @@
+{
+  // ============================================================================
+  // AGY UI Tweaks — 分区域排版 & 中英文混排配置文件
+  //
+  // 用法说明：
+  // 1. 保存本文件后，后台 sidecar 会在约 150ms 内自动编译并热重载到所有 AGY 窗口。
+  // 2. 任何字段保持 null / "" 时都不会生成对应 CSS（完全继承原生或上级设置）。
+  // 3. 常用辅助命令（在插件根目录执行）：
+  //    - node sidecars/ui_tweaks/main.mjs --print-css      预览当前编译出的 CSS
+  //    - node sidecars/ui_tweaks/main.mjs --inspect-fonts  查看各区域命中数量与当前生效字体
+  //
+  // 本机已实测装好的常用字体参考（可直接填入 latin / cjk / cjkWeights）：
+  // - 英文无衬线：Inter / Inter Tight / Segoe UI / Segoe UI Variable Text
+  // - 中文无衬线：苹方-简 / MiSans / HarmonyOS Sans SC / Microsoft YaHei UI
+  // - 中文楷体/人文：霞鹜文楷 / 霞鹜文楷 屏幕阅读版 / 霞鹜臻楷 GB
+  // - 等宽与编程混排：Maple Mono NF CN / FiraCode Nerd Font Mono / Cascadia Code / Cascadia Mono / 霞鹜文楷等宽
+  // ============================================================================
+
+  "enabled": true,
+
+  // ----------------------------------------------------------------------------
+  // 第一层：命名字体族（支持单字体简写字符串，或 latin + cjk 混排结构化对象）
+  //
+  // 结构化字段说明：
+  // - latin / cjk      : 英文与中文字体名（字符串或字符串数组）
+  // - latinWeights     : 按字重映射英文局部字体名，如 { "400": "Inter", "600": "Inter SemiBold" }
+  // - cjkWeights       : 按字重映射中文局部字体名（适合 Windows 下苹方/MiSans/HarmonyOS 按字重分族名）
+  //                      例：{ "400": "苹方-简 细体", "500": "苹方-简 常规", "600": "苹方-简 中黑体" }
+  // - cjkScale         : 中文相对英文视觉缩放比例（如 "95%" / "104%"，编译为 @font-face size-adjust）
+  // - cjkAscent        : 可选基线微调（ascent-override，如 "92%"）
+  // - cjkDescent       : 可选基线微调（descent-override，如 "22%"）
+  // - cjkLineGap       : 可选行距微调（line-gap-override，如 "0%"）
+  // - cjkUnicodeRange  : 可选自定义 unicode-range（默认已覆盖 CJK 汉字与全角标点）
+  // - fallback         : 兜底字体栈（如 "sans-serif" / "serif" / "monospace"）
+  // ----------------------------------------------------------------------------
+  "families": {
+    // 1) AGY 界面 UI 无衬线（Poppins + HarmonyOS Sans SC）
+    "ui": {
+      "latin": "Poppins",
+      "latinWeights": {},
+      "cjk": "HarmonyOS Sans SC",
+      "cjkWeights": {
+        "300": ["HarmonyOS Sans SC Light", "HarmonyOS_Sans_SC_Light"],
+        "400": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
+        "500": ["HarmonyOS Sans SC Medium", "HarmonyOS_Sans_SC_Medium"],
+        "600": ["HarmonyOS Sans SC Bold", "HarmonyOS_Sans_SC_Bold"],
+        "700": ["HarmonyOS Sans SC Bold", "HarmonyOS_Sans_SC_Bold"]
+      },
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "sans-serif"
+    },
+
+    // 2) 会话区非标题正文（苹方）
+    "prose": {
+      "latin": ["PingFang SC", "苹方-简"],
+      "latinWeights": {},
+      "cjk": ["PingFang SC Regular", "PingFangSC-Regular", "苹方-简 常规体"],
+      "cjkWeights": {
+        "300": ["PingFang SC Light", "PingFangSC-Light", "苹方-简 细体"],
+        "400": ["PingFang SC Regular", "PingFangSC-Regular", "苹方-简 常规体"],
+        "500": ["PingFang SC Medium", "PingFangSC-Medium", "苹方-简 中黑体"],
+        "600": ["PingFang SC Semibold", "PingFangSC-Semibold", "苹方-简 中粗体"],
+        "700": ["PingFang SC Semibold", "PingFangSC-Semibold", "苹方-简 中粗体"]
+      },
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "sans-serif"
+    },
+
+    // 3) 会话区 Markdown 标题（仓耳明楷 W05）
+    "heading": {
+      "latin": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+      "latinWeights": {
+        "400": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+        "500": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+        "600": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+        "700": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"]
+      },
+      "cjk": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+      "cjkWeights": {
+        "400": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+        "500": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+        "600": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+        "700": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"]
+      },
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "serif"
+    },
+
+    // 4) 行内代码与代码块等宽字体（Maple Mono NF CN）
+    "code": {
+      "latin": "Maple Mono NF CN",
+      "latinWeights": {},
+      "cjk": "",
+      "cjkWeights": {},
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "'Microsoft YaHei UI', monospace"
+    },
+
+    // 5) 步数 / Token / 速率 / 模型按钮等区域（SpaceMono Nerd Font Mono + HarmonyOS Sans SC）
+    "stats": {
+      "latin": "SpaceMono Nerd Font Mono",
+      "latinWeights": {},
+      "cjk": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
+      "cjkWeights": {},
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "monospace"
+    },
+
+    // 6) 输入栏上方对话信息监控条（Cascadia Mono + HarmonyOS Sans SC）
+    "topHud": {
+      "latin": "Cascadia Mono",
+      "latinWeights": {},
+      "cjk": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
+      "cjkWeights": {},
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "monospace"
+    },
+
+    // 7) 输入栏自身输入文字（HarmonyOS Sans SC）
+    "composerInput": {
+      "latin": "HarmonyOS Sans SC",
+      "latinWeights": {},
+      "cjk": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
+      "cjkWeights": {
+        "300": ["HarmonyOS Sans SC Light", "HarmonyOS_Sans_SC_Light"],
+        "400": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
+        "500": ["HarmonyOS Sans SC Medium", "HarmonyOS_Sans_SC_Medium"],
+        "600": ["HarmonyOS Sans SC Bold", "HarmonyOS_Sans_SC_Bold"],
+        "700": ["HarmonyOS Sans SC Bold", "HarmonyOS_Sans_SC_Bold"]
+      },
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "sans-serif"
+    },
+
+    // 8) 右侧栏内容（AGY 原生预览 + Git Tree 文件树/预览/Diff，默认 Maple Mono NF CN）
+    "rightPane": {
+      "latin": "Maple Mono NF CN",
+      "latinWeights": {},
+      "cjk": "",
+      "cjkWeights": {},
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "'Microsoft YaHei UI', monospace"
+    }
+  },
+
+  // ----------------------------------------------------------------------------
+  // 第二层：分区域细粒度排版设定（AGY UI 与 会话正文 彻底分离）
+  //
+  // 每个区支持字段：
+  // - family        : 填上方 families 里的键名（如 "ui" / "prose" / "heading" / "code" / "stats"），
+  //                   也可以直接写原生 CSS font-family 字符串
+  // - size          : 字号（如 "14px" / "0.92em"）
+  // - weight        : 字重（如 "400" / "500" / "600" / "700"）
+  // - lineHeight    : 行高（如 "1.65" / "24px"）
+  // - letterSpacing : 字距（如 "-0.01em" / "0.02em"）
+  // - fontVariantNumeric : 可选，如 "tabular-nums"（等宽数字防跳动）
+  // ----------------------------------------------------------------------------
+  "zones": {
+    // 1. 全局底座
+    "global": {
+      "ui": {
+        "family": "ui",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      "code": {
+        "family": "code",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      }
+    },
+
+    // 2. 顶部标题栏
+    "titlebar": {
+      // 左上角窗口菜单（Antigravity / Workspace / View / Window）
+      "menu": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 顶部会话/路径面包屑
+      "breadcrumb": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 顶部右侧动作按钮与插件钉选按钮
+      "toolbar": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      }
+    },
+
+    // 3. 左侧边栏（导航大按钮 与 Workspace 列表分离）
+    "sidebar": {
+      // 顶部三大主按钮：New Conversation / Automations / Plugins
+      "navButtons": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 主按钮右侧快捷键提示（如 Ctrl+N）
+      "navShortcuts": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null,
+        "fontVariantNumeric": null
+      },
+      // 区块标题（如 Projects）
+      "sectionHeaders": {
+        "family": null,
+        "size": "16px",
+        "weight": "700",
+        "lineHeight": "1.25",
+        "letterSpacing": "0.03em"
+      },
+      // 左侧 Workspace / 项目分组头
+      "workspaceHeaders": {
+        "family": null,
+        "size": "15px",
+        "weight": "600",
+        "lineHeight": "1.25",
+        "letterSpacing": null
+      },
+      // Workspace 下的会话标题行
+      "conversationRows": {
+        "family": null,
+        "size": "14px",
+        "weight": null,
+        "lineHeight": "1.3",
+        "letterSpacing": null
+      },
+      // 会话行徽章与 Show More 按钮
+      "rowBadges": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 左侧栏底部（Settings 按钮）
+      "footer": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      }
+    },
+
+    // 4. 会话栏正文（标题 / 非标题正文 / 代码 / 折叠条各自独立）
+    "conversation": {
+      // 你自己发出的消息气泡
+      "userBubble": {
+        "family": "prose",
+        "size": null,
+        "weight": null,
+        "lineHeight": "1.75",
+        "letterSpacing": null
+      },
+      // 用户消息右下角操作与时间戳
+      "userMeta": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // AI 回复非标题正文（段落 p、列表 ul/ol/li 等）-> 后续可填 "prose"
+      "prose": {
+        "family": "prose",
+        "size": null,
+        "weight": null,
+        "lineHeight": "1.85",
+        "letterSpacing": null
+      },
+      // AI 回复加粗强调文本（strong / b）
+      "strong": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // Markdown 引用块（blockquote）
+      "blockquote": {
+        "family": "prose",
+        "size": null,
+        "weight": null,
+        "lineHeight": "1.8",
+        "letterSpacing": null
+      },
+      // Markdown 表格（table / th / td）
+      "table": {
+        "family": "prose",
+        "size": null,
+        "weight": null,
+        "lineHeight": "1.65",
+        "letterSpacing": null
+      },
+      // AI 回复全部标题总控（h1~h6）-> 后续可填 "heading" 实现标题衬线化
+      "headings": {
+        "family": "heading",
+        "size": null,
+        "weight": "600",
+        "lineHeight": "1.45",
+        "letterSpacing": null
+      },
+      // 以下 h1~h4 用于在 headings 总控之上逐级微调字号/字重/行高
+      "h1": {
+        "family": null,
+        "size": "28px",
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      "h2": {
+        "family": null,
+        "size": "24px",
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      "h3": {
+        "family": null,
+        "size": "21px",
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      "h4": {
+        "family": null,
+        "size": "18.5px",
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 正文中的行内代码（`code`，例如推荐 "code" + size: "0.9em"）
+      "inlineCode": {
+        "family": "code",
+        "size": "0.9em",
+        "weight": null,
+        "lineHeight": "inherit",
+        "letterSpacing": null
+      },
+      // 多行代码块（pre / .code-block）
+      "codeBlock": {
+        "family": "code",
+        "size": null,
+        "weight": null,
+        "lineHeight": "1.65",
+        "letterSpacing": null
+      },
+      // 思考耗时折叠条（Worked for ...）
+      "thinking": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 工具调用折叠组与耗时
+      "toolCalls": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 会话内系统消息条
+      "systemRow": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 回合底部模型与 token 增量条（Claude Studio）
+      "turnBar": {
+        "family": "stats",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null,
+        "fontVariantNumeric": "tabular-nums"
+      }
+    },
+
+    // 5. 会话栏底部输入区与底栏控件（逐项分离）
+    "composer": {
+      // 输入栏上方对话监控条（Rem / Used / Cache / tok/s / Quota / /compact）
+      "topHud": {
+        "family": "topHud",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null,
+        "fontVariantNumeric": "tabular-nums"
+      },
+      // 主输入编辑框（Lexical Editor）
+      "input": {
+        "family": "composerInput",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 输入框空状态提示文字（placeholder）
+      "placeholder": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 底栏模型选择器与思考强度徽章
+      "modelSelector": {
+        "family": "stats",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 底栏权限模式（Turbo/Ask）与 Orch 开关
+      "permissions": {
+        "family": "stats",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 输入栏下方左侧步数/Token/速率/Cache 统计与上下文百分比环
+      "statsMonitor": {
+        "family": "stats",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null,
+        "fontVariantNumeric": "tabular-nums"
+      },
+      // 底栏其余功能按钮（语音、发送等）
+      "footerActions": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      }
+    },
+
+    // 6. 右侧辅助栏（AGY 原生预览 + agy-git-tree 插件 iframe）
+    "rightPane": {
+      // AGY 原生右侧栏顶部标签页标题
+      "tabs": {
+        "family": null,
+        "size": "13px",
+        "weight": null,
+        "lineHeight": "1.3",
+        "letterSpacing": null
+      },
+      // AGY 原生右侧栏代码查看器 / 编辑器（与 Markdown 预览隔离）
+      "preview": {
+        "family": "rightPane",
+        "size": "15px",
+        "weight": null,
+        "lineHeight": "1.6",
+        "letterSpacing": null
+      },
+      // Git Tree 顶部工具栏（工作区名、分支、筛选框、按钮）
+      "gitTreeToolbar": {
+        "family": "rightPane",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // Git Tree 文件树列表
+      "gitTreeList": {
+        "family": "rightPane",
+        "size": "13.5px",
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // Git Tree 文件预览区（文本/代码预览行）
+      "gitTreePreview": {
+        "family": "rightPane",
+        "size": "14.5px",
+        "weight": null,
+        "lineHeight": "1.66",
+        "letterSpacing": null
+      },
+      // Git Tree 文件 Diff 区（改动行与 +/- 标记）
+      "gitTreeDiff": {
+        "family": "rightPane",
+        "size": "14.5px",
+        "weight": null,
+        "lineHeight": "1.66",
+        "letterSpacing": null
+      }
+    },
+
+    // 7. 弹窗与辅助视图
+    "overlays": {
+      // 右键菜单、模型下拉列表等菜单选项
+      "menus": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 设置与确认弹窗
+      "dialogs": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 悬浮预览卡片
+      "hoverCards": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 内置 Monaco 代码编辑器
+      "editor": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 内置 xterm 终端（一般只建议调 family / size，慎改 lineHeight）
+      "terminal": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // Claude Studio 欢迎页标题与仪表盘面板
+      "studioHome": {
+        "family": null,
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      }
+    }
+  }
+}

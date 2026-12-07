@@ -21,13 +21,36 @@
 
   const PEEK_ATTR = 'data-agy-sidebar-peek';
   const PEEK_INSTANT_ATTR = 'data-agy-sidebar-peek-instant';
+  const PEEK_RESIZING_ATTR = 'data-agy-sidebar-peek-resizing';
+  const PEEK_RESIZER_ATTR = 'data-agy-peek-resizer';
+  const PEEK_WIDTH_VAR = '--agy-sidebar-peek-width-override';
+  const PEEK_WIDTH_STORAGE_KEY = 'agy-ui-tweaks:peek-width';
+  const PEEK_MIN_WIDTH = 240;
+  const PEEK_MAX_WIDTH = 520;
   const OCCLUDER_ATTR = 'data-browser-occluder';
+  const FOOTER_PROXY_ATTR = 'data-agy-footer-proxy';
+  const FOOTER_ACTIVE_ATTR = 'data-agy-active';
+
+  const FOOTER_PROXIES = [
+    {
+      key: 'automations',
+      selector: '[data-testid="automations-button"]',
+      fallbackLabel: 'Automations',
+    },
+    {
+      key: 'plugins',
+      selector: '[data-testid="plugins-button"]',
+      fallbackLabel: 'Plugins',
+      isRouteActive: () => window.location.pathname.startsWith('/customizations'),
+    },
+  ];
 
   let destroyed = false;
   let wasCollapsed = false;
   let peekReady = false;
   let peekState = 'closed';
   let requireReenter = false;
+  let isResizingPeek = false;
   let pointerButtons = 0;
   let lastPointerX = -1;
   let lastPointerY = -1;
@@ -40,6 +63,10 @@
   let settleTimer = null;
   let settleDeadline = 0;
   let observer = null;
+  let footerObserver = null;
+  let footerObservedRoot = null;
+  let footerSyncRaf = null;
+  let footerRetryTimer = null;
 
   const getSplit = () => document.querySelector('[data-testid="sidebar-split"]');
   const getPane0 = () => getSplit()?.firstElementChild || null;
@@ -76,12 +103,240 @@
     }
   };
 
+  const getButtonLabelText = (el, fallback) => {
+    if (!el) return fallback;
+    const text = (
+      el.querySelector('span.truncate')?.textContent ||
+      el.getAttribute('aria-label') ||
+      el.getAttribute('title') ||
+      fallback
+    ).replace(/\s+/g, ' ').trim();
+    return text || fallback;
+  };
+
+  const isNativeNavActive = (el, item) => {
+    if (item?.isRouteActive?.()) return true;
+    if (!el) return false;
+    if (el.getAttribute('aria-current') === 'page') return true;
+    const cls = typeof el.className === 'string' ? el.className : '';
+    return /\bbg-sidebar-secondary\b/.test(cls);
+  };
+
+  const syncSidebarFooterDock = () => {
+    if (destroyed) return;
+    const settingsBtn = document.querySelector('[data-testid="settings-button"]');
+    const footer = settingsBtn?.parentElement;
+    if (!settingsBtn || !footer) return;
+
+    if (!('agyOrigTitle' in settingsBtn.dataset)) {
+      settingsBtn.dataset.agyOrigTitle = settingsBtn.getAttribute('title') ?? '__NONE__';
+    }
+    if (!('agyOrigAriaLabel' in settingsBtn.dataset)) {
+      settingsBtn.dataset.agyOrigAriaLabel = settingsBtn.getAttribute('aria-label') ?? '__NONE__';
+    }
+    const settingsLabel = getButtonLabelText(settingsBtn, 'Settings');
+    if (!settingsBtn.getAttribute('title')) {
+      settingsBtn.setAttribute('title', settingsLabel);
+    }
+    if (!settingsBtn.getAttribute('aria-label')) {
+      settingsBtn.setAttribute('aria-label', settingsLabel);
+    }
+    if (isNativeNavActive(settingsBtn)) {
+      settingsBtn.setAttribute(FOOTER_ACTIVE_ATTR, 'true');
+    } else {
+      settingsBtn.removeAttribute(FOOTER_ACTIVE_ATTR);
+    }
+
+    for (const item of FOOTER_PROXIES) {
+      const targetEl = document.querySelector(item.selector);
+      let proxyBtn = footer.querySelector(`button[${FOOTER_PROXY_ATTR}="${item.key}"]`);
+      if (!proxyBtn) {
+        proxyBtn = document.createElement('button');
+        proxyBtn.type = 'button';
+        proxyBtn.setAttribute(FOOTER_PROXY_ATTR, item.key);
+        proxyBtn.setAttribute('data-ag-cs-i18n-ignore', '1');
+        proxyBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const nativeTarget = document.querySelector(item.selector);
+          nativeTarget?.click();
+        });
+        footer.appendChild(proxyBtn);
+      } else if (proxyBtn.parentElement !== footer) {
+        footer.appendChild(proxyBtn);
+      }
+
+      if (!proxyBtn.querySelector('svg') && targetEl) {
+        const svg = targetEl.querySelector('svg');
+        if (svg) {
+          proxyBtn.replaceChildren(svg.cloneNode(true));
+        }
+      }
+
+      const label = getButtonLabelText(targetEl, item.fallbackLabel);
+      if (proxyBtn.getAttribute('title') !== label) {
+        proxyBtn.setAttribute('title', label);
+      }
+      if (proxyBtn.getAttribute('aria-label') !== label) {
+        proxyBtn.setAttribute('aria-label', label);
+      }
+
+      if (isNativeNavActive(targetEl, item)) {
+        proxyBtn.setAttribute(FOOTER_ACTIVE_ATTR, 'true');
+      } else {
+        proxyBtn.removeAttribute(FOOTER_ACTIVE_ATTR);
+      }
+    }
+  };
+
+  const scheduleFooterSync = () => {
+    if (destroyed || footerSyncRaf !== null) return;
+    footerSyncRaf = requestAnimationFrame(() => {
+      footerSyncRaf = null;
+      syncSidebarFooterDock();
+    });
+  };
+
+  const attachFooterObserver = () => {
+    if (destroyed) return;
+    const pane0 = getPane0();
+    if (!pane0) {
+      if (footerRetryTimer === null) {
+        footerRetryTimer = setTimeout(() => {
+          footerRetryTimer = null;
+          attachFooterObserver();
+        }, 250);
+      }
+      return;
+    }
+    if (footerObservedRoot === pane0 && footerObserver) return;
+    try { footerObserver?.disconnect(); } catch {}
+    footerObservedRoot = pane0;
+    footerObserver = new MutationObserver(() => {
+      scheduleFooterSync();
+    });
+    footerObserver.observe(pane0, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'aria-current', 'data-active', 'data-selected'],
+    });
+    syncSidebarFooterDock();
+    ensurePeekResizer();
+  };
+
+  const cleanupSidebarFooterDock = () => {
+    if (footerSyncRaf !== null) {
+      cancelAnimationFrame(footerSyncRaf);
+      footerSyncRaf = null;
+    }
+    if (footerRetryTimer !== null) {
+      clearTimeout(footerRetryTimer);
+      footerRetryTimer = null;
+    }
+    try { footerObserver?.disconnect(); } catch {}
+    footerObserver = null;
+    footerObservedRoot = null;
+
+    document.querySelectorAll(`button[${FOOTER_PROXY_ATTR}]`).forEach((btn) => btn.remove());
+    const settingsBtn = document.querySelector('[data-testid="settings-button"]');
+    if (settingsBtn) {
+      settingsBtn.removeAttribute(FOOTER_ACTIVE_ATTR);
+      if ('agyOrigTitle' in settingsBtn.dataset) {
+        const origTitle = settingsBtn.dataset.agyOrigTitle;
+        if (origTitle === '__NONE__') {
+          settingsBtn.removeAttribute('title');
+        } else {
+          settingsBtn.setAttribute('title', origTitle);
+        }
+        delete settingsBtn.dataset.agyOrigTitle;
+      }
+      if ('agyOrigAriaLabel' in settingsBtn.dataset) {
+        const origAria = settingsBtn.dataset.agyOrigAriaLabel;
+        if (origAria === '__NONE__') {
+          settingsBtn.removeAttribute('aria-label');
+        } else {
+          settingsBtn.setAttribute('aria-label', origAria);
+        }
+        delete settingsBtn.dataset.agyOrigAriaLabel;
+      }
+    }
+  };
+
+  const clampPeekWidth = (w) => {
+    const maxAllowed = Math.max(PEEK_MIN_WIDTH, Math.min(PEEK_MAX_WIDTH, window.innerWidth - 120));
+    return Math.round(Math.max(PEEK_MIN_WIDTH, Math.min(maxAllowed, w)));
+  };
+
+  const applyStoredPeekWidth = () => {
+    try {
+      const raw = localStorage.getItem(PEEK_WIDTH_STORAGE_KEY);
+      if (raw === null) return;
+      const num = Number(raw);
+      if (Number.isFinite(num) && num >= 100) {
+        document.documentElement.style.setProperty(PEEK_WIDTH_VAR, `${clampPeekWidth(num)}px`);
+      }
+    } catch {}
+  };
+
+  const savePeekWidth = (w) => {
+    const clamped = clampPeekWidth(w);
+    document.documentElement.style.setProperty(PEEK_WIDTH_VAR, `${clamped}px`);
+    try {
+      localStorage.setItem(PEEK_WIDTH_STORAGE_KEY, String(clamped));
+    } catch {}
+  };
+
+  const resetPeekWidth = () => {
+    document.documentElement.style.removeProperty(PEEK_WIDTH_VAR);
+    try {
+      localStorage.removeItem(PEEK_WIDTH_STORAGE_KEY);
+    } catch {}
+  };
+
+  const stopPeekResize = () => {
+    if (!isResizingPeek) return;
+    isResizingPeek = false;
+    document.documentElement.removeAttribute(PEEK_RESIZING_ATTR);
+  };
+
+  const ensurePeekResizer = () => {
+    if (destroyed) return;
+    const inner = getInner();
+    if (!inner) return;
+    let resizer = inner.querySelector(`[${PEEK_RESIZER_ATTR}]`);
+    if (!resizer) {
+      resizer = document.createElement('div');
+      resizer.setAttribute(PEEK_RESIZER_ATTR, 'true');
+      resizer.setAttribute('data-ag-cs-i18n-ignore', '1');
+      resizer.setAttribute('title', '拖动调节宽度，双击恢复默认');
+      resizer.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || destroyed || !peekReady || peekState !== 'open') return;
+        e.preventDefault();
+        e.stopPropagation();
+        isResizingPeek = true;
+        document.documentElement.setAttribute(PEEK_RESIZING_ATTR, 'true');
+        clearCloseTimer();
+      });
+      resizer.addEventListener('dblclick', (e) => {
+        if (destroyed || !peekReady || peekState !== 'open') return;
+        e.preventDefault();
+        e.stopPropagation();
+        resetPeekWidth();
+      });
+      inner.appendChild(resizer);
+    } else if (resizer.parentElement !== inner) {
+      inner.appendChild(resizer);
+    }
+  };
+
   const setPeekState = (next) => {
     if (destroyed) return;
     peekState = next;
     document.documentElement.setAttribute(PEEK_ATTR, next);
     const inner = getInner();
     if (inner) {
+      ensurePeekResizer();
       if (next === 'open') {
         inner.setAttribute(OCCLUDER_ATTR, 'true');
       } else {
@@ -118,6 +373,7 @@
   };
 
   const isInteractionLocked = () => {
+    if (isResizingPeek) return true;
     if (pointerButtons !== 0) return true;
     const inner = getInner();
     if (isInsideInteractiveInput(inner)) return true;
@@ -207,6 +463,8 @@
     if (destroyed || !isSidebarCollapsed()) return;
     peekReady = true;
     requireReenter = lastPointerX >= 0 && lastPointerX <= EDGE_TRIGGER_X + 6;
+    applyStoredPeekWidth();
+    ensurePeekResizer();
     document.documentElement.setAttribute(PEEK_INSTANT_ATTR, 'true');
     setPeekState('closed');
     void getInner()?.offsetWidth;
@@ -241,6 +499,7 @@
     clearOpenTimer();
     clearCloseTimer();
     clearSettleTimer();
+    stopPeekResize();
     peekReady = false;
     peekState = 'closed';
     requireReenter = false;
@@ -252,6 +511,7 @@
 
   const syncCollapsedState = () => {
     if (destroyed) return;
+    attachFooterObserver();
     const collapsed = isSidebarCollapsed();
     if (collapsed === wasCollapsed) return;
     wasCollapsed = collapsed;
@@ -267,6 +527,11 @@
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     if (typeof e.buttons === 'number') pointerButtons = e.buttons;
+
+    if (isResizingPeek) {
+      savePeekWidth(e.clientX);
+      return;
+    }
 
     syncCollapsedState();
     if (!peekReady || !isSidebarCollapsed()) return;
@@ -307,6 +572,11 @@
 
   const onMouseUp = (e) => {
     if (typeof e.buttons === 'number') pointerButtons = e.buttons;
+    if (isResizingPeek) {
+      stopPeekResize();
+      clearCloseTimer();
+      return;
+    }
     if (destroyed || !peekReady || peekState !== 'open') return;
     if (!isPointerInKeepAliveZone(lastPointerX, lastPointerY) && !isInteractionLocked()) {
       scheduleClose(CLOSE_DELAY_NORMAL_MS);
@@ -364,6 +634,7 @@
   const onWindowBlur = () => {
     if (destroyed) return;
     clearOpenTimer();
+    stopPeekResize();
     pointerButtons = 0;
     if (peekReady && peekState === 'open') {
       scheduleClose(CLOSE_DELAY_BLUR_MS);
@@ -379,6 +650,8 @@
   };
 
   // Initialize state cleanly for already-collapsed windows on reload/re-inject
+  applyStoredPeekWidth();
+  ensurePeekResizer();
   wasCollapsed = isSidebarCollapsed();
   if (wasCollapsed) {
     const pane0 = getPane0();
@@ -392,6 +665,9 @@
   } else {
     deactivatePeek();
   }
+
+  syncSidebarFooterDock();
+  attachFooterObserver();
 
   observer = new MutationObserver(() => {
     syncCollapsedState();
@@ -409,6 +685,7 @@
   document.documentElement.addEventListener('mouseleave', onMouseLeave);
   window.addEventListener('blur', onWindowBlur);
   window.addEventListener('resize', onWindowResize);
+  window.addEventListener('popstate', scheduleFooterSync);
 
   globalThis.__agyUiTweaksCleanup = () => {
     if (destroyed) return;
@@ -416,6 +693,8 @@
     clearOpenTimer();
     clearCloseTimer();
     clearSettleTimer();
+    stopPeekResize();
+    cleanupSidebarFooterDock();
     try { observer?.disconnect(); } catch {}
     observer = null;
     document.removeEventListener('mousemove', onMouseMove, true);
@@ -425,6 +704,10 @@
     document.documentElement.removeEventListener('mouseleave', onMouseLeave);
     window.removeEventListener('blur', onWindowBlur);
     window.removeEventListener('resize', onWindowResize);
+    window.removeEventListener('popstate', scheduleFooterSync);
+    document.querySelectorAll(`[${PEEK_RESIZER_ATTR}]`).forEach((el) => el.remove());
+    document.documentElement.style.removeProperty(PEEK_WIDTH_VAR);
+    document.documentElement.removeAttribute(PEEK_RESIZING_ATTR);
     document.documentElement.removeAttribute(PEEK_INSTANT_ATTR);
     document.documentElement.removeAttribute(PEEK_ATTR);
     const inner = getInner();
