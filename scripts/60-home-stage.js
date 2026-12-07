@@ -50,22 +50,22 @@
   const MOVE_MIN_DIST_SQ = 28 * 28;
 
   const HAKIMI_CFG = {
-    maskW: 360,
-    maskH: 225,
+    maskW: 384,
+    maskH: 240,
     durationMs: 4800,
     frameRate: 24,
-    fontSize: 6.3,
-    activeOpacity: 0.78,
+    fontSize: 5.7,
+    activeOpacity: 0.84,
     dotStep: 2,
     phrases: [
-      '// hachimi~ ♪',
-      'hakimi.wink(":3")',
-      'drink("honey_water")',
+      '// gemini.hakimi() ✨',
+      'const twin = "II"',
       'await agy.think()',
       'hakimem.remember()',
+      'starlight.connect("moss")',
       'const { skills } = ctx',
-      'MCP.connect("moss")',
-      'yield paw.pat()',
+      'MCP.connect("gemini")',
+      'castor.link(pollux)',
       'type Mood = "cozy"',
       'ctx.plugin(Hakimi)',
       'const forest = "#131a14"',
@@ -700,51 +700,68 @@ void main() {
   };
 
   /**
-   * Decodes the preprocessed luminance-alpha Hakimi artwork once into
-   * baseCanvas (`360x225` RGBA) and hiCanvas (highlights > 0.68).
+   * Manages lazy/cached luminance-alpha decoding for the multi-character Gemini-chan
+   * pool (`regular` 95% non-repeating + `easterEggs` 5% SSR Chibi).
    */
   const createHakimiAssetStore = () => {
-    const asset = globalThis.__agyUiTweaksHomeHakimiAsset;
-    const W = asset?.width || HAKIMI_CFG.maskW;
-    const H = asset?.height || HAKIMI_CFG.maskH;
-    const baseCanvas = document.createElement('canvas');
-    baseCanvas.width = W;
-    baseCanvas.height = H;
-    const baseCtx = baseCanvas.getContext('2d', { willReadFrequently: true });
+    const registry = globalThis.__agyUiTweaksHomeHakimiAssets || { regular: [], easterEggs: [], easterEggChance: 0.05 };
+    const regular = Array.isArray(registry.regular) ? registry.regular : [];
+    const easterEggs = Array.isArray(registry.easterEggs) ? registry.easterEggs : [];
+    const allEntries = [...regular, ...easterEggs];
+    const byId = new Map(allEntries.map((e) => [e.id, e]));
+    const cache = new Map();
+    const inflight = new Map();
+    let lastRegularId = '';
+    let disposed = false;
 
-    const hiCanvas = document.createElement('canvas');
-    hiCanvas.width = W;
-    hiCanvas.height = H;
-    const hiCtx = hiCanvas.getContext('2d');
+    const firstMeta = allEntries[0] || {};
+    const W = firstMeta.width || HAKIMI_CFG.maskW;
+    const H = firstMeta.height || HAKIMI_CFG.maskH;
 
-    let ready = false;
-    let loading = false;
-    let basePixels = null;
-    const waiters = [];
+    const ensureEntry = (idOrMeta) => {
+      const meta = typeof idOrMeta === 'string' ? byId.get(idOrMeta) : idOrMeta;
+      if (!meta || !meta.url || disposed) return Promise.resolve(null);
+      if (cache.has(meta.id)) return Promise.resolve(cache.get(meta.id));
+      if (inflight.has(meta.id)) return inflight.get(meta.id);
 
-    const ensureDecoded = () => {
-      if (ready) return Promise.resolve(true);
-      if (!asset?.url || !baseCtx || !hiCtx) return Promise.resolve(false);
-      if (loading) {
-        return new Promise((res) => waiters.push(res));
-      }
-      loading = true;
-      return new Promise((resolve) => {
-        waiters.push(resolve);
+      const p = new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
           try {
-            baseCtx.clearRect(0, 0, W, H);
-            baseCtx.drawImage(img, 0, 0, W, H);
-            const imgData = baseCtx.getImageData(0, 0, W, H);
-            basePixels = imgData.data;
+            if (disposed) {
+              resolve(null);
+              return;
+            }
+            const ew = meta.width || W;
+            const eh = meta.height || H;
+            const baseCanvas = document.createElement('canvas');
+            baseCanvas.width = ew;
+            baseCanvas.height = eh;
+            const baseCtx = baseCanvas.getContext('2d', { willReadFrequently: true });
 
-            const hiData = hiCtx.createImageData(W, H);
+            const hiCanvas = document.createElement('canvas');
+            hiCanvas.width = ew;
+            hiCanvas.height = eh;
+            const hiCtx = hiCanvas.getContext('2d');
+
+            if (!baseCtx || !hiCtx) {
+              resolve(null);
+              return;
+            }
+
+            baseCtx.clearRect(0, 0, ew, eh);
+            baseCtx.drawImage(img, 0, 0, ew, eh);
+            const imgData = baseCtx.getImageData(0, 0, ew, eh);
+            const basePixels = imgData.data;
+
+            const hiThresh = meta.goldenBoost ? 0.54 : 0.58;
+            const hiSpan = 1 - hiThresh;
+            const hiData = hiCtx.createImageData(ew, eh);
             const hd = hiData.data;
             for (let i = 0; i < basePixels.length; i += 4) {
               const a = basePixels[i + 3] / 255;
-              if (a > 0.68) {
-                const hiA = Math.round(((a - 0.68) / 0.32) * 255);
+              if (a > hiThresh) {
+                const hiA = Math.round(((a - hiThresh) / hiSpan) * 255);
                 hd[i] = 255;
                 hd[i + 1] = 255;
                 hd[i + 2] = 255;
@@ -752,40 +769,63 @@ void main() {
               }
             }
             hiCtx.putImageData(hiData, 0, 0);
-            ready = true;
+
+            const decoded = { width: ew, height: eh, baseCanvas, hiCanvas, basePixels, meta };
+            cache.set(meta.id, decoded);
+            resolve(decoded);
           } catch (err) {
-            console.warn('[agy-ui-tweaks] Hakimi asset decode failed:', err);
+            console.warn(`[agy-ui-tweaks] Hakimi asset "${meta.id}" decode failed:`, err);
+            resolve(null);
           } finally {
-            loading = false;
+            inflight.delete(meta.id);
             img.removeAttribute('src');
-            while (waiters.length) waiters.shift()(ready);
           }
         };
         img.onerror = () => {
-          loading = false;
-          while (waiters.length) waiters.shift()(false);
+          inflight.delete(meta.id);
+          resolve(null);
         };
-        img.src = asset.url;
+        img.src = meta.url;
       });
+
+      inflight.set(meta.id, p);
+      return p;
+    };
+
+    const pickMeta = (forceId) => {
+      if (forceId && byId.has(forceId)) return byId.get(forceId);
+      const eggChance = Number.isFinite(registry.easterEggChance) ? registry.easterEggChance : 0.05;
+      if (easterEggs.length > 0 && Math.random() < eggChance) {
+        return easterEggs[Math.floor(Math.random() * easterEggs.length)];
+      }
+      if (regular.length === 0) return allEntries[0] || null;
+      const pool = regular.length > 1 ? regular.filter((e) => e.id !== lastRegularId) : regular;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      if (chosen) lastRegularId = chosen.id;
+      return chosen;
     };
 
     const dispose = () => {
-      basePixels = null;
-      baseCanvas.width = 0;
-      baseCanvas.height = 0;
-      hiCanvas.width = 0;
-      hiCanvas.height = 0;
-      ready = false;
+      disposed = true;
+      for (const item of cache.values()) {
+        item.basePixels = null;
+        item.baseCanvas.width = 0;
+        item.baseCanvas.height = 0;
+        item.hiCanvas.width = 0;
+        item.hiCanvas.height = 0;
+      }
+      cache.clear();
+      inflight.clear();
     };
 
     return {
       width: W,
       height: H,
-      baseCanvas,
-      hiCanvas,
-      isReady: () => ready,
-      getBasePixels: () => basePixels,
-      ensureDecoded,
+      allEntries,
+      getEntrySync: (id) => cache.get(id) || null,
+      ensureEntry,
+      pickMeta,
+      preloadAll: () => Promise.all(allEntries.map((e) => ensureEntry(e))),
       dispose,
     };
   };
@@ -794,28 +834,41 @@ void main() {
    * Computes Hakimi's smooth wave-emergence vertical offset and waterline position
    * at normalized animation progress `p` in [0, 1].
    */
-  const computeHakimiPose = (p, H) => {
+  const computeHakimiPose = (p, H, meta) => {
     const u = Math.max(0, Math.min(1, p));
+    const fullBody = meta?.bottomFade === false;
+    const isEgg = Boolean(meta?.goldenBoost);
+    const restMistY = fullBody ? H * 0.99 : H * 0.94;
     let offsetY = 0;
-    let mistY = H * 0.94;
+    let mistY = restMistY;
     if (u < 0.24) {
       const t = u / 0.24;
-      const easeOut = 1 - (1 - t) ** 3;
-      offsetY = (1 - easeOut) * 46;
-      mistY = H * (0.64 + 0.30 * easeOut);
+      if (isEgg) {
+        // Playful easeOutBack bounce-in for Chibi SSR
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const t1 = t - 1;
+        const bounce = 1 + c3 * t1 * t1 * t1 + c1 * t1 * t1;
+        offsetY = (1 - bounce) * 42;
+        mistY = H * (0.64 + (restMistY / H - 0.64) * Math.min(1, 1 - (1 - t) ** 3));
+      } else {
+        const easeOut = 1 - (1 - t) ** 3;
+        offsetY = (1 - easeOut) * 46;
+        mistY = H * (0.64 + (restMistY / H - 0.64) * easeOut);
+      }
     } else if (u <= 0.74) {
       const hoverT = (u - 0.24) / 0.5;
-      offsetY = Math.sin(hoverT * Math.PI * 2) * 3.5;
-      mistY = H * 0.94;
+      offsetY = Math.sin(hoverT * Math.PI * 2) * (isEgg ? 4.5 : 3.5);
+      mistY = restMistY;
     } else {
       const t = (u - 0.74) / 0.26;
       const easeIn = t * t * t;
       offsetY = easeIn * 54;
-      mistY = H * (0.94 - 0.30 * easeIn);
+      mistY = H * (restMistY / H - (restMistY / H - 0.64) * easeIn);
     }
     const fade = Math.min(1, u * 11, (1 - u) * 9);
     const splashFactor = u < 0.28 ? 1 - u / 0.28 : u > 0.72 ? (u - 0.72) / 0.28 : 0;
-    return { u, offsetY, mistY, fade, splashFactor };
+    return { u, offsetY, mistY, fade, splashFactor, fullBody };
   };
 
   const buildWaveMaskedLayer = (targetCtx, sourceCanvas, W, H, pose) => {
@@ -828,7 +881,7 @@ void main() {
       targetCtx.fillStyle = '#ffffff';
       for (let i = 0; i < 6; i += 1) {
         const xDrop = W * (0.28 + i * 0.088) + Math.sin(pose.u * 14 + i) * 5;
-        const yDrop = pose.mistY - 6 - Math.abs(Math.sin(pose.u * 12 + i * 1.3)) * 16 * pose.splashFactor;
+        const yDrop = Math.min(H - 3, pose.mistY - 6) - Math.abs(Math.sin(pose.u * 12 + i * 1.3)) * 16 * pose.splashFactor;
         const rad = (1.4 + (i % 3) * 0.7) * Math.min(1, pose.splashFactor * 1.2);
         targetCtx.beginPath();
         targetCtx.arc(xDrop, yDrop, rad, 0, Math.PI * 2);
@@ -837,24 +890,26 @@ void main() {
     }
 
     // Soft sine-wave waterline destination-out mask below mistY
-    targetCtx.globalCompositeOperation = 'destination-out';
-    targetCtx.beginPath();
-    targetCtx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 12) {
-      const wave = Math.sin(x * 0.045 + pose.u * Math.PI * 6) * 4.5;
-      targetCtx.lineTo(x, pose.mistY + wave);
-    }
-    targetCtx.lineTo(W, H);
-    targetCtx.closePath();
-    targetCtx.fillStyle = '#000000';
-    targetCtx.fill();
+    if (!(pose.fullBody && pose.mistY >= H * 0.985)) {
+      targetCtx.globalCompositeOperation = 'destination-out';
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 12) {
+        const wave = Math.sin(x * 0.045 + pose.u * Math.PI * 6) * 4.5;
+        targetCtx.lineTo(x, pose.mistY + wave);
+      }
+      targetCtx.lineTo(W, H);
+      targetCtx.closePath();
+      targetCtx.fillStyle = '#000000';
+      targetCtx.fill();
 
-    // Soft vertical feather band right above mistline
-    const featherGrad = targetCtx.createLinearGradient(0, pose.mistY - 14, 0, pose.mistY + 6);
-    featherGrad.addColorStop(0, 'rgba(0,0,0,0)');
-    featherGrad.addColorStop(1, 'rgba(0,0,0,1)');
-    targetCtx.fillStyle = featherGrad;
-    targetCtx.fillRect(0, pose.mistY - 14, W, 22);
+      // Soft vertical feather band right above mistline
+      const featherGrad = targetCtx.createLinearGradient(0, pose.mistY - 14, 0, pose.mistY + 6);
+      featherGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      featherGrad.addColorStop(1, 'rgba(0,0,0,1)');
+      targetCtx.fillStyle = featherGrad;
+      targetCtx.fillRect(0, pose.mistY - 14, W, 22);
+    }
     targetCtx.restore();
   };
 
@@ -885,6 +940,8 @@ void main() {
     const letterBaseCtx = letterBase.getContext('2d');
     const letterHi = document.createElement('canvas');
     const letterHiCtx = letterHi.getContext('2d');
+    const letterGold = document.createElement('canvas');
+    const letterGoldCtx = letterGold.getContext('2d');
 
     let width = 0;
     let height = 0;
@@ -897,6 +954,7 @@ void main() {
     let lastPaint = -Infinity;
     let rafId = 0;
     let mode = 'dots'; // First trigger flips to 'code'
+    let activeEntry = null;
     let splashed = false;
     let disposed = false;
 
@@ -912,7 +970,7 @@ void main() {
     };
 
     const rebuildLettering = () => {
-      if (!letterBaseCtx || !letterHiCtx || sceneWidth <= 0 || sceneHeight <= 0) return;
+      if (!letterBaseCtx || !letterHiCtx || !letterGoldCtx || sceneWidth <= 0 || sceneHeight <= 0) return;
       const theme = readTheme();
       const cw = Math.ceil(sceneWidth * dpr);
       const ch = Math.ceil(sceneHeight * dpr);
@@ -921,18 +979,24 @@ void main() {
       letterBase.height = ch;
       letterHi.width = cw;
       letterHi.height = ch;
+      letterGold.width = cw;
+      letterGold.height = ch;
       compCanvas.width = cw;
       compCanvas.height = ch;
 
       letterBaseCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       letterHiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      letterGoldCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       letterBaseCtx.clearRect(0, 0, sceneWidth, sceneHeight);
       letterHiCtx.clearRect(0, 0, sceneWidth, sceneHeight);
+      letterGoldCtx.clearRect(0, 0, sceneWidth, sceneHeight);
 
       letterBaseCtx.font = `500 ${HAKIMI_CFG.fontSize}px ${theme.fontFamily}`;
       letterBaseCtx.textBaseline = 'middle';
       letterHiCtx.font = `700 ${HAKIMI_CFG.fontSize}px ${theme.fontFamily}`;
       letterHiCtx.textBaseline = 'middle';
+      letterGoldCtx.font = `700 ${HAKIMI_CFG.fontSize}px ${theme.fontFamily}`;
+      letterGoldCtx.textBaseline = 'middle';
 
       let seed = 0x9e3779b9;
       const rand = () => {
@@ -941,25 +1005,30 @@ void main() {
       };
 
       const fs = HAKIMI_CFG.fontSize;
-      for (let y = fs; y < sceneHeight; y += fs * 1.12) {
+      for (let y = fs; y < sceneHeight; y += fs * 1.06) {
         for (let x = -rand() * fs * 10; x < sceneWidth; ) {
           const text = HAKIMI_CFG.phrases[Math.floor(rand() * HAKIMI_CFG.phrases.length)];
           const w = letterBaseCtx.measureText(text).width;
-          const a = 0.65 + rand() * 0.35;
+          const a = 0.72 + rand() * 0.28;
           letterBaseCtx.fillStyle = theme.codeInk;
           letterBaseCtx.globalAlpha = a;
           letterBaseCtx.fillText(text, x, y);
 
-          const isWarm = rand() > 0.72;
-          letterHiCtx.fillStyle = isWarm ? theme.crestInk : '#d8fce8';
-          letterHiCtx.globalAlpha = 0.88 + rand() * 0.12;
+          const isWarm = rand() > 0.74;
+          letterHiCtx.fillStyle = isWarm ? theme.crestInk : '#dfffea';
+          letterHiCtx.globalAlpha = 0.92 + rand() * 0.08;
           letterHiCtx.fillText(text, x, y);
 
-          x += w + fs * (0.28 + rand() * 0.42);
+          letterGoldCtx.fillStyle = rand() > 0.35 ? theme.crestInk : '#fff2be';
+          letterGoldCtx.globalAlpha = 0.94 + rand() * 0.06;
+          letterGoldCtx.fillText(text, x, y);
+
+          x += w + fs * (0.22 + rand() * 0.32);
         }
       }
       letterBaseCtx.globalAlpha = 1;
       letterHiCtx.globalAlpha = 1;
+      letterGoldCtx.globalAlpha = 1;
     };
 
     const layout = () => {
@@ -997,29 +1066,31 @@ void main() {
       clear();
     };
 
-    const renderSceneToCtx = (targetCtx, renderMode, progress, left, top, sw, sh) => {
-      const basePixels = assets.getBasePixels();
-      if (!assets.isReady() || !basePixels || !frameMaskCtx || !frameHiMaskCtx || !compCtx) return;
+    const renderSceneToCtx = (targetCtx, entry, renderMode, progress, left, top, sw, sh) => {
+      if (!entry || !entry.basePixels || !frameMaskCtx || !frameHiMaskCtx || !compCtx) return;
 
       const theme = readTheme();
-      const pose = computeHakimiPose(progress, H);
+      const ew = entry.width;
+      const eh = entry.height;
+      const isEgg = Boolean(entry.meta?.goldenBoost);
+      const pose = computeHakimiPose(progress, eh, entry.meta);
 
       if (renderMode === 'code') {
-        buildWaveMaskedLayer(frameMaskCtx, assets.baseCanvas, W, H, pose);
-        buildWaveMaskedLayer(frameHiMaskCtx, assets.hiCanvas, W, H, pose);
+        buildWaveMaskedLayer(frameMaskCtx, entry.baseCanvas, ew, eh, pose);
+        buildWaveMaskedLayer(frameHiMaskCtx, entry.hiCanvas, ew, eh, pose);
 
-        // 1. Subtle emerald silhouette underglow so dark eye/mouth lineart & contours read effortlessly
+        // 1. Subtle silhouette underglow (warm gold for SSR Chibi, mossy emerald for regular)
         compCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         compCtx.clearRect(0, 0, sw, sh);
         compCtx.globalCompositeOperation = 'source-over';
-        compCtx.fillStyle = theme.accentGlow;
+        compCtx.fillStyle = isEgg ? theme.crestInk : theme.accentGlow;
         compCtx.fillRect(0, 0, sw, sh);
         compCtx.globalCompositeOperation = 'destination-in';
         compCtx.drawImage(frameMask, 0, 0, sw, sh);
         compCtx.globalCompositeOperation = 'source-over';
 
         targetCtx.save();
-        targetCtx.globalAlpha = 0.08 * pose.fade;
+        targetCtx.globalAlpha = (isEgg ? 0.13 : 0.10) * pose.fade;
         targetCtx.drawImage(compCanvas, left, top, sw, sh);
         targetCtx.restore();
 
@@ -1035,16 +1106,16 @@ void main() {
         targetCtx.drawImage(compCanvas, left, top, sw, sh);
         targetCtx.restore();
 
-        // 3. Highlight code layer (sparkling eye, ear rims, hair halo, music notes) with soft shimmer
+        // 3. Highlight code layer (warm gold boost for SSR Chibi, mint/gold for regular)
         const shimmer = 0.85 + 0.15 * Math.sin(pose.u * Math.PI * 4);
         compCtx.clearRect(0, 0, sw, sh);
-        compCtx.drawImage(letterHi, 0, 0, sw, sh);
+        compCtx.drawImage(isEgg ? letterGold : letterHi, 0, 0, sw, sh);
         compCtx.globalCompositeOperation = 'destination-in';
         compCtx.drawImage(frameHiMask, 0, 0, sw, sh);
         compCtx.globalCompositeOperation = 'source-over';
 
         targetCtx.save();
-        targetCtx.globalAlpha = Math.min(1, HAKIMI_CFG.activeOpacity * 1.25 * shimmer) * pose.fade;
+        targetCtx.globalAlpha = Math.min(1, HAKIMI_CFG.activeOpacity * (isEgg ? 1.32 : 1.25) * shimmer) * pose.fade;
         targetCtx.drawImage(compCanvas, left, top, sw, sh);
         targetCtx.restore();
         return;
@@ -1052,33 +1123,42 @@ void main() {
 
       // True halftone dot matrix mode
       const step = HAKIMI_CFG.dotStep;
-      const cellW = (sw / W) * step;
-      const cellH = (sh / H) * step;
+      const cellW = (sw / ew) * step;
+      const cellH = (sh / eh) * step;
       const shiftY = pose.offsetY;
+      const skipMist = pose.fullBody && pose.mistY >= eh * 0.985;
 
       targetCtx.save();
-      for (let sy = 0; sy < H; sy += step) {
+      for (let sy = 0; sy < eh; sy += step) {
         const srcY = Math.round(sy - shiftY);
-        if (srcY < 0 || srcY >= H) continue;
-        for (let sx = 0; sx < W; sx += step) {
-          const lum = basePixels[(srcY * W + sx) * 4 + 3] / 255;
+        if (srcY < 0 || srcY >= eh) continue;
+        for (let sx = 0; sx < ew; sx += step) {
+          const lum = entry.basePixels[(srcY * ew + sx) * 4 + 3] / 255;
           if (lum < 0.08) continue;
-          const waveY = pose.mistY + Math.sin(sx * 0.045 + pose.u * Math.PI * 6) * 4.5;
-          if (sy >= waveY) continue;
-          const mistFade = sy > waveY - 12 ? Math.max(0, (waveY - sy) / 12) : 1;
+          let mistFade = 1;
+          if (!skipMist) {
+            const waveY = pose.mistY + Math.sin(sx * 0.045 + pose.u * Math.PI * 6) * 4.5;
+            if (sy >= waveY) continue;
+            mistFade = sy > waveY - 12 ? Math.max(0, (waveY - sy) / 12) : 1;
+          }
           const alpha = lum * mistFade;
           if (alpha < 0.08) continue;
 
           let color = theme.dotInk;
-          if (lum < 0.42) color = '#47996e';
-          else if (lum > 0.78) color = (sx + sy) % 8 === 0 ? theme.crestInk : '#d4fbe4';
+          if (lum < 0.42) {
+            color = '#47996e';
+          } else if (isEgg && lum > 0.65) {
+            color = (sx + sy) % 4 === 0 ? '#fff2be' : theme.crestInk;
+          } else if (lum > 0.78) {
+            color = (sx + sy) % 8 === 0 ? theme.crestInk : '#d4fbe4';
+          }
 
           targetCtx.fillStyle = color;
           targetCtx.globalAlpha = Math.min(1, (0.28 + alpha * 0.72) * HAKIMI_CFG.activeOpacity * pose.fade * 1.15);
           targetCtx.beginPath();
           targetCtx.arc(
-            left + (sx + step * 0.5) * (sw / W),
-            top + (sy + step * 0.5) * (sh / H),
+            left + (sx + step * 0.5) * (sw / ew),
+            top + (sy + step * 0.5) * (sh / eh),
             Math.min(cellW, cellH) * 0.48 * Math.pow(alpha, 0.75),
             0,
             Math.PI * 2,
@@ -1090,7 +1170,7 @@ void main() {
     };
 
     const paintFrame = (now) => {
-      if (!ctx || startedAt < 0) return;
+      if (!ctx || startedAt < 0 || !activeEntry) return;
       clear();
       const progress = (now - startedAt) / HAKIMI_CFG.durationMs;
       if (progress >= 1) {
@@ -1100,14 +1180,18 @@ void main() {
       if (!splashed && progress >= 0.78) {
         splashed = true;
         if (typeof onSplash === 'function') {
-          const pose = computeHakimiPose(progress, H);
+          const pose = computeHakimiPose(progress, activeEntry.height, activeEntry.meta);
           const rect = canvas.getBoundingClientRect();
-          const vx = rect.left + sceneLeft + sceneWidth * 0.5;
-          const vy = rect.top + sceneTop + (pose.mistY / H) * sceneHeight;
-          onSplash(vx, vy);
+          const vy = rect.top + sceneTop + (pose.mistY / activeEntry.height) * sceneHeight;
+          if (activeEntry.meta?.goldenBoost) {
+            onSplash(rect.left + sceneLeft + sceneWidth * 0.38, vy);
+            onSplash(rect.left + sceneLeft + sceneWidth * 0.62, vy);
+          } else {
+            onSplash(rect.left + sceneLeft + sceneWidth * 0.5, vy);
+          }
         }
       }
-      renderSceneToCtx(ctx, mode, progress, sceneLeft, sceneTop, sceneWidth, sceneHeight);
+      renderSceneToCtx(ctx, activeEntry, mode, progress, sceneLeft, sceneTop, sceneWidth, sceneHeight);
     };
 
     const tick = (now) => {
@@ -1125,10 +1209,11 @@ void main() {
       }
     };
 
-    const startPlayback = (nextMode) => {
-      if (disposed || document.hidden || motionReduced() || startedAt >= 0) return false;
+    const startPlayback = (entry, nextMode) => {
+      if (disposed || document.hidden || motionReduced() || startedAt >= 0 || !entry) return false;
       layout();
       if (width <= 0 || height <= 0) return false;
+      activeEntry = entry;
       mode = nextMode;
       splashed = false;
       startedAt = performance.now();
@@ -1139,15 +1224,18 @@ void main() {
       return true;
     };
 
-    const play = (forceMode) => {
+    const play = (forceMode, forceId) => {
       if (disposed || document.hidden || motionReduced() || !ctx) return false;
       if (startedAt >= 0) return false;
+      const meta = assets.pickMeta(forceId);
+      if (!meta) return false;
       const nextMode = forceMode || (mode === 'code' ? 'dots' : 'code');
-      if (assets.isReady()) {
-        return startPlayback(nextMode);
+      const cached = assets.getEntrySync(meta.id);
+      if (cached) {
+        return startPlayback(cached, nextMode);
       }
-      void assets.ensureDecoded().then((ok) => {
-        if (ok && !disposed) startPlayback(nextMode);
+      void assets.ensureEntry(meta).then((decoded) => {
+        if (decoded && !disposed) startPlayback(decoded, nextMode);
       });
       return true;
     };
@@ -1163,9 +1251,10 @@ void main() {
       }
     };
 
-    const renderPreview = async (previewMode = 'code', progress = 0.48) => {
-      const ok = await assets.ensureDecoded();
-      if (!ok) return null;
+    const renderPreview = async (previewMode = 'code', progress = 0.48, forceId = 'catgirl') => {
+      const targetMeta = assets.pickMeta(forceId);
+      const entry = targetMeta ? await assets.ensureEntry(targetMeta) : null;
+      if (!entry) return null;
       const pw = 880;
       const ph = 520;
       const prevSw = sceneWidth;
@@ -1173,7 +1262,7 @@ void main() {
       const prevDpr = dpr;
       dpr = 1;
       sceneWidth = 620;
-      sceneHeight = (sceneWidth * H) / W;
+      sceneHeight = (sceneWidth * entry.height) / entry.width;
       rebuildLettering();
 
       const out = document.createElement('canvas');
@@ -1182,7 +1271,7 @@ void main() {
       const octx = out.getContext('2d');
       octx.fillStyle = '#131a14';
       octx.fillRect(0, 0, pw, ph);
-      renderSceneToCtx(octx, previewMode, progress, (pw - sceneWidth) / 2, (ph - sceneHeight) / 2, sceneWidth, sceneHeight);
+      renderSceneToCtx(octx, entry, previewMode, progress, (pw - sceneWidth) / 2, (ph - sceneHeight) / 2, sceneWidth, sceneHeight);
       const url = out.toDataURL('image/png');
 
       dpr = prevDpr;
@@ -1193,7 +1282,7 @@ void main() {
     };
 
     layout();
-    void assets.ensureDecoded();
+    void assets.preloadAll();
 
     return {
       canvas,
@@ -1204,7 +1293,8 @@ void main() {
       getStatus: () => ({
         playing: startedAt >= 0,
         mode,
-        assetReady: assets.isReady(),
+        activeId: activeEntry?.meta?.id || null,
+        poolCount: assets.allEntries.length,
         sceneWidth: Math.round(sceneWidth),
         sceneHeight: Math.round(sceneHeight),
       }),
@@ -1222,6 +1312,8 @@ void main() {
         letterBase.height = 0;
         letterHi.width = 0;
         letterHi.height = 0;
+        letterGold.width = 0;
+        letterGold.height = 0;
         canvas.remove();
       },
     };
@@ -1333,20 +1425,20 @@ void main() {
 
   globalThis.__agyUiTweaksHomeStage = {
     isMounted: () => Boolean(mounted),
-    triggerHakimi: (mode) => (mounted ? mounted.hakimi.play(mode) : false),
+    triggerHakimi: (mode, assetId) => (mounted ? mounted.hakimi.play(mode, assetId) : false),
     triggerRipple: (x, y, mode) => mounted?.ripple.disturbAtViewport(x, y, mode),
     getState: () =>
       mounted
         ? { mounted: true, ripple: mounted.ripple.getStatus(), hakimi: mounted.hakimi.getStatus() }
         : { mounted: false },
-    renderPreview: async (mode = 'code', progress = 0.48) => {
-      if (mounted) return mounted.hakimi.renderPreview(mode, progress);
+    renderPreview: async (mode = 'code', progress = 0.48, assetId = 'catgirl') => {
+      if (mounted) return mounted.hakimi.renderPreview(mode, progress, assetId);
       const dummy = document.createElement('div');
       dummy.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:960px;height:600px;pointer-events:none;';
       document.body.appendChild(dummy);
       const layer = createHakimiLayer(dummy);
       try {
-        return await layer.renderPreview(mode, progress);
+        return await layer.renderPreview(mode, progress, assetId);
       } finally {
         layer.dispose();
         dummy.remove();
@@ -1377,19 +1469,22 @@ void main() {
         gl.deleteProgram(prog);
       }
       const store = createHakimiAssetStore();
-      const assetDecoded = await store.ensureDecoded();
-      const pixels = store.getBasePixels();
-      let litTotal = 0;
-      let hiTotal = 0;
-      if (pixels) {
-        for (let i = 3; i < pixels.length; i += 4) {
-          const a = pixels[i];
+      const decodedList = await store.preloadAll();
+      const entries = decodedList.map((entry, idx) => {
+        const id = store.allEntries[idx]?.id || `entry-${idx}`;
+        if (!entry || !entry.basePixels) return { id, decoded: false, litTotal: 0, hiTotal: 0 };
+        let litTotal = 0;
+        let hiTotal = 0;
+        const p = entry.basePixels;
+        for (let i = 3; i < p.length; i += 4) {
+          const a = p[i];
           if (a > 20) litTotal += 1;
-          if (a > 173) hiTotal += 1;
+          if (a > 178) hiTotal += 1;
         }
-      }
+        return { id, decoded: true, litTotal, hiTotal };
+      });
       store.dispose();
-      return { webgl2: Boolean(gl), shaderOk, assetDecoded, litTotal, hiTotal };
+      return { webgl2: Boolean(gl), shaderOk, entries };
     },
   };
 
