@@ -1,0 +1,211 @@
+/* ============================================================================
+   Hakiaura Secondary Pages, Utility Panels, Media Modal & PDF Viewer Bridge
+   Covers Settings, Customizations/Plugins, Automations/Feeds, New Tab, Diffs,
+   Bottom Terminal, Built-in Browser Chrome, Media Modal, and PDF SDK.
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. Settings Modal & Standalone Settings View
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body .settings-modal-container .border-border {
+  border-color: var(--agy-border-subtle) !important;
+}
+
+html[data-agy-ui-tweaks] body .settings-modal-container :is(aside, nav) button:is([aria-selected="true"], [aria-current="page"], .bg-secondary) {
+  background: var(--agy-item-active-bg) !important;
+  box-shadow: var(--agy-item-active-ring) !important;
+  border-radius: var(--agy-radius-sm, 8px) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-ui-tweaks] body .settings-modal-container :is(aside, nav) button:not([aria-selected="true"]):not([aria-current="page"]):hover {
+  background: var(--agy-item-hover-bg) !important;
+  border-radius: var(--agy-radius-sm, 8px) !important;
+}
+
+html[data-agy-ui-tweaks] body .settings-modal-container [data-testid="settings-search-input"] {
+  border-radius: var(--agy-radius-sm, 8px) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   2. Plugins / Customizations & Automations / Feeds
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body [data-testid="customizations-empty-state"] {
+  background: rgba(20, 30, 22, 0.56) !important;
+  border-color: var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-md, 12px) !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="feed-card"] {
+  background: var(--agy-surface, #18221a) !important;
+  border-color: var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-lg, 16px) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05) !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="feed-card"][data-selected="true"] {
+  border-color: rgba(114, 209, 158, 0.36) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 252, 239, 0.08),
+    0 0 0 1px rgba(114, 209, 158, 0.16) !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="automation-detail-page"] .border-border {
+  border-color: var(--agy-border-subtle) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   3. Right Aux Pane New Tab & Diff Viewer Chrome
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body [data-testid="side-panel-new-tab-view"] input {
+  background: rgba(11, 16, 12, 0.72) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-sm, 8px) !important;
+  color: var(--foreground) !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="side-panel-new-tab-view"] input:focus {
+  border-color: color-mix(in srgb, var(--agy-accent) 58%, transparent) !important;
+  box-shadow: 0 0 0 2px rgba(87, 184, 133, 0.16) !important;
+  outline: none !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="side-panel-new-tab-view"] :is(button, a)[role="option"],
+html[data-agy-ui-tweaks] body [data-testid="side-panel-new-tab-view"] [data-selectable="true"] {
+  border-radius: var(--agy-radius-sm, 8px) !important;
+  transition: background-color 140ms ease, box-shadow 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="side-panel-new-tab-view"] :is(button, a)[role="option"]:hover,
+html[data-agy-ui-tweaks] body [data-testid="side-panel-new-tab-view"] [data-selectable="true"]:hover {
+  background: var(--agy-item-hover-bg) !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="file-diff-accordion-toggle"] {
+  border-radius: var(--agy-radius-xs, 6px) !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="file-diff-accordion-toggle"]:hover {
+  background: var(--agy-control-hover-bg) !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="diff-view-mode-trigger"] {
+  background: var(--agy-control-bg) !important;
+  border: 1px solid var(--agy-control-border) !important;
+  border-radius: var(--agy-radius-xs, 6px) !important;
+  transition: background-color 140ms ease, border-color 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="diff-view-mode-trigger"]:hover {
+  background: var(--agy-control-hover-bg) !important;
+  border-color: var(--agy-control-hover-border) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   4. Bottom Terminal Panel & Built-in Browser Chrome
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body [data-testid="bottom-terminal-panel"] {
+  background: var(--agy-canvas, #131a14) !important;
+  border-top: 1px solid var(--agy-border-subtle) !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="bottom-terminal-panel"] > div:nth-child(2) {
+  background: color-mix(in srgb, var(--agy-sidebar-bg, #101611) 62%, var(--agy-canvas, #131a14)) !important;
+  border-bottom: 1px solid var(--agy-border-subtle) !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="bottom-terminal-panel-resize-handle"]:hover {
+  background: color-mix(in srgb, var(--agy-accent) 45%, transparent) !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="preview-url-bar-open-new-tab"] {
+  border-radius: var(--agy-radius-xs, 6px) !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="preview-url-bar-open-new-tab"]:hover {
+  background: var(--agy-control-hover-bg) !important;
+  color: var(--foreground) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   5. Media Preview Modal
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body [data-testid="media-modal"] {
+  background: var(--agy-glass-modal-bg) !important;
+  backdrop-filter: var(--agy-glass-modal-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-modal-blur) !important;
+  border: 1px solid var(--agy-glass-modal-border) !important;
+  border-radius: var(--agy-radius-xl, 20px) !important;
+  box-shadow: var(--agy-glass-modal-shadow) !important;
+}
+
+html[data-agy-ui-tweaks] body :is([data-testid="media-modal-close"], [data-testid="media-modal-copy"], [data-testid="media-modal-download"]) {
+  border-radius: var(--agy-radius-sm, 8px) !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+/* ----------------------------------------------------------------------------
+   6. PDF / Document Viewer SDK (--sdk-* -> Mossy Deep Forest)
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body :is(.pdf-sdk-root, [data-jetski-pdf-toolbar="true"], .pdf-toolbar, .pdf-sidebar, .pdf-viewport, .document-comments-floating) {
+  --sdk-background-viewport: #101611 !important;
+  --sdk-background-base: #131a14 !important;
+  --sdk-background-primary: #18221a !important;
+  --sdk-background-secondary: #151e17 !important;
+  --sdk-background-tertiary: #212e23 !important;
+  --sdk-color-canvas: #101611 !important;
+  --sdk-color-surface: #18221a !important;
+  --sdk-color-surface-alt: #141c15 !important;
+  --sdk-color-text-base: #dcead7 !important;
+  --sdk-color-text-muted: #7d9681 !important;
+  --sdk-color-error: #e87a7a !important;
+  --sdk-color-border-base: rgba(180, 224, 190, 0.12) !important;
+  --sdk-color-border-dark: rgba(180, 224, 190, 0.20) !important;
+  --sdk-color-border-hover: rgba(180, 224, 190, 0.30) !important;
+  --sdk-color-border-light: rgba(180, 224, 190, 0.08) !important;
+  --sdk-primary: #57b885 !important;
+  --sdk-primary-color: #57b885 !important;
+  --sdk-primary-hover: #72d19e !important;
+  --sdk-primary-active: #3f9668 !important;
+  --sdk-primary-light: rgba(87, 184, 133, 0.16) !important;
+  --sdk-secondary-color: #212e23 !important;
+  --sdk-secondary-hover: #28382b !important;
+  --sdk-secondary-active: #304433 !important;
+  --sdk-action-button-hover-bg: rgba(180, 224, 190, 0.10) !important;
+  --sdk-action-button-active-bg: rgba(87, 184, 133, 0.20) !important;
+  --sdk-nav-button-hover-bg: rgba(180, 224, 190, 0.10) !important;
+  --sdk-nav-button-active-bg: rgba(87, 184, 133, 0.20) !important;
+  --sdk-button-hover-bg: rgba(180, 224, 190, 0.10) !important;
+  --sdk-input-bg: #0e140f !important;
+  --sdk-input-placeholder: #5b7360 !important;
+  --sdk-search-bg: #0e140f !important;
+  --sdk-search-focus-bg: #0e140f !important;
+  --sdk-search-focus-border: rgba(87, 184, 133, 0.58) !important;
+  --sdk-search-focus-ring: rgba(87, 184, 133, 0.20) !important;
+  --sdk-search-icon-color: #7d9681 !important;
+  --sdk-search-placeholder: #5b7360 !important;
+  --sdk-text-select: rgba(87, 184, 133, 0.28) !important;
+  --sdk-text-info: #70c7d4 !important;
+  --sdk-text-success: #5ccb8a !important;
+  --sdk-text-warning: #ebc975 !important;
+  --sdk-text-error: #e87a7a !important;
+  --sdk-scrollbar-thumb-bg: rgba(132, 186, 148, 0.24) !important;
+  --sdk-scrollbar-thumb-hover: rgba(114, 209, 158, 0.44) !important;
+  --sdk-scrollbar-thumb-active: rgba(114, 209, 158, 0.66) !important;
+  --sdk-scrollbar-popover-bg: #18221a !important;
+  --sdk-scrollbar-popover-item-hover: rgba(180, 224, 190, 0.08) !important;
+  --sdk-thumbnail-bg: rgba(180, 224, 190, 0.04) !important;
+  --sdk-thumbnail-bg-active: rgba(87, 184, 133, 0.14) !important;
+  --sdk-thumbnail-border-hover: rgba(114, 209, 158, 0.55) !important;
+  --sdk-thumbnail-image-bg: #18221a !important;
+  --sdk-thumbnail-number-active-color: #72d19e !important;
+  --sdk-comment-card-bg: #18221a !important;
+  --sdk-comment-avatar-bg: #212e23 !important;
+  --sdk-comment-badge-bg: #212e23 !important;
+  --sdk-comment-content-color: #a7bea9 !important;
+  --sdk-comment-timestamp-color: #7d9681 !important;
+  --sdk-comment-highlight-bg: rgba(235, 201, 117, 0.14) !important;
+}

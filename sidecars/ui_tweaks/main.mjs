@@ -12,6 +12,7 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const STYLE_ID = 'agy-ui-tweaks-css';
 const TYPOGRAPHY_STYLE_ID = 'agy-ui-tweaks-typography';
+const SWARM_STYLE_ID = 'agy-ui-tweaks-swarm';
 const PLUGIN_NAME = 'hakiaura';
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
 const STYLES_DIR = join(PLUGIN_ROOT, 'styles');
@@ -122,6 +123,46 @@ function isGitTreeIframeTarget(t) {
   const url = String(t.url || '').trim();
   return /^plugin:\/\/agy-git-tree--/i.test(url);
 }
+
+function isSwarmIframeTarget(t) {
+  if (!t || typeof t !== 'object' || !t.webSocketDebuggerUrl) return false;
+  const type = String(t.type || '').trim().toLowerCase();
+  if (type !== 'iframe') return false;
+  const url = String(t.url || '').trim();
+  return /^plugin:\/\/swarm--/i.test(url);
+}
+
+const SWARM_THEME_BRIDGE_CSS = `/* Hakiaura Swarm Iframe Theme Bridge */
+:root, :host {
+  color-scheme: dark;
+  --background: #131a14;
+  --card: #18221a;
+  --secondary: #212e23;
+  --muted: #162018;
+  --foreground: #dcead7;
+  --secondary-foreground: #a7bea9;
+  --muted-foreground: #7d9681;
+  --placeholder: #5b7360;
+  --border: rgba(180, 224, 190, 0.10);
+  --card-border: rgba(180, 224, 190, 0.16);
+  --primary: #57b885;
+  --primary-foreground: #0c150e;
+  --error: #e87a7a;
+  --sw-success: #5ccb8a;
+  --sw-warning: #ebc975;
+  --font-family: "HarmonyOS Sans SC", "Poppins", system-ui, sans-serif;
+  --editor-font-family: "Maple Mono NF CN", "Microsoft YaHei UI", monospace;
+}
+html, body {
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-family) !important;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(132, 186, 148, 0.24); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(114, 209, 158, 0.44); }
+`;
 
 function isPluginEnabled() {
   try {
@@ -485,21 +526,21 @@ const REMOVE_EXPRESSION = `(() => {
   return { removed: Boolean(hadStyle || hadRuntime) };
 })()`;
 
-function buildIframeStyleInjectExpression(typographyCss = '') {
+function buildIframeStyleInjectExpression(cssText = '', styleId = TYPOGRAPHY_STYLE_ID) {
   return `(() => {
-    const typographyStyleId = ${JSON.stringify(TYPOGRAPHY_STYLE_ID)};
-    const typographyCss = ${JSON.stringify(typographyCss)};
+    const styleId = ${JSON.stringify(styleId)};
+    const cssText = ${JSON.stringify(cssText)};
     const apply = () => {
       const targetParent = document.head || document.documentElement;
       if (!targetParent) return false;
-      const existing = document.getElementById(typographyStyleId);
-      if (!typographyCss || !typographyCss.trim()) {
+      const existing = document.getElementById(styleId);
+      if (!cssText || !cssText.trim()) {
         if (existing) existing.remove();
         return true;
       }
       const style = existing || document.createElement('style');
-      if (!existing) style.id = typographyStyleId;
-      if (style.textContent !== typographyCss) style.textContent = typographyCss;
+      if (!existing) style.id = styleId;
+      if (style.textContent !== cssText) style.textContent = cssText;
       if (style.parentNode !== targetParent || targetParent.lastElementChild !== style) {
         targetParent.appendChild(style);
       }
@@ -514,20 +555,23 @@ function buildIframeStyleInjectExpression(typographyCss = '') {
   })()`;
 }
 
-const REMOVE_IFRAME_STYLE_EXPRESSION = `(() => {
-  const typoEl = document.getElementById(${JSON.stringify(TYPOGRAPHY_STYLE_ID)});
-  const hadStyle = Boolean(typoEl);
-  if (typoEl) typoEl.remove();
-  return { removed: hadStyle };
-})()`;
+function buildIframeStyleRemoveExpression(styleId = TYPOGRAPHY_STYLE_ID) {
+  return `(() => {
+    const el = document.getElementById(${JSON.stringify(styleId)});
+    const hadStyle = Boolean(el);
+    if (el) el.remove();
+    return { removed: hadStyle };
+  })()`;
+}
 
 async function listManagedTargets(port) {
   const res = await httpGet('127.0.0.1', port, '/json/list', 2000);
   const targets = JSON.parse(res.body);
-  if (!Array.isArray(targets)) return { hostTargets: [], gitTreeTargets: [] };
+  if (!Array.isArray(targets)) return { hostTargets: [], gitTreeTargets: [], swarmTargets: [] };
   return {
     hostTargets: targets.filter(isHostPageTarget),
     gitTreeTargets: targets.filter(isGitTreeIframeTarget),
+    swarmTargets: targets.filter(isSwarmIframeTarget),
   };
 }
 
@@ -616,9 +660,9 @@ async function runCli(mode) {
     console.error(`[${PLUGIN_NAME}] Failed to query CDP on port ${port}: ${err?.message || err}`);
     process.exit(1);
   }
-  const { hostTargets, gitTreeTargets } = managed;
-  if (hostTargets.length === 0 && gitTreeTargets.length === 0) {
-    console.error(`[${PLUGIN_NAME}] No Antigravity host pages or git-tree frames found on port ${port}`);
+  const { hostTargets, gitTreeTargets, swarmTargets } = managed;
+  if (hostTargets.length === 0 && gitTreeTargets.length === 0 && swarmTargets.length === 0) {
+    console.error(`[${PLUGIN_NAME}] No Antigravity host pages or plugin frames found on port ${port}`);
     process.exit(1);
   }
 
@@ -635,11 +679,18 @@ async function runCli(mode) {
   }
   for (const target of gitTreeTargets) {
     const expr = mode === 'remove'
-      ? REMOVE_IFRAME_STYLE_EXPRESSION
+      ? buildIframeStyleRemoveExpression(TYPOGRAPHY_STYLE_ID)
       : mode === 'inspect-fonts'
         ? buildInspectFontsExpression(GIT_TREE_ZONE_DEFINITIONS)
-        : buildIframeStyleInjectExpression(allTypo.gitTreeCss);
+        : buildIframeStyleInjectExpression(allTypo.gitTreeCss, TYPOGRAPHY_STYLE_ID);
     tasks.push({ target, kind: 'git-tree', expr });
+  }
+  for (const target of swarmTargets) {
+    if (mode === 'inspect-fonts') continue;
+    const expr = mode === 'remove'
+      ? buildIframeStyleRemoveExpression(SWARM_STYLE_ID)
+      : buildIframeStyleInjectExpression(SWARM_THEME_BRIDGE_CSS, SWARM_STYLE_ID);
+    tasks.push({ target, kind: 'swarm', expr });
   }
 
   let okCount = 0;
@@ -708,8 +759,10 @@ function startDaemon() {
   const injectEntry = async (entry) => {
     if (stopping || !entry || entry.session.closed) return;
     const expr = entry.kind === 'git-tree'
-      ? buildIframeStyleInjectExpression(currentTypo.gitTreeCss)
-      : buildInjectExpression(currentCss, currentJs, currentTypo.hostCss);
+      ? buildIframeStyleInjectExpression(currentTypo.gitTreeCss, TYPOGRAPHY_STYLE_ID)
+      : entry.kind === 'swarm'
+        ? buildIframeStyleInjectExpression(SWARM_THEME_BRIDGE_CSS, SWARM_STYLE_ID)
+        : buildInjectExpression(currentCss, currentJs, currentTypo.hostCss);
     try {
       await entry.session.evaluate(expr);
     } catch {}
@@ -719,7 +772,11 @@ function startDaemon() {
     const tasks = [];
     for (const entry of sessions.values()) {
       if (entry.session.closed) continue;
-      const expr = entry.kind === 'git-tree' ? REMOVE_IFRAME_STYLE_EXPRESSION : REMOVE_EXPRESSION;
+      const expr = entry.kind === 'git-tree'
+        ? buildIframeStyleRemoveExpression(TYPOGRAPHY_STYLE_ID)
+        : entry.kind === 'swarm'
+          ? buildIframeStyleRemoveExpression(SWARM_STYLE_ID)
+          : REMOVE_EXPRESSION;
       tasks.push(entry.session.evaluate(expr).catch(() => {}));
     }
     if (tasks.length > 0) {
@@ -792,6 +849,7 @@ function startDaemon() {
       const wanted = [
         ...managed.hostTargets.map((target) => ({ target, kind: 'host' })),
         ...managed.gitTreeTargets.map((target) => ({ target, kind: 'git-tree' })),
+        ...managed.swarmTargets.map((target) => ({ target, kind: 'swarm' })),
       ];
       const liveIds = new Set(wanted.map(({ target }) => target.id || target.webSocketDebuggerUrl));
       for (const [id, entry] of sessions.entries()) {
