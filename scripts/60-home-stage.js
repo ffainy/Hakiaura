@@ -1359,14 +1359,12 @@ void main() {
     };
   };
 
-  const createHomeHero = (homeRoot, onStarSummon) => {
+  const createHomeHero = (homeRoot) => {
     let greetingEl = null;
     let heroEl = null;
-    let starBtn = null;
     let quoteEl = null;
     let authorEl = null;
-    let swapTimer = 0;
-    let spinTimer = 0;
+    let revealTimer = 0;
     let currentQuote = pickNextQuote();
     let stageActive = false;
     let eggActive = false;
@@ -1381,16 +1379,14 @@ void main() {
       const main = document.createElement('div');
       main.className = 'agy-home-hero-main';
 
-      const star = document.createElement('button');
-      star.type = 'button';
+      const star = document.createElement('span');
       star.className = 'agy-home-hero-star';
-      star.setAttribute('aria-label', 'Summon Hakimi');
-      star.title = 'Summon Hakimi';
+      star.setAttribute('aria-hidden', 'true');
       star.innerHTML =
         '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true">' +
         '<defs><linearGradient id="agyHeroStarGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">' +
-        '<stop offset="0%" stop-color="#72d19e"/>' +
-        '<stop offset="100%" stop-color="#ebc975"/>' +
+        '<stop offset="0%" stop-color="#68b48a"/>' +
+        '<stop offset="100%" stop-color="#d4ba78"/>' +
         '</linearGradient></defs>' +
         '<path d="M14 2C14.7 9.2 18.8 13.3 26 14C18.8 14.7 14.7 18.8 14 26C13.3 18.8 9.2 14.7 2 14C9.2 13.3 13.3 9.2 14 2Z" fill="url(#agyHeroStarGrad)"/>' +
         '</svg>';
@@ -1401,56 +1397,11 @@ void main() {
 
       const quote = document.createElement('blockquote');
       quote.className = 'agy-home-hero-quote';
-      quote.title = 'Click for another quote';
       quote.textContent = `“${currentQuote.text}”`;
 
       const author = document.createElement('span');
       author.className = 'agy-home-hero-author';
-      author.title = 'Click for another quote';
       author.textContent = `— ${currentQuote.author}`;
-
-      const cycleQuote = (ev) => {
-        ev.stopPropagation();
-        if (disposed || !quoteEl || !authorEl) return;
-        if (swapTimer) {
-          clearTimeout(swapTimer);
-          swapTimer = 0;
-        }
-        quoteEl.classList.add('is-swapping');
-        authorEl.classList.add('is-swapping');
-        swapTimer = setTimeout(() => {
-          swapTimer = 0;
-          if (disposed || !quoteEl || !authorEl) return;
-          currentQuote = pickNextQuote();
-          quoteEl.textContent = `“${currentQuote.text}”`;
-          authorEl.textContent = `— ${currentQuote.author}`;
-          quoteEl.classList.remove('is-swapping');
-          authorEl.classList.remove('is-swapping');
-        }, 140);
-      };
-
-      star.addEventListener('pointerdown', (ev) => ev.stopPropagation());
-      star.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        if (disposed) return;
-        if (spinTimer) clearTimeout(spinTimer);
-        star.classList.remove('is-summoning');
-        void star.offsetWidth;
-        star.classList.add('is-summoning');
-        spinTimer = setTimeout(() => {
-          spinTimer = 0;
-          star.classList.remove('is-summoning');
-        }, 520);
-        const rect = star.getBoundingClientRect();
-        if (typeof onStarSummon === 'function') {
-          onStarSummon(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        }
-      });
-
-      quote.addEventListener('pointerdown', (ev) => ev.stopPropagation());
-      quote.addEventListener('click', cycleQuote);
-      author.addEventListener('pointerdown', (ev) => ev.stopPropagation());
-      author.addEventListener('click', cycleQuote);
 
       main.append(star, eyebrow, quote, author);
 
@@ -1460,26 +1411,20 @@ void main() {
       eggBadge.textContent = '✦ Rare Chibi Shuangyao Appeared';
 
       hero.append(main, eggBadge);
-      starBtn = star;
       quoteEl = quote;
       authorEl = author;
       return hero;
     };
 
     const detach = () => {
-      if (swapTimer) {
-        clearTimeout(swapTimer);
-        swapTimer = 0;
-      }
-      if (spinTimer) {
-        clearTimeout(spinTimer);
-        spinTimer = 0;
+      if (revealTimer) {
+        clearTimeout(revealTimer);
+        revealTimer = 0;
       }
       heroEl?.remove();
       greetingEl?.removeAttribute(HERO_ATTR);
       heroEl = null;
       greetingEl = null;
-      starBtn = null;
       quoteEl = null;
       authorEl = null;
     };
@@ -1501,12 +1446,37 @@ void main() {
     };
 
     const setStageActive = (playing, meta) => {
-      stageActive = Boolean(playing);
-      eggActive = Boolean(playing && meta?.goldenBoost);
-      if (heroEl) {
-        heroEl.setAttribute('data-stage-active', stageActive ? '1' : '0');
-        heroEl.setAttribute('data-egg-active', eggActive ? '1' : '0');
+      if (disposed) return;
+      if (revealTimer) {
+        clearTimeout(revealTimer);
+        revealTimer = 0;
       }
+      if (playing) {
+        stageActive = true;
+        eggActive = Boolean(meta?.goldenBoost);
+        if (heroEl) {
+          heroEl.setAttribute('data-stage-active', '1');
+          heroEl.setAttribute('data-egg-active', eggActive ? '1' : '0');
+        }
+        return;
+      }
+
+      // Swap silently while hero is faded out, then gently fade the new quote back in.
+      currentQuote = pickNextQuote();
+      if (quoteEl && authorEl) {
+        quoteEl.textContent = `“${currentQuote.text}”`;
+        authorEl.textContent = `— ${currentQuote.author}`;
+      }
+      revealTimer = setTimeout(() => {
+        revealTimer = 0;
+        if (disposed) return;
+        stageActive = false;
+        eggActive = false;
+        if (heroEl) {
+          heroEl.setAttribute('data-stage-active', '0');
+          heroEl.setAttribute('data-egg-active', '0');
+        }
+      }, 160);
     };
 
     sync();
@@ -1533,7 +1503,7 @@ void main() {
     const t = ev.target;
     if (!t || typeof t.closest !== 'function') return true;
     return !t.closest(
-      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .agy-mascot, .agy-ps-drawer, .agy-mini-hud, .agy-ps-backdrop, .agy-home-hero-star, .agy-home-hero-quote, .agy-home-hero-author',
+      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .agy-mascot, .agy-ps-drawer, .agy-mini-hud, .agy-ps-backdrop',
     );
   };
 
@@ -1566,11 +1536,7 @@ void main() {
       (vx, vy) => ripple.disturbAtViewport(vx, vy, 'splash'),
       (playing, meta) => hero?.setStageActive(playing, meta),
     );
-    hero = createHomeHero(homeRoot, (sx, sy) => {
-      if (motionReduced()) return;
-      ripple.disturbAtViewport(sx, sy, 'click');
-      hakimi.play();
-    });
+    hero = createHomeHero(homeRoot);
 
     let lastMoveAt = 0;
     let lastMoveX = -9999;
