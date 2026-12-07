@@ -1,0 +1,117 @@
+/* ============================================================================
+   Mossy Deep Forest Green Dark Theme Tokens (Standalone AGY UI Tweaks)
+   Anchored to native dark forest palette (#131a14 / #dcead7 / #ebc975)
+   ============================================================================ */
+:root {
+  --agy-sidebar-bg: #101611;
+  --agy-surface-glass: #162018;
+  --agy-composer-bg: #101711;
+  --agy-user-bubble: #1d2a20;
+  --agy-accent: #57b885;
+  --agy-accent-bright: #72d19e;
+  --agy-gold: #ebc975;
+  --agy-hover-wash: rgba(180, 224, 190, 0.08);
+  --agy-border-subtle: rgba(180, 224, 190, 0.10);
+  --agy-border-strong: rgba(180, 224, 190, 0.18);
+
+  --agy-sidebar-peek-width: 320px;
+  --agy-sidebar-peek-opacity: 88%;
+  --agy-fastpick-bg-opacity: 90%;
+  --agy-fastpick-menu-opacity: 90%;
+  --agy-nav-card-opacity: 90%;
+
+  --agy-link-color: #6ecfa0;
+  --agy-inline-code-bg: rgba(110, 207, 160, 0.11);
+  --agy-inline-code-border: rgba(110, 207, 160, 0.22);
+  --agy-inline-code-color: #b9e8ce;
+  --agy-code-block-bg: #0c120d;
+  --agy-code-block-border: rgba(180, 224, 190, 0.12);
+
+  --agy-section-title-color: color-mix(in srgb, var(--agy-accent-bright) 58%, var(--foreground, #dcead7));
+  --agy-ws-header-color: var(--agy-gold);
+  --agy-ws-header-icon-color: color-mix(in srgb, var(--agy-gold) 86%, transparent);
+  --agy-selected-accent: var(--agy-accent-bright);
+  --agy-thinking-row-color: #72d19e;
+  --agy-tree-guide-color: rgba(180, 224, 190, 0.09);
+  --agy-tree-guide-active-color: rgba(114, 209, 158, 0.45);
+
+  --agy-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --agy-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-agy-ui-tweaks],
+html[data-agy-ui-tweaks] > body,
+html[data-agy-ui-tweaks] > body.theme-dark,
+html[data-agy-ui-tweaks] > body.dark-theme,
+html[data-agy-ui-tweaks] > body.dark,
+html[data-agy-ui-tweaks] > body.theme-light,
+html[data-agy-ui-tweaks] > body.light-theme,
+html[data-agy-ui-tweaks] > body.light {
+  color-scheme: dark !important;
+
+  /* Core Canvas & Surfaces */
+  --background: #131a14 !important;
+  --content: #131a14 !important;
+  --shell: #131a14 !important;
+  --body-background: #131a14 !important;
+  --shell-canvas: #101611 !important;
+  --sidebar: #101611 !important;
+  --card: #19221a !important;
+  --popover: #19221a !important;
+  --glass: #19221a !important;
+  --secondary: #212e23 !important;
+  --sidebar-secondary: #212e23 !important;
+  --muted: #18211a !important;
+  --sidebar-muted: #18211a !important;
+  --border: #243226 !important;
+  --card-border: #2c3d2f !important;
+  --glass-border: #2c3d2f !important;
+  --glass-shadow: 0 20px 44px -12px rgba(4, 10, 6, 0.56), 0 4px 12px -2px rgba(4, 10, 6, 0.34) !important;
+  --scrim: rgba(6, 11, 7, 0.72) !important;
+  --home-glow: radial-gradient(ellipse 65% 45% at 50% 0%, rgba(87, 184, 133, 0.10), transparent 72%) !important;
+  --glass-highlight: transparent !important;
+
+  /* Text & Ink */
+  --foreground: #dcead7 !important;
+  --popover-foreground: #dcead7 !important;
+  --secondary-foreground: #a7bea9 !important;
+  --muted-foreground: #7d9681 !important;
+  --placeholder: #5b7360 !important;
+  --code-foreground: #e0efe0 !important;
+
+  /* Semantic Accents */
+  --primary: #57b885 !important;
+  --primary-foreground: #0c150e !important;
+  --link: #6ecfa0 !important;
+  --success: #5ccb8a !important;
+  --warning: #ebc975 !important;
+  --error: #e87a7a !important;
+
+  /* Antigravity Onyx & Selection / Caret Tokens */
+  --onyx-frame: #0e140f !important;
+  --onyx-well: #151d16 !important;
+  --onyx-raised: #1b251d !important;
+  --onyx-selected: rgba(110, 207, 160, 0.12) !important;
+  --onyx-key: #27362a !important;
+
+  --fg-cursor: #6ecfa0 !important;
+  --focus-ring-color: rgba(87, 184, 133, 0.45) !important;
+  --focus-ring-offset-color: #131a14 !important;
+  --bg-selection: rgba(87, 184, 133, 0.26) !important;
+  --bg-selection-overlay: rgba(87, 184, 133, 0.22) !important;
+  --bg-cursor-line: rgba(180, 224, 190, 0.05) !important;
+
+  /* VS Code / Monaco Bridge Tokens */
+  --vscode-editor-background: #131a14 !important;
+  --vscode-editorGutter-background: #131a14 !important;
+  --vscode-panel-background: #131a14 !important;
+  --vscode-sideBar-background: #101611 !important;
+  --vscode-titleBar-activeBackground: #101611 !important;
+  --vscode-button-background: #57b885 !important;
+  --vscode-button-hoverBackground: #6ecfa0 !important;
+  --vscode-textLink-foreground: #6ecfa0 !important;
+}
+
+html[data-agy-ui-tweaks] ::selection {
+  background: var(--bg-selection, rgba(87, 184, 133, 0.26));
+}

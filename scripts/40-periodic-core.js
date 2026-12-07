@@ -1,0 +1,333 @@
+/*
+ * Derived from eosglyph/agy-claude-studio (MIT License)
+ * Copyright (c) eosglyph / agy-claude-studio contributors
+ */
+(() => {
+  const PERIODIC_ELEMENTS = Object.freeze([
+    { row: 1, col: 1, num: 1, symbol: 'H', name: 'Hydrogen' },
+    { row: 1, col: 18, num: 2, symbol: 'He', name: 'Helium' },
+
+    { row: 2, col: 1, num: 3, symbol: 'Li', name: 'Lithium' },
+    { row: 2, col: 2, num: 4, symbol: 'Be', name: 'Beryllium' },
+    { row: 2, col: 13, num: 5, symbol: 'B', name: 'Boron' },
+    { row: 2, col: 14, num: 6, symbol: 'C', name: 'Carbon' },
+    { row: 2, col: 15, num: 7, symbol: 'N', name: 'Nitrogen' },
+    { row: 2, col: 16, num: 8, symbol: 'O', name: 'Oxygen' },
+    { row: 2, col: 17, num: 9, symbol: 'F', name: 'Fluorine' },
+    { row: 2, col: 18, num: 10, symbol: 'Ne', name: 'Neon' },
+
+    { row: 3, col: 1, num: 11, symbol: 'Na', name: 'Sodium' },
+    { row: 3, col: 2, num: 12, symbol: 'Mg', name: 'Magnesium' },
+    { row: 3, col: 13, num: 13, symbol: 'Al', name: 'Aluminum' },
+    { row: 3, col: 14, num: 14, symbol: 'Si', name: 'Silicon' },
+    { row: 3, col: 15, num: 15, symbol: 'P', name: 'Phosphorus' },
+    { row: 3, col: 16, num: 16, symbol: 'S', name: 'Sulfur' },
+    { row: 3, col: 17, num: 17, symbol: 'Cl', name: 'Chlorine' },
+    { row: 3, col: 18, num: 18, symbol: 'Ar', name: 'Argon' },
+
+    { row: 4, col: 1, num: 19, symbol: 'K', name: 'Potassium' },
+    { row: 4, col: 2, num: 20, symbol: 'Ca', name: 'Calcium' },
+    { row: 4, col: 3, num: 21, symbol: 'Sc', name: 'Scandium' },
+    { row: 4, col: 4, num: 22, symbol: 'Ti', name: 'Titanium' },
+    { row: 4, col: 5, num: 23, symbol: 'V', name: 'Vanadium' },
+    { row: 4, col: 6, num: 24, symbol: 'Cr', name: 'Chromium' },
+    { row: 4, col: 7, num: 25, symbol: 'Mn', name: 'Manganese' },
+    { row: 4, col: 8, num: 26, symbol: 'Fe', name: 'Iron' },
+    { row: 4, col: 9, num: 27, symbol: 'Co', name: 'Cobalt' },
+    { row: 4, col: 10, num: 28, symbol: 'Ni', name: 'Nickel' },
+    { row: 4, col: 11, num: 29, symbol: 'Cu', name: 'Copper' },
+    { row: 4, col: 12, num: 30, symbol: 'Zn', name: 'Zinc' },
+    { row: 4, col: 13, num: 31, symbol: 'Ga', name: 'Gallium' },
+    { row: 4, col: 14, num: 32, symbol: 'Ge', name: 'Germanium' },
+    { row: 4, col: 15, num: 33, symbol: 'As', name: 'Arsenic' },
+    { row: 4, col: 16, num: 34, symbol: 'Se', name: 'Selenium' },
+    { row: 4, col: 17, num: 35, symbol: 'Br', name: 'Bromine' },
+    { row: 4, col: 18, num: 36, symbol: 'Kr', name: 'Krypton' },
+
+    { row: 5, col: 1, num: 37, symbol: 'Rb', name: 'Rubidium' },
+    { row: 5, col: 2, num: 38, symbol: 'Sr', name: 'Strontium' },
+    { row: 5, col: 3, num: 39, symbol: 'Y', name: 'Yttrium' },
+    { row: 5, col: 4, num: 40, symbol: 'Zr', name: 'Zirconium' },
+    { row: 5, col: 5, num: 41, symbol: 'Nb', name: 'Niobium' },
+    { row: 5, col: 6, num: 42, symbol: 'Mo', name: 'Molybdenum' },
+    { row: 5, col: 7, num: 43, symbol: 'Tc', name: 'Technetium' },
+    { row: 5, col: 8, num: 44, symbol: 'Ru', name: 'Ruthenium' },
+    { row: 5, col: 9, num: 45, symbol: 'Rh', name: 'Rhodium' },
+    { row: 5, col: 10, num: 46, symbol: 'Pd', name: 'Palladium' },
+    { row: 5, col: 11, num: 47, symbol: 'Ag', name: 'Silver' },
+    { row: 5, col: 12, num: 48, symbol: 'Cd', name: 'Cadmium' },
+    { row: 5, col: 13, num: 49, symbol: 'In', name: 'Indium' },
+    { row: 5, col: 14, num: 50, symbol: 'Sn', name: 'Tin' },
+    { row: 5, col: 15, num: 51, symbol: 'Sb', name: 'Antimony' },
+    { row: 5, col: 16, num: 52, symbol: 'Te', name: 'Tellurium' },
+    { row: 5, col: 17, num: 53, symbol: 'I', name: 'Iodine' },
+    { row: 5, col: 18, num: 54, symbol: 'Xe', name: 'Xenon' },
+
+    { row: 6, col: 1, num: 55, symbol: 'Cs', name: 'Cesium', faded: true },
+    { row: 6, col: 2, num: 56, symbol: 'Ba', name: 'Barium', faded: true },
+    { row: 6, col: 3, num: '', symbol: '57-71', name: 'Lanthanides', isRange: true, faded: true },
+    { row: 6, col: 4, num: 72, symbol: 'Hf', name: 'Hafnium', faded: true },
+    { row: 6, col: 5, num: 73, symbol: 'Ta', name: 'Tantalum', faded: true },
+    { row: 6, col: 6, num: 74, symbol: 'W', name: 'Tungsten', faded: true },
+    { row: 6, col: 7, num: 75, symbol: 'Re', name: 'Rhenium', faded: true },
+    { row: 6, col: 8, num: 76, symbol: 'Os', name: 'Osmium', faded: true },
+    { row: 6, col: 9, num: 77, symbol: 'Ir', name: 'Iridium', faded: true },
+    { row: 6, col: 10, num: 78, symbol: 'Pt', name: 'Platinum', faded: true },
+    { row: 6, col: 11, num: 79, symbol: 'Au', name: 'Gold', faded: true },
+    { row: 6, col: 12, num: 80, symbol: 'Hg', name: 'Mercury', faded: true },
+    { row: 6, col: 13, num: 81, symbol: 'Tl', name: 'Thallium', faded: true },
+    { row: 6, col: 14, num: 82, symbol: 'Pb', name: 'Lead', faded: true },
+    { row: 6, col: 15, num: 83, symbol: 'Bi', name: 'Bismuth', faded: true },
+    { row: 6, col: 16, num: 84, symbol: 'Po', name: 'Polonium', faded: true },
+    { row: 6, col: 17, num: 85, symbol: 'At', name: 'Astatine', faded: true },
+    { row: 6, col: 18, num: 86, symbol: 'Rn', name: 'Radon', faded: true },
+  ]);
+
+  const ELEMENT_BY_NAME = new Map();
+  for (const el of PERIODIC_ELEMENTS) {
+    if (!el.isRange && el.name) ELEMENT_BY_NAME.set(el.name.toLowerCase(), el);
+  }
+
+  const GEMINI4_SPECS = Object.freeze({
+    H: {
+      title: 'Gemini 4 Hydrogen',
+      slug: 'gemini-4-hydrogen',
+      theme: 'hydrogen',
+      isHero: false,
+      isNew: false,
+      paid: false,
+      desc: '轻量高效、响应迅捷，适合高频日常编码、代理流转与多模态检索。',
+      context: '1M input · 64K output',
+    },
+    C: {
+      title: 'Gemini 4 Carbon',
+      slug: 'gemini-4-carbon',
+      theme: 'carbon',
+      isHero: false,
+      isNew: false,
+      paid: true,
+      desc: '面向长程复杂代理任务与深度工程架构的旗舰推理主力。',
+      context: '1M input · 32K output',
+    },
+    Ne: {
+      title: 'Gemini 4 Neon',
+      slug: 'gemini-4-neon',
+      theme: 'neon',
+      isHero: true,
+      isNew: true,
+      paid: false,
+      desc: '前沿智能与高速端到端交付兼具的新一代主力模型。',
+      context: '1M input · 64K output',
+    },
+    Ar: {
+      title: 'Gemini 4 Argon',
+      slug: 'gemini-4-argon',
+      theme: 'argon',
+      isHero: false,
+      isNew: false,
+      paid: false,
+      desc: '稳健精准，擅长复杂软件工程重构与细粒度逻辑推演。',
+      context: '1M input · 32K output',
+    },
+  });
+
+  const EFFORT_DISPLAY_MAP = {
+    none: 'None',
+    off: 'Off',
+    minimal: 'Minimal',
+    light: 'Light',
+    low: 'Low',
+    medium: 'Medium',
+    high: 'High',
+    xhigh: 'XHigh',
+    extra: 'Extra',
+    'extra high': 'Extra High',
+    max: 'Max',
+    ultra: 'Ultra',
+  };
+
+  const EFFORT_ORDER = {
+    none: 0,
+    off: 0,
+    minimal: 1,
+    light: 2,
+    low: 3,
+    medium: 4,
+    high: 5,
+    xhigh: 6,
+    extra: 6,
+    max: 7,
+    ultra: 8,
+  };
+
+  const parseOptionEffort = (label) => {
+    const raw = String(label || '').trim();
+    const m = raw.match(
+      /^(.+?)\s*(?:\((None|Off|Minimal|Light|Low|Medium|Extra\s+High|High|Extra|XHigh|Max|Ultra)\)|\s+(None|Off|Minimal|Light|Low|Medium|Extra\s+High|High|Extra|XHigh|Max|Ultra))\s*$/i,
+    );
+    if (!m) return { base: raw, effortId: '', effortDisplay: '' };
+    const rawEff = (m[2] || m[3] || '').toLowerCase().replace(/\s+/g, ' ');
+    const effortId = rawEff === 'extra' || rawEff === 'extra high' ? 'xhigh' : rawEff;
+    const effortDisplay = EFFORT_DISPLAY_MAP[rawEff] || m[2] || m[3] || rawEff;
+    return { base: m[1].trim(), effortId, effortDisplay };
+  };
+
+  const matchGemini4Element = (baseName) => {
+    const m = String(baseName || '').trim().match(/^gemini\s+4\s+([a-z]+)\b/i);
+    return m ? ELEMENT_BY_NAME.get(m[1].toLowerCase()) || null : null;
+  };
+
+  const isNonSelectableModelOption = (opt) => {
+    if (!opt || typeof opt !== 'object') return true;
+    if (opt.disabled === true) return true;
+    if (opt.isUpgrade === true || opt.upgradeOnly === true || opt.isPlanLocked === true) return true;
+    if (opt.kind === 'upgrade' || opt.kind === 'upsell' || opt.kind === 'plan_locked') return true;
+    return false;
+  };
+
+  const isSameOption = (a, b) => {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (a.value !== undefined && b.value !== undefined && a.value === b.value) return true;
+    if (a.modelId && b.modelId && a.modelId === b.modelId) return true;
+    if (a.label && b.label && a.label === b.label) return true;
+    return false;
+  };
+
+  const classifyCategory = (baseName, elementEl) => {
+    if (elementEl) return 'gemini4';
+    const lower = String(baseName || '').toLowerCase();
+    if (/\borchestrator\b/.test(lower)) return 'orchestrator';
+    if (/\bgemini\b/.test(lower)) return 'gemini';
+    if (/\bclaude\b/.test(lower)) return 'claude';
+    return 'other';
+  };
+
+  const slugFromBaseName = (baseName) =>
+    String(baseName || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  const groupModelOptions = (modelOptions, selectedModel) => {
+    const opts = Array.isArray(modelOptions) ? modelOptions : [];
+    const familyMap = new Map();
+    const families = [];
+
+    for (const opt of opts) {
+      if (!opt || typeof opt !== 'object' || isNonSelectableModelOption(opt)) continue;
+      const label = String(opt.label || opt.modelId || '').trim();
+      if (!label) continue;
+      const parsed = parseOptionEffort(label);
+      const baseName = parsed.base || label;
+      const key = baseName.toLowerCase();
+      let fam = familyMap.get(key);
+      if (!fam) {
+        const elementEl = matchGemini4Element(baseName);
+        const elementSymbol = elementEl ? elementEl.symbol : '';
+        const spec = elementSymbol ? GEMINI4_SPECS[elementSymbol] || null : null;
+        fam = {
+          id: slugFromBaseName(baseName) || key,
+          baseName,
+          category: classifyCategory(baseName, elementEl),
+          elementSymbol,
+          variants: [],
+          isSelected: false,
+          selectedEffortId: '',
+          selectedOption: null,
+          tagTitle: String(opt.tagTitle || '').trim(),
+          tagDescription: String(opt.tagDescription || '').trim(),
+          modelIdBase: spec?.slug || slugFromBaseName(baseName),
+          spec,
+        };
+        familyMap.set(key, fam);
+        families.push(fam);
+      }
+
+      if (!fam.tagTitle && opt.tagTitle) fam.tagTitle = String(opt.tagTitle).trim();
+      if (!fam.tagDescription && opt.tagDescription) fam.tagDescription = String(opt.tagDescription).trim();
+
+      const variant = {
+        effortId: parsed.effortId || 'default',
+        effortDisplay: parsed.effortDisplay || '',
+        label,
+        modelId: String(opt.modelId || ''),
+        option: opt,
+      };
+      fam.variants.push(variant);
+
+      if (isSameOption(opt, selectedModel)) {
+        fam.isSelected = true;
+        fam.selectedEffortId = variant.effortId;
+        fam.selectedOption = opt;
+      }
+    }
+
+    for (const fam of families) {
+      fam.variants.sort((a, b) => {
+        const oa = Object.prototype.hasOwnProperty.call(EFFORT_ORDER, a.effortId) ? EFFORT_ORDER[a.effortId] : 99;
+        const ob = Object.prototype.hasOwnProperty.call(EFFORT_ORDER, b.effortId) ? EFFORT_ORDER[b.effortId] : 99;
+        return oa - ob;
+      });
+    }
+
+    const bySymbol = Object.create(null);
+    for (const fam of families) {
+      if (fam.elementSymbol && !bySymbol[fam.elementSymbol]) {
+        bySymbol[fam.elementSymbol] = fam;
+      }
+    }
+
+    const tiles = PERIODIC_ELEMENTS.map((el) => {
+      const fam = !el.isRange && el.symbol ? bySymbol[el.symbol] || null : null;
+      const spec = !el.isRange && el.symbol ? GEMINI4_SPECS[el.symbol] || null : null;
+      const isAvailableInHost = Boolean(fam);
+      const isLaunched = Boolean(fam || spec);
+      const isPreviewOnly = Boolean(spec && !fam);
+      const theme = spec ? spec.theme : isLaunched ? 'hydrogen' : '';
+      return {
+        ...el,
+        family: fam,
+        spec,
+        theme,
+        isLaunched,
+        isAvailableInHost,
+        isPreviewOnly,
+        isNew: Boolean(spec?.isNew || fam?.tagTitle === 'New'),
+        isSelected: Boolean(fam?.isSelected),
+      };
+    });
+
+    const otherFamilies = families.filter((f) => !f.elementSymbol);
+
+    return { families, otherFamilies, bySymbol, tiles };
+  };
+
+  const pickPreferredVariant = (family, currentEffortId) => {
+    if (!family || !Array.isArray(family.variants) || family.variants.length === 0) return null;
+    if (family.selectedOption) {
+      const exact = family.variants.find((v) => isSameOption(v.option, family.selectedOption));
+      if (exact) return exact;
+    }
+    const cur = String(currentEffortId || '').toLowerCase();
+    if (cur) {
+      const hit = family.variants.find((v) => v.effortId === cur);
+      if (hit) return hit;
+    }
+    return (
+      family.variants.find((v) => v.effortId === 'high') ||
+      family.variants.find((v) => v.effortId === 'medium') ||
+      family.variants[0]
+    );
+  };
+
+  globalThis.__agyUiTweaksPeriodicCore = {
+    PERIODIC_ELEMENTS,
+    GEMINI4_SPECS,
+    parseOptionEffort,
+    groupModelOptions,
+    pickPreferredVariant,
+    isSameOption,
+  };
+})();

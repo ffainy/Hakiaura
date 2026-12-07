@@ -414,7 +414,7 @@
         "lineHeight": null,
         "letterSpacing": null
       },
-      // 回合底部模型与 token 增量条（Claude Studio）
+      // 回合底部模型与 token 增量条（可选统计条）
       "turnBar": {
         "family": "stats",
         "size": null,
@@ -581,7 +581,7 @@
         "lineHeight": null,
         "letterSpacing": null
       },
-      // Claude Studio 欢迎页标题与仪表盘面板
+      // 欢迎页标题与面板
       "studioHome": {
         "family": null,
         "size": null,

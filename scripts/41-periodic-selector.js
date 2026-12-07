@@ -1,0 +1,337 @@
+(() => {
+  const AgyTweaks = globalThis.__agyUiTweaks;
+  const Core = globalThis.__agyUiTweaksPeriodicCore;
+  if (!AgyTweaks || !Core) return;
+
+  let backdropEl = null;
+  let drawerEl = null;
+  let activeTab = 'periodic';
+  let activeModelBtn = null;
+  let hoveredTile = null;
+
+  const esc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const closeDrawer = () => {
+    if (backdropEl) {
+      backdropEl.remove();
+      backdropEl = null;
+    }
+    if (drawerEl) {
+      drawerEl.remove();
+      drawerEl = null;
+    }
+    activeModelBtn = null;
+    hoveredTile = null;
+  };
+
+  const selectOptionAndClose = (option) => {
+    const fp = AgyTweaks.getModelFiberProps(activeModelBtn);
+    if (!fp || typeof fp.setSelectedModel !== 'function' || !option) return;
+    try {
+      fp.setSelectedModel(option);
+    } catch (err) {
+      console.warn('[agy-ui-tweaks] setSelectedModel failed:', err);
+    }
+    closeDrawer();
+    AgyTweaks.scheduleSync();
+  };
+
+  const renderPreview = (previewEl, tile, currentEffortId) => {
+    if (!previewEl) return;
+    if (!tile || !tile.isLaunched) {
+      previewEl.innerHTML =
+        '<div class="agy-ps-preview-row"><div class="agy-ps-preview-details">' +
+        '<div class="agy-ps-preview-title">悬停或点选已点亮元素</div>' +
+        '<p class="agy-ps-preview-desc">点击元素直接按当前思考强度切换模型，或点击下方思考强度按钮切换具体档位。</p>' +
+        '</div></div>';
+      return;
+    }
+    const fam = tile.family;
+    const spec = tile.spec;
+    const title = fam?.baseName || spec?.title || tile.name;
+    const slug = fam?.modelIdBase || spec?.slug || '';
+    const desc = fam?.tagDescription || spec?.desc || 'Antigravity 可用模型';
+    const themeCls = tile.theme ? `agy-ps-theme-${tile.theme}` : '';
+    const badgeHtml = tile.isNew
+      ? '<span class="agy-ps-badge is-new">New</span>'
+      : tile.isPreviewOnly
+        ? '<span class="agy-ps-badge is-locked">当前不可用</span>'
+        : '';
+
+    const variants = Array.isArray(fam?.variants) ? fam.variants : [];
+    const activeVariant = fam?.selectedOption
+      ? variants.find((v) => Core.isSameOption(v.option, fam.selectedOption))
+      : Core.pickPreferredVariant(fam, currentEffortId);
+
+    const effortHtml =
+      variants.length > 1
+        ? `<div class="agy-ps-effort-row"><span class="agy-ps-effort-lbl">思考强度：</span>${variants
+            .map((v) => {
+              const isAct = activeVariant && v === activeVariant;
+              const lbl = v.effortDisplay || v.label;
+              return `<button type="button" class="agy-ps-effort-btn${isAct ? ' is-active' : ''}" data-effort-idx="${variants.indexOf(v)}">${esc(lbl)}</button>`;
+            })
+            .join('')}</div>`
+        : '';
+
+    previewEl.innerHTML =
+      `<div class="agy-ps-preview-row">` +
+      `  <div class="agy-ps-swatch is-launched ${themeCls}">` +
+      `    <span class="agy-ps-num">${esc(tile.num)}</span>` +
+      `    <span class="agy-ps-sym">${esc(tile.symbol)}</span>` +
+      `  </div>` +
+      `  <div class="agy-ps-preview-details">` +
+      `    <div class="agy-ps-preview-head">` +
+      `      <span class="agy-ps-preview-title">${esc(title)}</span>` +
+      (slug ? `<span class="agy-ps-preview-slug">${esc(slug)}</span>` : '') +
+      badgeHtml +
+      `    </div>` +
+      `    <p class="agy-ps-preview-desc">${esc(desc)}</p>` +
+      `  </div>` +
+      `</div>` +
+      effortHtml;
+
+    previewEl.querySelectorAll('.agy-ps-effort-btn').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const idx = Number(btn.getAttribute('data-effort-idx'));
+        const v = variants[idx];
+        if (v?.option) selectOptionAndClose(v.option);
+      });
+    });
+  };
+
+  const renderDrawer = () => {
+    if (!drawerEl || !activeModelBtn) return;
+    const fp = AgyTweaks.getModelFiberProps(activeModelBtn);
+    if (!fp || !Array.isArray(fp.modelOptions)) {
+      closeDrawer();
+      return;
+    }
+
+    const currentParsed = Core.parseOptionEffort(fp.selectedModel?.label || fp.selectedModel?.modelId || '');
+    const currentEffortId = currentParsed.effortId || 'high';
+    const grouped = Core.groupModelOptions(fp.modelOptions, fp.selectedModel);
+    const defaultTile =
+      hoveredTile ||
+      grouped.tiles.find((t) => t.isSelected) ||
+      grouped.tiles.find((t) => t.isAvailableInHost && t.symbol === 'Ne') ||
+      grouped.tiles.find((t) => t.isAvailableInHost) ||
+      null;
+
+    const tabs = [
+      { id: 'periodic', label: '元素周期表' },
+      { id: 'all', label: `全部模型 (${grouped.families.length})` },
+      { id: 'claude', label: 'Claude' },
+      { id: 'orchestrator', label: '编排器' },
+    ];
+
+    let contentHtml = '';
+    if (activeTab === 'periodic') {
+      const tilesHtml = grouped.tiles
+        .map((t, idx) => {
+          const classes = ['agy-ps-tile'];
+          if (t.faded) classes.push('is-faded-row');
+          if (t.isRange) classes.push('is-range-placeholder');
+          if (t.isLaunched) {
+            classes.push('is-launched');
+            if (t.theme) classes.push(`agy-ps-theme-${t.theme}`);
+          } else {
+            classes.push('is-dormant');
+          }
+          if (t.isPreviewOnly) classes.push('is-preview-only');
+          if (t.isSelected) classes.push('is-selected');
+          if (defaultTile && defaultTile.symbol === t.symbol && !t.isSelected) classes.push('is-pinned');
+
+          const pip = t.isAvailableInHost ? '<span class="agy-ps-pip" aria-hidden="true"></span>' : '';
+          const numHtml = t.num !== '' ? `<span class="agy-ps-num">${esc(t.num)}</span>` : '';
+          return (
+            `<button type="button" class="${classes.join(' ')}" style="grid-row:${t.row};grid-column:${t.col}" data-tile-idx="${idx}" title="${esc(t.family?.baseName || t.spec?.title || t.name)}">` +
+            numHtml +
+            `<span class="agy-ps-sym">${esc(t.symbol)}</span>` +
+            pip +
+            `</button>`
+          );
+        })
+        .join('');
+
+      const extraHtml =
+        grouped.otherFamilies.length > 0
+          ? `<div class="agy-ps-other-title">其他可用模型</div><div class="agy-ps-list">${grouped.otherFamilies
+              .map((fam) => {
+                const v = Core.pickPreferredVariant(fam, currentEffortId);
+                return (
+                  `<button type="button" class="agy-ps-list-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}">` +
+                  `<div class="agy-ps-preview-head"><span class="agy-ps-preview-title">${esc(fam.baseName)}</span>${fam.isSelected ? '<span class="agy-ps-badge is-new">当前</span>' : ''}</div>` +
+                  `<span class="agy-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
+                  `</button>`
+                );
+              })
+              .join('')}</div>`
+          : '';
+
+      contentHtml =
+        `<div class="agy-ps-stage"><div class="agy-ps-grid">` +
+        `  <div class="agy-ps-saddle">` +
+        `    <div class="agy-ps-eyebrow">PERIODIC TABLE OF MODELS</div>` +
+        `    <h3 class="agy-ps-board-title">Gemini 4</h3>` +
+        `    <div class="agy-ps-legend">已点亮 ${grouped.tiles.filter((t) => t.isAvailableInHost).length} 个元素 · Alt+点击切回原生列表</div>` +
+        `  </div>` +
+        tilesHtml +
+        `</div></div>` +
+        `<div class="agy-ps-preview"></div>` +
+        extraHtml;
+    } else {
+      const filtered = grouped.families.filter((fam) => {
+        if (activeTab === 'all') return true;
+        return fam.category === activeTab;
+      });
+      contentHtml =
+        filtered.length > 0
+          ? `<div class="agy-ps-list">${filtered
+              .map((fam) => {
+                const v = Core.pickPreferredVariant(fam, currentEffortId);
+                const effs = fam.variants.length > 1
+                  ? `<div class="agy-ps-effort-row">${fam.variants
+                      .map((item, idx) => `<span class="agy-ps-effort-btn${fam.selectedOption && Core.isSameOption(item.option, fam.selectedOption) ? ' is-active' : ''}" data-list-fam="${esc(fam.id)}" data-list-var="${idx}">${esc(item.effortDisplay || item.label)}</span>`)
+                      .join('')}</div>`
+                  : '';
+                return (
+                  `<div class="agy-ps-list-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}">` +
+                  `<div class="agy-ps-preview-head"><span class="agy-ps-preview-title">${esc(fam.baseName)}</span>${fam.isSelected ? '<span class="agy-ps-badge is-new">当前</span>' : ''}</div>` +
+                  `<span class="agy-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
+                  effs +
+                  `</div>`
+                );
+              })
+              .join('')}</div>`
+          : '<div class="agy-ps-preview"><div class="agy-ps-preview-title">该分类下暂无模型</div></div>';
+    }
+
+    drawerEl.innerHTML =
+      `<div class="agy-ps-header">` +
+      `  <div class="agy-ps-title">选择模型 <span class="agy-ps-hint">Esc 关闭</span></div>` +
+      `  <button type="button" class="agy-ps-close" aria-label="关闭">&times;</button>` +
+      `</div>` +
+      `<div class="agy-ps-body">` +
+      `  <div class="agy-ps-tabs">${tabs
+        .map((tab) => `<button type="button" class="agy-ps-chip${activeTab === tab.id ? ' is-active' : ''}" data-tab-id="${tab.id}">${esc(tab.label)}</button>`)
+        .join('')}</div>` +
+      contentHtml +
+      `</div>`;
+
+    drawerEl.querySelector('.agy-ps-close')?.addEventListener('click', closeDrawer);
+
+    drawerEl.querySelectorAll('.agy-ps-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.getAttribute('data-tab-id') || 'periodic';
+        renderDrawer();
+      });
+    });
+
+    if (activeTab === 'periodic') {
+      const previewEl = drawerEl.querySelector('.agy-ps-preview');
+      renderPreview(previewEl, defaultTile, currentEffortId);
+
+      drawerEl.querySelectorAll('.agy-ps-tile.is-launched').forEach((btn) => {
+        const idx = Number(btn.getAttribute('data-tile-idx'));
+        const tile = grouped.tiles[idx];
+        if (!tile) return;
+        btn.addEventListener('mouseenter', () => {
+          hoveredTile = tile;
+          renderPreview(previewEl, tile, currentEffortId);
+        });
+        btn.addEventListener('focus', () => {
+          hoveredTile = tile;
+          renderPreview(previewEl, tile, currentEffortId);
+        });
+        btn.addEventListener('click', () => {
+          if (!tile.family || tile.isPreviewOnly) return;
+          const variant = Core.pickPreferredVariant(tile.family, currentEffortId);
+          if (variant?.option) selectOptionAndClose(variant.option);
+        });
+      });
+    }
+
+    drawerEl.querySelectorAll('[data-fam-id]').forEach((card) => {
+      const fid = card.getAttribute('data-fam-id');
+      const fam = grouped.families.find((f) => f.id === fid);
+      if (!fam) return;
+      card.querySelectorAll('[data-list-var]').forEach((effBtn) => {
+        effBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const vIdx = Number(effBtn.getAttribute('data-list-var'));
+          const variant = fam.variants[vIdx];
+          if (variant?.option) selectOptionAndClose(variant.option);
+        });
+      });
+      card.addEventListener('click', () => {
+        const variant = Core.pickPreferredVariant(fam, currentEffortId);
+        if (variant?.option) selectOptionAndClose(variant.option);
+      });
+    });
+  };
+
+  const openDrawer = (modelBtn) => {
+    closeDrawer();
+    activeModelBtn = modelBtn;
+    activeTab = 'periodic';
+    hoveredTile = null;
+
+    backdropEl = document.createElement('div');
+    backdropEl.className = 'agy-ps-backdrop';
+    backdropEl.addEventListener('click', closeDrawer);
+
+    drawerEl = document.createElement('div');
+    drawerEl.className = 'agy-ps-drawer';
+    drawerEl.setAttribute('role', 'dialog');
+    drawerEl.setAttribute('aria-modal', 'true');
+    drawerEl.setAttribute('aria-label', '选择模型');
+
+    document.body.appendChild(backdropEl);
+    document.body.appendChild(drawerEl);
+    renderDrawer();
+  };
+
+  const onCaptureClick = (ev) => {
+    if (AgyTweaks.destroyed) return;
+    if (ev.altKey || ev.shiftKey || ev.ctrlKey || ev.metaKey) return;
+    const modelBtn = ev.target?.closest?.('[data-testid="model-selector-trigger"]');
+    if (!modelBtn) return;
+    if (modelBtn.disabled || modelBtn.getAttribute('aria-disabled') === 'true') return;
+    const fp = AgyTweaks.getModelFiberProps(modelBtn);
+    if (!fp || !Array.isArray(fp.modelOptions) || fp.modelOptions.length === 0) return;
+
+    ev.stopPropagation();
+    if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+    ev.preventDefault();
+
+    if (drawerEl && activeModelBtn === modelBtn) {
+      closeDrawer();
+      return;
+    }
+    openDrawer(modelBtn);
+  };
+
+  const onKeyDown = (ev) => {
+    if (AgyTweaks.destroyed || !drawerEl) return;
+    if (ev.key === 'Escape') {
+      ev.stopPropagation();
+      closeDrawer();
+    }
+  };
+
+  document.addEventListener('click', onCaptureClick, true);
+  document.addEventListener('keydown', onKeyDown, true);
+
+  AgyTweaks.registerCleanup(() => {
+    document.removeEventListener('click', onCaptureClick, true);
+    document.removeEventListener('keydown', onKeyDown, true);
+    closeDrawer();
+  });
+})();

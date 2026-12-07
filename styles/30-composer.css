@@ -1,0 +1,132 @@
+/* ============================================================================
+   Modern Mossy Floating Composer, Smooth Caret & Minimal Passive HUD Pill
+   ============================================================================ */
+html[data-agy-ui-tweaks] #antigravity\.agentSidePanelInputBox {
+  overflow: visible !important;
+}
+
+html[data-agy-ui-tweaks] .surface-composer-card {
+  position: relative !important;
+  overflow: visible !important;
+  background: color-mix(in srgb, var(--agy-composer-bg, #101711) 92%, transparent) !important;
+  border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
+  border-radius: 16px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 234, 215, 0.06),
+    0 10px 30px -10px rgba(4, 10, 6, 0.45),
+    0 2px 8px rgba(4, 10, 6, 0.22) !important;
+  transition:
+    border-color 180ms ease,
+    box-shadow 200ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 180ms ease !important;
+}
+
+html[data-agy-ui-tweaks] .surface-composer-card:focus-within {
+  border-color: color-mix(in srgb, var(--agy-accent, #57b885) 55%, var(--agy-border-strong, rgba(180, 224, 190, 0.22))) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--agy-accent, #57b885) 24%, transparent),
+    0 12px 34px -10px rgba(4, 10, 6, 0.55),
+    0 0 22px -6px rgba(87, 184, 133, 0.18) !important;
+}
+
+/* Keep collapsed floating composer pill crisp in maximized right-pane mode */
+html[data-agy-ui-tweaks] .agy-floating-composer-pill > .surface-composer-card,
+html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer"][data-mode="collapsed"] > .surface-composer-card {
+  border-radius: 21px !important;
+  overflow: hidden !important;
+}
+
+/* Smooth Typing Cursor Gliding Animation (.agy-smooth-caret) */
+html[data-agy-ui-tweaks] [data-agy-caret-host="1"] {
+  position: relative !important;
+}
+
+html[data-agy-ui-tweaks] [contenteditable="true"][data-agy-smooth-caret="1"] {
+  caret-color: transparent !important;
+}
+
+.agy-smooth-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 20px;
+  border-radius: 1px;
+  background: var(--agy-accent-bright, #72d19e);
+  box-shadow: 0 0 8px rgba(114, 209, 158, 0.55);
+  pointer-events: none;
+  z-index: 12;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform;
+  transition:
+    transform 55ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 70ms ease;
+}
+
+.agy-smooth-caret[data-agy-caret-visible="1"] {
+  opacity: 1;
+  visibility: visible;
+  animation: agyCaretBlink 1.05s step-end infinite;
+}
+
+.agy-smooth-caret[data-agy-caret-visible="1"][data-agy-caret-typing="1"] {
+  animation: none;
+  opacity: 1;
+}
+
+@keyframes agyCaretBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Ultra-minimal Passive Quota Pill (.agy-mini-hud) */
+.agy-mini-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  margin-left: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.14));
+  background: rgba(16, 22, 17, 0.65);
+  color: var(--secondary-foreground, #a7bea9);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+  cursor: default;
+  flex-shrink: 0;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.agy-mini-hud:hover {
+  border-color: var(--agy-border-strong, rgba(180, 224, 190, 0.25));
+  background: rgba(24, 34, 26, 0.85);
+  color: var(--foreground, #dcead7);
+}
+
+.agy-mini-hud-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--agy-accent-bright, #72d19e);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--agy-accent-bright, #72d19e) 55%, transparent);
+}
+
+.agy-mini-hud[data-tone="warn"] .agy-mini-hud-dot {
+  background: var(--agy-gold, #ebc975);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--agy-gold, #ebc975) 55%, transparent);
+}
+
+.agy-mini-hud[data-tone="low"] .agy-mini-hud-dot {
+  background: var(--error, #e87a7a);
+  box-shadow: 0 0 6px rgba(232, 122, 122, 0.55);
+}

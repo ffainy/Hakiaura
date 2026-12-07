@@ -1,4 +1,7 @@
 (() => {
+  const AgyTweaks = globalThis.__agyUiTweaks;
+  if (!AgyTweaks) return;
+
   const EDGE_FAST_X = 18;
   const EDGE_TRIGGER_X = 36;
   const EDGE_CANCEL_X = 44;
@@ -45,7 +48,6 @@
     },
   ];
 
-  let destroyed = false;
   let wasCollapsed = false;
   let peekReady = false;
   let peekState = 'closed';
@@ -123,7 +125,7 @@
   };
 
   const syncSidebarFooterDock = () => {
-    if (destroyed) return;
+    if (AgyTweaks.destroyed) return;
     const settingsBtn = document.querySelector('[data-testid="settings-button"]');
     const footer = settingsBtn?.parentElement;
     if (!settingsBtn || !footer) return;
@@ -154,7 +156,6 @@
         proxyBtn = document.createElement('button');
         proxyBtn.type = 'button';
         proxyBtn.setAttribute(FOOTER_PROXY_ATTR, item.key);
-        proxyBtn.setAttribute('data-ag-cs-i18n-ignore', '1');
         proxyBtn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -190,7 +191,7 @@
   };
 
   const scheduleFooterSync = () => {
-    if (destroyed || footerSyncRaf !== null) return;
+    if (AgyTweaks.destroyed || footerSyncRaf !== null) return;
     footerSyncRaf = requestAnimationFrame(() => {
       footerSyncRaf = null;
       syncSidebarFooterDock();
@@ -198,7 +199,7 @@
   };
 
   const attachFooterObserver = () => {
-    if (destroyed) return;
+    if (AgyTweaks.destroyed) return;
     const pane0 = getPane0();
     if (!pane0) {
       if (footerRetryTimer === null) {
@@ -244,20 +245,14 @@
       settingsBtn.removeAttribute(FOOTER_ACTIVE_ATTR);
       if ('agyOrigTitle' in settingsBtn.dataset) {
         const origTitle = settingsBtn.dataset.agyOrigTitle;
-        if (origTitle === '__NONE__') {
-          settingsBtn.removeAttribute('title');
-        } else {
-          settingsBtn.setAttribute('title', origTitle);
-        }
+        if (origTitle === '__NONE__') settingsBtn.removeAttribute('title');
+        else settingsBtn.setAttribute('title', origTitle);
         delete settingsBtn.dataset.agyOrigTitle;
       }
       if ('agyOrigAriaLabel' in settingsBtn.dataset) {
         const origAria = settingsBtn.dataset.agyOrigAriaLabel;
-        if (origAria === '__NONE__') {
-          settingsBtn.removeAttribute('aria-label');
-        } else {
-          settingsBtn.setAttribute('aria-label', origAria);
-        }
+        if (origAria === '__NONE__') settingsBtn.removeAttribute('aria-label');
+        else settingsBtn.setAttribute('aria-label', origAria);
         delete settingsBtn.dataset.agyOrigAriaLabel;
       }
     }
@@ -301,17 +296,16 @@
   };
 
   const ensurePeekResizer = () => {
-    if (destroyed) return;
+    if (AgyTweaks.destroyed) return;
     const inner = getInner();
     if (!inner) return;
     let resizer = inner.querySelector(`[${PEEK_RESIZER_ATTR}]`);
     if (!resizer) {
       resizer = document.createElement('div');
       resizer.setAttribute(PEEK_RESIZER_ATTR, 'true');
-      resizer.setAttribute('data-ag-cs-i18n-ignore', '1');
       resizer.setAttribute('title', '拖动调节宽度，双击恢复默认');
       resizer.addEventListener('mousedown', (e) => {
-        if (e.button !== 0 || destroyed || !peekReady || peekState !== 'open') return;
+        if (e.button !== 0 || AgyTweaks.destroyed || !peekReady || peekState !== 'open') return;
         e.preventDefault();
         e.stopPropagation();
         isResizingPeek = true;
@@ -319,7 +313,7 @@
         clearCloseTimer();
       });
       resizer.addEventListener('dblclick', (e) => {
-        if (destroyed || !peekReady || peekState !== 'open') return;
+        if (AgyTweaks.destroyed || !peekReady || peekState !== 'open') return;
         e.preventDefault();
         e.stopPropagation();
         resetPeekWidth();
@@ -331,17 +325,14 @@
   };
 
   const setPeekState = (next) => {
-    if (destroyed) return;
+    if (AgyTweaks.destroyed) return;
     peekState = next;
     document.documentElement.setAttribute(PEEK_ATTR, next);
     const inner = getInner();
     if (inner) {
       ensurePeekResizer();
-      if (next === 'open') {
-        inner.setAttribute(OCCLUDER_ATTR, 'true');
-      } else {
-        inner.removeAttribute(OCCLUDER_ATTR);
-      }
+      if (next === 'open') inner.setAttribute(OCCLUDER_ATTR, 'true');
+      else inner.removeAttribute(OCCLUDER_ATTR);
     }
   };
 
@@ -386,12 +377,7 @@
     const inner = getInner();
     const rect = inner?.getBoundingClientRect();
     const sidebarRight = rect && rect.width > 40 ? rect.right : 256;
-
-    // Top-left cluster keep-alive (toggle-sidebar, search, new conversation)
-    if (y >= TITLEBAR_SAFE_Y && y <= 72 && x <= Math.max(180, sidebarRight)) {
-      return true;
-    }
-
+    if (y >= TITLEBAR_SAFE_Y && y <= 72 && x <= Math.max(180, sidebarRight)) return true;
     if (y < TITLEBAR_SAFE_Y) return false;
     return x <= sidebarRight + EXIT_CUSHION_PX;
   };
@@ -399,19 +385,19 @@
   const openPeek = () => {
     clearOpenTimer();
     clearCloseTimer();
-    if (destroyed || !peekReady || !isSidebarCollapsed()) return;
+    if (AgyTweaks.destroyed || !peekReady || !isSidebarCollapsed()) return;
     setPeekState('open');
   };
 
   const closePeek = () => {
     clearOpenTimer();
     clearCloseTimer();
-    if (destroyed || !peekReady) return;
+    if (AgyTweaks.destroyed || !peekReady) return;
     setPeekState('closed');
   };
 
   const scheduleOpen = (fast) => {
-    if (destroyed || !peekReady || peekState === 'open' || requireReenter || pointerButtons !== 0) return;
+    if (AgyTweaks.destroyed || !peekReady || peekState === 'open' || requireReenter || pointerButtons !== 0) return;
     const mode = fast ? 'fast' : 'normal';
     if (openTimer !== null) {
       if (openDelayMode === mode || openDelayMode === 'fast') return;
@@ -422,7 +408,7 @@
     openTimer = setTimeout(() => {
       openTimer = null;
       openDelayMode = null;
-      if (destroyed || !peekReady || !isSidebarCollapsed() || pointerButtons !== 0) return;
+      if (AgyTweaks.destroyed || !peekReady || !isSidebarCollapsed() || pointerButtons !== 0) return;
       if (lastPointerX >= 0 && lastPointerX <= EDGE_CANCEL_X && lastPointerY >= TITLEBAR_SAFE_Y) {
         openPeek();
       }
@@ -430,25 +416,22 @@
   };
 
   const scheduleLockRetry = () => {
-    if (lockRetryTimer !== null || destroyed) return;
+    if (lockRetryTimer !== null || AgyTweaks.destroyed) return;
     lockRetryTimer = setTimeout(() => {
       lockRetryTimer = null;
-      if (destroyed || !peekReady || peekState !== 'open') return;
+      if (AgyTweaks.destroyed || !peekReady || peekState !== 'open') return;
       if (isPointerInKeepAliveZone(lastPointerX, lastPointerY)) return;
-      if (isInteractionLocked()) {
-        scheduleLockRetry();
-      } else {
-        closePeek();
-      }
+      if (isInteractionLocked()) scheduleLockRetry();
+      else closePeek();
     }, LOCK_RETRY_MS);
   };
 
   const scheduleClose = (delayMs) => {
-    if (destroyed || !peekReady || peekState !== 'open') return;
+    if (AgyTweaks.destroyed || !peekReady || peekState !== 'open') return;
     clearCloseTimer();
     closeTimer = setTimeout(() => {
       closeTimer = null;
-      if (destroyed || !peekReady || peekState !== 'open') return;
+      if (AgyTweaks.destroyed || !peekReady || peekState !== 'open') return;
       if (isPointerInKeepAliveZone(lastPointerX, lastPointerY)) return;
       if (isInteractionLocked()) {
         scheduleLockRetry();
@@ -460,7 +443,7 @@
 
   const activatePeekReady = () => {
     clearSettleTimer();
-    if (destroyed || !isSidebarCollapsed()) return;
+    if (AgyTweaks.destroyed || !isSidebarCollapsed()) return;
     peekReady = true;
     requireReenter = lastPointerX >= 0 && lastPointerX <= EDGE_TRIGGER_X + 6;
     applyStoredPeekWidth();
@@ -474,9 +457,8 @@
   const waitForCollapseSettle = () => {
     clearSettleTimer();
     settleDeadline = Date.now() + SETTLE_FALLBACK_MS;
-
     const tick = () => {
-      if (destroyed || !isSidebarCollapsed()) {
+      if (AgyTweaks.destroyed || !isSidebarCollapsed()) {
         clearSettleTimer();
         return;
       }
@@ -484,14 +466,12 @@
       const pane0 = getPane0();
       const isClosing = split?.getAttribute('data-split-transition') === 'closing';
       const paneWidth = pane0 ? pane0.getBoundingClientRect().width : 0;
-
       if ((!isClosing && paneWidth <= 2) || Date.now() >= settleDeadline) {
         activatePeekReady();
         return;
       }
       settleTimer = setTimeout(tick, SETTLE_POLL_MS);
     };
-
     tick();
   };
 
@@ -510,20 +490,17 @@
   };
 
   const syncCollapsedState = () => {
-    if (destroyed) return;
+    if (AgyTweaks.destroyed) return;
     attachFooterObserver();
     const collapsed = isSidebarCollapsed();
     if (collapsed === wasCollapsed) return;
     wasCollapsed = collapsed;
-    if (collapsed) {
-      waitForCollapseSettle();
-    } else {
-      deactivatePeek();
-    }
+    if (collapsed) waitForCollapseSettle();
+    else deactivatePeek();
   };
 
   const onMouseMove = (e) => {
-    if (destroyed) return;
+    if (AgyTweaks.destroyed) return;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     if (typeof e.buttons === 'number') pointerButtons = e.buttons;
@@ -553,7 +530,6 @@
       return;
     }
 
-    // peekState === 'open'
     if (isPointerInKeepAliveZone(e.clientX, e.clientY)) {
       clearCloseTimer();
       return;
@@ -577,14 +553,14 @@
       clearCloseTimer();
       return;
     }
-    if (destroyed || !peekReady || peekState !== 'open') return;
+    if (AgyTweaks.destroyed || !peekReady || peekState !== 'open') return;
     if (!isPointerInKeepAliveZone(lastPointerX, lastPointerY) && !isInteractionLocked()) {
       scheduleClose(CLOSE_DELAY_NORMAL_MS);
     }
   };
 
   const onMouseLeave = (e) => {
-    if (destroyed) return;
+    if (AgyTweaks.destroyed) return;
     const isLeftBorderExit =
       peekReady &&
       peekState === 'closed' &&
@@ -603,7 +579,7 @@
       borderOpenTimer = setTimeout(() => {
         borderOpenTimer = null;
         if (
-          destroyed ||
+          AgyTweaks.destroyed ||
           !peekReady ||
           peekState !== 'closed' ||
           pointerButtons !== 0 ||
@@ -627,12 +603,11 @@
   };
 
   const onWindowResize = () => {
-    if (destroyed) return;
-    clearOpenTimer();
+    if (!AgyTweaks.destroyed) clearOpenTimer();
   };
 
   const onWindowBlur = () => {
-    if (destroyed) return;
+    if (AgyTweaks.destroyed) return;
     clearOpenTimer();
     stopPeekResize();
     pointerButtons = 0;
@@ -642,14 +617,13 @@
   };
 
   const onKeyDown = (e) => {
-    if (destroyed || e.key !== 'Escape') return;
+    if (AgyTweaks.destroyed || e.key !== 'Escape') return;
     if (!peekReady || peekState !== 'open') return;
     const inner = getInner();
     if (isInsideInteractiveInput(inner) || hasOpenNonTitlebarMenu(inner)) return;
     closePeek();
   };
 
-  // Initialize state cleanly for already-collapsed windows on reload/re-inject
   applyStoredPeekWidth();
   ensurePeekResizer();
   wasCollapsed = isSidebarCollapsed();
@@ -657,11 +631,8 @@
     const pane0 = getPane0();
     const paneWidth = pane0 ? pane0.getBoundingClientRect().width : 0;
     const isClosing = getSplit()?.getAttribute('data-split-transition') === 'closing';
-    if (!isClosing && paneWidth <= 2) {
-      activatePeekReady();
-    } else {
-      waitForCollapseSettle();
-    }
+    if (!isClosing && paneWidth <= 2) activatePeekReady();
+    else waitForCollapseSettle();
   } else {
     deactivatePeek();
   }
@@ -687,9 +658,7 @@
   window.addEventListener('resize', onWindowResize);
   window.addEventListener('popstate', scheduleFooterSync);
 
-  globalThis.__agyUiTweaksCleanup = () => {
-    if (destroyed) return;
-    destroyed = true;
+  AgyTweaks.registerCleanup(() => {
     clearOpenTimer();
     clearCloseTimer();
     clearSettleTimer();
@@ -712,7 +681,5 @@
     document.documentElement.removeAttribute(PEEK_ATTR);
     const inner = getInner();
     if (inner) inner.removeAttribute(OCCLUDER_ATTR);
-    delete globalThis.__agyUiTweaksCleanup;
-    delete globalThis.__agyUiTweaksRuntimeHash;
-  };
+  });
 })();

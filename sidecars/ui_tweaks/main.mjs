@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, watch } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, watch } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -14,8 +14,10 @@ const STYLE_ID = 'agy-ui-tweaks-css';
 const TYPOGRAPHY_STYLE_ID = 'agy-ui-tweaks-typography';
 const PLUGIN_NAME = 'agy-ui-tweaks';
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
-const CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
-const JS_FILE = join(PLUGIN_ROOT, 'custom.js');
+const STYLES_DIR = join(PLUGIN_ROOT, 'styles');
+const SCRIPTS_DIR = join(PLUGIN_ROOT, 'scripts');
+const LEGACY_CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
+const LEGACY_JS_FILE = join(PLUGIN_ROOT, 'custom.js');
 const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
 const POLL_MS = 3000;
 const HEALTH_POLL_MS = 30_000;
@@ -131,17 +133,62 @@ function isPluginEnabled() {
   }
 }
 
-function readCss() {
+function readSortedDirFiles(dirPath, ext) {
   try {
-    return readFileSync(CSS_FILE, 'utf8');
+    const entries = readdirSync(dirPath, { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(ext))
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [];
+  }
+}
+
+function readCss() {
+  if (existsSync(STYLES_DIR)) {
+    const files = readSortedDirFiles(STYLES_DIR, '.css');
+    const chunks = [];
+    for (const name of files) {
+      try {
+        const content = readFileSync(join(STYLES_DIR, name), 'utf8').trim();
+        if (content) {
+          chunks.push(`/* === ${name} === */\n${content}`);
+        }
+      } catch {}
+    }
+    return chunks.join('\n\n');
+  }
+  try {
+    return readFileSync(LEGACY_CSS_FILE, 'utf8');
   } catch {
     return '';
   }
 }
 
 function readJs() {
+  if (existsSync(SCRIPTS_DIR)) {
+    const files = readSortedDirFiles(SCRIPTS_DIR, '.js');
+    const chunks = [];
+    for (const name of files) {
+      try {
+        const content = readFileSync(join(SCRIPTS_DIR, name), 'utf8').trim();
+        if (content) {
+          chunks.push(
+            `// === ${name} ===\ntry {\n${content}\n} catch (err) { console.warn('[agy-ui-tweaks] module ${name} error:', err); }`,
+          );
+        }
+      } catch {}
+    }
+    if (chunks.length > 0) {
+      chunks.push(
+        `try { globalThis.__agyUiTweaks?.start?.(); } catch (err) { console.warn('[agy-ui-tweaks] start error:', err); }`,
+      );
+    }
+    return chunks.join('\n\n');
+  }
   try {
-    return readFileSync(JS_FILE, 'utf8');
+    return readFileSync(LEGACY_JS_FILE, 'utf8');
   } catch {
     return '';
   }
@@ -339,15 +386,15 @@ function buildInjectExpression(css, js = '', typographyCss = '') {
       if (!head || typeof MutationObserver !== 'function') return;
       let reorders = 0;
       const obs = new MutationObserver((mutations) => {
-        if (reorders >= 5) return;
+        if (reorders >= 8) return;
         const baseStyle = document.getElementById(styleId);
         const typoStyle = document.getElementById(typographyStyleId);
-        const studioStyle = document.getElementById('ag-claude-studio-css');
-        if (!studioStyle) return;
         let touched = false;
         for (const m of mutations) {
           for (const node of m.addedNodes) {
-            if (node === studioStyle || (node?.id && node.id !== styleId && node.id !== typographyStyleId)) {
+            if (!node || node.nodeType !== 1) continue;
+            if (node.id === styleId || node.id === typographyStyleId) continue;
+            if (node.tagName === 'STYLE' || (node.tagName === 'LINK' && node.rel === 'stylesheet')) {
               touched = true;
               break;
             }
@@ -355,8 +402,8 @@ function buildInjectExpression(css, js = '', typographyCss = '') {
           if (touched) break;
         }
         if (!touched) return;
-        const needBase = baseStyle && (baseStyle.compareDocumentPosition(studioStyle) & Node.DOCUMENT_POSITION_FOLLOWING);
-        const needTypo = typoStyle && (typoStyle.compareDocumentPosition(studioStyle) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const needBase = baseStyle && (typoStyle ? baseStyle.nextElementSibling !== typoStyle : head.lastElementChild !== baseStyle);
+        const needTypo = typoStyle && head.lastElementChild !== typoStyle;
         if (needBase || needTypo) {
           reorders += 1;
           ensureStyleOrder(head);
@@ -421,6 +468,10 @@ const REMOVE_EXPRESSION = `(() => {
   if (typeof globalThis.__agyUiTweaksCleanup === 'function') {
     hadRuntime = true;
     try { globalThis.__agyUiTweaksCleanup(); } catch {}
+  }
+  if (document.documentElement?.hasAttribute?.('data-agy-ui-tweaks')) {
+    hadRuntime = true;
+    document.documentElement.removeAttribute('data-agy-ui-tweaks');
   }
   if ('__agyUiTweaksRuntimeHash' in globalThis) {
     hadRuntime = true;
@@ -604,7 +655,7 @@ async function runCli(mode) {
       } else if (mode === 'inspect-fonts') {
         console.log(`=== [${kind}] ${label} ===`);
         const interesting = (res?.styleOrder || []).filter((s) =>
-          s.id === STYLE_ID || s.id === TYPOGRAPHY_STYLE_ID || s.id === 'ag-claude-studio-css' || /compiled_tailwind|jetbox|styles\.css/i.test(s.href || ''),
+          s.id === STYLE_ID || s.id === TYPOGRAPHY_STYLE_ID || /compiled_tailwind|jetbox|styles\.css/i.test(s.href || ''),
         );
         console.log('Style order:', JSON.stringify(interesting));
         for (const r of res?.results || []) {
@@ -649,8 +700,8 @@ function startDaemon() {
   const sessions = new Map();
   let pollTimer = null;
   let watchdogTimer = null;
-  let cssWatcher = null;
-  let cssDebounce = null;
+  const watchers = [];
+  let reloadDebounce = null;
   let healthFailures = 0;
   let polling = false;
 
@@ -760,48 +811,59 @@ function startDaemon() {
     }
   };
 
-  const watchDir = dirname(CSS_FILE);
-  const watchTargets = [basename(CSS_FILE), basename(JS_FILE), ...TYPOGRAPHY_FILES];
-  if (existsSync(watchDir)) {
+  const scheduleReload = () => {
+    if (stopping) return;
+    if (reloadDebounce !== null) clearTimeout(reloadDebounce);
+    reloadDebounce = setTimeout(() => {
+      reloadDebounce = null;
+      if (stopping || !isPluginEnabled()) return;
+      const nextCss = readCss();
+      const nextJs = readJs();
+      const nextTypo = readAllTypographyCss(currentTypo);
+      const hostChanged = nextCss !== currentCss || nextJs !== currentJs || nextTypo.hostCss !== currentTypo.hostCss;
+      const gitTreeChanged = nextTypo.gitTreeCss !== currentTypo.gitTreeCss;
+      if (hostChanged || gitTreeChanged) {
+        currentCss = nextCss;
+        currentJs = nextJs;
+        currentTypo = nextTypo;
+        for (const entry of sessions.values()) {
+          if ((entry.kind === 'git-tree' && gitTreeChanged) || (entry.kind === 'host' && hostChanged)) {
+            void injectEntry(entry);
+          }
+        }
+      }
+    }, 150);
+    reloadDebounce.unref?.();
+  };
+
+  const addDirWatcher = (dirPath, isMatchFn) => {
+    if (!existsSync(dirPath)) return;
     try {
-      cssWatcher = watch(watchDir, { persistent: false }, (_event, filename) => {
+      const w = watch(dirPath, { persistent: false }, (_event, filename) => {
         if (stopping) return;
         if (filename) {
           const name = String(filename);
-          const matched = watchTargets.some((targetBase) => (process.platform === 'win32'
-            ? name.toLowerCase() === targetBase.toLowerCase()
-            : name === targetBase));
-          if (!matched) return;
+          if (!isMatchFn(name)) return;
         }
-        if (cssDebounce !== null) clearTimeout(cssDebounce);
-        cssDebounce = setTimeout(() => {
-          cssDebounce = null;
-          if (stopping || !isPluginEnabled()) return;
-          const nextCss = readCss();
-          const nextJs = readJs();
-          const nextTypo = readAllTypographyCss(currentTypo);
-          const hostChanged = nextCss !== currentCss || nextJs !== currentJs || nextTypo.hostCss !== currentTypo.hostCss;
-          const gitTreeChanged = nextTypo.gitTreeCss !== currentTypo.gitTreeCss;
-          if (hostChanged || gitTreeChanged) {
-            currentCss = nextCss;
-            currentJs = nextJs;
-            currentTypo = nextTypo;
-            for (const entry of sessions.values()) {
-              if ((entry.kind === 'git-tree' && gitTreeChanged) || (entry.kind === 'host' && hostChanged)) {
-                void injectEntry(entry);
-              }
-            }
-          }
-        }, 150);
-        cssDebounce.unref?.();
+        scheduleReload();
       });
-      cssWatcher.on('error', (err) => {
-        console.warn(`[${PLUGIN_NAME}] file watcher error:`, err?.message || err);
+      w.on('error', (err) => {
+        console.warn(`[${PLUGIN_NAME}] file watcher error (${dirPath}):`, err?.message || err);
       });
+      watchers.push(w);
     } catch (err) {
-      console.warn(`[${PLUGIN_NAME}] failed to watch plugin dir:`, err?.message || err);
+      console.warn(`[${PLUGIN_NAME}] failed to watch dir (${dirPath}):`, err?.message || err);
     }
-  }
+  };
+
+  addDirWatcher(STYLES_DIR, (name) => name.toLowerCase().endsWith('.css'));
+  addDirWatcher(SCRIPTS_DIR, (name) => name.toLowerCase().endsWith('.js'));
+  const rootWatchTargets = [...TYPOGRAPHY_FILES, basename(LEGACY_CSS_FILE), basename(LEGACY_JS_FILE)];
+  addDirWatcher(PLUGIN_ROOT, (name) =>
+    rootWatchTargets.some((targetBase) =>
+      process.platform === 'win32' ? name.toLowerCase() === targetBase.toLowerCase() : name === targetBase,
+    ),
+  );
 
   // Keep pollTimer ref'd so the headless process stays alive without an HTTP server.
   pollTimer = setInterval(() => {
@@ -836,11 +898,14 @@ function startDaemon() {
       clearInterval(watchdogTimer);
       watchdogTimer = null;
     }
-    if (cssDebounce !== null) {
-      clearTimeout(cssDebounce);
-      cssDebounce = null;
+    if (reloadDebounce !== null) {
+      clearTimeout(reloadDebounce);
+      reloadDebounce = null;
     }
-    try { cssWatcher?.close(); } catch {}
+    for (const w of watchers) {
+      try { w.close(); } catch {}
+    }
+    watchers.length = 0;
     await Promise.race([
       removeFromAllSessions(),
       new Promise((resolveTimeout) => setTimeout(resolveTimeout, 800)),
