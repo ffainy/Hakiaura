@@ -209,6 +209,7 @@
     delete globalThis.__agyUiTweaks;
     delete globalThis.__agyUiTweaksPeriodicCore;
     delete globalThis.__agyUiTweaksMascotSkins;
+    delete globalThis.__agyUiTweaksHomeHakimiAsset;
     delete globalThis.__agyUiTweaksHomeStage;
     delete globalThis.__agyUiTweaksCleanup;
     delete globalThis.__agyUiTweaksRuntimeHash;
