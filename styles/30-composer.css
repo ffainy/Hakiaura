@@ -6,8 +6,29 @@ html[data-agy-ui-tweaks] #antigravity\.agentSidePanelInputBox {
   border: none !important;
   box-shadow: none !important;
   padding: 0 !important;
-  border-radius: 0 !important;
+  border-radius: var(--nux-composer-frame-radius, 17px) !important;
   overflow: visible !important;
+}
+
+/* Outer concentric frame: clean wrapper in normal dock, modal glass shadow when floating */
+html[data-agy-ui-tweaks] .surface-composer:not(.agy-floating-composer-pill) {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+html[data-agy-ui-tweaks] .agy-floating-composer-expanded .surface-composer,
+html[data-agy-ui-tweaks] .agy-floating-composer-pill.surface-composer {
+  border-radius: var(--agy-radius-lg, 16px) !important;
+  box-shadow: var(--agy-glass-modal-shadow) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-floating-composer-pill.surface-composer {
+  border-radius: 21px !important;
+  background: var(--agy-glass-modal-bg) !important;
+  backdrop-filter: var(--agy-glass-modal-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-modal-blur) !important;
+  border: 1px solid var(--agy-glass-modal-border) !important;
 }
 
 html[data-agy-ui-tweaks] .surface-composer-card {
@@ -15,7 +36,7 @@ html[data-agy-ui-tweaks] .surface-composer-card {
   overflow: visible !important;
   background: color-mix(in srgb, var(--agy-composer-bg, #101711) 92%, transparent) !important;
   border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
-  border-radius: 16px !important;
+  border-radius: var(--agy-radius-lg, 16px) !important;
   box-shadow:
     inset 0 1px 0 rgba(220, 234, 215, 0.06),
     0 10px 30px -10px rgba(4, 10, 6, 0.45),
@@ -24,6 +45,13 @@ html[data-agy-ui-tweaks] .surface-composer-card {
     border-color 180ms ease,
     box-shadow 200ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
     background-color 180ms ease !important;
+}
+
+html[data-agy-ui-tweaks] .agy-floating-composer-expanded .surface-composer-card {
+  background: var(--agy-glass-modal-bg) !important;
+  backdrop-filter: var(--agy-glass-modal-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-modal-blur) !important;
+  border-color: var(--agy-glass-modal-border) !important;
 }
 
 html[data-agy-ui-tweaks] .surface-composer-card:focus-within {
@@ -39,6 +67,21 @@ html[data-agy-ui-tweaks] .agy-floating-composer-pill > .surface-composer-card,
 html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer"][data-mode="collapsed"] > .surface-composer-card {
   border-radius: 21px !important;
   overflow: hidden !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer-shelf"] {
+  border-top: 1px solid var(--agy-border-subtle) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer-status"] {
+  color: var(--secondary-foreground) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer-status"]:hover {
+  color: var(--foreground) !important;
 }
 
 /* Smooth Typing Cursor Gliding Animation (.agy-smooth-caret) */
@@ -602,4 +645,104 @@ html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"
   background: #ee8282 !important;
   border-radius: 2.5px !important;
   box-shadow: 0 0 8px rgba(232, 122, 122, 0.45) !important;
+}
+
+/* ============================================================================
+   Composer Takeover Cards (AskQuestion / Permission Approval / Plan Review)
+   ============================================================================ */
+html[data-agy-ui-tweaks] .agy-takeover-frame {
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-ui-tweaks] .agy-takeover-card {
+  background: color-mix(in srgb, var(--agy-composer-bg, #101711) 94%, transparent) !important;
+  border: 1px solid var(--agy-border-strong) !important;
+  border-radius: var(--agy-radius-lg, 16px) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 234, 215, 0.07),
+    0 12px 32px -10px rgba(4, 10, 6, 0.50),
+    0 2px 8px rgba(4, 10, 6, 0.24) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])) {
+  border-radius: 10px !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  background: rgba(180, 224, 190, 0.03) !important;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])):hover {
+  background: var(--agy-item-hover-bg) !important;
+  border-color: var(--agy-border-strong) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])):is(:has(input:checked), [data-selected="true"]) {
+  background: var(--agy-item-active-bg) !important;
+  border-color: rgba(114, 209, 158, 0.34) !important;
+  box-shadow: var(--agy-item-active-ring) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-takeover-card div:has(> [data-testid="permission-target-editor"]) {
+  background: var(--agy-recessed, #0e140f) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-sm, 8px) !important;
+}
+
+/* ============================================================================
+   Queued Messages, Attachments, Notifications & New-Convo Companion Controls
+   ============================================================================ */
+html[data-agy-ui-tweaks] :is([data-testid="queued-messages-card"], [data-testid="input-box-notification-card"]) {
+  background: var(--agy-surface, #18221a) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-md, 12px) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="chat-composer-attachments"] {
+  border-bottom-color: var(--agy-border-subtle) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="chat-composer-attachment"],
+html[data-agy-ui-tweaks] [data-testid="attached-context-pill"] > :first-child {
+  background: rgba(180, 224, 190, 0.065) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-sm, 8px) !important;
+  transition: background-color 140ms ease, border-color 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="chat-composer-attachment"]:hover,
+html[data-agy-ui-tweaks] [data-testid="attached-context-pill"]:hover > :first-child {
+  background: rgba(180, 224, 190, 0.11) !important;
+  border-color: var(--agy-border-strong) !important;
+}
+
+/* New-conversation Branch / Worktree Triggers matching Model Badge */
+html[data-agy-ui-tweaks] :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) {
+  height: 26px !important;
+  padding: 0 9px !important;
+  border-radius: var(--agy-radius-pill) !important;
+  border: 1px solid var(--agy-control-border) !important;
+  background: var(--agy-control-bg) !important;
+  color: var(--agy-control-ink) !important;
+  font-size: 12px !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--agy-control-hover-bg) !important;
+  border-color: var(--agy-control-hover-border) !important;
+  color: var(--agy-control-hover-ink) !important;
+}
+
+/* Context Usage & Model Quota Popover Panels */
+html[data-agy-ui-tweaks] [data-testid="context-usage-panel"] .bg-secondary,
+html[data-agy-ui-tweaks] [data-testid="model-quota-panel"] .bg-secondary {
+  background: rgba(180, 224, 190, 0.12) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="context-usage-panel"] .bg-primary,
+html[data-agy-ui-tweaks] [data-testid="model-quota-panel"] .bg-primary {
+  background: linear-gradient(90deg, var(--agy-accent, #57b885), var(--agy-accent-bright, #72d19e)) !important;
 }

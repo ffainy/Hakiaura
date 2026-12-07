@@ -31,15 +31,12 @@ body:has([data-testid="conversation-navigator"]:focus-within) [data-hover-card-p
 html body [data-hover-card-popup]:has([data-testid="conversation-navigator-card"]) {
   width: 316px !important;
   padding: 13px 15px !important;
-  border-radius: 14px !important;
-  background: color-mix(in srgb, var(--agy-surface-glass, #162018) var(--agy-nav-card-opacity, 90%), transparent) !important;
-  backdrop-filter: blur(24px) saturate(1.4) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.4) !important;
-  border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(220, 234, 215, 0.09),
-    0 18px 44px -10px rgba(4, 10, 6, 0.56),
-    0 4px 14px -2px rgba(4, 10, 6, 0.34) !important;
+  border-radius: var(--agy-radius-md, 12px) !important;
+  background: var(--agy-glass-float-bg) !important;
+  backdrop-filter: var(--agy-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
+  border: 1px solid var(--agy-glass-float-border) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
   animation: none !important;
   opacity: 1 !important;
   transform: translateX(0) scale(1) !important;
@@ -185,6 +182,7 @@ html body [data-testid="agent-response"] .code-block pre {
   background: transparent !important;
 }
 
+html body [data-testid="agent-response"] .md-code-surface > div:first-child,
 html body [data-side-panel-body="true"] .md-divider-spacing .md-code-surface > div:first-child {
   background: rgba(180, 224, 190, 0.03) !important;
   border-bottom-color: var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
@@ -229,22 +227,76 @@ html body [data-side-panel-body="true"] .md-divider-spacing blockquote {
   margin: 10px 0 !important;
 }
 
+html body [data-testid="agent-response"] hr,
 html body [data-side-panel-body="true"] .md-divider-spacing hr {
   border-color: var(--agy-border-subtle, rgba(180, 224, 190, 0.12)) !important;
   margin: 16px 0 !important;
 }
 
+html body [data-testid="agent-response"] :is(.agy-md-table, .md-table-frame),
+html body [data-side-panel-body="true"] .md-divider-spacing :is(.agy-md-table, .md-table-frame) {
+  border-color: var(--agy-border-subtle, rgba(180, 224, 190, 0.12)) !important;
+  border-radius: var(--agy-radius-md, 12px) !important;
+  background: rgba(14, 21, 16, 0.48) !important;
+}
+
+html body [data-testid="agent-response"] table,
 html body [data-side-panel-body="true"] .md-divider-spacing table {
   border-collapse: collapse !important;
 }
 
+html body [data-testid="agent-response"] th,
+html body [data-testid="agent-response"] td,
 html body [data-side-panel-body="true"] .md-divider-spacing th,
 html body [data-side-panel-body="true"] .md-divider-spacing td {
   border-color: var(--agy-border-subtle, rgba(180, 224, 190, 0.12)) !important;
 }
 
+html body [data-testid="agent-response"] th,
 html body [data-side-panel-body="true"] .md-divider-spacing th {
-  background: rgba(180, 224, 190, 0.05) !important;
+  background: rgba(180, 224, 190, 0.055) !important;
+}
+
+html body [data-testid="agent-response"] tbody tr:hover td,
+html body [data-side-panel-body="true"] .md-divider-spacing tbody tr:hover td {
+  background: rgba(180, 224, 190, 0.03) !important;
+}
+
+/* Harmonized GitHub Markdown Alerts */
+html body .markdown-alert {
+  border-radius: 0 var(--agy-radius-sm, 8px) var(--agy-radius-sm, 8px) 0 !important;
+  padding: 10px 14px !important;
+  border-left-width: 3px !important;
+}
+
+html body .markdown-alert-note {
+  --color-accent-fg: #70c7d4;
+  --color-accent-emphasis: #60b8c7;
+  background: rgba(96, 184, 199, 0.08) !important;
+}
+
+html body .markdown-alert-tip {
+  --color-success-fg: #72d19e;
+  --color-success-emphasis: #57b885;
+  background: rgba(87, 184, 133, 0.08) !important;
+}
+
+html body .markdown-alert-important {
+  --color-done-fg: #c2a7e6;
+  --color-done-emphasis: #a88cd4;
+  background: rgba(168, 140, 212, 0.09) !important;
+}
+
+html body .markdown-alert-warning {
+  --color-attention-fg: #ebc975;
+  --color-attention-emphasis: #d9b55c;
+  background: rgba(235, 201, 117, 0.08) !important;
+}
+
+html body .markdown-alert-caution {
+  --color-danger-fg: #e87a7a;
+  --color-danger-emphasis: #d66565;
+  background: rgba(232, 122, 122, 0.09) !important;
 }
 
 /* ============================================================================
@@ -262,34 +314,14 @@ html body [data-side-panel-body="true"] .md-divider-spacing th {
   transition: border-color 180ms ease, background-color 180ms ease !important;
 }
 
-[data-testid="conversation-view"] .overflow-y-auto::-webkit-scrollbar {
-  width: 5px !important;
-  height: 5px !important;
-}
-
-[data-testid="conversation-view"] .overflow-y-auto::-webkit-scrollbar-track {
-  background: transparent !important;
-}
-
-[data-testid="conversation-view"] .overflow-y-auto::-webkit-scrollbar-thumb {
-  background: transparent !important;
-  border-radius: 999px !important;
-}
-
-[data-testid="conversation-view"] .overflow-y-auto:hover::-webkit-scrollbar-thumb {
-  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
-}
-
 /* Floating Scroll-to-Bottom Button */
 html[data-agy-ui-tweaks] .agy-scroll-bottom {
-  background: rgba(20, 31, 23, 0.76) !important;
-  backdrop-filter: blur(14px) saturate(1.4) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.4) !important;
-  border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
+  background: var(--agy-glass-float-bg) !important;
+  backdrop-filter: var(--agy-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
+  border: 1px solid var(--agy-glass-float-border) !important;
   color: var(--agy-control-ink, #91aa95) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(235, 252, 239, 0.10),
-    0 8px 22px -6px rgba(4, 10, 6, 0.56) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -298,17 +330,72 @@ html[data-agy-ui-tweaks] .agy-scroll-bottom {
 }
 
 html[data-agy-ui-tweaks] .agy-scroll-bottom:hover {
-  background: rgba(28, 44, 32, 0.88) !important;
-  border-color: rgba(114, 209, 158, 0.34) !important;
+  background: rgba(24, 38, 28, 0.90) !important;
+  border-color: rgba(114, 209, 158, 0.36) !important;
   color: var(--agy-accent-bright, #72d19e) !important;
   transform: translateY(-1px) !important;
 }
 
+/* ============================================================================
+   Structured Conversation Cards (Tool Groups, Step Plan, Artifact, Review, SideQ)
+   ============================================================================ */
+html[data-agy-ui-tweaks] [data-testid="tool-group-collapsible"] {
+  border-radius: var(--agy-radius-sm, 8px) !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="tool-group-collapsible"]:hover {
+  background: var(--agy-item-hover-bg) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="tool-group-collapsible"][aria-expanded="true"] + .overflow-y-auto {
+  border-left: 1.5px solid rgba(180, 224, 190, 0.14) !important;
+  margin-left: 7px !important;
+  padding-left: 8px !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="step-plan"] {
+  background: rgba(20, 30, 22, 0.62) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-md, 12px) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05) !important;
+}
+
+html[data-agy-ui-tweaks] :is(.artifact-card, [data-testid="bubble-artifact-card"]) {
+  background: var(--agy-surface, #18221a) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-md, 12px) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05) !important;
+  transition: border-color 150ms ease, background-color 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] :is(.artifact-card, [data-testid="bubble-artifact-card"]):hover {
+  border-color: rgba(114, 209, 158, 0.34) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="session-message-hover-actions"] {
+  background: var(--agy-glass-float-bg) !important;
+  backdrop-filter: var(--agy-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
+  border: 1px solid var(--agy-glass-float-border) !important;
+  border-radius: var(--agy-radius-sm, 8px) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid^="side-question"] .border {
+  border-color: var(--agy-border-subtle) !important;
+}
+
 /* Keep expanded changed-files / Review card bottom border intact (inner scroller uses mask-image) */
+html body [data-testid="changed-files-card-header"] {
+  background: var(--agy-surface, #18221a) !important;
+  border-color: var(--agy-border-subtle) !important;
+}
+
 html body [data-testid="changed-files-card"] > div.relative.w-full {
-  border: 1px solid var(--border, #243226) !important;
+  border: 1px solid var(--agy-border-subtle, #243226) !important;
   border-top: 0 !important;
-  border-radius: 0 0 12px 12px !important;
+  border-radius: 0 0 var(--agy-radius-md, 12px) var(--agy-radius-md, 12px) !important;
   overflow: hidden !important;
 }
 
