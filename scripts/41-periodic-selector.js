@@ -298,18 +298,36 @@
     renderDrawer();
   };
 
-  const onCaptureClick = (ev) => {
-    if (AgyTweaks.destroyed) return;
-    if (ev.altKey || ev.shiftKey || ev.ctrlKey || ev.metaKey) return;
+  const findInterceptedModelTrigger = (ev) => {
+    if (AgyTweaks.destroyed) return null;
+    if (ev.altKey || ev.shiftKey || ev.ctrlKey || ev.metaKey) return null;
+    if (typeof ev.button === 'number' && ev.button !== 0) return null;
     const modelBtn = ev.target?.closest?.('[data-testid="model-selector-trigger"]');
-    if (!modelBtn) return;
-    if (modelBtn.disabled || modelBtn.getAttribute('aria-disabled') === 'true') return;
+    if (!modelBtn) return null;
+    if (modelBtn.disabled || modelBtn.getAttribute('aria-disabled') === 'true') return null;
     const fp = AgyTweaks.getModelFiberProps(modelBtn);
-    if (!fp || !Array.isArray(fp.modelOptions) || fp.modelOptions.length === 0) return;
+    if (!fp || !Array.isArray(fp.modelOptions) || fp.modelOptions.length === 0) return null;
+    return modelBtn;
+  };
 
+  const suppressEvent = (ev) => {
     ev.stopPropagation();
     if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
     ev.preventDefault();
+  };
+
+  const onCapturePointerDown = (ev) => {
+    if (findInterceptedModelTrigger(ev)) suppressEvent(ev);
+  };
+
+  const onCaptureMouseDown = (ev) => {
+    if (findInterceptedModelTrigger(ev)) suppressEvent(ev);
+  };
+
+  const onCaptureClick = (ev) => {
+    const modelBtn = findInterceptedModelTrigger(ev);
+    if (!modelBtn) return;
+    suppressEvent(ev);
 
     if (drawerEl && activeModelBtn === modelBtn) {
       closeDrawer();
@@ -319,17 +337,31 @@
   };
 
   const onKeyDown = (ev) => {
-    if (AgyTweaks.destroyed || !drawerEl) return;
-    if (ev.key === 'Escape') {
+    if (AgyTweaks.destroyed) return;
+    if (ev.key === 'Escape' && drawerEl) {
       ev.stopPropagation();
       closeDrawer();
+      return;
+    }
+    if ((ev.key === 'Enter' || ev.key === ' ') && !ev.altKey && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
+      const modelBtn = document.activeElement?.closest?.('[data-testid="model-selector-trigger"]');
+      if (!modelBtn || modelBtn.disabled || modelBtn.getAttribute('aria-disabled') === 'true') return;
+      const fp = AgyTweaks.getModelFiberProps(modelBtn);
+      if (!fp || !Array.isArray(fp.modelOptions) || fp.modelOptions.length === 0) return;
+      suppressEvent(ev);
+      if (drawerEl && activeModelBtn === modelBtn) closeDrawer();
+      else openDrawer(modelBtn);
     }
   };
 
+  document.addEventListener('pointerdown', onCapturePointerDown, true);
+  document.addEventListener('mousedown', onCaptureMouseDown, true);
   document.addEventListener('click', onCaptureClick, true);
   document.addEventListener('keydown', onKeyDown, true);
 
   AgyTweaks.registerCleanup(() => {
+    document.removeEventListener('pointerdown', onCapturePointerDown, true);
+    document.removeEventListener('mousedown', onCaptureMouseDown, true);
     document.removeEventListener('click', onCaptureClick, true);
     document.removeEventListener('keydown', onKeyDown, true);
     closeDrawer();
