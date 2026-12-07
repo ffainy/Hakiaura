@@ -55,7 +55,7 @@
     durationMs: 4800,
     frameRate: 24,
     fontSize: 5.7,
-    activeOpacity: 0.84,
+    activeOpacity: 0.46,
     dotStep: 2,
     phrases: [
       '// gemini.hakimi() ✨',
@@ -962,8 +962,8 @@ void main() {
       const cs = getComputedStyle(canvas);
       return {
         fontFamily: (cs.getPropertyValue('--font-mono') || cs.fontFamily || 'monospace').trim(),
-        codeInk: (cs.getPropertyValue('--agy-home-hakimi-ink') || '#79d4a3').trim(),
-        dotInk: (cs.getPropertyValue('--agy-home-hakimi-dot') || '#68c996').trim(),
+        codeInk: (cs.getPropertyValue('--agy-home-hakimi-ink') || '#5ea37c').trim(),
+        dotInk: (cs.getPropertyValue('--agy-home-hakimi-dot') || '#549672').trim(),
         crestInk: (cs.getPropertyValue('--agy-home-ripple-crest') || '#ebc975').trim(),
         accentGlow: (cs.getPropertyValue('--agy-accent') || '#57b885').trim(),
       };
@@ -1009,18 +1009,18 @@ void main() {
         for (let x = -rand() * fs * 10; x < sceneWidth; ) {
           const text = HAKIMI_CFG.phrases[Math.floor(rand() * HAKIMI_CFG.phrases.length)];
           const w = letterBaseCtx.measureText(text).width;
-          const a = 0.72 + rand() * 0.28;
+          const a = 0.58 + rand() * 0.32;
           letterBaseCtx.fillStyle = theme.codeInk;
           letterBaseCtx.globalAlpha = a;
           letterBaseCtx.fillText(text, x, y);
 
           const isWarm = rand() > 0.74;
-          letterHiCtx.fillStyle = isWarm ? theme.crestInk : '#dfffea';
-          letterHiCtx.globalAlpha = 0.92 + rand() * 0.08;
+          letterHiCtx.fillStyle = isWarm ? '#d9bd78' : '#9ed9b8';
+          letterHiCtx.globalAlpha = 0.82 + rand() * 0.14;
           letterHiCtx.fillText(text, x, y);
 
-          letterGoldCtx.fillStyle = rand() > 0.35 ? theme.crestInk : '#fff2be';
-          letterGoldCtx.globalAlpha = 0.94 + rand() * 0.06;
+          letterGoldCtx.fillStyle = rand() > 0.35 ? '#d9bd78' : '#e8d49c';
+          letterGoldCtx.globalAlpha = 0.84 + rand() * 0.12;
           letterGoldCtx.fillText(text, x, y);
 
           x += w + fs * (0.22 + rand() * 0.32);
@@ -1090,7 +1090,7 @@ void main() {
         compCtx.globalCompositeOperation = 'source-over';
 
         targetCtx.save();
-        targetCtx.globalAlpha = (isEgg ? 0.13 : 0.10) * pose.fade;
+        targetCtx.globalAlpha = (isEgg ? 0.06 : 0.045) * pose.fade;
         targetCtx.drawImage(compCanvas, left, top, sw, sh);
         targetCtx.restore();
 
@@ -1102,7 +1102,7 @@ void main() {
         compCtx.globalCompositeOperation = 'source-over';
 
         targetCtx.save();
-        targetCtx.globalAlpha = Math.min(1, HAKIMI_CFG.activeOpacity * 1.1) * pose.fade;
+        targetCtx.globalAlpha = Math.min(1, HAKIMI_CFG.activeOpacity * 0.92) * pose.fade;
         targetCtx.drawImage(compCanvas, left, top, sw, sh);
         targetCtx.restore();
 
@@ -1115,7 +1115,7 @@ void main() {
         compCtx.globalCompositeOperation = 'source-over';
 
         targetCtx.save();
-        targetCtx.globalAlpha = Math.min(1, HAKIMI_CFG.activeOpacity * (isEgg ? 1.32 : 1.25) * shimmer) * pose.fade;
+        targetCtx.globalAlpha = Math.min(1, HAKIMI_CFG.activeOpacity * (isEgg ? 1.05 : 0.95) * shimmer) * pose.fade;
         targetCtx.drawImage(compCanvas, left, top, sw, sh);
         targetCtx.restore();
         return;
@@ -1146,15 +1146,15 @@ void main() {
 
           let color = theme.dotInk;
           if (lum < 0.42) {
-            color = '#47996e';
+            color = '#2f5c44';
           } else if (isEgg && lum > 0.65) {
-            color = (sx + sy) % 4 === 0 ? '#fff2be' : theme.crestInk;
+            color = (sx + sy) % 4 === 0 ? '#e8d49c' : '#d9bd78';
           } else if (lum > 0.78) {
-            color = (sx + sy) % 8 === 0 ? theme.crestInk : '#d4fbe4';
+            color = (sx + sy) % 8 === 0 ? '#d9bd78' : '#9ed9b8';
           }
 
           targetCtx.fillStyle = color;
-          targetCtx.globalAlpha = Math.min(1, (0.28 + alpha * 0.72) * HAKIMI_CFG.activeOpacity * pose.fade * 1.15);
+          targetCtx.globalAlpha = Math.min(1, (0.24 + alpha * 0.76) * HAKIMI_CFG.activeOpacity * pose.fade * 0.88);
           targetCtx.beginPath();
           targetCtx.arc(
             left + (sx + step * 0.5) * (sw / ew),
