@@ -1,7 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect x="2" y="2" width="28" height="28" rx="7" fill="#18181B" stroke="#3F3F46" stroke-width="1.5"/>
-  <line x1="8" y1="11" x2="24" y2="11" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="13" cy="11" r="2.5" fill="#F4F4F5"/>
-  <line x1="8" y1="21" x2="24" y2="21" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="20" cy="21" r="2.5" fill="#F4F4F5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="ha-bg" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b291e"/>
+      <stop offset="55%" stop-color="#111812"/>
+      <stop offset="100%" stop-color="#0b100c"/>
+    </linearGradient>
+    <linearGradient id="ha-rim" x1="20" y1="20" x2="236" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#72d19e" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#2c4231" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#ebc975" stop-opacity="0.75"/>
+    </linearGradient>
+    <radialGradient id="ha-aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#57b885" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#57b885" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#111812" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ha-tl" x1="56" y1="56" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c3fbe0"/>
+      <stop offset="100%" stop-color="#57b885"/>
+    </linearGradient>
+    <linearGradient id="ha-tr" x1="128" y1="48" x2="208" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7ee0ac"/>
+      <stop offset="100%" stop-color="#35865c"/>
+    </linearGradient>
+    <linearGradient id="ha-bl" x1="48" y1="128" x2="128" y2="208" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4ba677"/>
+      <stop offset="100%" stop-color="#22593d"/>
+    </linearGradient>
+    <linearGradient id="ha-br" x1="128" y1="128" x2="204" y2="204" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#317552"/>
+      <stop offset="100%" stop-color="#173e2a"/>
+    </linearGradient>
+    <linearGradient id="ha-orbit-f" x1="36" y1="128" x2="220" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ebc975" stop-opacity="0.15"/>
+      <stop offset="28%" stop-color="#f3a342"/>
+      <stop offset="55%" stop-color="#fff5cc"/>
+      <stop offset="82%" stop-color="#f39836"/>
+      <stop offset="100%" stop-color="#ebc975" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="ha-orbit-b" x1="36" y1="128" x2="220" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ebc975" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#ebc975" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#f39836" stop-opacity="0.15"/>
+    </linearGradient>
+    <radialGradient id="ha-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffbe0"/>
+      <stop offset="55%" stop-color="#ebc975"/>
+      <stop offset="100%" stop-color="#f39836"/>
+    </radialGradient>
+    <filter id="ha-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="url(#ha-bg)" stroke="url(#ha-rim)" stroke-width="2.5"/>
+  <circle cx="128" cy="128" r="88" fill="url(#ha-aura)"/>
+  <path d="M 36 128 A 92 31 0 0 1 220 128" transform="rotate(-26 128 128)" stroke="url(#ha-orbit-b)" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 128 48 C 128 96 96 128 48 128 L 128 128 Z" fill="url(#ha-tl)"/>
+  <path d="M 128 48 C 128 96 160 128 208 128 L 128 128 Z" fill="url(#ha-tr)"/>
+  <path d="M 48 128 C 96 128 128 160 128 208 L 128 128 Z" fill="url(#ha-bl)"/>
+  <path d="M 208 128 C 160 128 128 160 128 208 L 128 128 Z" fill="url(#ha-br)"/>
+  <path d="M 128 48 C 128 96 160 128 208 128 C 160 128 128 160 128 208 C 128 160 96 128 48 128 C 96 128 128 96 128 48 Z" stroke="#9ef3c2" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round"/>
+  <g filter="url(#ha-glow)" transform="rotate(-26 128 128)">
+    <path d="M 220 128 A 92 31 0 0 1 36 128" stroke="#f39836" stroke-opacity="0.3" stroke-width="8" stroke-linecap="round"/>
+    <path d="M 220 128 A 92 31 0 0 1 36 128" stroke="url(#ha-orbit-f)" stroke-width="4.2" stroke-linecap="round"/>
+  </g>
+  <path d="M 128 115 C 128 123 133 128 141 128 C 133 128 128 133 128 141 C 128 133 123 128 115 128 C 123 128 128 123 128 115 Z" fill="url(#ha-core)"/>
+  <path d="M 192 60 C 192 68 197 73 205 73 C 197 73 192 78 192 86 C 192 78 187 73 179 73 C 187 73 192 68 192 60 Z" fill="#fff1b8"/>
+  <circle cx="64" cy="186" r="3.8" fill="#72d19e" opacity="0.85"/>
 </svg>
