@@ -2,6 +2,11 @@
    Modern Mossy Floating Composer, Smooth Caret & Minimal Passive HUD Pill
    ============================================================================ */
 html[data-agy-ui-tweaks] #antigravity\.agentSidePanelInputBox {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
   overflow: visible !important;
 }
 

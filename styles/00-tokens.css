@@ -20,12 +20,12 @@
   --agy-fastpick-menu-opacity: 90%;
   --agy-nav-card-opacity: 90%;
 
-  --agy-link-color: #6ecfa0;
-  --agy-inline-code-bg: rgba(110, 207, 160, 0.11);
-  --agy-inline-code-border: rgba(110, 207, 160, 0.22);
-  --agy-inline-code-color: #b9e8ce;
-  --agy-code-block-bg: #0c120d;
-  --agy-code-block-border: rgba(180, 224, 190, 0.12);
+  --agy-link-color: #5cb086;
+  --agy-inline-code-bg: rgba(150, 195, 162, 0.065);
+  --agy-inline-code-border: rgba(150, 195, 162, 0.12);
+  --agy-inline-code-color: #b5cbb9;
+  --agy-code-block-bg: #0e140f;
+  --agy-code-block-border: rgba(150, 195, 162, 0.10);
 
   --agy-section-title-color: color-mix(in srgb, var(--agy-accent-bright) 58%, var(--foreground, #dcead7));
   --agy-ws-header-color: var(--agy-gold);
@@ -82,7 +82,7 @@ html[data-agy-ui-tweaks] > body.light {
   /* Semantic Accents */
   --primary: #57b885 !important;
   --primary-foreground: #0c150e !important;
-  --link: #6ecfa0 !important;
+  --link: #5cb086 !important;
   --success: #5ccb8a !important;
   --warning: #ebc975 !important;
   --error: #e87a7a !important;
@@ -109,7 +109,7 @@ html[data-agy-ui-tweaks] > body.light {
   --vscode-titleBar-activeBackground: #101611 !important;
   --vscode-button-background: #57b885 !important;
   --vscode-button-hoverBackground: #6ecfa0 !important;
-  --vscode-textLink-foreground: #6ecfa0 !important;
+  --vscode-textLink-foreground: #5cb086 !important;
 }
 
 html[data-agy-ui-tweaks] ::selection {
