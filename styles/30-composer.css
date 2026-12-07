@@ -85,19 +85,19 @@ html[data-agy-ui-tweaks] [contenteditable="true"][data-agy-smooth-caret="1"] {
   50% { opacity: 0; }
 }
 
-/* Ultra-minimal Passive Quota Pill (.agy-mini-hud) */
+/* Ultra-minimal Dual-Window Quota Pill (.agy-mini-hud) */
 .agy-mini-hud {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 22px;
+  gap: 6px;
+  height: 24px;
   padding: 0 8px;
   margin-left: 4px;
   border-radius: 999px;
-  border: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.14));
-  background: rgba(16, 22, 17, 0.65);
+  border: 1px solid var(--agy-control-border, rgba(180, 224, 190, 0.11));
+  background: rgba(14, 21, 16, 0.72);
   color: var(--secondary-foreground, #a7bea9);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -105,35 +105,93 @@ html[data-agy-ui-tweaks] [contenteditable="true"][data-agy-smooth-caret="1"] {
   user-select: none;
   cursor: default;
   flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05);
   transition:
     border-color 150ms ease,
     background-color 150ms ease,
     color 150ms ease;
 }
 
+.agy-mini-hud[data-tone="high"] {
+  border-color: rgba(114, 209, 158, 0.20);
+}
+
+.agy-mini-hud[data-tone="mid"] {
+  border-color: rgba(205, 224, 122, 0.24);
+}
+
+.agy-mini-hud[data-tone="warn"] {
+  border-color: rgba(235, 201, 117, 0.32);
+  background: rgba(235, 201, 117, 0.06);
+}
+
+.agy-mini-hud[data-tone="low"] {
+  border-color: rgba(232, 122, 122, 0.38);
+  background: rgba(232, 122, 122, 0.08);
+}
+
 .agy-mini-hud:hover {
+  background: rgba(22, 33, 25, 0.88);
   border-color: var(--agy-border-strong, rgba(180, 224, 190, 0.25));
-  background: rgba(24, 34, 26, 0.85);
-  color: var(--foreground, #dcead7);
+}
+
+.agy-mini-hud-seg {
+  --hud-dot: #5ce09e;
+  --hud-ink: #8be6b6;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agy-mini-hud-seg[data-tone="high"] {
+  --hud-dot: #5ce09e;
+  --hud-ink: #8be6b6;
+}
+
+.agy-mini-hud-seg[data-tone="mid"] {
+  --hud-dot: #c8df78;
+  --hud-ink: #dceca0;
+}
+
+.agy-mini-hud-seg[data-tone="warn"] {
+  --hud-dot: #ebc975;
+  --hud-ink: #f4d890;
+}
+
+.agy-mini-hud-seg[data-tone="low"] {
+  --hud-dot: #e87a7a;
+  --hud-ink: #f59c9c;
 }
 
 .agy-mini-hud-dot {
-  width: 6px;
-  height: 6px;
+  width: 5.5px;
+  height: 5.5px;
   border-radius: 999px;
   flex-shrink: 0;
-  background: var(--agy-accent-bright, #72d19e);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--agy-accent-bright, #72d19e) 55%, transparent);
+  background: var(--hud-dot);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--hud-dot) 60%, transparent);
 }
 
-.agy-mini-hud[data-tone="warn"] .agy-mini-hud-dot {
-  background: var(--agy-gold, #ebc975);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--agy-gold, #ebc975) 55%, transparent);
+.agy-mini-hud-lbl {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground, #7d9681);
+  opacity: 0.85;
 }
 
-.agy-mini-hud[data-tone="low"] .agy-mini-hud-dot {
-  background: var(--error, #e87a7a);
-  box-shadow: 0 0 6px rgba(232, 122, 122, 0.55);
+.agy-mini-hud-val {
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--hud-ink);
+}
+
+.agy-mini-hud-sep {
+  width: 1px;
+  height: 11px;
+  background: rgba(180, 224, 190, 0.14);
+  flex-shrink: 0;
 }
 
 /* ============================================================================
@@ -327,4 +385,221 @@ html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-s
   color: var(--muted-foreground, #7d9681);
   flex-shrink: 0;
   opacity: 0.85;
+}
+
+/* ============================================================================
+   Unified Composer Footer Toolbar (Permissions / Context / Mic / Voice / Send)
+   ============================================================================ */
+html[data-agy-ui-tweaks] .agy-composer-footer {
+  padding: 3px 4px !important;
+  gap: 6px !important;
+}
+
+/* Permissions Trigger: Icon-only mode matching Context Ring & Mic */
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"] > span,
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:nth-of-type(2) {
+  display: none !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:first-of-type {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+/* Shared 28x28 Circular Ghost Utility Buttons */
+html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"],
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"],
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"],
+html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"] {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 9999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--agy-control-ink, #91aa95) !important;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 120ms ease !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"] > svg,
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:first-of-type,
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"] > svg,
+html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not([aria-pressed="true"]) > svg {
+  color: inherit !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--agy-control-hover-bg, rgba(180, 224, 190, 0.10)) !important;
+  border-color: var(--agy-control-hover-border, rgba(180, 224, 190, 0.22)) !important;
+  color: var(--agy-control-hover-ink, #dcead7) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"]:not(:disabled):not([aria-disabled="true"]):active,
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"]:not(:disabled):not([aria-disabled="true"]):active,
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"]:not(:disabled):not([aria-disabled="true"]):active,
+html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.94) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"][aria-expanded="true"],
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"][aria-expanded="true"],
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"][aria-expanded="true"] {
+  background: rgba(87, 184, 133, 0.14) !important;
+  border-color: rgba(114, 209, 158, 0.30) !important;
+  color: #7de8b2 !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"]:is(:disabled, [aria-disabled="true"]),
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"]:is(:disabled, [aria-disabled="true"]),
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"]:is(:disabled, [aria-disabled="true"]),
+html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.42 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Context Usage Ring Accent */
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"] svg circle:first-of-type {
+  stroke: rgba(180, 224, 190, 0.22) !important;
+  opacity: 1 !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"] svg circle:last-of-type {
+  stroke: var(--agy-accent-bright, #72d19e) !important;
+}
+
+/* Start Voice Mode Pill (.bg-foreground -> Frosted Moss Glass Circle) */
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600) {
+  background: var(--agy-control-bg, rgba(180, 224, 190, 0.045)) !important;
+  border: none !important;
+  color: #a7c6ae !important;
+  box-shadow:
+    inset 0 0 0 1px var(--agy-control-border, rgba(180, 224, 190, 0.11)),
+    inset 0 1px 0 rgba(235, 252, 239, 0.06) !important;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 120ms ease !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600):hover {
+  opacity: 1 !important;
+  background: rgba(87, 184, 133, 0.15) !important;
+  color: #7de8b2 !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(114, 209, 158, 0.32),
+    inset 0 1px 0 rgba(235, 252, 239, 0.12),
+    0 0 12px -2px rgba(87, 184, 133, 0.24) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600):active {
+  transform: scale(0.94) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"].bg-red-600 {
+  background: rgba(214, 72, 72, 0.86) !important;
+  border: 1px solid rgba(255, 160, 160, 0.34) !important;
+  color: #fff6f6 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 230, 0.22),
+    0 0 14px -2px rgba(232, 90, 90, 0.42) !important;
+}
+
+/* Send Message Button (Layered Moss-Emerald Glass Jewel) */
+html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button) {
+  width: 28px !important;
+  height: 28px !important;
+  margin-left: 4px !important;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease,
+    transform 120ms ease !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled) {
+  background: linear-gradient(155deg, rgba(82, 168, 122, 0.92), rgba(47, 114, 78, 0.96)) !important;
+  border: 1px solid rgba(138, 224, 178, 0.38) !important;
+  color: #eefbf2 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 255, 242, 0.24),
+    0 2px 10px -2px rgba(45, 122, 82, 0.44) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled) > svg {
+  color: #eefbf2 !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled):hover {
+  opacity: 1 !important;
+  background: linear-gradient(155deg, rgba(96, 186, 138, 0.96), rgba(55, 132, 90, 0.98)) !important;
+  border-color: rgba(158, 236, 194, 0.50) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(240, 255, 245, 0.30),
+    0 4px 14px -2px rgba(87, 184, 133, 0.42) !important;
+  transform: translateY(-0.5px) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled):active {
+  transform: scale(0.94) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):disabled {
+  background: var(--agy-control-bg, rgba(180, 224, 190, 0.045)) !important;
+  border: 1px solid var(--agy-control-border, rgba(180, 224, 190, 0.11)) !important;
+  color: #5b7360 !important;
+  box-shadow: none !important;
+  opacity: 0.72 !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):disabled > svg {
+  color: #5b7360 !important;
+}
+
+/* Cancel Running Turn Button (Soft Coral Glass) */
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"] {
+  width: 28px !important;
+  height: 28px !important;
+  margin-left: 4px !important;
+  background: rgba(232, 122, 122, 0.14) !important;
+  border: 1px solid rgba(232, 122, 122, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 210, 210, 0.14) !important;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 120ms ease !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"]:hover {
+  opacity: 1 !important;
+  background: rgba(232, 122, 122, 0.24) !important;
+  border-color: rgba(238, 138, 138, 0.48) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"]:active {
+  transform: scale(0.94) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"] > div {
+  background: #ee8282 !important;
+  border-radius: 2.5px !important;
+  box-shadow: 0 0 8px rgba(232, 122, 122, 0.45) !important;
 }

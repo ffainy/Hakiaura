@@ -5,8 +5,8 @@
   const HUD_CLASS = 'agy-mini-hud';
   const MIN_UPDATE_INTERVAL_MS = 2000;
   let lastEvalAt = 0;
-  let lastQuotaPct = null;
-  let lastQuotaTooltip = '';
+  let lastActiveLabel = '';
+  let lastQuota = null;
 
   const normalizeName = (s) =>
     String(s || '')
@@ -23,15 +23,65 @@
       if (!Number.isFinite(ts) || ts <= Date.now()) return '';
       const mins = Math.max(1, Math.round((ts - Date.now()) / 60000));
       if (mins < 60) return `resets in ${mins}m`;
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      return m > 0 ? `resets in ${h}h ${m}m` : `resets in ${h}h`;
+      const totalHours = Math.floor(mins / 60);
+      const remMins = mins % 60;
+      if (totalHours < 24) {
+        return remMins > 0 ? `resets in ${totalHours}h ${remMins}m` : `resets in ${totalHours}h`;
+      }
+      const days = Math.floor(totalHours / 24);
+      const remHours = totalHours % 24;
+      return remHours > 0 ? `resets in ${days}d ${remHours}h` : `resets in ${days}d`;
     } catch {
       return '';
     }
   };
 
-  const readPassiveQuota = (modelBtn) => {
+  const extractPct = (bucket) => {
+    if (!bucket || typeof bucket !== 'object') return null;
+    if (bucket.remaining?.case === 'remainingFraction') {
+      const val = Number(bucket.remaining.value);
+      if (!Number.isFinite(val)) return null;
+      return Math.round(Math.max(0, Math.min(100, val * 100)));
+    }
+    if (typeof bucket.remainingPct === 'number' && Number.isFinite(bucket.remainingPct)) {
+      return Math.round(Math.max(0, Math.min(100, bucket.remainingPct)));
+    }
+    return null;
+  };
+
+  const toneForPct = (pct) => {
+    if (pct >= 60) return 'high';
+    if (pct >= 35) return 'mid';
+    if (pct >= 15) return 'warn';
+    return 'low';
+  };
+
+  const getActiveLabel = (modelBtn) => {
+    const fp = AgyTweaks.getModelFiberProps(modelBtn);
+    return String(fp?.selectedModel?.label || modelBtn?.getAttribute?.('data-model-label') || '').trim();
+  };
+
+  const matchQuotaGroup = (groups, activeNorm) => {
+    if (!Array.isArray(groups) || groups.length === 0) return null;
+    if (activeNorm) {
+      if (/\b(claude|opus|sonnet|haiku|gpt|openai)\b/.test(activeNorm)) {
+        const hit = groups.find((g) => /\b(claude|gpt)\b/.test(normalizeName(g.displayName || g.name)));
+        if (hit) return hit;
+      }
+      if (/\b(gemini|orchestrator|neon|carbon|hydrogen|argon)\b/.test(activeNorm)) {
+        const hit = groups.find((g) => /\bgemini\b/.test(normalizeName(g.displayName || g.name)));
+        if (hit) return hit;
+      }
+      const subHit = groups.find((g) => {
+        const gName = normalizeName(g.displayName || g.name);
+        return gName && (activeNorm.includes(gName) || gName.includes(activeNorm.split(' ')[0]));
+      });
+      if (subHit) return subHit;
+    }
+    return groups[0];
+  };
+
+  const readPassiveQuota = (modelBtn, activeLabelOverride) => {
     const store = AgyTweaks.findHostReduxStore();
     if (!store) return null;
     let st = null;
@@ -42,8 +92,7 @@
     }
     if (!st || typeof st !== 'object') return null;
 
-    const fp = AgyTweaks.getModelFiberProps(modelBtn);
-    const activeLabel = String(fp?.selectedModel?.label || modelBtn?.getAttribute?.('data-model-label') || modelBtn?.textContent || '').trim();
+    const activeLabel = activeLabelOverride ?? getActiveLabel(modelBtn);
     const activeNorm = normalizeName(activeLabel);
 
     // 1. Prefer RTK Query `modelQuotaApi.queries`
@@ -63,31 +112,33 @@
         }
       }
       if (bestEntry) {
-        let matchedGroup = null;
-        if (activeNorm) {
-          matchedGroup = bestEntry.find((g) => {
-            const gName = normalizeName(g.displayName || g.name);
-            return gName && (activeNorm.includes(gName) || gName.includes(activeNorm.split(' ')[0]));
-          });
-        }
-        const targetGroup = matchedGroup || bestEntry[0];
+        const targetGroup = matchQuotaGroup(bestEntry, activeNorm);
         const buckets = Array.isArray(targetGroup?.buckets) ? targetGroup.buckets : [];
-        const b5h = buckets.find((b) => b.window === '5h' && !b.disabled) || buckets.find((b) => !b.disabled) || buckets[0];
-        if (b5h) {
-          let pct = null;
-          if (b5h.remaining?.case === 'remainingFraction') {
-            pct = Math.round(Math.max(0, Math.min(100, Number(b5h.remaining.value || 0) * 100)));
-          } else if (typeof b5h.remainingPct === 'number') {
-            pct = Math.round(Math.max(0, Math.min(100, b5h.remainingPct)));
+        const b5h =
+          buckets.find((b) => b.window === '5h' && !b.disabled) ||
+          buckets.find((b) => !b.disabled) ||
+          buckets[0] ||
+          null;
+        const bWeek =
+          buckets.find((b) => /^(weekly|week|7d)$/i.test(String(b.window || '')) && !b.disabled) || null;
+
+        const pct5h = extractPct(b5h);
+        const pctWeek = bWeek && bWeek !== b5h ? extractPct(bWeek) : null;
+
+        if (pct5h !== null) {
+          const gTitle = String(targetGroup.displayName || targetGroup.name || 'Quota');
+          const parts = [gTitle];
+          const reset5h = formatResetHint(b5h?.resetTime);
+          parts.push(reset5h ? `5h: ${pct5h}% left (${reset5h})` : `5h: ${pct5h}% left`);
+          if (pctWeek !== null) {
+            const resetWeek = formatResetHint(bWeek?.resetTime);
+            parts.push(resetWeek ? `Weekly: ${pctWeek}% left (${resetWeek})` : `Weekly: ${pctWeek}% left`);
           }
-          if (pct !== null) {
-            const gTitle = String(targetGroup.displayName || targetGroup.name || 'Quota');
-            const reset = formatResetHint(b5h.resetTime);
-            return {
-              pct,
-              tooltip: reset ? `${gTitle} ${pct}% left (${reset})` : `${gTitle} ${pct}% left`,
-            };
-          }
+          return {
+            pct5h,
+            pctWeek,
+            tooltip: parts.join(' · '),
+          };
         }
       }
     }
@@ -104,8 +155,9 @@
         const reset = formatResetHint(hit.quotaInfo.resetTime);
         const title = hit.label || 'Model';
         return {
-          pct,
-          tooltip: reset ? `${title} ${pct}% left (${reset})` : `${title} ${pct}% left`,
+          pct5h: pct,
+          pctWeek: null,
+          tooltip: reset ? `${title} · 5h: ${pct}% left (${reset})` : `${title} · 5h: ${pct}% left`,
         };
       }
     }
@@ -134,6 +186,30 @@
     return parent ? { parent, slot, modelBtn } : null;
   };
 
+  const buildSegment = (winKey, labelText, pct) => {
+    const seg = document.createElement('span');
+    seg.className = 'agy-mini-hud-seg';
+    seg.setAttribute('data-window', winKey);
+    seg.setAttribute('data-tone', toneForPct(pct));
+
+    const dot = document.createElement('span');
+    dot.className = 'agy-mini-hud-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    seg.appendChild(dot);
+
+    const lbl = document.createElement('span');
+    lbl.className = 'agy-mini-hud-lbl';
+    lbl.textContent = labelText;
+    seg.appendChild(lbl);
+
+    const val = document.createElement('span');
+    val.className = 'agy-mini-hud-val';
+    val.textContent = `${pct}%`;
+    seg.appendChild(val);
+
+    return seg;
+  };
+
   const syncMiniHud = () => {
     if (AgyTweaks.destroyed) return;
     const target = resolveComposerSlot();
@@ -142,17 +218,18 @@
       return;
     }
 
+    const activeLabel = getActiveLabel(target.modelBtn);
     const now = Date.now();
-    if (now - lastEvalAt >= MIN_UPDATE_INTERVAL_MS || lastQuotaPct === null) {
+    if (activeLabel !== lastActiveLabel || now - lastEvalAt >= MIN_UPDATE_INTERVAL_MS || lastQuota === null) {
+      lastActiveLabel = activeLabel;
       lastEvalAt = now;
-      const quota = readPassiveQuota(target.modelBtn);
+      const quota = readPassiveQuota(target.modelBtn, activeLabel);
       if (quota) {
-        lastQuotaPct = quota.pct;
-        lastQuotaTooltip = quota.tooltip;
+        lastQuota = quota;
       }
     }
 
-    if (lastQuotaPct === null) {
+    if (lastQuota === null) {
       document.querySelectorAll(`.${HUD_CLASS}`).forEach((el) => el.remove());
       return;
     }
@@ -166,17 +243,30 @@
     if (!pill) {
       pill = document.createElement('span');
       pill.className = HUD_CLASS;
-      pill.innerHTML = '<span class="agy-mini-hud-dot" aria-hidden="true"></span><span class="agy-mini-hud-val"></span>';
       if (target.slot.nextSibling) target.parent.insertBefore(pill, target.slot.nextSibling);
       else target.parent.appendChild(pill);
     }
 
-    const tone = lastQuotaPct <= 15 ? 'low' : lastQuotaPct <= 35 ? 'warn' : 'ok';
-    if (pill.getAttribute('data-tone') !== tone) pill.setAttribute('data-tone', tone);
-    if (pill.getAttribute('title') !== lastQuotaTooltip) pill.setAttribute('title', lastQuotaTooltip);
-    const valEl = pill.querySelector('.agy-mini-hud-val');
-    const text = `${lastQuotaPct}%`;
-    if (valEl && valEl.textContent !== text) valEl.textContent = text;
+    const sig = `${lastQuota.pct5h}|${lastQuota.pctWeek}|${lastQuota.tooltip}`;
+    if (pill.getAttribute('data-agy-hud-sig') === sig) return;
+
+    const minPct = lastQuota.pctWeek !== null ? Math.min(lastQuota.pct5h, lastQuota.pctWeek) : lastQuota.pct5h;
+    const outerTone = toneForPct(minPct);
+
+    pill.setAttribute('data-tone', outerTone);
+    pill.setAttribute('title', lastQuota.tooltip);
+    pill.setAttribute('data-agy-hud-sig', sig);
+
+    const frag = document.createDocumentFragment();
+    frag.appendChild(buildSegment('5h', '5h', lastQuota.pct5h));
+    if (lastQuota.pctWeek !== null) {
+      const sep = document.createElement('span');
+      sep.className = 'agy-mini-hud-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      frag.appendChild(sep);
+      frag.appendChild(buildSegment('week', 'W', lastQuota.pctWeek));
+    }
+    pill.replaceChildren(frag);
   };
 
   AgyTweaks.subscribeSync(syncMiniHud);

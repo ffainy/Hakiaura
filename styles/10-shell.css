@@ -265,7 +265,7 @@ button[data-agy-footer-proxy]:active svg {
 }
 
 [data-testid="conversation-list-sidebar"]:hover::-webkit-scrollbar-thumb {
-  background: rgba(180, 224, 190, 0.20) !important;
+  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div {
@@ -650,7 +650,7 @@ html body [data-testid="fastpick"].agy-fastpick {
 }
 
 [data-testid="fastpick"] [role="listbox"]:hover::-webkit-scrollbar-thumb {
-  background: rgba(180, 224, 190, 0.22) !important;
+  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
 }
 
 [data-testid="fastpick"] [role="group"] {
@@ -963,7 +963,7 @@ html body [data-side-panel-body="true"] :is(.overflow-y-auto, .overflow-auto, .f
 }
 
 html body [data-side-panel-body="true"] :is(.overflow-y-auto, .overflow-auto, .file-viewer-root):hover::-webkit-scrollbar-thumb {
-  background: rgba(180, 224, 190, 0.22) !important;
+  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
 }
 
 /* ============================================================================
@@ -1051,7 +1051,7 @@ html[data-agy-ui-tweaks] body [data-base-ui-portal] :is([role="menu"], [role="li
 }
 
 html[data-agy-ui-tweaks] body [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto):hover::-webkit-scrollbar-thumb {
-  background: rgba(180, 224, 190, 0.22) !important;
+  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
 }
 
 /* ============================================================================

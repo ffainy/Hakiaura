@@ -277,7 +277,31 @@ html body [data-side-panel-body="true"] .md-divider-spacing th {
 }
 
 [data-testid="conversation-view"] .overflow-y-auto:hover::-webkit-scrollbar-thumb {
-  background: rgba(180, 224, 190, 0.22) !important;
+  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
+}
+
+/* Floating Scroll-to-Bottom Button */
+html[data-agy-ui-tweaks] .agy-scroll-bottom {
+  background: rgba(20, 31, 23, 0.76) !important;
+  backdrop-filter: blur(14px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4) !important;
+  border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
+  color: var(--agy-control-ink, #91aa95) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 252, 239, 0.10),
+    0 8px 22px -6px rgba(4, 10, 6, 0.56) !important;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] .agy-scroll-bottom:hover {
+  background: rgba(28, 44, 32, 0.88) !important;
+  border-color: rgba(114, 209, 158, 0.34) !important;
+  color: var(--agy-accent-bright, #72d19e) !important;
+  transform: translateY(-1px) !important;
 }
 
 /* Keep expanded changed-files / Review card bottom border intact (inner scroller uses mask-image) */

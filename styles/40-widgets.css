@@ -133,8 +133,12 @@
 }
 
 .agy-ps-body::-webkit-scrollbar-thumb {
-  background: rgba(180, 224, 190, 0.18);
+  background: var(--agy-scrollbar-thumb, rgba(132, 186, 148, 0.24));
   border-radius: 999px;
+}
+
+.agy-ps-body::-webkit-scrollbar-thumb:hover {
+  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44));
 }
 
 .agy-ps-tabs {
