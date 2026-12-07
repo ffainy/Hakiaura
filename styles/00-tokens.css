@@ -48,6 +48,13 @@
   --agy-control-hover-border: rgba(180, 224, 190, 0.22);
   --agy-control-ink: #91aa95;
   --agy-control-hover-ink: #dcead7;
+
+  /* Mossy Forest Interactive Home Stage */
+  --agy-home-ripple-ink: #385442;
+  --agy-home-ripple-wave: #72d19e;
+  --agy-home-ripple-crest: #ebc975;
+  --agy-home-hakimi-ink: #79d4a3;
+  --agy-home-hakimi-dot: #68c996;
 }
 
 html[data-agy-ui-tweaks],

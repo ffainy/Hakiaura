@@ -1,0 +1,33 @@
+/* ============================================================================
+   Mossy Deep Forest Home Stage (WebGL2 Glyph Ripple + Breaching Hakimi Cat)
+   ============================================================================ */
+html[data-agy-ui-tweaks] .agy-home[data-agy-home-stage="1"] {
+  isolation: isolate;
+}
+
+.agy-home-stage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+}
+
+.agy-home-ripple-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.agy-home-hakimi-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}

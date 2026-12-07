@@ -7,8 +7,13 @@
   const Skins = globalThis.__agyUiTweaksMascotSkins;
   if (!AgyTweaks || !Skins) return;
 
-  const skin = Skins.skins?.[Skins.active] || Skins.skins?.crab;
+  const activeName = Skins.active || 'crab';
+  const skin = Skins.skins?.[activeName] || Skins.skins?.crab;
   if (!skin) return;
+
+  const skinScale = Number.isFinite(skin.scale) ? skin.scale : 2;
+  const skinGutter = Number.isFinite(skin.gutter) ? skin.gutter : 0;
+  const skinMode = skin.mode || 'duotone';
 
   const MIN_SHOW_MS = 1000;
   const SLEEP_AFTER_MS = 60000;
@@ -50,16 +55,35 @@
     stage: freshStage(Date.now()),
   };
 
-  const cellSize = (sheet, gutter) => [sheet.box[2] + gutter * 2, sheet.box[3] + gutter * 2];
-  const frameOffset = (sheet, frame, gutter) => {
+  const cellSize = (sheet, gutter = skinGutter) => [sheet.box[2] + gutter * 2, sheet.box[3] + gutter * 2];
+  const frameOffset = (sheet, frame, gutter = skinGutter) => {
     const [cw, ch] = cellSize(sheet, gutter);
     const cols = sheet.columns || 8;
-    return `translate(${-((frame % cols) * cw + gutter) * 2}px, ${-(Math.floor(frame / cols) * ch + gutter) * 2}px)`;
+    return `translate(${-((frame % cols) * cw + gutter) * skinScale}px, ${-(Math.floor(frame / cols) * ch + gutter) * skinScale}px)`;
+  };
+
+  const sheetDurationMs = (sheet) => {
+    if (!sheet) return (skin.frameMs || 80) * 12;
+    if (Array.isArray(sheet.durs) && sheet.durs.length === sheet.frames) {
+      let total = 0;
+      for (let i = 0; i < sheet.durs.length; i += 1) total += sheet.durs[i];
+      if (total > 0) return total;
+    }
+    return Math.max(1, sheet.frames || 1) * (skin.frameMs || 80);
+  };
+
+  const pickCelebrationAnimation = () => {
+    const list = Array.isArray(skin.celebrations)
+      ? skin.celebrations.filter((k) => Boolean(skin.sheets?.[k]))
+      : [];
+    if (list.length > 0) return list[Math.floor(Math.random() * list.length)];
+    return 'happy';
   };
 
   const startMoment = (stage, name, now) => {
     const next = MOMENTS[name];
-    stage.moment = { state: next.state, animation: next.animation, priority: next.priority, until: now + next.holdMs };
+    const animKey = name === 'attention' ? pickCelebrationAnimation() : next.animation;
+    stage.moment = { state: next.state, animation: animKey, priority: next.priority, until: now + next.holdMs };
   };
 
   const takeMoment = (stage, name, now) => {
@@ -161,22 +185,26 @@
     if (!sheet || !strip) return;
 
     if (motionReduced() && !state.stage.reaction) {
-      strip.style.transform = frameOffset(sheet, sheet.still, skin.gutter);
+      strip.style.transform = frameOffset(sheet, sheet.still, skinGutter);
       return;
     }
     strip.style.transform = '';
     const keyframes = [];
-    const duration = sheet.frames * skin.frameMs;
+    const hasDurs = Array.isArray(sheet.durs) && sheet.durs.length === sheet.frames;
+    const duration = sheetDurationMs(sheet);
+    let elapsed = 0;
     for (let f = 0; f < sheet.frames; f += 1) {
+      const offset = hasDurs ? elapsed / duration : f / sheet.frames;
       keyframes.push({
-        offset: f / sheet.frames,
-        transform: frameOffset(sheet, f, skin.gutter),
+        offset: Math.min(0.999999, Math.max(0, offset)),
+        transform: frameOffset(sheet, f, skinGutter),
         easing: 'steps(1)',
       });
+      if (hasDurs) elapsed += sheet.durs[f];
     }
     keyframes.push({
       offset: 1,
-      transform: frameOffset(sheet, mode === 'loop' ? 0 : sheet.frames - 1, skin.gutter),
+      transform: frameOffset(sheet, mode === 'loop' ? 0 : sheet.frames - 1, skinGutter),
     });
     const anim = strip.animate(keyframes, {
       duration,
@@ -208,19 +236,26 @@
     }
     if (skin.type === 'spritesheet') {
       const sheet = skin.sheets?.[next.key] || skin.sheets?.idle;
-      const urls = skin.urls?.[next.key] || skin.urls?.idle;
-      if (!sheet || !urls) return;
-      const [cw, ch] = cellSize(sheet, skin.gutter);
+      const urlEntry = skin.urls?.[next.key] || skin.urls?.idle;
+      if (!sheet || !urlEntry) return;
+      const [cw, ch] = cellSize(sheet, skinGutter);
+      const cols = sheet.columns || 8;
+      const rows = Math.max(1, Math.ceil(sheet.frames / cols));
       const st = state.root.style;
-      st.setProperty('--agy-mascot-sheet', `url("${urls.body}")`);
-      st.setProperty('--agy-mascot-ink', `url("${urls.ink}")`);
+      if (typeof urlEntry === 'string') {
+        st.setProperty('--agy-mascot-sheet', `url("${urlEntry}")`);
+        st.removeProperty('--agy-mascot-ink');
+      } else {
+        st.setProperty('--agy-mascot-sheet', `url("${urlEntry.body}")`);
+        st.setProperty('--agy-mascot-ink', `url("${urlEntry.ink}")`);
+      }
       st.setProperty('--agy-mascot-x', String(sheet.box[0]));
       st.setProperty('--agy-mascot-y', String(sheet.box[1]));
       st.setProperty('--agy-mascot-w', String(sheet.box[2]));
       st.setProperty('--agy-mascot-h', String(sheet.box[3]));
       st.setProperty('--agy-mascot-cell-w', String(cw));
-      st.setProperty('--agy-mascot-columns', '8');
-      st.setProperty('--agy-mascot-strip-h', String(ch * Math.ceil(sheet.frames / 8)));
+      st.setProperty('--agy-mascot-columns', String(cols));
+      st.setProperty('--agy-mascot-strip-h', String(ch * rows));
     }
     state.root.setAttribute('data-animation', next.key);
     playAnimation(next.key, next.mode);
@@ -236,7 +271,7 @@
       state.stage.current.mode === 'once' &&
       !state.stage.current.done
     ) {
-      const dur = (skin.sheets?.[state.stage.current.key]?.frames || 1) * skin.frameMs;
+      const dur = sheetDurationMs(skin.sheets?.[state.stage.current.key]);
       if (now - state.stage.current.start >= dur) {
         state.stage.current.done = true;
         finishStage(state.stage, state.stage.current.key, now);
@@ -259,7 +294,7 @@
       state.stage,
       now,
       switching && !settled,
-      (k) => (skin.sheets?.[k]?.frames || 12) * (skin.frameMs || 80),
+      (k) => sheetDurationMs(skin.sheets?.[k]),
     );
     if (at !== Infinity) {
       state.stage.timer = setTimeout(() => {
@@ -273,6 +308,21 @@
     const root = document.createElement('span');
     root.className = 'agy-mascot';
     root.setAttribute('aria-hidden', 'true');
+    root.setAttribute('data-skin', activeName);
+    root.setAttribute('data-skin-mode', skinMode);
+
+    const boxW = (skin.width || 52) * skinScale;
+    const boxH = (skin.height || 36) * skinScale;
+    const hitBox = skin.hitBox || { left: 48, top: 40, width: 48, height: 32 };
+    root.style.setProperty('--agy-mascot-scale', String(skinScale));
+    root.style.setProperty('--agy-mascot-box-w', `${boxW}px`);
+    root.style.setProperty('--agy-mascot-box-h', `${boxH}px`);
+    root.style.setProperty('--agy-mascot-right', `${skin.right ?? 10}px`);
+    root.style.setProperty('--agy-mascot-bottom-offset', `${skin.bottomOffset ?? 0}px`);
+    root.style.setProperty('--agy-mascot-hit-left', `${hitBox.left}px`);
+    root.style.setProperty('--agy-mascot-hit-top', `${hitBox.top}px`);
+    root.style.setProperty('--agy-mascot-hit-w', `${hitBox.width}px`);
+    root.style.setProperty('--agy-mascot-hit-h', `${hitBox.height}px`);
 
     let sprite = null;
     let strip = null;
@@ -481,9 +531,26 @@
     } catch {}
   };
 
+  let lastActivityAt = 0;
+  const onUserActivity = () => {
+    const now = Date.now();
+    if (now - lastActivityAt < 250) return;
+    lastActivityAt = now;
+    if (!state.stage) return;
+    state.stage.quietSince = now;
+    if (!state.stage.asleep) return;
+    state.stage.asleep = false;
+    state.stage.waking = !motionReduced();
+    stepMascot();
+  };
+
+  document.addEventListener('pointerdown', onUserActivity, { passive: true });
+  document.addEventListener('keydown', onUserActivity, { passive: true });
   document.addEventListener('visibilitychange', onVisibilityChange);
   AgyTweaks.subscribeSync(syncMascot);
   AgyTweaks.registerCleanup(() => {
+    document.removeEventListener('pointerdown', onUserActivity);
+    document.removeEventListener('keydown', onUserActivity);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     document.querySelectorAll('[data-agy-mascot-tucked]').forEach((el) => el.removeAttribute('data-agy-mascot-tucked'));
     unmountMascot();

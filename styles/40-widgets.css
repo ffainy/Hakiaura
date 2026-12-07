@@ -561,11 +561,11 @@
 
 .agy-mascot {
   position: absolute;
-  right: 10px;
-  bottom: calc(100% + var(--agy-mascot-lift, 0px));
+  right: var(--agy-mascot-right, 10px);
+  bottom: calc(100% + var(--agy-mascot-bottom-offset, 0px) + var(--agy-mascot-lift, 0px));
   z-index: 8;
-  width: 104px;
-  height: 72px;
+  width: var(--agy-mascot-box-w, 104px);
+  height: var(--agy-mascot-box-h, 72px);
   pointer-events: none;
   user-select: none;
   contain: layout style;
@@ -583,10 +583,10 @@
 
 .agy-mascot-sprite {
   position: absolute;
-  left: calc(var(--agy-mascot-x, 0) * 2px);
-  top: calc(var(--agy-mascot-y, 0) * 2px);
-  width: calc(var(--agy-mascot-w, 0) * 2px);
-  height: calc(var(--agy-mascot-h, 0) * 2px);
+  left: calc(var(--agy-mascot-x, 0) * var(--agy-mascot-scale, 2) * 1px);
+  top: calc(var(--agy-mascot-y, 0) * var(--agy-mascot-scale, 2) * 1px);
+  width: calc(var(--agy-mascot-w, 0) * var(--agy-mascot-scale, 2) * 1px);
+  height: calc(var(--agy-mascot-h, 0) * var(--agy-mascot-scale, 2) * 1px);
   overflow: hidden;
   contain: strict;
 }
@@ -594,11 +594,11 @@
 .agy-mascot-strip {
   position: relative;
   display: block;
-  width: calc(var(--agy-mascot-cell-w, 0) * var(--agy-mascot-columns, 8) * 2px);
-  height: calc(var(--agy-mascot-strip-h, 0) * 2px);
+  width: calc(var(--agy-mascot-cell-w, 0) * var(--agy-mascot-columns, 8) * var(--agy-mascot-scale, 2) * 1px);
+  height: calc(var(--agy-mascot-strip-h, 0) * var(--agy-mascot-scale, 2) * 1px);
   background-image: var(--agy-mascot-sheet, none);
   background-repeat: no-repeat;
-  background-size: calc(var(--agy-mascot-cell-w, 0) * var(--agy-mascot-columns, 8) * 2px) auto;
+  background-size: calc(var(--agy-mascot-cell-w, 0) * var(--agy-mascot-columns, 8) * var(--agy-mascot-scale, 2) * 1px) auto;
   image-rendering: pixelated;
   will-change: transform;
 }
@@ -613,6 +613,10 @@
   image-rendering: pixelated;
 }
 
+.agy-mascot[data-skin-mode="fullcolor"] .agy-mascot-strip::after {
+  display: none !important;
+}
+
 .agy-mascot-img {
   position: absolute;
   right: 0;
@@ -625,10 +629,10 @@
 
 .agy-mascot-hit {
   position: absolute;
-  left: 48px;
-  top: 40px;
-  width: 48px;
-  height: 32px;
+  left: var(--agy-mascot-hit-left, 48px);
+  top: var(--agy-mascot-hit-top, 40px);
+  width: var(--agy-mascot-hit-w, 48px);
+  height: var(--agy-mascot-hit-h, 32px);
   pointer-events: auto;
   touch-action: none;
   cursor: grab;
