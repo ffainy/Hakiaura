@@ -5,9 +5,9 @@
   position: fixed;
   inset: 0;
   z-index: 10040;
-  background: rgba(4, 9, 6, 0.16);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  background: var(--agy-backdrop-scrim, rgba(5, 10, 6, 0.52));
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   animation: agyPsFadeIn 150ms ease-out forwards;
 }
 
@@ -17,20 +17,20 @@
 }
 
 .agy-ps-drawer {
-  --ps-bg: rgba(18, 29, 21, 0.54);
-  --ps-surface: rgba(24, 38, 28, 0.26);
-  --ps-surface-container: rgba(14, 23, 17, 0.30);
-  --ps-surface-high: rgba(36, 54, 41, 0.42);
-  --ps-surface-highest: rgba(46, 68, 52, 0.52);
-  --ps-text: #dcead7;
-  --ps-text-var: #93ab97;
+  --ps-bg: var(--agy-glass-modal-bg, rgba(19, 29, 22, 0.88));
+  --ps-surface: rgba(24, 38, 28, 0.34);
+  --ps-surface-container: rgba(14, 23, 17, 0.42);
+  --ps-surface-high: rgba(36, 54, 41, 0.48);
+  --ps-surface-highest: rgba(46, 68, 52, 0.56);
+  --ps-text: var(--foreground, #dcead7);
+  --ps-text-var: var(--secondary-foreground, #a7bea9);
   --ps-text-disable: rgba(220, 234, 215, 0.35);
-  --ps-outline-var: rgba(180, 224, 190, 0.11);
-  --ps-outline: rgba(196, 236, 206, 0.24);
-  --ps-hover: rgba(180, 224, 190, 0.08);
-  --ps-accent: #57b885;
-  --ps-accent-bright: #72d19e;
-  --ps-gold: #ebc975;
+  --ps-outline-var: var(--agy-border-subtle, rgba(180, 224, 190, 0.10));
+  --ps-outline: var(--agy-glass-modal-border, rgba(192, 234, 204, 0.22));
+  --ps-hover: var(--agy-hover-wash, rgba(180, 224, 190, 0.08));
+  --ps-accent: var(--agy-accent, #57b885);
+  --ps-accent-bright: var(--agy-accent-bright, #72d19e);
+  --ps-gold: var(--agy-gold, #ebc975);
   --ps-tile-shadow-tight: rgba(0, 0, 0, 0.45);
   --ps-tile-shadow-soft: rgba(0, 0, 0, 0.32);
   --ps-tile-edge-highlight: rgba(220, 234, 215, 0.14);
@@ -48,16 +48,12 @@
   max-height: min(780px, calc(100vh - 48px));
   z-index: 10041;
   background: var(--ps-bg);
-  backdrop-filter: blur(24px) saturate(1.8) brightness(1.08);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8) brightness(1.08);
+  backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5));
+  -webkit-backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5));
   color: var(--ps-text);
-  border-radius: 16px;
+  border-radius: var(--agy-radius-lg, 16px);
   border: 1px solid var(--ps-outline);
-  box-shadow:
-    inset 0 1px 0 rgba(235, 252, 239, 0.18),
-    inset 0 -1px 0 rgba(196, 236, 206, 0.06),
-    0 28px 72px rgba(3, 8, 5, 0.52),
-    0 8px 24px rgba(3, 8, 5, 0.30);
+  box-shadow: var(--agy-glass-modal-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -100,7 +96,7 @@
 .agy-ps-close {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: var(--agy-radius-sm, 8px);
   border: 0;
   background: transparent;
   color: var(--ps-text-var);
@@ -126,19 +122,6 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.agy-ps-body::-webkit-scrollbar {
-  width: 4px;
-}
-
-.agy-ps-body::-webkit-scrollbar-thumb {
-  background: var(--agy-scrollbar-thumb, rgba(132, 186, 148, 0.24));
-  border-radius: 999px;
-}
-
-.agy-ps-body::-webkit-scrollbar-thumb:hover {
-  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44));
 }
 
 .agy-ps-tabs {

@@ -59,10 +59,10 @@ html[data-agy-sidebar-peek] [data-testid="sidebar-split"] > div:first-child > di
     var(--agy-sidebar-peek-width-override, var(--agy-sidebar-peek-width, 320px)),
     calc(100vw - 120px)
   ) !important;
-  border-radius: 0 12px 12px 0 !important;
+  border-radius: 0 var(--agy-radius-md) var(--agy-radius-md) 0 !important;
   overflow: hidden !important;
-  background: color-mix(in srgb, var(--agy-sidebar-bg, #101611) var(--agy-sidebar-peek-opacity, 88%), transparent) !important;
-  border-right: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
+  background: var(--agy-glass-modal-bg, color-mix(in srgb, var(--agy-sidebar-bg, #101611) var(--agy-sidebar-peek-opacity, 88%), transparent)) !important;
+  border-right: 1px solid var(--agy-glass-modal-border, var(--agy-border-strong)) !important;
   will-change: transform, opacity;
 }
 
@@ -94,8 +94,8 @@ html[data-agy-sidebar-peek="open"] [data-testid="sidebar-split"] > div:first-chi
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
-  backdrop-filter: blur(24px) saturate(1.35) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.35) !important;
+  backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5)) !important;
+  -webkit-backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5)) !important;
   box-shadow:
     inset -1px 0 0 rgba(180, 224, 190, 0.08),
     12px 0 36px rgba(4, 10, 6, 0.46),
@@ -251,23 +251,6 @@ button[data-agy-footer-proxy]:active svg {
   }
 }
 
-[data-testid="conversation-list-sidebar"]::-webkit-scrollbar {
-  width: 4px !important;
-}
-
-[data-testid="conversation-list-sidebar"]::-webkit-scrollbar-track {
-  background: transparent !important;
-}
-
-[data-testid="conversation-list-sidebar"]::-webkit-scrollbar-thumb {
-  background: transparent !important;
-  border-radius: 999px !important;
-}
-
-[data-testid="conversation-list-sidebar"]:hover::-webkit-scrollbar-thumb {
-  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
-}
-
 [data-testid="conversation-list-sidebar"] > div {
   padding-bottom: 18px !important;
   box-sizing: content-box !important;
@@ -375,18 +358,18 @@ html body button[data-testid="project-header"]:hover [data-testid="project-heade
   background: color-mix(in srgb, var(--agy-thinking-row-color) 55%, transparent);
 }
 
-html body [data-testid="conversation-row-sidebar"] {
+html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) {
   position: relative !important;
   padding-top: 5px !important;
   padding-bottom: 5px !important;
-  border-radius: 8px !important;
+  border-radius: var(--agy-radius-sm, 8px) !important;
   box-shadow: none !important;
   transition:
     background-color 180ms var(--agy-ease-smooth),
     box-shadow 180ms ease !important;
 }
 
-[data-testid="conversation-row-sidebar"]::before {
+:is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])::before {
   content: "";
   position: absolute;
   left: 2px;
@@ -408,10 +391,14 @@ html body [data-testid="conversation-row-sidebar"] {
   transition: transform 180ms var(--agy-ease-smooth), color 160ms ease !important;
 }
 
-html body [data-testid="conversation-row-sidebar"]:hover {
+html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]):hover {
   background: rgba(180, 224, 190, 0.065) !important;
   --row-bg: color-mix(in srgb, #b4e0be 6.5%, var(--agy-sidebar-bg, #101611)) !important;
   box-shadow: inset 0 0 0 1px rgba(180, 224, 190, 0.07) !important;
+}
+
+html body [data-testid="conversation-row-history"]:hover {
+  --row-bg: color-mix(in srgb, #b4e0be 6.5%, var(--agy-canvas, #131a14)) !important;
 }
 
 html body [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):hover > div.pointer-events-none span.truncate {
@@ -419,24 +406,19 @@ html body [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):h
   color: var(--foreground, #dcead7) !important;
 }
 
-[data-testid="conversation-row-sidebar"]:not([data-selected="true"]):hover::before {
+:is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]):not([data-selected="true"]):hover::before {
   opacity: 0.4;
   transform: translateY(-50%) scaleY(0.7);
   background: var(--foreground, #dcead7);
 }
 
-html body [data-testid="conversation-row-sidebar"][data-selected="true"] {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--agy-selected-accent) 16%, transparent) 0%,
-    rgba(180, 224, 190, 0.065) 55%,
-    rgba(180, 224, 190, 0.03) 100%
-  ) !important;
+html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"] {
+  background: var(--agy-item-active-bg) !important;
   --row-bg: color-mix(in srgb, var(--agy-selected-accent) 9%, var(--agy-sidebar-bg, #101611)) !important;
-  box-shadow: inset 0 0 0 1px rgba(114, 209, 158, 0.16) !important;
+  box-shadow: var(--agy-item-active-ring) !important;
 }
 
-html body [data-testid="conversation-row-sidebar"][data-selected="true"]:hover {
+html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"]:hover {
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--agy-selected-accent) 21%, transparent) 0%,
@@ -445,7 +427,7 @@ html body [data-testid="conversation-row-sidebar"][data-selected="true"]:hover {
   ) !important;
 }
 
-[data-testid="conversation-row-sidebar"][data-selected="true"]::before {
+:is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"]::before {
   opacity: 1;
   transform: translateY(-50%) scaleY(1);
   background: var(--agy-selected-accent);
@@ -550,9 +532,9 @@ html body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-scr
 
 html body [data-testid="fast-pick-viewport"] {
   padding-top: 15vh !important;
-  background: rgba(5, 10, 6, 0.46) !important;
-  backdrop-filter: blur(4px) !important;
-  -webkit-backdrop-filter: blur(4px) !important;
+  background: var(--agy-backdrop-scrim, rgba(5, 10, 6, 0.52)) !important;
+  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
 }
 
 html body [data-testid="fast-pick-viewport"][data-open] {
@@ -579,15 +561,12 @@ html body [data-testid="fast-pick-viewport"] [data-modal-shell][data-closed] {
 html body [data-testid="fastpick"].agy-fastpick {
   width: min(44rem, calc(100vw - 32px)) !important;
   max-width: min(44rem, calc(100vw - 32px)) !important;
-  border-radius: 16px !important;
-  background: color-mix(in srgb, var(--agy-surface-glass, #162018) var(--agy-fastpick-bg-opacity, 90%), transparent) !important;
-  backdrop-filter: blur(24px) saturate(1.35) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.35) !important;
-  border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(220, 234, 215, 0.09),
-    0 24px 64px -12px rgba(4, 10, 6, 0.62),
-    0 8px 24px -4px rgba(4, 10, 6, 0.4) !important;
+  border-radius: var(--agy-radius-lg, 16px) !important;
+  background: var(--agy-glass-modal-bg, rgba(19, 29, 22, 0.88)) !important;
+  backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5)) !important;
+  -webkit-backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5)) !important;
+  border: 1px solid var(--agy-glass-modal-border, rgba(192, 234, 204, 0.22)) !important;
+  box-shadow: var(--agy-glass-modal-shadow) !important;
 }
 
 [data-testid="fastpick"] > .box-border > div {
@@ -636,23 +615,6 @@ html body [data-testid="fastpick"].agy-fastpick {
   gap: 6px !important;
 }
 
-[data-testid="fastpick"] [role="listbox"]::-webkit-scrollbar {
-  width: 4px !important;
-}
-
-[data-testid="fastpick"] [role="listbox"]::-webkit-scrollbar-track {
-  background: transparent !important;
-}
-
-[data-testid="fastpick"] [role="listbox"]::-webkit-scrollbar-thumb {
-  background: transparent !important;
-  border-radius: 999px !important;
-}
-
-[data-testid="fastpick"] [role="listbox"]:hover::-webkit-scrollbar-thumb {
-  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
-}
-
 [data-testid="fastpick"] [role="group"] {
   gap: 3px !important;
 }
@@ -691,12 +653,7 @@ html body [data-testid="fastpick"].agy-fastpick {
 }
 
 [data-testid="fastpick"] [role="option"][data-highlighted] {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--agy-accent, #57b885) 16%, transparent) 0%,
-    rgba(180, 224, 190, 0.065) 60%,
-    rgba(180, 224, 190, 0.03) 100%
-  ) !important;
+  background: var(--agy-item-active-bg) !important;
   box-shadow: inset 0 0 0 1px rgba(180, 224, 190, 0.12) !important;
 }
 
@@ -780,15 +737,12 @@ html body [data-testid="fastpick"].agy-fastpick {
 }
 
 html body [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) {
-  border-radius: 12px !important;
-  background: color-mix(in srgb, var(--agy-surface-glass, #162018) var(--agy-fastpick-menu-opacity, 90%), transparent) !important;
-  backdrop-filter: blur(24px) saturate(1.4) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.4) !important;
-  border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(220, 234, 215, 0.09),
-    0 16px 36px -8px rgba(4, 10, 6, 0.56),
-    0 4px 12px -2px rgba(4, 10, 6, 0.34) !important;
+  border-radius: var(--agy-radius-md, 12px) !important;
+  background: var(--agy-glass-float-bg) !important;
+  backdrop-filter: var(--agy-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
+  border: 1px solid var(--agy-glass-float-border) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
   animation: agyFastpickMenuIn 150ms var(--agy-ease-spring) forwards !important;
 }
 
@@ -946,112 +900,6 @@ html body [data-side-panel-body="true"] .file-viewer-root .line-number {
 html body [data-side-panel-body="true"] .file-viewer-root .line-content {
   font-size: 15px !important;
   line-height: 24px !important;
-}
-
-html body [data-side-panel-body="true"] :is(.overflow-y-auto, .overflow-auto, .file-viewer-root)::-webkit-scrollbar {
-  width: 5px !important;
-  height: 5px !important;
-}
-
-html body [data-side-panel-body="true"] :is(.overflow-y-auto, .overflow-auto, .file-viewer-root)::-webkit-scrollbar-track {
-  background: transparent !important;
-}
-
-html body [data-side-panel-body="true"] :is(.overflow-y-auto, .overflow-auto, .file-viewer-root)::-webkit-scrollbar-thumb {
-  background: transparent !important;
-  border-radius: 999px !important;
-}
-
-html body [data-side-panel-body="true"] :is(.overflow-y-auto, .overflow-auto, .file-viewer-root):hover::-webkit-scrollbar-thumb {
-  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
-}
-
-/* ============================================================================
-   Unified Floating Popovers, Dropdown Menus & Selectors (Base UI Portals)
-   Covers permissions selector, context/quota popover, new-convo local/remote/
-   project/branch pickers, add-context menu, and titlebar dropdowns.
-   ============================================================================ */
-html[data-agy-ui-tweaks] body [data-base-ui-portal] :is(
-  .surface-glass:not(.agy-fastpick),
-  [data-popover-popup],
-  [data-menu-popup],
-  [data-select-popup],
-  [data-side]:is([role="menu"], [role="listbox"], [role="dialog"], .bg-popover, .bg-card)
-),
-html[data-agy-ui-tweaks] body [data-testid="title-menu-bar"] [role="menu"] {
-  background: rgba(20, 31, 23, 0.56) !important;
-  backdrop-filter: blur(22px) saturate(1.75) brightness(1.08) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.75) brightness(1.08) !important;
-  border: 1px solid rgba(196, 236, 206, 0.22) !important;
-  border-radius: 13px !important;
-  box-shadow:
-    inset 0 1px 0 rgba(235, 252, 239, 0.16),
-    0 18px 44px -10px rgba(4, 10, 6, 0.54),
-    0 4px 14px -2px rgba(4, 10, 6, 0.30) !important;
-}
-
-/* Menu / listbox items inside Base UI portals and titlebar menus */
-html[data-agy-ui-tweaks] body :is([data-base-ui-portal], [data-testid="title-menu-bar"] [role="menu"]) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]) {
-  border-radius: 8px !important;
-  transition: background-color 140ms ease, color 140ms ease !important;
-}
-
-html[data-agy-ui-tweaks] body :is([data-base-ui-portal], [data-testid="title-menu-bar"] [role="menu"]) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]):is(:hover, [data-highlighted], [aria-selected="true"]) {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--agy-accent, #57b885) 16%, transparent) 0%,
-    rgba(180, 224, 190, 0.06) 100%
-  ) !important;
-  color: var(--foreground, #dcead7) !important;
-}
-
-/* Subtle dividers & recessed search inputs inside floating pickers */
-html[data-agy-ui-tweaks] body :is([data-base-ui-portal], [data-testid="title-menu-bar"] [role="menu"]) :is([role="separator"], hr) {
-  border-color: var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
-  background-color: var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
-}
-
-html[data-agy-ui-tweaks] body [data-base-ui-portal] :is(input[type="text"], input[type="search"], input:not([type])) {
-  background: rgba(11, 16, 12, 0.65) !important;
-  border: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.12)) !important;
-  border-radius: 8px !important;
-  color: var(--foreground, #dcead7) !important;
-  transition: border-color 140ms ease !important;
-}
-
-html[data-agy-ui-tweaks] body [data-base-ui-portal] :is(input[type="text"], input[type="search"], input:not([type])):focus {
-  border-color: color-mix(in srgb, var(--agy-accent, #57b885) 55%, transparent) !important;
-  outline: none !important;
-}
-
-/* Tooltips inside Base UI portals */
-html[data-agy-ui-tweaks] body [data-base-ui-portal] [role="tooltip"] {
-  background: rgba(20, 31, 23, 0.68) !important;
-  backdrop-filter: blur(18px) saturate(1.6) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(1.6) !important;
-  border: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.14)) !important;
-  border-radius: 8px !important;
-  color: var(--foreground, #dcead7) !important;
-  box-shadow: 0 8px 24px rgba(4, 10, 6, 0.44) !important;
-}
-
-/* Slim hover scrollbars inside floating popups */
-html[data-agy-ui-tweaks] body [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto)::-webkit-scrollbar {
-  width: 4px !important;
-  height: 4px !important;
-}
-
-html[data-agy-ui-tweaks] body [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto)::-webkit-scrollbar-track {
-  background: transparent !important;
-}
-
-html[data-agy-ui-tweaks] body [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto)::-webkit-scrollbar-thumb {
-  background: transparent !important;
-  border-radius: 999px !important;
-}
-
-html[data-agy-ui-tweaks] body [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto):hover::-webkit-scrollbar-thumb {
-  background: var(--agy-scrollbar-thumb-hover, rgba(114, 209, 158, 0.44)) !important;
 }
 
 /* ============================================================================

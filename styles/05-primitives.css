@@ -1,0 +1,342 @@
+/* ============================================================================
+   Hakiaura Global Design Primitives
+   Unifies buttons, form controls, floating glass popovers/menus, dialogs,
+   cards, callouts, pills, tooltips, and keycaps across all AGY surfaces.
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. Global Button System (.agy-button)
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]) {
+  transition:
+    background-color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 120ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.97) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button:focus-visible {
+  outline: 2px solid var(--nux-focus-ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* Primary Buttons: Emerald Glass Jewel matching Composer Send */
+html[data-agy-ui-tweaks] body .agy-button.bg-primary:not(.agy-send-button):not([data-testid="send-button"]) {
+  background: linear-gradient(155deg, rgba(82, 168, 122, 0.92), rgba(47, 114, 78, 0.96)) !important;
+  border: 1px solid rgba(138, 224, 178, 0.36) !important;
+  color: #eefbf2 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 255, 242, 0.24),
+    0 2px 10px -2px rgba(45, 122, 82, 0.40) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button.bg-primary:not(.agy-send-button):not([data-testid="send-button"]):not(:disabled):not([aria-disabled="true"]):hover {
+  opacity: 1 !important;
+  background: linear-gradient(155deg, rgba(96, 186, 138, 0.96), rgba(55, 132, 90, 0.98)) !important;
+  border-color: rgba(158, 236, 194, 0.50) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(240, 255, 245, 0.30),
+    0 4px 14px -2px rgba(87, 184, 133, 0.42) !important;
+}
+
+/* Destructive Buttons: Soft Coral Glass */
+html[data-agy-ui-tweaks] body .agy-button:is(.bg-red-500, .bg-error) {
+  background: var(--agy-danger-bg) !important;
+  border: 1px solid var(--agy-danger-border) !important;
+  color: #f6b0b0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 210, 210, 0.14) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button:is(.bg-red-500, .bg-error):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--agy-danger-hover-bg) !important;
+  border-color: rgba(238, 138, 138, 0.50) !important;
+  color: #ffd0d0 !important;
+}
+
+/* Secondary / Muted / Outline Buttons */
+html[data-agy-ui-tweaks] body .agy-button:is(.bg-secondary, .bg-muted):not(.agy-send-button):not([data-testid="send-button"]) {
+  background: rgba(180, 224, 190, 0.08) !important;
+  border: 1px solid var(--agy-control-border) !important;
+  color: var(--secondary-foreground) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button:is(.bg-secondary, .bg-muted):not(.agy-send-button):not([data-testid="send-button"]):not(:disabled):not([aria-disabled="true"]):hover {
+  background: rgba(180, 224, 190, 0.13) !important;
+  border-color: var(--agy-control-hover-border) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button.bg-transparent.border-border:not([data-testid="title-menu-bar-item"]):not([data-testid="model-selector-trigger"]) {
+  border-color: var(--agy-control-border) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button.bg-transparent.border-border:not([data-testid="title-menu-bar-item"]):not([data-testid="model-selector-trigger"]):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--agy-control-hover-bg) !important;
+  border-color: var(--agy-control-hover-border) !important;
+  color: var(--foreground) !important;
+}
+
+/* Icon Buttons: Circular in Titlebar/Headers, Soft 8px Rounded in Embedded Containers */
+html[data-agy-ui-tweaks] body :is([data-main-content-header], .agy-titlebar, [data-testid="pane-titlebar-toolbar"]) .agy-button-icon-lg {
+  border-radius: var(--agy-radius-pill) !important;
+  border: 1px solid transparent !important;
+  color: var(--agy-control-ink) !important;
+}
+
+html[data-agy-ui-tweaks] body :is([data-main-content-header], .agy-titlebar, [data-testid="pane-titlebar-toolbar"]) .agy-button-icon-lg:not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--agy-control-hover-bg) !important;
+  border-color: var(--agy-control-hover-border) !important;
+  color: var(--agy-control-hover-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button:is(.agy-button-icon, .agy-button-icon-sm) {
+  border-radius: var(--agy-radius-sm) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-button:is(.agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--agy-control-hover-bg) !important;
+  color: var(--foreground) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   2. Form Controls (Fields, Textareas, Select Triggers, Switches, ToggleGroups)
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body :is(
+  input.agy-field,
+  div.agy-field,
+  textarea.agy-textarea,
+  .agy-select-trigger,
+  [data-base-ui-portal] input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], :not([type]))
+) {
+  background: rgba(11, 16, 12, 0.72) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-sm) !important;
+  color: var(--foreground) !important;
+  box-shadow: inset 0 1px 2px rgba(3, 8, 5, 0.28) !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body div.agy-field input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+html[data-agy-ui-tweaks] body :is(
+  input.agy-field,
+  textarea.agy-textarea,
+  [data-base-ui-portal] input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], :not([type]))
+):focus,
+html[data-agy-ui-tweaks] body div.agy-field:focus-within,
+html[data-agy-ui-tweaks] body .agy-select-trigger:is(:focus-visible, [aria-expanded="true"], [data-popup-open]) {
+  border-color: color-mix(in srgb, var(--agy-accent) 58%, transparent) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(3, 8, 5, 0.28),
+    0 0 0 2px rgba(87, 184, 133, 0.16) !important;
+  outline: none !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-select-trigger:hover {
+  border-color: var(--agy-border-strong) !important;
+  background: rgba(15, 22, 17, 0.84) !important;
+}
+
+/* Switches */
+html[data-agy-ui-tweaks] body button[role="switch"] {
+  background: rgba(180, 224, 190, 0.14) !important;
+  box-shadow: inset 0 0 0 1px var(--agy-border-subtle) !important;
+  transition: background 180ms ease, box-shadow 180ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body button[role="switch"][aria-checked="true"] {
+  background: linear-gradient(135deg, #57b885, #419b6c) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 255, 242, 0.22),
+    0 0 10px rgba(87, 184, 133, 0.30) !important;
+}
+
+html[data-agy-ui-tweaks] body button[role="switch"] > span {
+  background: #eefbf2 !important;
+  box-shadow: 0 1px 3px rgba(3, 8, 5, 0.42) !important;
+}
+
+/* Segmented Toggle Groups (e.g., Local/Remote, Diff Split/Unified) */
+html[data-agy-ui-tweaks] body [data-slot="toggle-group"] {
+  background: rgba(11, 16, 12, 0.64) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: 10px !important;
+  padding: 2px !important;
+}
+
+html[data-agy-ui-tweaks] body [data-slot="toggle-group"] button {
+  border-radius: var(--agy-radius-sm) !important;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body [data-slot="toggle-group"] button:is([data-pressed], [aria-pressed="true"], [data-selected="true"], [data-state="on"]) {
+  background: rgba(87, 184, 133, 0.18) !important;
+  color: var(--foreground) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(114, 209, 158, 0.28),
+    inset 0 1px 0 rgba(235, 252, 239, 0.10) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   3. Tier 2 Glass-Float Surfaces (Portals, Context Menu, Mention, Toast, Pill)
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body [data-base-ui-portal] :is(
+  .surface-glass:not(.agy-fastpick):not(.agy-dialog),
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup],
+  [data-side]:is([role="menu"], [role="listbox"], [role="dialog"], .bg-popover, .bg-card)
+),
+html[data-agy-ui-tweaks] body [data-testid="title-menu-bar"] [role="menu"],
+html[data-agy-ui-tweaks] body [data-testid="context-menu-popup"],
+html[data-agy-ui-tweaks] body [data-testid="context-menu-submenu-popup"],
+html[data-agy-ui-tweaks] body [data-testid="chat-mention-menu"],
+html[data-agy-ui-tweaks] body [data-testid="browser-autocomplete-dropdown"] {
+  background: var(--agy-glass-float-bg) !important;
+  backdrop-filter: var(--agy-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
+  border: 1px solid var(--agy-glass-float-border) !important;
+  border-radius: var(--agy-radius-md) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-selection-pill {
+  background: var(--agy-glass-float-bg) !important;
+  backdrop-filter: var(--agy-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
+  border: 1px solid var(--agy-glass-float-border) !important;
+  border-radius: var(--agy-radius-pill) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-toast {
+  background: var(--agy-glass-float-bg) !important;
+  backdrop-filter: var(--agy-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
+  border: 1px solid var(--agy-glass-float-border) !important;
+  border-radius: var(--agy-radius-lg) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
+}
+
+/* Tooltips */
+html[data-agy-ui-tweaks] body :is([data-base-ui-portal], body) [role="tooltip"],
+html[data-agy-ui-tweaks] body .compact-tooltip {
+  background: rgba(16, 25, 19, 0.88) !important;
+  backdrop-filter: blur(16px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.4) !important;
+  border: 1px solid var(--agy-border-strong) !important;
+  border-radius: var(--agy-radius-sm) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 10px 26px -6px rgba(4, 10, 6, 0.56) !important;
+}
+
+/* Unified Menu / Listbox Item Highlights across Portals, Context, Mention, Bar */
+html[data-agy-ui-tweaks] body :is(
+  [data-base-ui-portal],
+  [data-testid="title-menu-bar"] [role="menu"],
+  [data-testid="context-menu-popup"],
+  [data-testid="context-menu-submenu-popup"],
+  [data-testid="chat-mention-menu"],
+  [data-testid="browser-autocomplete-dropdown"]
+) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]) {
+  border-radius: var(--agy-radius-sm) !important;
+  transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body :is(
+  [data-base-ui-portal],
+  [data-testid="title-menu-bar"] [role="menu"],
+  [data-testid="context-menu-popup"],
+  [data-testid="context-menu-submenu-popup"],
+  [data-testid="chat-mention-menu"],
+  [data-testid="browser-autocomplete-dropdown"]
+) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]):is(:hover, [data-highlighted], [aria-selected="true"]) {
+  background: var(--agy-item-active-bg) !important;
+  box-shadow: var(--agy-item-active-ring) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-ui-tweaks] body :is(
+  [data-base-ui-portal],
+  [data-testid="title-menu-bar"] [role="menu"],
+  [data-testid="context-menu-popup"],
+  [data-testid="context-menu-submenu-popup"],
+  [data-testid="chat-mention-menu"]
+) :is([role="separator"], hr) {
+  border-color: var(--agy-border-subtle) !important;
+  background-color: var(--agy-border-subtle) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   4. Tier 3 Glass-Modal Surfaces (.agy-dialog & Modal Backdrop)
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body [data-testid="modal-backdrop"] {
+  background: var(--agy-backdrop-scrim) !important;
+  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-dialog:not([class*="rounded-none"]) {
+  background: var(--agy-glass-modal-bg) !important;
+  backdrop-filter: var(--agy-glass-modal-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-modal-blur) !important;
+  border: 1px solid var(--agy-glass-modal-border) !important;
+  border-radius: var(--agy-radius-xl) !important;
+  box-shadow: var(--agy-glass-modal-shadow) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   5. Unified Static Cards, Callouts, Banners, Pills & Keycaps
+   (No backdrop-filter on static cards to keep frame times crisp)
+   ---------------------------------------------------------------------------- */
+html[data-agy-ui-tweaks] body :is(.agy-card, .agy-tip-card) {
+  background: var(--agy-surface) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  border-radius: var(--agy-radius-md) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05) !important;
+  transition: border-color 150ms ease, background-color 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body :is(a, button).agy-card:hover,
+html[data-agy-ui-tweaks] body .agy-card:has(> a, > button):hover {
+  border-color: var(--agy-border-strong) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-callout,
+html[data-agy-ui-tweaks] body [data-testid$="-banner"]:not([data-testid="titlebar-service-announcement-slot"]) {
+  border-radius: var(--agy-radius-md) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05) !important;
+}
+
+html[data-agy-ui-tweaks] body .agy-pill {
+  border-color: var(--agy-border-subtle) !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body kbd {
+  border-radius: var(--agy-radius-xs) !important;
+  border: 1px solid var(--agy-border-subtle) !important;
+  background: rgba(180, 224, 190, 0.07) !important;
+  color: var(--secondary-foreground) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-agy-ui-tweaks] body .agy-shortcut-keycap {
+  background-color: var(--agy-accent-bright) !important;
+  color: #0c150e !important;
+  box-shadow: 0 2px 8px rgba(87, 184, 133, 0.34) !important;
+}
