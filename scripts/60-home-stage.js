@@ -1385,15 +1385,15 @@ void main() {
       star.innerHTML =
         '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true">' +
         '<defs><linearGradient id="agyHeroStarGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">' +
-        '<stop offset="0%" stop-color="#68b48a"/>' +
-        '<stop offset="100%" stop-color="#d4ba78"/>' +
+        '<stop offset="0%" stop-color="#74d49e"/>' +
+        '<stop offset="100%" stop-color="#f2b25c"/>' +
         '</linearGradient></defs>' +
         '<path d="M14 2C14.7 9.2 18.8 13.3 26 14C18.8 14.7 14.7 18.8 14 26C13.3 18.8 9.2 14.7 2 14C9.2 13.3 13.3 9.2 14 2Z" fill="url(#agyHeroStarGrad)"/>' +
         '</svg>';
 
       const eyebrow = document.createElement('span');
       eyebrow.className = 'agy-home-hero-eyebrow';
-      eyebrow.textContent = 'HAKIMI · GEMINI II';
+      eyebrow.textContent = 'HAKIAURA';
 
       const quote = document.createElement('blockquote');
       quote.className = 'agy-home-hero-quote';

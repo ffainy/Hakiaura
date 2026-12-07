@@ -1,8 +1,8 @@
 {
   "name": "agy-ui-tweaks",
-  "displayName": "AGY UI Tweaks",
+  "displayName": "Hakiaura",
   "version": "1.0.0",
-  "description": "Lightweight local CSS/JS injector for Antigravity desktop UI tweaks (auto-hide menu bar, collapsed sidebar edge peek, right-docked navigator).",
+  "description": "Mossy deep-forest UI/UX suite for Antigravity desktop (typography engine, periodic model selector, whalegirl mascot, and WebGL2 Hakimi home stage).",
   "logo": "assets/logo.svg",
   "author": {
     "name": "farfaraway"

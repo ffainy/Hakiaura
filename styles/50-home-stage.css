@@ -48,8 +48,8 @@ html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"]
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
-  max-width: 720px;
+  gap: 10px;
+  max-width: 820px;
   padding: 0 20px;
   pointer-events: none;
   user-select: none;
@@ -60,7 +60,7 @@ html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"]
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   transition:
     opacity 680ms ease,
     transform 720ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
@@ -81,74 +81,80 @@ html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"]
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 56px;
+  height: 56px;
   padding: 0;
-  opacity: 0.58;
+  opacity: 0.72;
   pointer-events: none;
 }
 
 .agy-home-hero-star svg {
-  width: 24px;
-  height: 24px;
+  width: 52px;
+  height: 52px;
   display: block;
-  filter: drop-shadow(0 0 8px rgba(104, 180, 138, 0.20)) drop-shadow(0 0 14px rgba(212, 186, 120, 0.10));
+  filter: drop-shadow(0 0 12px rgba(116, 212, 158, 0.30)) drop-shadow(0 0 24px rgba(242, 178, 92, 0.24));
   animation: agyHeroStarBreathe 5.4s ease-in-out infinite;
 }
 
 .agy-home-hero-eyebrow {
   font-family: "SpaceMono Nerd Font Mono", var(--font-mono, monospace);
-  font-size: 10.5px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--agy-gold, #ebc975) 56%, var(--muted-foreground, #7d9681));
-  opacity: 0.54;
+  color: rgba(244, 174, 82, 0.88);
+  text-shadow:
+    0 0 10px rgba(244, 158, 62, 0.42),
+    0 0 22px rgba(235, 134, 46, 0.22);
+  opacity: 1;
 }
 
 .agy-home-hero-quote {
   margin: 2px 0 0;
-  max-width: 680px;
+  max-width: 780px;
   font-family: "Anthropic Serif Web Text", "Young Serif", "Merriweather 36pt", Georgia, serif;
-  font-size: clamp(22px, 2.35vw, 30px);
+  font-size: clamp(27px, 2.85vw, 37px);
   font-weight: 400;
-  line-height: 1.38;
+  line-height: 1.35;
   letter-spacing: -0.014em;
   text-wrap: balance;
   color: transparent;
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(19, 26, 20, 0.56) 0.85px, transparent 1.25px),
-    radial-gradient(circle at 2.5px 2px, rgba(235, 201, 117, 0.24) 0.65px, transparent 1.1px),
+    radial-gradient(circle at 1px 1px, rgba(19, 26, 20, 0.44) 0.8px, transparent 1.25px),
+    radial-gradient(circle at 2.5px 2px, rgba(244, 184, 96, 0.28) 0.65px, transparent 1.15px),
     linear-gradient(
       180deg,
-      rgba(164, 212, 182, 0.68) 0%,
-      rgba(110, 174, 138, 0.48) 58%,
-      rgba(76, 132, 102, 0.30) 100%
+      rgba(182, 232, 168, 0.90) 0%,
+      rgba(132, 204, 134, 0.78) 54%,
+      rgba(94, 168, 114, 0.58) 100%
     );
   background-size: 3px 3px, 4px 4px, 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 0 10px rgba(87, 184, 133, 0.12));
+  filter:
+    drop-shadow(0 0 10px rgba(128, 212, 134, 0.26))
+    drop-shadow(0 0 22px rgba(92, 184, 116, 0.16));
 }
 
 .agy-home-hero-author {
   font-family: "SpaceMono Nerd Font Mono", var(--font-mono, monospace);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.3;
-  letter-spacing: 0.10em;
-  color: rgba(125, 162, 138, 0.52);
+  letter-spacing: 0.12em;
+  color: rgba(154, 198, 152, 0.72);
+  text-shadow: 0 0 10px rgba(120, 196, 130, 0.22);
 }
 
 .agy-home-hero-egg-badge {
   margin-top: 2px;
   font-family: "SpaceMono Nerd Font Mono", var(--font-mono, monospace);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 500;
   letter-spacing: 0.12em;
-  color: rgba(226, 202, 138, 0.85);
-  text-shadow: 0 1px 12px rgba(235, 201, 117, 0.18);
+  color: rgba(244, 184, 96, 0.88);
+  text-shadow: 0 0 14px rgba(244, 158, 62, 0.26);
   opacity: 0;
   transform: translateY(4px);
   pointer-events: none;
@@ -178,11 +184,11 @@ html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"]
 @keyframes agyHeroStarBreathe {
   0%, 100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 6px rgba(104, 180, 138, 0.18)) drop-shadow(0 0 12px rgba(212, 186, 120, 0.09));
+    filter: drop-shadow(0 0 11px rgba(116, 212, 158, 0.28)) drop-shadow(0 0 22px rgba(242, 178, 92, 0.20));
   }
   50% {
-    transform: scale(1.03);
-    filter: drop-shadow(0 0 10px rgba(104, 180, 138, 0.30)) drop-shadow(0 0 16px rgba(212, 186, 120, 0.16));
+    transform: scale(1.035);
+    filter: drop-shadow(0 0 16px rgba(116, 212, 158, 0.42)) drop-shadow(0 0 30px rgba(242, 178, 92, 0.32));
   }
 }
 

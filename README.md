@@ -1,6 +1,6 @@
-# AGY UI Tweaks
+# Hakiaura
 
-给 Antigravity 桌面端用的轻量独立 UI/UX 增强插件（零构建、零外部依赖）：通过本地 Chrome DevTools Protocol (CDP) 端口将模块化 `styles/*.css`、`scripts/*.js` 与 `typography.jsonc` 热编译结果注入主窗口，保存即热重载。
+给 Antigravity 桌面端用的轻量独立 UI/UX 增强套件（原 `agy-ui-tweaks`，零构建、零外部依赖）：通过本地 Chrome DevTools Protocol (CDP) 端口将模块化 `styles/*.css`、`scripts/*.js` 与 `typography.jsonc` 热编译结果注入主窗口，保存即热重载。
 
 ## 目录结构
 
@@ -36,14 +36,14 @@ typography.jsonc       # 分区域中英混排 & 字体/字号/字重配置（No
 - **命令/搜索面板（FastPick）与右移导航条**：`Ctrl+Shift+P` / `Ctrl+K` 面板与前缀下拉框采用苔藓毛玻璃；对话轮次导航条移至右侧并将预览卡翻回左侧弹出。
 - **现代输入区、平滑光标 & 极简 HUD**：输入区带聚焦翡翠光晕；`2px` 翡翠平滑滑动光标随输入丝滑滑行；极简胶囊仅在宿主已有被动配额缓存时展示剩余百分比。
 - **元素周期表选模 & 状态小宠**：点击模型选择器呼出 18 列元素周期表选模弹窗（按住 `Alt` 或 `Shift` 点击可随时退回原生列表）；输入框右上角默认蹲守全彩 22 动作像素鲸娘（`whalegirl`，支持逐帧时长、喷水/爱心/竖大拇指互动），同时保留螃蟹皮肤可随时切换。
-- **新对话首页互动舞台（苔藓水波 & Gemini 娘随机 / SSR 彩蛋 & 哈基米名言抬头）**：仅在新对话空页自动挂载——底层为 WebGL2 飘雾字符水波场（鼠标滑过带出细碎尾波、点击荡开翡翠暖金涟漪、静置休眠零空转）；中央以融入背景颗粒的星芒与英文 AI/星辰名言警句替代原生 AGY 水印（整块抬头完全不拦截点击，点页面任意空白/文字区域都能召唤立绘，立绘出场时名言完全淡出让位，退场后自动静默切句再淡入）；点击后从波浪雾线中浮出随机 3 款 Gemini 娘立绘（星芒猫耳 / 双子星环 / 雙曜星图球，防连抽重复），另有 5% 极小概率触发 **SSR 金辉 Q 版雙曜** 弹跳彩蛋、双水花涟漪与暖金小标，每次在「双层高亮代码矩阵」与「半色调点阵」间交替出场。
+- **新对话首页互动舞台（苔藓水波 & Gemini 娘随机 / SSR 彩蛋 & Hakiaura 品牌名言抬头）**：仅在新对话空页自动挂载——底层为 WebGL2 飘雾字符水波场（鼠标滑过带出细碎尾波、点击荡开翡翠暖金涟漪、静置休眠零空转）；中央以放大发光的渐变四角星芒、金橙微光 `HAKIAURA` 落款与融入背景颗粒的亮苔藓色发光英文 AI/星辰名言替代原生 AGY 水印（整块抬头完全不拦截点击，点页面任意空白/文字区域都能召唤立绘，立绘出场时名言完全淡出让位，退场后自动静默切句再淡入）；点击后从波浪雾线中浮出随机 3 款 Gemini 娘立绘（星芒猫耳 / 双子星环 / 雙曜星图球，防连抽重复），另有 5% 极小概率触发 **SSR 金辉 Q 版雙曜** 弹跳彩蛋、双水花涟漪与暖金小标，每次在「双层高亮代码矩阵」与「半色调点阵」间交替出场。
 - **分区域中英混排引擎（`typography.jsonc`）**：分离 UI 与正文/代码块/Markdown 预览/Git Tree 字体，支持 `latin + cjk`、`size-adjust` 与 `cjkWeights`。
 
 ## 前置条件与安装
 
 Antigravity 桌面端需要开启本地调试端口（产生 `DevToolsActivePort` 文件，快捷方式加上 `--remote-debugging-port=0` 即可）。
 
-推荐通过 `~/.gemini/config/plugins.json` 直接挂载源码目录：
+推荐通过 `~/.gemini/config/plugins.json` 直接挂载源码目录（目录与插件 ID 保持 `agy-ui-tweaks`，在 Plugins Manager 中显示为 **Hakiaura**）：
 
 ```json
 {
@@ -59,7 +59,7 @@ Antigravity 桌面端需要开启本地调试端口（产生 `DevToolsActivePort
 ## 日常使用与手动命令
 
 - **热重载**：修改 `styles/*.css`、`scripts/*.js` 或 `typography.jsonc` 后，后台 sidecar 自动重新编译并注入所有窗口。
-- **开关插件**：在 Plugins Manager 中关闭 `AGY UI Tweaks` 时，自动卸载全部样式、事件与 DOM 节点恢复原样。
+- **开关插件**：在 Plugins Manager 中关闭 `Hakiaura` 时，自动卸载全部样式、事件与 DOM 节点恢复原样。
 - **常用 CLI**：
 
 ```bash
