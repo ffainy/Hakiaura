@@ -2,7 +2,7 @@
   "command": "node",
   "args": ["main.mjs"],
   "restart_policy": "always",
-  "display_name": "AGY UI Tweaks",
-  "description": "Headless background sidecar injecting custom.css and custom.js into Antigravity desktop windows over local CDP.",
+  "display_name": "Hakiaura",
+  "description": "Headless background sidecar injecting Hakiaura styles, scripts, and typography into Antigravity desktop windows over local CDP.",
   "has_web_ui": false
 }

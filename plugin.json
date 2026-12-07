@@ -1,10 +1,15 @@
 {
-  "name": "agy-ui-tweaks",
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "hakiaura",
   "displayName": "Hakiaura",
   "version": "1.0.0",
   "description": "Mossy deep-forest UI/UX suite for Antigravity desktop (typography engine, periodic model selector, whalegirl mascot, and WebGL2 Hakimi home stage).",
   "logo": "assets/logo.svg",
   "author": {
-    "name": "farfaraway"
-  }
+    "name": "farfaraway",
+    "url": "https://github.com/ffainy"
+  },
+  "homepage": "https://github.com/ffainy/Hakiaura",
+  "repository": "https://github.com/ffainy/Hakiaura",
+  "license": "MIT"
 }

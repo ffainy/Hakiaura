@@ -12,7 +12,7 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const STYLE_ID = 'agy-ui-tweaks-css';
 const TYPOGRAPHY_STYLE_ID = 'agy-ui-tweaks-typography';
-const PLUGIN_NAME = 'agy-ui-tweaks';
+const PLUGIN_NAME = 'hakiaura';
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
 const STYLES_DIR = join(PLUGIN_ROOT, 'styles');
 const SCRIPTS_DIR = join(PLUGIN_ROOT, 'scripts');
