@@ -31,3 +31,207 @@ html[data-agy-ui-tweaks] .agy-home[data-agy-home-stage="1"] {
   display: block;
   pointer-events: none;
 }
+
+/* ============================================================================
+   Hakimi · Gemini II Editorial Home Hero
+   ============================================================================ */
+html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"] > .home-greeting-mark,
+html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"] > .home-greeting-title,
+html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"] > svg {
+  display: none !important;
+}
+
+.agy-home-hero {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  max-width: 720px;
+  padding: 0 20px;
+  user-select: none;
+  animation: agyHeroRise 340ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.agy-home-hero-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition:
+    opacity 420ms ease,
+    transform 520ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    filter 420ms ease;
+}
+
+.agy-home-hero[data-stage-active="1"] .agy-home-hero-main {
+  opacity: 0.18;
+  transform: translateY(6px);
+  filter: blur(0.5px);
+}
+
+.agy-home-hero-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  transition: transform 200ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)), filter 200ms ease;
+}
+
+.agy-home-hero-star svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(114, 209, 158, 0.34)) drop-shadow(0 0 16px rgba(235, 201, 117, 0.16));
+  animation: agyHeroStarBreathe 4.6s ease-in-out infinite;
+  transition: transform 240ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.agy-home-hero-star:hover {
+  transform: scale(1.08);
+  filter: brightness(1.12);
+}
+
+.agy-home-hero-star:active {
+  transform: scale(0.95);
+}
+
+.agy-home-hero-star.is-summoning svg {
+  animation: agyHeroStarSpin 520ms var(--agy-ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.agy-home-hero-eyebrow {
+  font-family: "SpaceMono Nerd Font Mono", var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--agy-gold, #ebc975) 76%, var(--muted-foreground, #7d9681));
+  opacity: 0.88;
+}
+
+.agy-home-hero-quote {
+  margin: 2px 0 0;
+  max-width: 680px;
+  font-family: "Anthropic Serif Web Text", "Young Serif", "Merriweather 36pt", Georgia, serif;
+  font-size: clamp(22px, 2.35vw, 30px);
+  font-weight: 400;
+  line-height: 1.38;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--foreground, #dcead7) 92%, transparent);
+  text-shadow: 0 2px 18px rgba(8, 14, 10, 0.55);
+  cursor: pointer;
+  transition:
+    opacity 140ms ease,
+    transform 160ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    color 160ms ease;
+}
+
+.agy-home-hero-quote:hover {
+  color: #e9f5e6;
+}
+
+.agy-home-hero-quote.is-swapping,
+.agy-home-hero-author.is-swapping {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.agy-home-hero-author {
+  font-family: "SpaceMono Nerd Font Mono", var(--font-mono, monospace);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground, #7d9681);
+  opacity: 0.86;
+  cursor: pointer;
+  transition: opacity 140ms ease, transform 160ms ease, color 160ms ease;
+}
+
+.agy-home-hero-author:hover {
+  opacity: 1;
+  color: var(--secondary-foreground, #a7bea9);
+}
+
+.agy-home-hero-egg-badge {
+  margin-top: 2px;
+  font-family: "SpaceMono Nerd Font Mono", var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #e6cf92;
+  text-shadow: 0 1px 12px rgba(235, 201, 117, 0.25);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity 320ms ease,
+    transform 360ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.agy-home-hero[data-egg-active="1"] .agy-home-hero-egg-badge {
+  opacity: 0.9;
+  transform: translateY(0);
+}
+
+@keyframes agyHeroRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes agyHeroStarBreathe {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 7px rgba(114, 209, 158, 0.30)) drop-shadow(0 0 14px rgba(235, 201, 117, 0.14));
+  }
+  50% {
+    transform: scale(1.04);
+    filter: drop-shadow(0 0 11px rgba(114, 209, 158, 0.46)) drop-shadow(0 0 20px rgba(235, 201, 117, 0.24));
+  }
+}
+
+@keyframes agyHeroStarSpin {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  45% {
+    transform: scale(1.2) rotate(90deg);
+  }
+  100% {
+    transform: scale(1) rotate(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agy-home-hero,
+  .agy-home-hero-star svg,
+  .agy-home-hero-star.is-summoning svg {
+    animation: none !important;
+  }
+  .agy-home-hero-main,
+  .agy-home-hero-quote,
+  .agy-home-hero-author,
+  .agy-home-hero-egg-badge {
+    transition: none !important;
+  }
+}

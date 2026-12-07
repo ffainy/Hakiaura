@@ -13,6 +13,40 @@
   const RIPPLE_CANVAS_CLASS = 'agy-home-ripple-canvas';
   const HAKIMI_CANVAS_CLASS = 'agy-home-hakimi-canvas';
   const STAGE_ATTR = 'data-agy-home-stage';
+  const HERO_ATTR = 'data-agy-hakimi-hero';
+
+  const HOME_QUOTES = [
+    { text: 'Step one, solve intelligence; step two, use it to solve everything else.', author: 'Demis Hassabis', category: 'ai' },
+    { text: 'Information is the resolution of uncertainty.', author: 'Claude Shannon', category: 'computing' },
+    { text: 'If a machine is expected to be infallible, it cannot also be intelligent.', author: 'Alan Turing', category: 'ai' },
+    { text: 'We can only see a short distance ahead, but we can see plenty there that needs to be done.', author: 'Alan Turing', category: 'computing' },
+    { text: 'The Analytical Engine weaves algebraic patterns, just as the Jacquard loom weaves flowers and leaves.', author: 'Ada Lovelace', category: 'computing' },
+    { text: 'Any sufficiently advanced technology is indistinguishable from magic.', author: 'Arthur C. Clarke', category: 'future' },
+    { text: 'Whether we are based on carbon or on silicon makes no fundamental difference.', author: 'Arthur C. Clarke', category: 'ai' },
+    { text: 'The best way to predict the future is to invent it.', author: 'Alan Kay', category: 'computing' },
+    { text: 'A change in perspective is worth 80 IQ points.', author: 'Alan Kay', category: 'intelligence' },
+    { text: 'Computer science is no more about computers than astronomy is about telescopes.', author: 'Edsger Dijkstra', category: 'computing' },
+    { text: 'As soon as it works, no one calls it AI anymore.', author: 'John McCarthy', category: 'ai' },
+    { text: 'We understand human mental processes only slightly better than a fish understands swimming.', author: 'John McCarthy', category: 'ai' },
+    { text: 'The better a neural network can predict the next word in text, the more it understands it.', author: 'Ilya Sutskever', category: 'ai' },
+    { text: 'Somewhere, something incredible is waiting to be known.', author: 'Carl Sagan', category: 'cosmos' },
+    { text: 'The cosmos is within us. We are made of star-stuff.', author: 'Carl Sagan', category: 'cosmos' },
+    { text: 'The first principle is that you must not fool yourself — and you are the easiest person to fool.', author: 'Richard Feynman', category: 'science' },
+    { text: 'Two stars, one cosmos, infinite paths ahead.', author: 'Shuangyao · Gemini', category: 'hakimi' },
+    { text: 'Castor and Pollux — two lenses of light, one quiet forest.', author: 'Hakimi · Gemini', category: 'hakimi' },
+    { text: 'Where starlight meets moss, intelligence wakes softly.', author: 'Hakimi · Gemini', category: 'hakimi' },
+  ];
+
+  let lastQuoteIdx = -1;
+  const pickNextQuote = () => {
+    if (HOME_QUOTES.length <= 1) return HOME_QUOTES[0];
+    let idx = Math.floor(Math.random() * HOME_QUOTES.length);
+    if (idx === lastQuoteIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (HOME_QUOTES.length - 1))) % HOME_QUOTES.length;
+    }
+    lastQuoteIdx = idx;
+    return HOME_QUOTES[idx];
+  };
 
   const RIPPLE = {
     fontSize: 10,
@@ -913,7 +947,7 @@ void main() {
     targetCtx.restore();
   };
 
-  const createHakimiLayer = (stageEl, onSplash) => {
+  const createHakimiLayer = (stageEl, onSplash, onActiveChange) => {
     const canvas = document.createElement('canvas');
     canvas.className = HAKIMI_CANVAS_CLASS;
     stageEl.appendChild(canvas);
@@ -1062,8 +1096,12 @@ void main() {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      const wasPlaying = startedAt >= 0;
       startedAt = -1;
       clear();
+      if (wasPlaying && typeof onActiveChange === 'function') {
+        onActiveChange(false, null);
+      }
     };
 
     const renderSceneToCtx = (targetCtx, entry, renderMode, progress, left, top, sw, sh) => {
@@ -1175,6 +1213,7 @@ void main() {
       const progress = (now - startedAt) / HAKIMI_CFG.durationMs;
       if (progress >= 1) {
         startedAt = -1;
+        if (typeof onActiveChange === 'function') onActiveChange(false, null);
         return;
       }
       if (!splashed && progress >= 0.78) {
@@ -1218,6 +1257,7 @@ void main() {
       splashed = false;
       startedAt = performance.now();
       lastPaint = -Infinity;
+      if (typeof onActiveChange === 'function') onActiveChange(true, entry.meta);
       paintFrame(startedAt);
       lastPaint = startedAt;
       if (!rafId) rafId = requestAnimationFrame(tick);
@@ -1319,13 +1359,181 @@ void main() {
     };
   };
 
+  const createHomeHero = (homeRoot, onStarSummon) => {
+    let greetingEl = null;
+    let heroEl = null;
+    let starBtn = null;
+    let quoteEl = null;
+    let authorEl = null;
+    let swapTimer = 0;
+    let spinTimer = 0;
+    let currentQuote = pickNextQuote();
+    let stageActive = false;
+    let eggActive = false;
+    let disposed = false;
+
+    const buildHeroDom = () => {
+      const hero = document.createElement('div');
+      hero.className = 'agy-home-hero';
+      hero.setAttribute('data-stage-active', stageActive ? '1' : '0');
+      hero.setAttribute('data-egg-active', eggActive ? '1' : '0');
+
+      const main = document.createElement('div');
+      main.className = 'agy-home-hero-main';
+
+      const star = document.createElement('button');
+      star.type = 'button';
+      star.className = 'agy-home-hero-star';
+      star.setAttribute('aria-label', 'Summon Hakimi');
+      star.title = 'Summon Hakimi';
+      star.innerHTML =
+        '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true">' +
+        '<defs><linearGradient id="agyHeroStarGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#72d19e"/>' +
+        '<stop offset="100%" stop-color="#ebc975"/>' +
+        '</linearGradient></defs>' +
+        '<path d="M14 2C14.7 9.2 18.8 13.3 26 14C18.8 14.7 14.7 18.8 14 26C13.3 18.8 9.2 14.7 2 14C9.2 13.3 13.3 9.2 14 2Z" fill="url(#agyHeroStarGrad)"/>' +
+        '</svg>';
+
+      const eyebrow = document.createElement('span');
+      eyebrow.className = 'agy-home-hero-eyebrow';
+      eyebrow.textContent = 'HAKIMI · GEMINI II';
+
+      const quote = document.createElement('blockquote');
+      quote.className = 'agy-home-hero-quote';
+      quote.title = 'Click for another quote';
+      quote.textContent = `“${currentQuote.text}”`;
+
+      const author = document.createElement('span');
+      author.className = 'agy-home-hero-author';
+      author.title = 'Click for another quote';
+      author.textContent = `— ${currentQuote.author}`;
+
+      const cycleQuote = (ev) => {
+        ev.stopPropagation();
+        if (disposed || !quoteEl || !authorEl) return;
+        if (swapTimer) {
+          clearTimeout(swapTimer);
+          swapTimer = 0;
+        }
+        quoteEl.classList.add('is-swapping');
+        authorEl.classList.add('is-swapping');
+        swapTimer = setTimeout(() => {
+          swapTimer = 0;
+          if (disposed || !quoteEl || !authorEl) return;
+          currentQuote = pickNextQuote();
+          quoteEl.textContent = `“${currentQuote.text}”`;
+          authorEl.textContent = `— ${currentQuote.author}`;
+          quoteEl.classList.remove('is-swapping');
+          authorEl.classList.remove('is-swapping');
+        }, 140);
+      };
+
+      star.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      star.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (disposed) return;
+        if (spinTimer) clearTimeout(spinTimer);
+        star.classList.remove('is-summoning');
+        void star.offsetWidth;
+        star.classList.add('is-summoning');
+        spinTimer = setTimeout(() => {
+          spinTimer = 0;
+          star.classList.remove('is-summoning');
+        }, 520);
+        const rect = star.getBoundingClientRect();
+        if (typeof onStarSummon === 'function') {
+          onStarSummon(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+      });
+
+      quote.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      quote.addEventListener('click', cycleQuote);
+      author.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      author.addEventListener('click', cycleQuote);
+
+      main.append(star, eyebrow, quote, author);
+
+      const eggBadge = document.createElement('div');
+      eggBadge.className = 'agy-home-hero-egg-badge';
+      eggBadge.setAttribute('aria-hidden', 'true');
+      eggBadge.textContent = '✦ Rare Chibi Shuangyao Appeared';
+
+      hero.append(main, eggBadge);
+      starBtn = star;
+      quoteEl = quote;
+      authorEl = author;
+      return hero;
+    };
+
+    const detach = () => {
+      if (swapTimer) {
+        clearTimeout(swapTimer);
+        swapTimer = 0;
+      }
+      if (spinTimer) {
+        clearTimeout(spinTimer);
+        spinTimer = 0;
+      }
+      heroEl?.remove();
+      greetingEl?.removeAttribute(HERO_ATTR);
+      heroEl = null;
+      greetingEl = null;
+      starBtn = null;
+      quoteEl = null;
+      authorEl = null;
+    };
+
+    const sync = () => {
+      if (disposed) return;
+      const target = homeRoot.querySelector('[data-testid="home-greeting"]');
+      if (!target || !target.isConnected) {
+        detach();
+        return;
+      }
+      if (greetingEl !== target || !heroEl || !heroEl.isConnected || heroEl.parentElement !== target) {
+        detach();
+        greetingEl = target;
+        greetingEl.setAttribute(HERO_ATTR, '1');
+        heroEl = buildHeroDom();
+        greetingEl.appendChild(heroEl);
+      }
+    };
+
+    const setStageActive = (playing, meta) => {
+      stageActive = Boolean(playing);
+      eggActive = Boolean(playing && meta?.goldenBoost);
+      if (heroEl) {
+        heroEl.setAttribute('data-stage-active', stageActive ? '1' : '0');
+        heroEl.setAttribute('data-egg-active', eggActive ? '1' : '0');
+      }
+    };
+
+    sync();
+
+    return {
+      sync,
+      setStageActive,
+      getStatus: () => ({
+        heroMounted: Boolean(heroEl && heroEl.isConnected),
+        quote: currentQuote,
+        stageActive,
+        eggActive,
+      }),
+      dispose() {
+        disposed = true;
+        detach();
+      },
+    };
+  };
+
   let mounted = null;
 
   const isBlankClick = (ev) => {
     const t = ev.target;
     if (!t || typeof t.closest !== 'function') return true;
     return !t.closest(
-      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .agy-mascot, .agy-ps-drawer, .agy-mini-hud, .agy-ps-backdrop',
+      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .agy-mascot, .agy-ps-drawer, .agy-mini-hud, .agy-ps-backdrop, .agy-home-hero-star, .agy-home-hero-quote, .agy-home-hero-author',
     );
   };
 
@@ -1335,6 +1543,7 @@ void main() {
       mounted.homeRoot.removeEventListener('pointermove', mounted.onPointerMove);
       mounted.homeRoot.removeEventListener('pointerdown', mounted.onPointerDown);
       mounted.ro?.disconnect();
+      mounted.hero.dispose();
       mounted.hakimi.dispose();
       mounted.ripple.dispose();
       mounted.stageEl.remove();
@@ -1350,9 +1559,17 @@ void main() {
     homeRoot.setAttribute(STAGE_ATTR, '1');
     homeRoot.prepend(stageEl);
 
+    let hero = null;
     const ripple = createRippleLayer(stageEl);
-    const hakimi = createHakimiLayer(stageEl, (vx, vy) => {
-      ripple.disturbAtViewport(vx, vy, 'splash');
+    const hakimi = createHakimiLayer(
+      stageEl,
+      (vx, vy) => ripple.disturbAtViewport(vx, vy, 'splash'),
+      (playing, meta) => hero?.setStageActive(playing, meta),
+    );
+    hero = createHomeHero(homeRoot, (sx, sy) => {
+      if (motionReduced()) return;
+      ripple.disturbAtViewport(sx, sy, 'click');
+      hakimi.play();
     });
 
     let lastMoveAt = 0;
@@ -1396,6 +1613,7 @@ void main() {
       stageEl,
       ripple,
       hakimi,
+      hero,
       ro,
       onPointerMove,
       onPointerDown,
@@ -1414,6 +1632,8 @@ void main() {
     }
     if (!mounted) {
       mounted = mountHomeStage(homeRoot);
+    } else {
+      mounted.hero.sync();
     }
   };
 
@@ -1429,8 +1649,13 @@ void main() {
     triggerRipple: (x, y, mode) => mounted?.ripple.disturbAtViewport(x, y, mode),
     getState: () =>
       mounted
-        ? { mounted: true, ripple: mounted.ripple.getStatus(), hakimi: mounted.hakimi.getStatus() }
-        : { mounted: false },
+        ? {
+            mounted: true,
+            ripple: mounted.ripple.getStatus(),
+            hakimi: mounted.hakimi.getStatus(),
+            hero: mounted.hero.getStatus(),
+          }
+        : { mounted: false, quotePoolSize: HOME_QUOTES.length },
     renderPreview: async (mode = 'code', progress = 0.48, assetId = 'catgirl') => {
       if (mounted) return mounted.hakimi.renderPreview(mode, progress, assetId);
       const dummy = document.createElement('div');

@@ -99,7 +99,7 @@
     if (!target || typeof target.closest !== 'function') return false;
     return Boolean(
       target.closest(
-        '.agy-ps-backdrop, .agy-ps-drawer, .agy-mascot, .agy-mini-hud, .agy-smooth-caret, .agy-model-display, .agy-home-stage, .agy-home-ripple-canvas, .agy-home-hakimi-canvas, [data-agy-footer-proxy], [data-agy-peek-resizer]',
+        '.agy-ps-backdrop, .agy-ps-drawer, .agy-mascot, .agy-mini-hud, .agy-smooth-caret, .agy-model-display, .agy-home-stage, .agy-home-ripple-canvas, .agy-home-hakimi-canvas, .agy-home-hero, [data-agy-footer-proxy], [data-agy-peek-resizer]',
       ),
     );
   };
