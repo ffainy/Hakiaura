@@ -303,7 +303,7 @@
     if (!resizer) {
       resizer = document.createElement('div');
       resizer.setAttribute(PEEK_RESIZER_ATTR, 'true');
-      resizer.setAttribute('title', '拖动调节宽度，双击恢复默认');
+      resizer.setAttribute('title', 'Drag to resize width, double-click to reset');
       resizer.addEventListener('mousedown', (e) => {
         if (e.button !== 0 || AgyTweaks.destroyed || !peekReady || peekState !== 'open') return;
         e.preventDefault();

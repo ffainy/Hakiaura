@@ -979,15 +979,15 @@ html[data-agy-ui-tweaks] body [data-base-ui-portal] :is(
   [data-side]:is([role="menu"], [role="listbox"], [role="dialog"], .bg-popover, .bg-card)
 ),
 html[data-agy-ui-tweaks] body [data-testid="title-menu-bar"] [role="menu"] {
-  background: color-mix(in srgb, var(--agy-surface-glass, #162018) 82%, transparent) !important;
-  backdrop-filter: blur(24px) saturate(1.45) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.45) !important;
-  border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
+  background: rgba(20, 31, 23, 0.56) !important;
+  backdrop-filter: blur(22px) saturate(1.75) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.75) brightness(1.08) !important;
+  border: 1px solid rgba(196, 236, 206, 0.22) !important;
   border-radius: 13px !important;
   box-shadow:
-    inset 0 1px 0 rgba(220, 234, 215, 0.09),
-    0 18px 44px -10px rgba(4, 10, 6, 0.56),
-    0 4px 14px -2px rgba(4, 10, 6, 0.34) !important;
+    inset 0 1px 0 rgba(235, 252, 239, 0.16),
+    0 18px 44px -10px rgba(4, 10, 6, 0.54),
+    0 4px 14px -2px rgba(4, 10, 6, 0.30) !important;
 }
 
 /* Menu / listbox items inside Base UI portals and titlebar menus */
@@ -1026,9 +1026,9 @@ html[data-agy-ui-tweaks] body [data-base-ui-portal] :is(input[type="text"], inpu
 
 /* Tooltips inside Base UI portals */
 html[data-agy-ui-tweaks] body [data-base-ui-portal] [role="tooltip"] {
-  background: rgba(16, 23, 18, 0.86) !important;
-  backdrop-filter: blur(16px) saturate(1.3) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(1.3) !important;
+  background: rgba(20, 31, 23, 0.68) !important;
+  backdrop-filter: blur(18px) saturate(1.6) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.6) !important;
   border: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.14)) !important;
   border-radius: 8px !important;
   color: var(--foreground, #dcead7) !important;

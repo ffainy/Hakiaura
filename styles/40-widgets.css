@@ -5,7 +5,7 @@
   position: fixed;
   inset: 0;
   z-index: 10040;
-  background: rgba(4, 9, 6, 0.24);
+  background: rgba(4, 9, 6, 0.16);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   animation: agyPsFadeIn 150ms ease-out forwards;
@@ -17,16 +17,16 @@
 }
 
 .agy-ps-drawer {
-  --ps-bg: rgba(16, 23, 18, 0.76);
-  --ps-surface: rgba(24, 36, 27, 0.44);
-  --ps-surface-container: rgba(14, 21, 16, 0.48);
-  --ps-surface-high: rgba(34, 49, 38, 0.56);
-  --ps-surface-highest: rgba(44, 62, 48, 0.64);
+  --ps-bg: rgba(18, 29, 21, 0.54);
+  --ps-surface: rgba(24, 38, 28, 0.26);
+  --ps-surface-container: rgba(14, 23, 17, 0.30);
+  --ps-surface-high: rgba(36, 54, 41, 0.42);
+  --ps-surface-highest: rgba(46, 68, 52, 0.52);
   --ps-text: #dcead7;
   --ps-text-var: #93ab97;
   --ps-text-disable: rgba(220, 234, 215, 0.35);
   --ps-outline-var: rgba(180, 224, 190, 0.11);
-  --ps-outline: rgba(180, 224, 190, 0.20);
+  --ps-outline: rgba(196, 236, 206, 0.24);
   --ps-hover: rgba(180, 224, 190, 0.08);
   --ps-accent: #57b885;
   --ps-accent-bright: #72d19e;
@@ -45,19 +45,19 @@
   width: min(740px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   height: auto;
-  max-height: min(640px, calc(100vh - 64px));
+  max-height: min(780px, calc(100vh - 48px));
   z-index: 10041;
   background: var(--ps-bg);
-  backdrop-filter: blur(28px) saturate(1.5);
-  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.8) brightness(1.08);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8) brightness(1.08);
   color: var(--ps-text);
   border-radius: 16px;
   border: 1px solid var(--ps-outline);
   box-shadow:
-    inset 0 1px 0 rgba(220, 234, 215, 0.13),
-    inset 0 -1px 0 rgba(180, 224, 190, 0.05),
-    0 26px 68px rgba(3, 8, 5, 0.58),
-    0 8px 22px rgba(3, 8, 5, 0.34);
+    inset 0 1px 0 rgba(235, 252, 239, 0.18),
+    inset 0 -1px 0 rgba(196, 236, 206, 0.06),
+    0 28px 72px rgba(3, 8, 5, 0.52),
+    0 8px 24px rgba(3, 8, 5, 0.30);
   overflow: hidden;
   display: flex;
   flex-direction: column;

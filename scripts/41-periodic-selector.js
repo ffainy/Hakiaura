@@ -46,8 +46,8 @@
     if (!tile || !tile.isLaunched) {
       previewEl.innerHTML =
         '<div class="agy-ps-preview-row"><div class="agy-ps-preview-details">' +
-        '<div class="agy-ps-preview-title">悬停或点选已点亮元素</div>' +
-        '<p class="agy-ps-preview-desc">点击元素直接按当前思考强度切换模型，或点击下方思考强度按钮切换具体档位。</p>' +
+        '<div class="agy-ps-preview-title">Hover or click a lit element</div>' +
+        '<p class="agy-ps-preview-desc">Click an element to switch models with your current effort level, or pick a specific effort below.</p>' +
         '</div></div>';
       return;
     }
@@ -55,12 +55,12 @@
     const spec = tile.spec;
     const title = fam?.baseName || spec?.title || tile.name;
     const slug = fam?.modelIdBase || spec?.slug || '';
-    const desc = fam?.tagDescription || spec?.desc || 'Antigravity 可用模型';
+    const desc = fam?.tagDescription || spec?.desc || 'Available model in Antigravity';
     const themeCls = tile.theme ? `agy-ps-theme-${tile.theme}` : '';
     const badgeHtml = tile.isNew
       ? '<span class="agy-ps-badge is-new">New</span>'
       : tile.isPreviewOnly
-        ? '<span class="agy-ps-badge is-locked">当前不可用</span>'
+        ? '<span class="agy-ps-badge is-locked">Unavailable</span>'
         : '';
 
     const variants = Array.isArray(fam?.variants) ? fam.variants : [];
@@ -70,7 +70,7 @@
 
     const effortHtml =
       variants.length > 1
-        ? `<div class="agy-ps-effort-row"><span class="agy-ps-effort-lbl">思考强度：</span>${variants
+        ? `<div class="agy-ps-effort-row"><span class="agy-ps-effort-lbl">Effort:</span>${variants
             .map((v) => {
               const isAct = activeVariant && v === activeVariant;
               const lbl = v.effortDisplay || v.label;
@@ -125,10 +125,10 @@
       null;
 
     const tabs = [
-      { id: 'periodic', label: '元素周期表' },
-      { id: 'all', label: `全部模型 (${grouped.families.length})` },
+      { id: 'periodic', label: 'Periodic Table' },
+      { id: 'all', label: `All Models (${grouped.families.length})` },
       { id: 'claude', label: 'Claude' },
-      { id: 'orchestrator', label: '编排器' },
+      { id: 'orchestrator', label: 'Orchestrator' },
     ];
 
     let contentHtml = '';
@@ -162,12 +162,12 @@
 
       const extraHtml =
         grouped.otherFamilies.length > 0
-          ? `<div class="agy-ps-other-title">其他可用模型</div><div class="agy-ps-list">${grouped.otherFamilies
+          ? `<div class="agy-ps-other-title">Other Available Models</div><div class="agy-ps-list">${grouped.otherFamilies
               .map((fam) => {
                 const v = Core.pickPreferredVariant(fam, currentEffortId);
                 return (
                   `<button type="button" class="agy-ps-list-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}">` +
-                  `<div class="agy-ps-preview-head"><span class="agy-ps-preview-title">${esc(fam.baseName)}</span>${fam.isSelected ? '<span class="agy-ps-badge is-new">当前</span>' : ''}</div>` +
+                  `<div class="agy-ps-preview-head"><span class="agy-ps-preview-title">${esc(fam.baseName)}</span>${fam.isSelected ? '<span class="agy-ps-badge is-new">Active</span>' : ''}</div>` +
                   `<span class="agy-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
                   `</button>`
                 );
@@ -180,7 +180,7 @@
         `  <div class="agy-ps-saddle">` +
         `    <div class="agy-ps-eyebrow">PERIODIC TABLE OF MODELS</div>` +
         `    <h3 class="agy-ps-board-title">Gemini 4</h3>` +
-        `    <div class="agy-ps-legend">已点亮 ${grouped.tiles.filter((t) => t.isAvailableInHost).length} 个元素 · Alt+点击切回原生列表</div>` +
+        `    <div class="agy-ps-legend">${grouped.tiles.filter((t) => t.isAvailableInHost).length} elements lit · Alt+Click for native menu</div>` +
         `  </div>` +
         tilesHtml +
         `</div></div>` +
@@ -203,20 +203,20 @@
                   : '';
                 return (
                   `<div class="agy-ps-list-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}">` +
-                  `<div class="agy-ps-preview-head"><span class="agy-ps-preview-title">${esc(fam.baseName)}</span>${fam.isSelected ? '<span class="agy-ps-badge is-new">当前</span>' : ''}</div>` +
+                  `<div class="agy-ps-preview-head"><span class="agy-ps-preview-title">${esc(fam.baseName)}</span>${fam.isSelected ? '<span class="agy-ps-badge is-new">Active</span>' : ''}</div>` +
                   `<span class="agy-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
                   effs +
                   `</div>`
                 );
               })
               .join('')}</div>`
-          : '<div class="agy-ps-preview"><div class="agy-ps-preview-title">该分类下暂无模型</div></div>';
+          : '<div class="agy-ps-preview"><div class="agy-ps-preview-title">No models in this category</div></div>';
     }
 
     drawerEl.innerHTML =
       `<div class="agy-ps-header">` +
-      `  <div class="agy-ps-title">选择模型 <span class="agy-ps-hint">Esc 关闭</span></div>` +
-      `  <button type="button" class="agy-ps-close" aria-label="关闭">&times;</button>` +
+      `  <div class="agy-ps-title">Select Model <span class="agy-ps-hint">Esc to close</span></div>` +
+      `  <button type="button" class="agy-ps-close" aria-label="Close">&times;</button>` +
       `</div>` +
       `<div class="agy-ps-body">` +
       `  <div class="agy-ps-tabs">${tabs
@@ -291,7 +291,7 @@
     drawerEl.className = 'agy-ps-drawer';
     drawerEl.setAttribute('role', 'dialog');
     drawerEl.setAttribute('aria-modal', 'true');
-    drawerEl.setAttribute('aria-label', '选择模型');
+    drawerEl.setAttribute('aria-label', 'Select Model');
 
     document.body.appendChild(backdropEl);
     document.body.appendChild(drawerEl);

@@ -96,7 +96,7 @@
       isHero: false,
       isNew: false,
       paid: false,
-      desc: '轻量高效、响应迅捷，适合高频日常编码、代理流转与多模态检索。',
+      desc: 'An efficient model with strong intelligence for fast, dependable execution across coding and agentic workflows.',
       context: '1M input · 64K output',
     },
     C: {
@@ -106,7 +106,7 @@
       isHero: false,
       isNew: false,
       paid: true,
-      desc: '面向长程复杂代理任务与深度工程架构的旗舰推理主力。',
+      desc: 'Frontier reasoning model built for sustained long-horizon agentic tasks across coding, analysis, and science.',
       context: '1M input · 32K output',
     },
     Ne: {
@@ -116,7 +116,7 @@
       isHero: true,
       isNew: true,
       paid: false,
-      desc: '前沿智能与高速端到端交付兼具的新一代主力模型。',
+      desc: 'Frontier-level intelligence with fast end-to-end task completion across complex software engineering workflows.',
       context: '1M input · 64K output',
     },
     Ar: {
@@ -126,7 +126,7 @@
       isHero: false,
       isNew: false,
       paid: false,
-      desc: '稳健精准，擅长复杂软件工程重构与细粒度逻辑推演。',
+      desc: 'High-precision model built to solve complex software engineering and reasoning tasks with depth.',
       context: '1M input · 32K output',
     },
   });

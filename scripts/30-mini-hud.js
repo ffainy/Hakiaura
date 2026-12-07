@@ -22,10 +22,10 @@
       const ts = typeof resetTime === 'string' ? Date.parse(resetTime) : Number(resetTime?.seconds || 0) * 1000;
       if (!Number.isFinite(ts) || ts <= Date.now()) return '';
       const mins = Math.max(1, Math.round((ts - Date.now()) / 60000));
-      if (mins < 60) return `${mins}m后重置`;
+      if (mins < 60) return `resets in ${mins}m`;
       const h = Math.floor(mins / 60);
       const m = mins % 60;
-      return m > 0 ? `${h}h${m}m后重置` : `${h}h后重置`;
+      return m > 0 ? `resets in ${h}h ${m}m` : `resets in ${h}h`;
     } catch {
       return '';
     }
@@ -81,11 +81,11 @@
             pct = Math.round(Math.max(0, Math.min(100, b5h.remainingPct)));
           }
           if (pct !== null) {
-            const gTitle = String(targetGroup.displayName || targetGroup.name || '配额');
+            const gTitle = String(targetGroup.displayName || targetGroup.name || 'Quota');
             const reset = formatResetHint(b5h.resetTime);
             return {
               pct,
-              tooltip: reset ? `${gTitle} 剩余 ${pct}% (${reset})` : `${gTitle} 剩余 ${pct}%`,
+              tooltip: reset ? `${gTitle} ${pct}% left (${reset})` : `${gTitle} ${pct}% left`,
             };
           }
         }
@@ -102,9 +102,10 @@
       if (hit && typeof hit.quotaInfo?.remainingFraction === 'number') {
         const pct = Math.round(Math.max(0, Math.min(100, Number(hit.quotaInfo.remainingFraction) * 100)));
         const reset = formatResetHint(hit.quotaInfo.resetTime);
+        const title = hit.label || 'Model';
         return {
           pct,
-          tooltip: reset ? `${hit.label || '模型'} 配额剩余 ${pct}% (${reset})` : `${hit.label || '模型'} 配额剩余 ${pct}%`,
+          tooltip: reset ? `${title} ${pct}% left (${reset})` : `${title} ${pct}% left`,
         };
       }
     }
