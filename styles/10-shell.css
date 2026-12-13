@@ -42,6 +42,25 @@
     background-color 150ms ease !important;
 }
 
+/* 2.40 Top-Left Application Logo Menu Trigger */
+html[data-agy-ui-tweaks] body [data-testid="app-logo-menu-trigger"] {
+  border: 1px solid transparent !important;
+  border-radius: var(--agy-radius-sm, 8px) !important;
+  color: var(--agy-control-ink, #91aa95) !important;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease !important;
+}
+
+html[data-agy-ui-tweaks] body [data-testid="app-logo-menu-trigger"]:is(:hover, :focus-visible, [data-popup-open]) {
+  background: var(--agy-control-hover-bg, rgba(180, 224, 190, 0.10)) !important;
+  border-color: var(--agy-control-hover-border, rgba(180, 224, 190, 0.22)) !important;
+  color: var(--agy-control-hover-ink, #dcead7) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08) !important;
+}
+
 /* ============================================================================
    Auto-peek collapsed left sidebar (floating frosted overlay drawer)
    Active ONLY when html[data-agy-sidebar-peek] is set by 10-sidebar-peek.js.
@@ -158,15 +177,27 @@ html[data-agy-sidebar-peek-resizing="true"] [data-testid="sidebar-split"] > div:
 }
 
 /* ============================================================================
-   Hide top sidebar navigation buttons & 3-icon bottom dock
+   Hide duplicated top sidebar nav buttons (preserve 2.40 inline plugin items)
+   & 3-icon bottom dock
    ============================================================================ */
-div:has(> [data-testid="sidebar-navigation-items"]),
-div:has(> [data-testid="sidebar-navigation-items"]) + div.h-px {
+[data-testid="sidebar-navigation-items"] > [data-testid="new-conversation-button"],
+[data-testid="sidebar-navigation-items"] > [data-testid="automations-button"],
+[data-testid="sidebar-navigation-items"] > [data-testid="plugins-button"],
+[data-testid="sidebar-navigation-items"] > div:has(> [data-testid="plugins-button"]) {
   display: none !important;
 }
 
-div:has(> [data-testid="sidebar-navigation-items"]) + div.h-px + div {
+div[data-agy-nav-empty="1"],
+div[data-agy-nav-empty="1"] + div.h-px {
+  display: none !important;
+}
+
+div[data-agy-nav-empty="1"] + div.h-px + div {
   padding-top: 6px !important;
+}
+
+div:has(> [data-testid="sidebar-navigation-items"]):not([data-agy-nav-empty="1"]) + div.h-px {
+  background: var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
 }
 
 div:has(> [data-testid="settings-button"]) {
@@ -256,7 +287,7 @@ button[data-agy-footer-proxy]:active svg {
   box-sizing: content-box !important;
 }
 
-[data-testid="conversation-list-sidebar"] > div > div[data-index]:not(:first-child) {
+[data-testid="conversation-list-sidebar"] > div > div[data-index]:not(:first-child):not([style*="position: sticky"]) {
   top: 16px !important;
 }
 
@@ -302,15 +333,16 @@ html body [data-testid="section-header"] h2 {
   transform: scale(1.06);
 }
 
-[data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="project-header-container"]):nth-child(2) {
-  padding-top: 2px !important;
-  padding-bottom: 1px !important;
-}
-
-[data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="project-header-container"]):not(:nth-child(2)) {
+[data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="project-header-container"]) {
   padding-top: 5px !important;
   padding-bottom: 1px !important;
   border-top: 1px solid rgba(180, 224, 190, 0.07) !important;
+}
+
+[data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) + div:has(> [data-testid="project-header-container"]) {
+  padding-top: 2px !important;
+  padding-bottom: 1px !important;
+  border-top: none !important;
 }
 
 html body button[data-testid="project-header"] {

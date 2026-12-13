@@ -314,26 +314,34 @@ html body .markdown-alert-caution {
   transition: border-color 180ms ease, background-color 180ms ease !important;
 }
 
-/* Floating Scroll-to-Bottom Button */
+/* Floating Scroll-to-Top & Scroll-to-Bottom Buttons */
 html[data-agy-ui-tweaks] .agy-scroll-bottom {
   background: var(--agy-glass-float-bg) !important;
-  backdrop-filter: var(--agy-glass-float-blur) !important;
-  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
   border: 1px solid var(--agy-glass-float-border) !important;
   color: var(--agy-control-ink, #91aa95) !important;
-  box-shadow: var(--agy-glass-float-shadow) !important;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    transform 150ms ease !important;
 }
 
-html[data-agy-ui-tweaks] .agy-scroll-bottom:hover {
+html[data-agy-ui-tweaks] .agy-scroll-bottom:not(.opacity-0):not([aria-hidden="true"]) {
+  backdrop-filter: var(--agy-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
+}
+
+html[data-agy-ui-tweaks] .agy-scroll-bottom:is(.opacity-0, [aria-hidden="true"]) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-ui-tweaks] .agy-scroll-bottom:not(.opacity-0):not([aria-hidden="true"]):hover {
   background: rgba(24, 38, 28, 0.90) !important;
   border-color: rgba(114, 209, 158, 0.36) !important;
   color: var(--agy-accent-bright, #72d19e) !important;
-  transform: translateY(-1px) !important;
+  translate: 0 -1px !important;
+}
+
+html[data-agy-ui-tweaks] .agy-scroll-bottom.top-4:not(.opacity-0):not([aria-hidden="true"]):hover {
+  translate: 0 1px !important;
 }
 
 /* ============================================================================

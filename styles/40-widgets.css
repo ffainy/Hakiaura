@@ -552,7 +552,7 @@
   pointer-events: none;
   user-select: none;
   contain: layout style;
-  transition: opacity 140ms ease, bottom 160ms ease;
+  transition: opacity 140ms ease, bottom 160ms ease, right 160ms ease;
 }
 
 .agy-mascot:not([data-ready]) {
@@ -562,6 +562,23 @@
 [data-testid="agent-input-box"][data-agy-mascot-tucked="1"] .agy-mascot {
   opacity: 0 !important;
   pointer-events: none !important;
+}
+
+.surface-composer:has([data-testid="holiday-frost-dismiss-button"]) .agy-mascot {
+  right: calc(var(--agy-mascot-right, 10px) + 18px);
+}
+
+html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"] {
+  background: var(--agy-glass-float-bg) !important;
+  border-color: var(--agy-glass-float-border) !important;
+  color: var(--agy-control-ink, #91aa95) !important;
+  box-shadow: var(--agy-glass-float-shadow) !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
+  background: rgba(24, 38, 28, 0.92) !important;
+  border-color: rgba(114, 209, 158, 0.36) !important;
+  color: var(--agy-accent-bright, #72d19e) !important;
 }
 
 .agy-mascot-sprite {

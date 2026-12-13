@@ -357,9 +357,13 @@ export const ZONE_DEFINITIONS = [
   // --- Titlebar ---
   {
     path: 'titlebar.menu',
-    description: '左上角窗口菜单栏（Antigravity / Workspace / View / Window）',
-    selectors: ['html body [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]'],
-    inspectSelector: '[data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]',
+    description: '左上角窗口菜单触发器及弹出菜单（2.40 Logo Menu / 旧版菜单栏）',
+    selectors: [
+      'html body [data-testid="app-logo-menu-trigger"]',
+      'html body [data-testid^="app-logo-menu"] :is([role="menuitem"], span):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
+      'html body [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]',
+    ],
+    inspectSelector: '[data-testid="app-logo-menu-trigger"], [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]',
   },
   {
     path: 'titlebar.breadcrumb',
@@ -413,7 +417,6 @@ export const ZONE_DEFINITIONS = [
     description: '左侧栏 Workspace / 项目分组头',
     selectors: [
       'html body[data-agy-font] button[data-testid="project-header"]',
-      'html[data-ag-cs-style][data-ag-cs-sidebar="on"] body button[data-testid="project-header"]',
       'html body [data-testid="project-header"] :is(h3, span.truncate)',
     ],
     inspectSelector: '[data-testid="project-header"] h3, [data-testid="project-header"]',
@@ -423,8 +426,6 @@ export const ZONE_DEFINITIONS = [
     description: '左侧栏会话列表行标题',
     selectors: [
       'html body[data-agy-font] [data-testid="conversation-row-sidebar"]',
-      'html[data-ag-cs-style][data-ag-cs-sidebar="on"] body [data-testid="conversation-row-sidebar"]',
-      'html[data-ag-cs-style][data-ag-cs-sidebar-compact="on"] body [data-testid="conversation-row-sidebar"]',
       'html body [data-testid="conversation-row-sidebar"] :is(span, p):not([data-testid="sidebar-row-shortcut-badge"]):not(svg):not(svg *)',
     ],
     inspectSelector: '[data-testid="conversation-row-sidebar"]',
@@ -605,32 +606,13 @@ export const ZONE_DEFINITIONS = [
     ],
     inspectSelector: '[data-testid="system-message-row"]',
   },
-  {
-    path: 'conversation.turnBar',
-    description: 'Claude Studio 回合底部统计条（模型名、token 增量）',
-    selectors: [
-      'html body .ag-cs-turn-bar',
-      'html body .ag-cs-turn-bar :is(.ag-cs-tb-idx, .ag-cs-tb-model, .ag-cs-tb-item, .ag-cs-tb-delta)',
-    ],
-    inspectSelector: '.ag-cs-turn-bar',
-  },
 
   // --- Bottom Composer & Controls ---
-  {
-    path: 'composer.topHud',
-    description: '输入栏上方对话监控条（Rem / Used / Cache / tok/s / Quota / /compact）',
-    selectors: [
-      'html body .ag-cs-hud-top-bar',
-      'html body .ag-cs-hud-top-bar :is(.ag-cs-hud-top-row, .ag-cs-hud-rem, .ag-cs-hud-quota-pill, .ag-cs-hud-compact-btn, span, button):not(svg):not(svg *)',
-    ],
-    inspectSelector: '.ag-cs-hud-top-bar .ag-cs-hud-rem, .ag-cs-hud-top-bar',
-  },
   {
     path: 'composer.input',
     description: '底部输入框（Lexical 富文本输入区）',
     selectors: [
       'html body [data-testid="agent-input-box"] [data-lexical-editor="true"]',
-      'html[data-ag-cs-style][data-ag-cs-composer="on"] body .surface-composer-card [data-lexical-editor="true"]',
       'html body [data-testid="agent-input-box"] [data-lexical-editor="true"] :is(p, span)',
     ],
     inspectSelector: '[data-testid="agent-input-box"] [data-lexical-editor="true"]',
@@ -639,54 +621,43 @@ export const ZONE_DEFINITIONS = [
     path: 'composer.placeholder',
     description: '底部输入框占位提示文字',
     selectors: [
-      'html[data-ag-cs-style][data-ag-cs-composer="on"] body .surface-composer-card p[data-ag-cs-placeholder]::before',
-      'html[data-ag-cs-style] body .surface-composer-card .ag-cs-compact-hint',
       'html body [data-testid="agent-input-box"] [data-lexical-editor="true"] + p',
     ],
-    inspectSelector: '.surface-composer-card .ag-cs-compact-hint, [data-testid="agent-input-box"] [data-lexical-editor="true"] + p',
+    inspectSelector: '[data-testid="agent-input-box"] [data-lexical-editor="true"] + p',
   },
   {
     path: 'composer.modelSelector',
     description: '输入区底栏模型选择器与思考档位徽章',
     selectors: [
-      'html[data-ag-cs-style][data-ag-cs-composer="on"] body .agy-composer-footer [data-testid="model-selector-trigger"]',
-      'html[data-ag-cs-style]:is([data-ag-cs-composer="on"], [data-ag-cs-effort-slider="on"]) body [data-testid="model-selector-trigger"] > span',
       'html body [data-testid="model-selector-trigger"]',
       'html body [data-testid="model-selector-trigger"] span',
-      'html body .ag-cs-effort-badge',
     ],
     inspectSelector: '[data-testid="model-selector-trigger"]',
   },
   {
     path: 'composer.permissions',
-    description: '输入区底栏权限模式（Turbo/Ask）与 Orch 开关',
+    description: '输入区底栏权限模式按钮（Turbo/Ask）',
     selectors: [
-      'html[data-ag-cs-style][data-ag-cs-composer="on"] body .agy-composer-footer [data-testid="permissions-selector-trigger"]',
       'html body [data-testid="permissions-selector-trigger"]',
       'html body [data-testid="permissions-selector-trigger"] span',
-      'html body .ag-cs-orch-switch',
-      'html body .ag-cs-orch-lbl',
     ],
     inspectSelector: '[data-testid="permissions-selector-trigger"]',
   },
   {
     path: 'composer.statsMonitor',
-    description: '输入栏下方左侧步数/Token/速率/Cache 统计与上下文百分比环',
+    description: '底栏上下文使用指示器与极简配额胶囊（context-usage-indicator / agy-mini-hud）',
     selectors: [
-      'html body .ag-cs-inline-stats',
-      'html body .ag-cs-inline-stats :is(.ag-cs-stat-turns, .ag-cs-stat-speed, .ag-cs-stat-total, .ag-cs-stat-cache)',
-      'html body .ag-cs-context-ring',
-      'html body .ag-cs-context-ring span',
       'html body [data-testid="context-usage-indicator"]',
+      'html body .agy-mini-hud',
     ],
-    inspectSelector: '.ag-cs-inline-stats, .ag-cs-context-ring',
+    inspectSelector: '[data-testid="context-usage-indicator"], .agy-mini-hud',
   },
   {
     path: 'composer.footerActions',
     description: '输入区底栏其余动作按钮与语音按钮',
     selectors: [
       'html body [data-testid="voice-live-pill"]',
-      'html body [data-testid="agent-input-box"] .agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not(.ag-cs-inline-stats):not(.ag-cs-context-ring):not(.ag-cs-orch-switch)',
+      'html body [data-testid="agent-input-box"] .agy-composer-footer button:not([data-testid="model-selector-trigger"]):not([data-testid="permissions-selector-trigger"]):not([data-testid="context-usage-indicator"])',
     ],
     inspectSelector: '[data-testid="voice-live-pill"], [data-testid="agent-input-box"] .agy-composer-footer button',
   },
@@ -751,15 +722,6 @@ export const ZONE_DEFINITIONS = [
       'html body .xterm-rows',
     ],
     inspectSelector: '.xterm-rows',
-  },
-  {
-    path: 'overlays.studioHome',
-    description: 'Claude Studio 欢迎页标题与仪表盘面板',
-    selectors: [
-      'html[data-ag-cs-style][data-ag-cs-home="studio"] body .agy-home [data-testid="home-greeting"] .home-greeting-title',
-      'html body .ag-cs-home-panel',
-    ],
-    inspectSelector: '.agy-home [data-testid="home-greeting"] .home-greeting-title, .ag-cs-home-panel',
   },
 ];
 

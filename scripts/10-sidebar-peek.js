@@ -5,7 +5,7 @@
   const EDGE_FAST_X = 18;
   const EDGE_TRIGGER_X = 36;
   const EDGE_CANCEL_X = 44;
-  const TITLEBAR_SAFE_Y = 30;
+  const TITLEBAR_SAFE_Y = 46;
   const EXIT_CUSHION_PX = 24;
   const FAST_EXIT_OFFSET_PX = 120;
 
@@ -33,6 +33,7 @@
   const OCCLUDER_ATTR = 'data-browser-occluder';
   const FOOTER_PROXY_ATTR = 'data-agy-footer-proxy';
   const FOOTER_ACTIVE_ATTR = 'data-agy-active';
+  const NAV_EMPTY_ATTR = 'data-agy-nav-empty';
 
   const FOOTER_PROXIES = [
     {
@@ -124,8 +125,30 @@
     return /\bbg-sidebar-secondary\b/.test(cls);
   };
 
+  const isHiddenTopNavChild = (el) => {
+    if (!el || el.nodeType !== 1) return true;
+    const tid = el.getAttribute('data-testid');
+    if (tid === 'new-conversation-button' || tid === 'automations-button' || tid === 'plugins-button') {
+      return true;
+    }
+    return Boolean(el.querySelector(':scope > [data-testid="plugins-button"]'));
+  };
+
   const syncSidebarFooterDock = () => {
     if (AgyTweaks.destroyed) return;
+    const navItems = document.querySelector('[data-testid="sidebar-navigation-items"]');
+    const navWrapper = navItems?.parentElement;
+    if (navWrapper) {
+      const hasVisibleExtra = Array.from(navItems.children).some((child) => !isHiddenTopNavChild(child));
+      if (!hasVisibleExtra) {
+        if (navWrapper.getAttribute(NAV_EMPTY_ATTR) !== '1') {
+          navWrapper.setAttribute(NAV_EMPTY_ATTR, '1');
+        }
+      } else if (navWrapper.hasAttribute(NAV_EMPTY_ATTR)) {
+        navWrapper.removeAttribute(NAV_EMPTY_ATTR);
+      }
+    }
+
     const settingsBtn = document.querySelector('[data-testid="settings-button"]');
     const footer = settingsBtn?.parentElement;
     if (!settingsBtn || !footer) return;
@@ -240,6 +263,7 @@
     footerObservedRoot = null;
 
     document.querySelectorAll(`button[${FOOTER_PROXY_ATTR}]`).forEach((btn) => btn.remove());
+    document.querySelectorAll(`[${NAV_EMPTY_ATTR}]`).forEach((el) => el.removeAttribute(NAV_EMPTY_ATTR));
     const settingsBtn = document.querySelector('[data-testid="settings-button"]');
     if (settingsBtn) {
       settingsBtn.removeAttribute(FOOTER_ACTIVE_ATTR);
@@ -351,6 +375,12 @@
       const el = popups[i];
       if (!el || !el.isConnected) continue;
       if (titleMenuBar && titleMenuBar.contains(el)) continue;
+      if (
+        el.closest?.('[data-testid^="app-logo-menu"]') ||
+        el.querySelector?.('[data-testid^="app-logo-menu"]')
+      ) {
+        continue;
+      }
       const rect = el.getBoundingClientRect();
       if (rect.width <= 4 || rect.height <= 4) continue;
       const cs = getComputedStyle(el);

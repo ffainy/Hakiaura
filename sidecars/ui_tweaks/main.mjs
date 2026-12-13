@@ -168,7 +168,15 @@ function isPluginEnabled() {
   try {
     const raw = readFileSync(HOST_CONFIG_FILE, 'utf8').replace(/^\uFEFF/, '');
     const parsed = JSON.parse(raw);
-    return parsed?.plugins?.[PLUGIN_NAME]?.enabled !== false;
+    const plugins = parsed?.plugins;
+    if (!plugins || typeof plugins !== 'object') return true;
+    const candidates = new Set([PLUGIN_NAME.toLowerCase(), basename(PLUGIN_ROOT).toLowerCase()]);
+    for (const [key, val] of Object.entries(plugins)) {
+      if (candidates.has(key.toLowerCase()) && val?.enabled === false) {
+        return false;
+      }
+    }
+    return true;
   } catch {
     return true;
   }
@@ -391,7 +399,7 @@ function buildInjectExpression(css, js = '', typographyCss = '') {
       window.electronNative ||
       window.nativeStorage ||
       window.__APP_CONFIG__ ||
-      document.querySelector('[data-testid="title-menu-bar"], [data-testid="sidebar-split"], .agy-home, link[href*="jetbox.css"]')
+      document.querySelector('[data-testid="app-logo-menu-trigger"], [data-testid="title-menu-bar"], [data-testid="sidebar-split"], .agy-home, link[href*="jetbox.css"]')
     );
     const upsertStyle = (targetParent, id, text) => {
       let style = document.getElementById(id);

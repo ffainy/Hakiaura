@@ -121,20 +121,7 @@
       "fallback": "monospace"
     },
 
-    // 6) 输入栏上方对话信息监控条（Cascadia Mono + HarmonyOS Sans SC）
-    "topHud": {
-      "latin": "Cascadia Mono",
-      "latinWeights": {},
-      "cjk": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
-      "cjkWeights": {},
-      "cjkScale": null,
-      "cjkAscent": null,
-      "cjkDescent": null,
-      "cjkLineGap": null,
-      "fallback": "monospace"
-    },
-
-    // 7) 输入栏自身输入文字（HarmonyOS Sans SC）
+    // 6) 输入栏自身输入文字（HarmonyOS Sans SC）
     "composerInput": {
       "latin": "HarmonyOS Sans SC",
       "latinWeights": {},
@@ -153,7 +140,7 @@
       "fallback": "sans-serif"
     },
 
-    // 8) 右侧栏内容（AGY 原生预览 + Git Tree 文件树/预览/Diff，默认 Maple Mono NF CN）
+    // 7) 右侧栏内容（AGY 原生预览 + Git Tree 文件树/预览/Diff，默认 Maple Mono NF CN）
     "rightPane": {
       "latin": "Maple Mono NF CN",
       "latinWeights": {},
@@ -200,7 +187,7 @@
 
     // 2. 顶部标题栏
     "titlebar": {
-      // 左上角窗口菜单（Antigravity / Workspace / View / Window）
+      // 左上角窗口菜单（2.40 Logo Menu / 旧版菜单栏）
       "menu": {
         "family": null,
         "size": null,
@@ -413,29 +400,11 @@
         "weight": null,
         "lineHeight": null,
         "letterSpacing": null
-      },
-      // 回合底部模型与 token 增量条（可选统计条）
-      "turnBar": {
-        "family": "stats",
-        "size": null,
-        "weight": null,
-        "lineHeight": null,
-        "letterSpacing": null,
-        "fontVariantNumeric": "tabular-nums"
       }
     },
 
     // 5. 会话栏底部输入区与底栏控件（逐项分离）
     "composer": {
-      // 输入栏上方对话监控条（Rem / Used / Cache / tok/s / Quota / /compact）
-      "topHud": {
-        "family": "topHud",
-        "size": null,
-        "weight": null,
-        "lineHeight": null,
-        "letterSpacing": null,
-        "fontVariantNumeric": "tabular-nums"
-      },
       // 主输入编辑框（Lexical Editor）
       "input": {
         "family": "composerInput",
@@ -460,7 +429,7 @@
         "lineHeight": null,
         "letterSpacing": null
       },
-      // 底栏权限模式（Turbo/Ask）与 Orch 开关
+      // 底栏权限模式按钮（Turbo/Ask）
       "permissions": {
         "family": "stats",
         "size": null,
@@ -468,7 +437,7 @@
         "lineHeight": null,
         "letterSpacing": null
       },
-      // 输入栏下方左侧步数/Token/速率/Cache 统计与上下文百分比环
+      // 底栏上下文使用指示器与极简配额胶囊
       "statsMonitor": {
         "family": "stats",
         "size": null,
@@ -575,14 +544,6 @@
       },
       // 内置 xterm 终端（一般只建议调 family / size，慎改 lineHeight）
       "terminal": {
-        "family": null,
-        "size": null,
-        "weight": null,
-        "lineHeight": null,
-        "letterSpacing": null
-      },
-      // 欢迎页标题与面板
-      "studioHome": {
         "family": null,
         "size": null,
         "weight": null,
