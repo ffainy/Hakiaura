@@ -5,7 +5,7 @@
   <p><a href="./README.md">简体中文</a> · <strong>English</strong></p>
 </div>
 
-When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) settles rigid high-contrast panels into a `#131a14` deep pine-needle canvas, edged with emerald light and restrained warm gold: seldom-used top and side bars tuck quietly behind frosted glass until your cursor approaches; a full-color pixel whalegirl curls up in the lower-right corner of the composer, keeping you company as you daydream, think, run commands, or celebrate with a thumbs-up; open a fresh chat and you're greeted by a WebGL2 mossy particle-mist floor that ripples beneath your pointer, beneath a softly glowing four-point star and a timely line — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
+When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) settles rigid high-contrast panels into a `#131a14` deep pine-needle canvas, edged with emerald light and restrained warm gold: seldom-used top and side bars tuck quietly behind frosted glass until your cursor approaches; perched on the composer is a right-click switchable desktop mascot — featuring dual Shuangyao Hakimi themes (high-res Chibi & crisp `69×66` pixel art) alongside the classic full-color pixel `whalegirl`, keeping you company as you daydream, think with floating stars or code tokens, type away, celebrate, or poke for playful reactions; open a fresh chat and you're greeted by a WebGL2 mossy particle-mist floor that ripples beneath your pointer, beneath a softly glowing four-point star and a timely line — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
 
 ---
 
@@ -13,7 +13,7 @@ When you are writing code or thinking through a problem, the interface shouldn't
 
 - **Calm Mossy Deep-Forest Aesthetic**: Dedicated dark palette, frosted-glass sidebar and command palette (`Ctrl+Shift+P` / `Ctrl+K`), softly glowing focused composer, plus a `2px` smooth-gliding emerald caret.
 - **Unobtrusive Workflow Polish**: Auto-hiding top-left menu and minimal three-icon footer, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, right-shifted navigation rail with serif preview cards, and automatic thinking-block expansion (without overriding manual collapses).
-- **Glanceable Micro-Widgets**: Zero-polling dual-capsule quota HUD reading passively from host Redux cache, an `18`-column periodic-table model selector (`Alt`/`Shift`-click anytime to fall back to the native menu), and the 22-animation full-color pixel mascot `whalegirl` enabled out of the box.
+- **Glanceable Micro-Widgets**: Zero-polling dual-capsule quota HUD reading passively from host Redux cache, an `18`-column periodic-table model selector (`Alt`/`Shift`-click anytime to fall back to the native menu), and a right-click switchable persistent desktop mascot — bundling **Hakimi (Chibi)**, **Hakimi (crisp `69×66` Pixel)**, and the 22-animation full-color pixel `whalegirl`, with 3–4 randomized animation variants per state (four-color stars, code rain, orbital constellation, error glitches, etc.) and varied click/combo reactions.
 - **Interactive New-Chat Home Stage**: WebGL2 drifting-mist character ripples paired with a luminous mossy particle-quote hero using standalone display fonts (independent of `typography.jsonc`); click anywhere to reveal 3 non-repeating Gemini-chan portraits from the mist, with a 5% chance to drop the golden **SSR Chibi Shuangyao** Easter egg.
 - **Zoned CJK / Latin Typography Engine**: Fine-tune UI chrome, body text, Markdown headings, code blocks, and the right-hand Git tree independently in `typography.jsonc`, with weight-based font-family mapping, CJK optical scaling, and hot reload.
 
@@ -38,7 +38,7 @@ When you are writing code or thinking through a problem, the interface shouldn't
 - **Internal Structure** (Node 22+, zero build step, zero external dependencies; injected and hot-reloaded over local CDP):
   - `styles/00~50-*.css`: Palette tokens, app shell, conversation stream, composer, widgets, and home stage styles
   - `scripts/00~60-*.js`: Lifecycle & observers, edge drawer, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, and WebGL2 home stage
-  - `assets/`: Plugin emblem (`logo.svg`), pixel whalegirl sprite frames, and home stage Gemini-chan grayscale portraits
+  - `assets/`: Plugin emblem (`logo.svg`), dual Hakimi (Chibi / Pixel) & pixel whalegirl mascot sprites, and home stage Gemini-chan grayscale portraits
   - `typography.jsonc`: Zoned CJK / Latin typography rules
   - `sidecars/ui_tweaks/`: CDP watcher/injector, font CSS compiler, and host-exit watchdog
 
@@ -58,4 +58,4 @@ node sidecars/ui_tweaks/main.mjs --inspect-fonts  # Inspect matched elements and
 - **[Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)** (`Claude Style` for DSH) — Provided the core aesthetic inspiration for the desktop suite and interactive stage; this project reuses its full-color pixel `whalegirl` sprite assets and derives ideas from its WebGL2 drifting-mist character-ripple canvas.
 - **[eosglyph/agy-claude-studio](https://github.com/eosglyph/agy-claude-studio)** (`Claude Studio` for AGY) — Inspired many of the Antigravity desktop UX refinements; the periodic-table model selector layout/data (`40-periodic-core.js`) and zero-polling passive host Redux cache reader are adapted and derived from this repository.
 
-*Note: All Gemini-chan / Shuangyao fanart variants shown in the home stage Easter egg are used strictly for personal desktop display and non-commercial tribute.*
+*Note: All Gemini-chan / Shuangyao fanart variants shown in the home stage Easter egg and desktop mascot are used strictly for personal desktop display and non-commercial tribute.*

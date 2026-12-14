@@ -591,6 +591,9 @@
 };
 
   registry.skins.whalegirl = {
+    label: "大肥鱼（whalegirl）",
+    icon: "🐋",
+    order: 3,
     type: "spritesheet",
     mode: "fullcolor",
     scale: 2,
@@ -607,5 +610,7 @@
     urls: WHALE_GIRL_URLS,
   };
 
-  registry.active = "whalegirl";
+  if (!registry.active || registry.active === "crab") {
+    registry.active = "whalegirl";
+  }
 })();
