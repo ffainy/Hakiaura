@@ -1,9 +1,11 @@
 /*
- * State machine derived from dsh-claude-style / eosglyph/agy-claude-studio (MIT License)
- * Pluggable composer top-right mascot widget for Hakiaura:
- * - Supports both spritesheet skins (whalegirl, crab) and reactive-image skins (hakimi, hakimi-pixel)
- * - Right-click context menu to switch & persist active mascot skin
- * - Randomized multi-variant animations, lightweight particle FX, and multi-click reactions
+ * Hakiaura Core Desktop Mascot Engine — Hakimi V3 (AGY Desktop Exclusive)
+ * - Dual Hakimi skins (default: hakimi-pixel 69x66, optional: hakimi chibi 276x264)
+ * - Layered character rig: behind-head independent cat ears + foreground body/eyes
+ * - Natural random blinking (half/full + double-blink + idle glance) decoupled from CSS motion
+ * - Independent cat-ear micro-motion (spring physics for chibi, 3-frame hard-alpha sprites for pixel)
+ * - Dual-pipeline head FX (19 hand-crafted 2x pixel sprite matrices vs smooth vector FX) + RPG pixel bubble
+ * - 12 real AGY desktop states x 3-5 variants + headpat rub, click, 4x tickle/hiss, collar drag, feed, quiet mode
  */
 (() => {
   const AgyTweaks = globalThis.__agyUiTweaks;
@@ -11,21 +13,308 @@
   if (!AgyTweaks || !Skins || !Skins.skins) return;
 
   const SKIN_STORAGE_KEY = 'agy-ui-tweaks:mascot-skin';
-  const MIN_SHOW_MS = 1000;
+  const QUIET_STORAGE_KEY = 'agy-ui-tweaks:mascot-quiet';
+  const DEFAULT_SKIN = 'hakimi-pixel';
+
+  const MIN_SHOW_MS = 900;
   const SLEEP_AFTER_MS = 60000;
-  const EXTRA_MIN_MS = 20000;
-  const EXTRA_SPAN_MS = 20000;
+  const LISTENING_HOLD_MS = 2600;
+  const LONG_TASK_MS = 25000;
   const REACTION_PRIORITY = 10;
 
   const MOMENTS = {
-    error: { state: 'error', animation: 'error', priority: 8, holdMs: 4800 },
-    attention: { state: 'attention', animation: 'happy', priority: 5, holdMs: 4500 },
+    error:     { state: 'error',     priority: 8, holdMs: 4800 },
+    cancelled: { state: 'cancelled', priority: 7, holdMs: 3600 },
+    happy:     { state: 'happy',     priority: 5, holdMs: 4400 },
   };
 
-  const GEMINI_COLORS = ['#6cb4ff', '#ff7b89', '#ffd466', '#67e0a3'];
-  const CODE_TOKENS = ['const', '=>', '{}', '01', 'async', 'return', '<✦/>', 'fn()', 'await', '&&'];
+  const GEMINI_COLORS = ['#9ca8ff', '#f376b8', '#f4c85b', '#72d19e'];
+  const CODE_TOKENS = ['const', '=>', '{}', '01', 'async', 'await', '<✦/>', 'fn()', '&&'];
   const THOUGHT_TOKENS = ['if ?', 'O(n)', 'λ', '=>', 'ast', 'diff'];
 
+  /* ============================================================================
+     19 Crisp 2x Pixel-Art Head FX Matrices (Lazy-rendered & cached)
+     ============================================================================ */
+  const PIXEL_MATRICES = {
+    'star-lg': {
+      grid: [
+        '....1....',
+        '....1....',
+        '...121...',
+        '..12321..',
+        '1123W3211',
+        '..12321..',
+        '...121...',
+        '....1....',
+        '....1....',
+      ],
+      pal: { '1': '#2d2244', '2': '$A', '3': '$B', 'W': '#ffffff' },
+    },
+    'star-sm': {
+      grid: [
+        '...1...',
+        '..121..',
+        '.12W21.',
+        '..121..',
+        '...1...',
+      ],
+      pal: { '1': '#2d2244', '2': '$A', 'W': '#ffffff' },
+    },
+    heart: {
+      grid: [
+        '.11...11.',
+        '1221.1221',
+        '12W212221',
+        '122222221',
+        '.1222221.',
+        '..12221..',
+        '...121...',
+        '....1....',
+      ],
+      pal: { '1': '#3c182c', '2': '$A', 'W': '#ffd6ea' },
+    },
+    note: {
+      grid: [
+        '....1111',
+        '....1221',
+        '....1211',
+        '....121.',
+        '....121.',
+        '.111121.',
+        '12W2221.',
+        '122221..',
+        '.1111...',
+      ],
+      pal: { '1': '#242040', '2': '$A', 'W': '#ffffff' },
+    },
+    question: {
+      grid: [
+        '.11111.',
+        '1222221',
+        '1211121',
+        '....121',
+        '..1121.',
+        '..121..',
+        '..11...',
+        '..121..',
+        '..111..',
+      ],
+      pal: { '1': '#2b223d', '2': '$A' },
+    },
+    bang: {
+      grid: [
+        '.111.',
+        '12W21',
+        '12221',
+        '12221',
+        '.121.',
+        '.111.',
+        '.....',
+        '.121.',
+        '.111.',
+      ],
+      pal: { '1': '#3b1c20', '2': '$A', 'W': '#fff7cc' },
+    },
+    bolt: {
+      grid: [
+        '...111.',
+        '..1221.',
+        '.12W21.',
+        '1222111',
+        '1112221',
+        '..12W1.',
+        '.1221..',
+        '.121...',
+        '.11....',
+      ],
+      pal: { '1': '#3a2414', '2': '#ffd44c', 'W': '#ffffff' },
+    },
+    drop: {
+      grid: [
+        '..11..',
+        '.1221.',
+        '12W221',
+        '122221',
+        '122221',
+        '.1221.',
+        '..11..',
+      ],
+      pal: { '1': '#20324e', '2': '#74c8ff', 'W': '#e4f6ff' },
+    },
+    cloud: {
+      grid: [
+        '...1111....',
+        '..1222211..',
+        '.122332221.',
+        '12333332221',
+        '13333333331',
+        '.111111111.',
+      ],
+      pal: { '1': '#1f2836', '2': '#9cb3c9', '3': '#6c8299' },
+    },
+    zzz: {
+      grid: [
+        '1111111',
+        '1222221',
+        '1111211',
+        '...121.',
+        '..121..',
+        '.121111',
+        '1222221',
+        '1111111',
+      ],
+      pal: { '1': '#222b4a', '2': '#9ad4ff' },
+    },
+    rice: {
+      grid: [
+        '....111....',
+        '..11WWW11..',
+        '.1WWGWWWW1.',
+        '1WWWWWWWGW1',
+        '11111111111',
+        '1BBBBBBBBB1',
+        '.1BBBBBBB1.',
+        '..1222221..',
+        '...11111...',
+      ],
+      pal: { '1': '#2e243d', 'W': '#ffffff', 'G': '#d8dce8', 'B': '#f2f5ff', '2': '#7a92cc' },
+    },
+    'empty-bowl': {
+      grid: [
+        '.111111111.',
+        '13333333331',
+        '11111111111',
+        '1BBBBBBBBB1',
+        '.1BBBBBBB1.',
+        '..1222221..',
+        '...11111...',
+      ],
+      pal: { '1': '#2e243d', '3': '#4c566e', 'B': '#dce2f0', '2': '#e87a86' },
+    },
+    wrench: {
+      grid: [
+        '....111..',
+        '...12W21.',
+        '...121121',
+        '....1221.',
+        '...1221..',
+        '..1221...',
+        '.1221....',
+        '12W1.....',
+        '111......',
+      ],
+      pal: { '1': '#242938', '2': '#b2bdd4', 'W': '#f0f5ff' },
+    },
+    magnifier: {
+      grid: [
+        '..1111...',
+        '.12WW21..',
+        '12W33221.',
+        '12333221.',
+        '.122221..',
+        '..111121.',
+        '......121',
+        '.......11',
+      ],
+      pal: { '1': '#262b40', '2': '#96b4d8', '3': '#76e0ff', 'W': '#ffffff' },
+    },
+    terminal: {
+      grid: [
+        '11111111111',
+        '12222222221',
+        '12G22222221',
+        '122G2222221',
+        '12G22GGG221',
+        '12222222221',
+        '11111111111',
+      ],
+      pal: { '1': '#182b20', '2': '#101d15', 'G': '#72e8a8' },
+    },
+    bell: {
+      grid: [
+        '...111...',
+        '..12W21..',
+        '.12W2221.',
+        '.1222221.',
+        '122222221',
+        '133333331',
+        '111121111',
+        '...111...',
+      ],
+      pal: { '1': '#3d2814', '2': '#ffd452', '3': '#d99a26', 'W': '#fff7cc' },
+    },
+    'battery-low': {
+      grid: [
+        '111111111..',
+        '1222222211.',
+        '12RR2222121',
+        '12RR2222121',
+        '1222222211.',
+        '111111111..',
+      ],
+      pal: { '1': '#3a1a22', '2': '#1e161d', 'R': '#ff5c72' },
+    },
+    paw: {
+      grid: [
+        '.11...11.',
+        '1221.1221',
+        '.1111111.',
+        '121222121',
+        '1222W2221',
+        '.1222221.',
+        '..11111..',
+      ],
+      pal: { '1': '#3c2038', '2': '#ff9cc8', 'W': '#ffdbf0' },
+    },
+    coffee: {
+      grid: [
+        '..W..W...',
+        '.W..W....',
+        '11111111.',
+        '122222211',
+        '12W2222121',
+        '122222211',
+        '.122221..',
+        '..1111...',
+      ],
+      pal: { '1': '#2e2230', '2': '#d8b48c', 'W': '#fff6e8' },
+    },
+  };
+
+  const pixelSpriteCache = new Map();
+  const renderPixelSprite = (name, colorA = '#9ca8ff', colorB = '#f376b8') => {
+    const key = `${name}|${colorA}|${colorB}`;
+    if (pixelSpriteCache.has(key)) return pixelSpriteCache.get(key);
+    const def = PIXEL_MATRICES[name];
+    if (!def) return null;
+    const rows = def.grid.length;
+    const cols = def.grid[0].length;
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = cols * scale;
+    canvas.height = rows * scale;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    for (let y = 0; y < rows; y += 1) {
+      const line = def.grid[y];
+      for (let x = 0; x < cols; x += 1) {
+        const ch = line[x];
+        if (ch === '.' || !def.pal[ch]) continue;
+        let col = def.pal[ch];
+        if (col === '$A') col = colorA;
+        if (col === '$B') col = colorB;
+        ctx.fillStyle = col;
+        ctx.fillRect(x * scale, y * scale, scale, scale);
+      }
+    }
+    const entry = { url: canvas.toDataURL('image/png'), w: canvas.width, h: canvas.height };
+    pixelSpriteCache.set(key, entry);
+    return entry;
+  };
+
+  /* ============================================================================
+     Skin Storage & Helpers
+     ============================================================================ */
   const readStoredSkin = () => {
     try {
       const saved = localStorage.getItem(SKIN_STORAGE_KEY);
@@ -40,111 +329,785 @@
     } catch {}
   };
 
+  const readQuietMode = () => {
+    try {
+      return localStorage.getItem(QUIET_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  const writeQuietMode = (val) => {
+    try {
+      localStorage.setItem(QUIET_STORAGE_KEY, val ? '1' : '0');
+    } catch {}
+  };
+
   const resolveInitialSkinName = () => {
     const stored = readStoredSkin();
     if (stored) return stored;
+    if (Skins.skins[DEFAULT_SKIN]) return DEFAULT_SKIN;
     if (Skins.active && Skins.skins[Skins.active]) return Skins.active;
-    if (Skins.skins.hakimi) return 'hakimi';
-    if (Skins.skins.whalegirl) return 'whalegirl';
-    return Object.keys(Skins.skins)[0] || 'crab';
+    return Object.keys(Skins.skins)[0] || null;
   };
 
   let activeName = resolveInitialSkinName();
-  let skin = Skins.skins[activeName] || Skins.skins.whalegirl || Skins.skins.crab;
+  let skin = activeName ? Skins.skins[activeName] : null;
   if (!skin) return;
 
-  const getSkinScale = () => (Number.isFinite(skin.scale) ? skin.scale : 2);
-  const getSkinGutter = () => (Number.isFinite(skin.gutter) ? skin.gutter : 0);
-  const getSkinMode = () => skin.mode || 'duotone';
-
+  const isPixelSkin = () => Boolean(skin.pixelated);
   const motionReduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const isOpenEyePose = (pose) => Array.isArray(skin.openEyePoses) && skin.openEyePoses.includes(pose);
+
+  // Lazy per-skin image preloader (only decodes the active skin to keep RAM lean)
+  const preloadedSkins = new Set();
+  const preloadActiveSkin = () => {
+    if (preloadedSkins.has(activeName) || !skin) return;
+    preloadedSkins.add(activeName);
+    const urls = [];
+    if (skin.bodies) {
+      for (const u of Object.values(skin.bodies)) if (u) urls.push(u);
+    }
+    if (skin.ears) {
+      for (const pair of Object.values(skin.ears)) {
+        if (!pair) continue;
+        for (const side of ['L', 'R']) {
+          const v = pair[side];
+          if (typeof v === 'string') urls.push(v);
+          else if (Array.isArray(v)) for (const u of v) if (u) urls.push(u);
+        }
+      }
+    }
+    for (const u of urls) {
+      const im = new Image();
+      im.src = u;
+    }
+  };
 
   const freshStage = (now) => ({
-    level: { state: 'idle', animation: 'idle', priority: 1 },
+    level: { state: 'idle', priority: 1 },
     moment: null,
     queued: null,
     reaction: null,
-    extra: null,
     waking: false,
     asleep: false,
     quietSince: now,
-    nextExtraAt: 0,
+    listeningUntil: 0,
     current: null,
-    animation: null,
-    timer: null,
-    clicks: [],
-    press: null,
-    // Reactive-image variant & FX state
+    pose: 'idle',
     variant: null,
     lastVariantByKey: Object.create(null),
     lastClickIdx: -1,
+    eyeFrame: '',
+    pxEarL: 0,
+    pxEarR: 0,
+    earMood: 'normal',
+    timer: null,
     variantTimer: null,
     fxTimer: null,
     fxKind: null,
+    blinkTimer: null,
+    blinkSeqTimers: [],
+    earAutoTimer: null,
+    earSeqTimers: [],
+    earAnims: [],
     reactionClearTimer: null,
     bubbleTimer: null,
+    clicks: [],
+    press: null,
+    petAccum: 0,
+    lastPetX: null,
+    lastPetAt: 0,
+    keyTickCount: 0,
   });
 
   const state = {
     root: null,
-    sprite: null,
-    strip: null,
-    img: null,
+    rig: null,
+    earL: null,
+    earR: null,
+    bodyImg: null,
     fxLayer: null,
     bubble: null,
     menu: null,
     anchor: null,
     wasRunning: false,
+    runStartedAt: 0,
+    lastCancelClickAt: 0,
+    quietMode: readQuietMode(),
     stage: freshStage(Date.now()),
   };
 
-  const cellSize = (sheet, gutter = getSkinGutter()) => [sheet.box[2] + gutter * 2, sheet.box[3] + gutter * 2];
-  const frameOffset = (sheet, frame, gutter = getSkinGutter()) => {
-    const scale = getSkinScale();
-    const [cw, ch] = cellSize(sheet, gutter);
-    const cols = sheet.columns || 8;
-    return `translate(${-((frame % cols) * cw + gutter) * scale}px, ${-(Math.floor(frame / cols) * ch + gutter) * scale}px)`;
-  };
-
-  const sheetDurationMs = (sheet) => {
-    if (!sheet) return (skin.frameMs || 80) * 12;
-    if (Array.isArray(sheet.durs) && sheet.durs.length === sheet.frames) {
-      let total = 0;
-      for (let i = 0; i < sheet.durs.length; i += 1) total += sheet.durs[i];
-      if (total > 0) return total;
+  /* ============================================================================
+     Layered Body & Ear Rendering
+     ============================================================================ */
+  const resolveBodySrc = (pose, eyeFrame) => {
+    const bodies = skin.bodies || {};
+    if (eyeFrame && isOpenEyePose(pose)) {
+      const safeEye = ((eyeFrame === 'lookL' || eyeFrame === 'lookR') && pose !== 'idle') ? '' : eyeFrame;
+      if (safeEye && bodies[`${pose}_${safeEye}`]) return bodies[`${pose}_${safeEye}`];
     }
-    return Math.max(1, sheet.frames || 1) * (skin.frameMs || 80);
+    return bodies[pose] || bodies.idle || '';
   };
 
-  const pickCelebrationAnimation = () => {
-    const list = Array.isArray(skin.celebrations)
-      ? skin.celebrations.filter((k) => Boolean(skin.sheets?.[k]))
-      : [];
-    if (list.length > 0) return list[Math.floor(Math.random() * list.length)];
-    return 'happy';
+  const refreshEars = () => {
+    if (!state.earL || !state.earR) return;
+    const pose = state.stage.pose || 'idle';
+    const pair = skin.ears?.[pose] || skin.ears?.idle;
+    if (!pair) return;
+
+    if (isPixelSkin()) {
+      state.earL.style.transformOrigin = 'center center';
+      state.earR.style.transformOrigin = 'center center';
+      state.earL.style.transform = '';
+      state.earR.style.transform = '';
+      const srcL = Array.isArray(pair.L) ? (pair.L[state.stage.pxEarL] || pair.L[0]) : pair.L;
+      const srcR = Array.isArray(pair.R) ? (pair.R[state.stage.pxEarR] || pair.R[0]) : pair.R;
+      if (srcL && state.earL.src !== srcL) state.earL.src = srcL;
+      if (srcR && state.earR.src !== srcR) state.earR.src = srcR;
+    } else {
+      const piv = skin.earPivots?.[pose] || skin.earPivots?.idle || { L: [44, 34], R: [87, 31] };
+      state.earL.style.transformOrigin = `${piv.L[0]}px ${piv.L[1]}px`;
+      state.earR.style.transformOrigin = `${piv.R[0]}px ${piv.R[1]}px`;
+      const srcL = typeof pair.L === 'string' ? pair.L : pair.L?.[0];
+      const srcR = typeof pair.R === 'string' ? pair.R : pair.R?.[0];
+      if (srcL && state.earL.src !== srcL) state.earL.src = srcL;
+      if (srcR && state.earR.src !== srcR) state.earR.src = srcR;
+    }
   };
 
-  const startMoment = (stage, name, now) => {
+  const refreshRigImages = () => {
+    if (!state.bodyImg) return;
+    const src = resolveBodySrc(state.stage.pose || 'idle', state.stage.eyeFrame);
+    if (src && state.bodyImg.src !== src) state.bodyImg.src = src;
+    refreshEars();
+  };
+
+  /* ============================================================================
+     Independent Natural Blink & Glance Scheduler
+     ============================================================================ */
+  const clearBlinkSeq = () => {
+    for (const t of state.stage.blinkSeqTimers) clearTimeout(t);
+    state.stage.blinkSeqTimers = [];
+  };
+
+  const triggerBlinkOnce = (allowDouble = true) => {
+    if (document.hidden || motionReduced() || !isOpenEyePose(state.stage.pose)) return;
+    clearBlinkSeq();
+    const doDouble = allowDouble && Math.random() < 0.26;
+    const seq = doDouble
+      ? [
+          { f: 'half',  ms: 52 },
+          { f: 'blink', ms: 90 },
+          { f: 'half',  ms: 48 },
+          { f: '',      ms: 130 },
+          { f: 'half',  ms: 45 },
+          { f: 'blink', ms: 85 },
+          { f: 'half',  ms: 45 },
+          { f: '',      ms: 0 },
+        ]
+      : [
+          { f: 'half',  ms: 55 },
+          { f: 'blink', ms: 105 },
+          { f: 'half',  ms: 50 },
+          { f: '',      ms: 0 },
+        ];
+    let acc = 0;
+    for (const step of seq) {
+      state.stage.blinkSeqTimers.push(setTimeout(() => {
+        if (AgyTweaks.destroyed || !state.bodyImg) return;
+        state.stage.eyeFrame = step.f;
+        refreshRigImages();
+      }, acc));
+      acc += step.ms;
+    }
+  };
+
+  const triggerGlance = () => {
+    if (document.hidden || motionReduced() || state.stage.pose !== 'idle') return;
+    clearBlinkSeq();
+    const seq = [
+      { f: 'lookL', ms: 620 },
+      { f: 'half',  ms: 55 },
+      { f: 'blink', ms: 80 },
+      { f: 'lookR', ms: 680 },
+      { f: '',      ms: 0 },
+    ];
+    let acc = 0;
+    for (const step of seq) {
+      state.stage.blinkSeqTimers.push(setTimeout(() => {
+        if (AgyTweaks.destroyed || !state.bodyImg) return;
+        state.stage.eyeFrame = step.f;
+        refreshRigImages();
+      }, acc));
+      acc += step.ms;
+    }
+  };
+
+  const scheduleNextBlink = () => {
+    if (state.stage.blinkTimer) {
+      clearTimeout(state.stage.blinkTimer);
+      state.stage.blinkTimer = null;
+    }
+    if (motionReduced()) return;
+    const curKey = state.stage.current?.key || 'idle';
+    const base = curKey === 'typing' ? 3800 : 2600;
+    const span = curKey === 'typing' ? 2800 : 2800;
+    state.stage.blinkTimer = setTimeout(() => {
+      state.stage.blinkTimer = null;
+      if (AgyTweaks.destroyed) return;
+      if (!document.hidden && isOpenEyePose(state.stage.pose)) {
+        if (state.stage.pose === 'idle' && !state.stage.reaction && Math.random() < 0.14) {
+          triggerGlance();
+        } else {
+          triggerBlinkOnce(true);
+        }
+      }
+      scheduleNextBlink();
+    }, base + Math.random() * span);
+  };
+
+  /* ============================================================================
+     Independent Cat-Ear Physics & Pixel Micro-Frame Engine
+     ============================================================================ */
+  const clearEarSeq = () => {
+    for (const t of state.stage.earSeqTimers) clearTimeout(t);
+    state.stage.earSeqTimers = [];
+    for (const a of state.stage.earAnims) {
+      try { a.cancel(); } catch {}
+    }
+    state.stage.earAnims = [];
+  };
+
+  const baseEarMoodFor = (stateKey, pose, variantId) => {
+    if (pose === 'shy' || pose === 'drag' || pose === 'sleeping' || stateKey === 'low-quota') return 'droop';
+    if (pose === 'error' || pose === 'hiss' || stateKey === 'cancelled') return 'shock';
+    if (stateKey === 'listening' || stateKey === 'waiting' || stateKey === 'waking') return 'perk';
+    if (stateKey === 'happy' || pose === 'eating' || variantId === 'music') return 'wiggle';
+    if (stateKey === 'thinking' || stateKey === 'working') return 'radar';
+    return 'normal';
+  };
+
+  const runPixelEarLoop = (steps) => {
+    let idx = 0;
+    const tick = () => {
+      if (AgyTweaks.destroyed || !isPixelSkin() || document.hidden || motionReduced()) return;
+      const [l, r, ms] = steps[idx % steps.length];
+      state.stage.pxEarL = l;
+      state.stage.pxEarR = r;
+      refreshEars();
+      idx += 1;
+      state.stage.earSeqTimers.push(setTimeout(tick, ms));
+    };
+    tick();
+  };
+
+  const applyBaseEarPosture = (mood) => {
+    clearEarSeq();
+    state.stage.earMood = mood;
+    if (!state.earL || !state.earR) return;
+
+    if (motionReduced()) {
+      state.stage.pxEarL = 0;
+      state.stage.pxEarR = 0;
+      state.earL.style.transform = '';
+      state.earR.style.transform = '';
+      refreshEars();
+      return;
+    }
+
+    if (isPixelSkin()) {
+      if (mood === 'perk') { state.stage.pxEarL = 2; state.stage.pxEarR = 2; }
+      else if (mood === 'droop') { state.stage.pxEarL = 1; state.stage.pxEarR = 1; }
+      else { state.stage.pxEarL = 0; state.stage.pxEarR = 0; }
+      refreshEars();
+      if (!document.hidden) {
+        if (mood === 'wiggle') runPixelEarLoop([[1, 2, 260], [2, 1, 260]]);
+        else if (mood === 'radar') runPixelEarLoop([[2, 0, 520], [0, 2, 520], [1, 2, 420], [0, 0, 700]]);
+        else if (mood === 'shock') runPixelEarLoop([[2, 1, 95], [1, 2, 95], [2, 2, 95], [1, 1, 95]]);
+      }
+      return;
+    }
+
+    state.earL.style.transform = mood === 'perk'
+      ? 'rotate(6deg) translateY(-1px)'
+      : mood === 'droop'
+        ? 'rotate(-10deg) translateY(1.5px)'
+        : 'rotate(0deg)';
+    state.earR.style.transform = mood === 'perk'
+      ? 'rotate(-6deg) translateY(-1px)'
+      : mood === 'droop'
+        ? 'rotate(10deg) translateY(1.5px)'
+        : 'rotate(0deg)';
+
+    if (document.hidden) return;
+    try {
+      if (mood === 'wiggle') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(-8deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-8deg)' }], { duration: 760, iterations: Infinity, easing: 'ease-in-out' }),
+          state.earR.animate([{ transform: 'rotate(5deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(5deg)' }], { duration: 760, iterations: Infinity, easing: 'ease-in-out' }),
+        );
+      } else if (mood === 'radar') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(0deg)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }),
+          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0deg)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out', delay: 320 }),
+        );
+      } else if (mood === 'shock') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(-6deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(4deg)' }], { duration: 240, iterations: Infinity }),
+          state.earR.animate([{ transform: 'rotate(6deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-4deg)' }], { duration: 240, iterations: Infinity }),
+        );
+      }
+    } catch {}
+  };
+
+  const triggerEarAction = (action) => {
+    if (document.hidden || motionReduced() || !state.earL || !state.earR) return;
+    const curKey = state.stage.current?.key || 'idle';
+    const restoreMood = baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id);
+    clearEarSeq();
+    state.stage.earMood = action;
+
+    if (isPixelSkin()) {
+      let seq = [];
+      if (action === 'twitchL') seq = [[1, 0, 85], [0, 0, 65], [1, 0, 80], [0, 0, 40]];
+      else if (action === 'twitchR') seq = [[0, 1, 85], [0, 0, 65], [0, 1, 80], [0, 0, 40]];
+      else if (action === 'perk') seq = [[2, 2, 340], [0, 0, 40]];
+      else if (action === 'radar') seq = [[2, 0, 320], [0, 2, 320], [1, 2, 280], [2, 1, 280], [0, 0, 40]];
+      let acc = 0;
+      for (const [l, r, ms] of seq) {
+        state.stage.earSeqTimers.push(setTimeout(() => {
+          if (AgyTweaks.destroyed) return;
+          state.stage.pxEarL = l;
+          state.stage.pxEarR = r;
+          refreshEars();
+        }, acc));
+        acc += ms;
+      }
+      state.stage.earSeqTimers.push(setTimeout(() => {
+        if (!AgyTweaks.destroyed) applyBaseEarPosture(restoreMood);
+      }, acc + 30));
+      return;
+    }
+
+    try {
+      if (action === 'twitchL') {
+        state.stage.earAnims.push(state.earL.animate([
+          { transform: 'rotate(0deg)' },
+          { transform: 'rotate(-13deg) scaleY(0.92)' },
+          { transform: 'rotate(2deg) scaleY(1.02)' },
+          { transform: 'rotate(-8deg) scaleY(0.95)' },
+          { transform: 'rotate(0deg)' },
+        ], { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }));
+        state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 420));
+      } else if (action === 'twitchR') {
+        state.stage.earAnims.push(state.earR.animate([
+          { transform: 'rotate(0deg)' },
+          { transform: 'rotate(13deg) scaleY(0.92)' },
+          { transform: 'rotate(-2deg) scaleY(1.02)' },
+          { transform: 'rotate(8deg) scaleY(0.95)' },
+          { transform: 'rotate(0deg)' },
+        ], { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }));
+        state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 420));
+      } else if (action === 'perk') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(9deg) translateY(-1.5px)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'ease-out' }),
+          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg) translateY(-1.5px)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'ease-out' }),
+        );
+        state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 540));
+      } else if (action === 'radar') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-11deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' }),
+          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(9deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' }),
+        );
+        state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 1140));
+      } else {
+        applyBaseEarPosture(restoreMood);
+      }
+    } catch {
+      applyBaseEarPosture(restoreMood);
+    }
+  };
+
+  const scheduleNextEarTwitch = () => {
+    if (state.stage.earAutoTimer) {
+      clearTimeout(state.stage.earAutoTimer);
+      state.stage.earAutoTimer = null;
+    }
+    if (motionReduced()) return;
+    const sleepMode = state.stage.pose === 'sleeping';
+    const delay = sleepMode ? (6000 + Math.random() * 5000) : (3200 + Math.random() * 4000);
+    state.stage.earAutoTimer = setTimeout(() => {
+      state.stage.earAutoTimer = null;
+      if (AgyTweaks.destroyed) return;
+      if (!document.hidden && !state.stage.reaction) {
+        const curKey = state.stage.current?.key || 'idle';
+        const mood = baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id);
+        if (mood === 'normal' || mood === 'perk' || mood === 'droop') {
+          if (!sleepMode && Math.random() < 0.16) triggerEarAction('radar');
+          else triggerEarAction(Math.random() < 0.5 ? 'twitchL' : 'twitchR');
+        }
+      }
+      scheduleNextEarTwitch();
+    }, delay);
+  };
+
+  /* ============================================================================
+     Dual-Pipeline Head FX Engine (2x Pixel Sprites vs Smooth Vector)
+     ============================================================================ */
+  const stopFx = () => {
+    if (state.stage.fxTimer) {
+      clearInterval(state.stage.fxTimer);
+      state.stage.fxTimer = null;
+    }
+    state.stage.fxKind = null;
+    if (state.fxLayer) state.fxLayer.replaceChildren();
+  };
+
+  const snap2 = (n) => Math.round(n / 2) * 2;
+
+  const spawnSmooth = ({ text, cls, color, startX, startY, dx, dy, duration = 1200, scaleFrom = 0.72, scaleTo = 1.04, rot = 0 }) => {
+    const layer = state.fxLayer;
+    if (!layer || !layer.isConnected || document.hidden || motionReduced() || state.quietMode) return;
+    if (layer.childElementCount >= 10) return;
+    const el = document.createElement('span');
+    el.className = `agy-mascot-fx-p ${cls || ''}`;
+    el.textContent = text;
+    if (color) el.style.color = color;
+    el.style.left = `calc(50% + ${Math.round(startX)}px)`;
+    el.style.top = `${Math.round(startY)}px`;
+    layer.appendChild(el);
+    try {
+      const anim = el.animate([
+        { opacity: 0, transform: `translate(-50%, 0) scale(${scaleFrom}) rotate(0deg)` },
+        { opacity: 1, offset: 0.2, transform: `translate(calc(-50% + ${dx * 0.25}px), ${dy * 0.25}px) scale(${scaleTo}) rotate(${rot * 0.35}deg)` },
+        { opacity: 0.92, offset: 0.72, transform: `translate(calc(-50% + ${dx * 0.8}px), ${dy * 0.8}px) scale(${scaleTo}) rotate(${rot * 0.8}deg)` },
+        { opacity: 0, transform: `translate(calc(-50% + ${dx}px), ${dy}px) scale(${scaleTo * 0.86}) rotate(${rot}deg)` },
+      ], { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+      anim.onfinish = () => el.remove();
+      anim.oncancel = () => el.remove();
+    } catch {
+      setTimeout(() => el.remove(), duration);
+    }
+  };
+
+  const spawnPixel = ({ sprite, colorA, colorB, startX, startY, dx, dy, duration = 1150 }) => {
+    const layer = state.fxLayer;
+    if (!layer || !layer.isConnected || document.hidden || motionReduced() || state.quietMode) return;
+    if (layer.childElementCount >= 10) return;
+    const sp = renderPixelSprite(sprite, colorA, colorB);
+    if (!sp) return;
+    const el = document.createElement('img');
+    el.className = 'agy-mascot-fx-px';
+    el.src = sp.url;
+    el.width = sp.w;
+    el.height = sp.h;
+    el.alt = '';
+    el.style.left = `calc(50% + ${snap2(startX - sp.w / 2)}px)`;
+    el.style.top = `${snap2(startY)}px`;
+    layer.appendChild(el);
+    const ddx = snap2(dx);
+    const ddy = snap2(dy);
+    try {
+      const anim = el.animate([
+        { opacity: 0, transform: 'translate(0px, 0px)' },
+        { opacity: 1, offset: 0.14, transform: `translate(${snap2(ddx * 0.15)}px, ${snap2(ddy * 0.15)}px)` },
+        { opacity: 1, offset: 0.78, transform: `translate(${snap2(ddx * 0.85)}px, ${snap2(ddy * 0.85)}px)` },
+        { opacity: 0, transform: `translate(${ddx}px, ${ddy}px)` },
+      ], { duration, easing: 'steps(7, end)', fill: 'forwards' });
+      anim.onfinish = () => el.remove();
+      anim.oncancel = () => el.remove();
+    } catch {
+      setTimeout(() => el.remove(), duration);
+    }
+  };
+
+  const spawnPixelTag = ({ text, cls, startX, startY, dx, dy, duration = 1100 }) => {
+    const layer = state.fxLayer;
+    if (!layer || !layer.isConnected || document.hidden || motionReduced() || state.quietMode) return;
+    if (layer.childElementCount >= 10) return;
+    const el = document.createElement('span');
+    el.className = `agy-mascot-fx-p ${cls || 'is-code'}`;
+    el.textContent = text;
+    el.style.left = `calc(50% + ${snap2(startX)}px)`;
+    el.style.top = `${snap2(startY)}px`;
+    layer.appendChild(el);
+    const ddx = snap2(dx);
+    const ddy = snap2(dy);
+    try {
+      const anim = el.animate([
+        { opacity: 0, transform: 'translate(-50%, 0px)' },
+        { opacity: 1, offset: 0.15, transform: `translate(calc(-50% + ${snap2(ddx * 0.2)}px), ${snap2(ddy * 0.2)}px)` },
+        { opacity: 1, offset: 0.78, transform: `translate(calc(-50% + ${snap2(ddx * 0.85)}px), ${snap2(ddy * 0.85)}px)` },
+        { opacity: 0, transform: `translate(calc(-50% + ${ddx}px), ${ddy}px)` },
+      ], { duration, easing: 'steps(6, end)', fill: 'forwards' });
+      anim.onfinish = () => el.remove();
+      anim.oncancel = () => el.remove();
+    } catch {
+      setTimeout(() => el.remove(), duration);
+    }
+  };
+
+  const runFxTick = (fxKind) => {
+    if (!fxKind || document.hidden || motionReduced() || state.quietMode) return;
+    const isPx = isPixelSkin();
+    const rand = (min, max) => min + Math.random() * (max - min);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    switch (fxKind) {
+      case 'music':
+        isPx
+          ? spawnPixel({ sprite: 'note', colorA: pick(GEMINI_COLORS), startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-12, 12), dy: -32, duration: 1350 })
+          : spawnSmooth({ text: pick(['♪', '♫', '♩']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-30, 30), startY: rand(12, 28), dx: rand(-14, 14), dy: -34, duration: 1450, rot: rand(-16, 16) });
+        break;
+      case 'stars-soft':
+        isPx
+          ? spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-40, 40), startY: rand(16, 36), dx: rand(-10, 10), dy: -28, duration: 1450 })
+          : spawnSmooth({ text: pick(['✦', '✧', '·']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-42, 42), startY: rand(16, 38), dx: rand(-10, 10), dy: -30, duration: 1500, scaleFrom: 0.55, scaleTo: 0.95 });
+        break;
+      case 'gemini-stars':
+        for (let i = 0; i < 2; i += 1) {
+          const col = pick(GEMINI_COLORS);
+          isPx
+            ? spawnPixel({ sprite: pick(['star-lg', 'star-sm']), colorA: col, colorB: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(10, 32), dx: rand(-18, 18), dy: rand(-38, -22), duration: 1080 })
+            : spawnSmooth({ text: pick(['✦', '✧']), cls: 'is-star', color: col, startX: rand(-40, 40), startY: rand(12, 34), dx: rand(-18, 18), dy: rand(-40, -24), duration: 1120, rot: rand(-36, 36) });
+        }
+        break;
+      case 'code-thought':
+        isPx
+          ? spawnPixelTag({ text: pick(THOUGHT_TOKENS), cls: 'is-code', startX: rand(-30, 30), startY: rand(12, 24), dx: rand(-10, 10), dy: -32, duration: 1250 })
+          : spawnSmooth({ text: pick(THOUGHT_TOKENS), cls: 'is-code', startX: rand(-34, 34), startY: rand(12, 26), dx: rand(-12, 12), dy: -34, duration: 1320 });
+        break;
+      case 'note-pad':
+        isPx
+          ? spawnPixelTag({ text: pick(['TODO', 'SPEC', 'NOTE', '✦']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1250 })
+          : spawnSmooth({ text: pick(['✎ 记下啦', '✦ TODO', 'SPEC']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1300 });
+        break;
+      case 'question':
+        isPx
+          ? spawnPixel({ sprite: 'question', colorA: pick(['#f4c85b', '#9ca8ff']), startX: rand(-26, 28), startY: rand(10, 24), dx: rand(-8, 10), dy: -28, duration: 1150 })
+          : spawnSmooth({ text: pick(['?', '？', '·?']), cls: 'is-star', color: pick(['#9ca8ff', '#f4c85b']), startX: rand(-24, 32), startY: rand(12, 24), dx: rand(-10, 12), dy: -28, duration: 1180, rot: rand(-12, 12) });
+        break;
+      case 'radar':
+        isPx
+          ? spawnPixel({ sprite: pick(['star-sm', 'question']), colorA: '#72d19e', startX: rand(-34, 34), startY: 12, dx: rand(-16, 16), dy: -30, duration: 1000 })
+          : spawnSmooth({ text: pick(['((✦))', '◎', '✦']), cls: 'is-star', color: '#72d19e', startX: rand(-30, 30), startY: 14, dx: rand(-12, 12), dy: -32, duration: 1100 });
+        break;
+      case 'terminal':
+        isPx
+          ? spawnPixel({ sprite: 'terminal', startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-12, 12), dy: -34, duration: 1120 })
+          : spawnSmooth({ text: pick(['>_ run', '$ sh', '✓ ok', 'exec']), cls: 'is-code', startX: rand(-34, 34), startY: rand(12, 28), dx: rand(-12, 12), dy: -34, duration: 1150 });
+        break;
+      case 'wrench':
+        isPx
+          ? spawnPixel({ sprite: pick(['wrench', 'star-sm']), colorA: '#f4c85b', startX: rand(-32, 32), startY: rand(12, 28), dx: rand(-14, 14), dy: -32, duration: 1100 })
+          : spawnSmooth({ text: pick(['🔧', '⚙️', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-32, 32), startY: rand(12, 28), dx: rand(-14, 14), dy: -32, duration: 1100, rot: rand(-30, 30) });
+        break;
+      case 'magnifier':
+        isPx
+          ? spawnPixel({ sprite: 'magnifier', startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-12, 12), dy: -30, duration: 1180 })
+          : spawnSmooth({ text: pick(['🔍', 'grep', 'read']), cls: 'is-code', startX: rand(-32, 32), startY: rand(12, 28), dx: rand(-12, 12), dy: -32, duration: 1180 });
+        break;
+      case 'code-rain':
+        isPx
+          ? spawnPixelTag({ text: pick(CODE_TOKENS), cls: 'is-code', startX: rand(-36, 36), startY: rand(14, 30), dx: rand(-12, 12), dy: -38, duration: 980 })
+          : spawnSmooth({ text: pick(CODE_TOKENS), cls: 'is-code', startX: rand(-40, 40), startY: rand(14, 32), dx: rand(-14, 14), dy: -42, duration: 1020 });
+        break;
+      case 'token-stream':
+        isPx
+          ? spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(16, 34), dx: rand(-18, 18), dy: -38, duration: 880 })
+          : spawnSmooth({ text: pick(['✦', '▪', '1', '0', '✧']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(18, 36), dx: rand(-20, 20), dy: -40, duration: 900 });
+        break;
+      case 'spark-rush':
+        isPx
+          ? spawnPixel({ sprite: pick(['bolt', 'star-sm']), colorA: '#f4c85b', startX: rand(-38, 38), startY: rand(14, 32), dx: rand(-20, 20), dy: -34, duration: 760 })
+          : spawnSmooth({ text: pick(['⚡', '✦', '»']), cls: 'is-star', color: pick(['#f4c85b', '#72d19e', '#9ca8ff']), startX: rand(-40, 40), startY: rand(16, 34), dx: rand(-22, 22), dy: -34, duration: 760, rot: rand(-22, 22) });
+        break;
+      case 'bell':
+        isPx
+          ? spawnPixel({ sprite: 'bell', startX: rand(-24, 24), startY: rand(10, 22), dx: rand(-8, 8), dy: -30, duration: 1120 })
+          : spawnSmooth({ text: pick(['🔔', '✦ 等主人拍板']), cls: 'is-warn', startX: rand(-22, 22), startY: 12, dx: rand(-8, 8), dy: -30, duration: 1250 });
+        break;
+      case 'confetti':
+        for (let i = 0; i < 2; i += 1) {
+          const col = pick(GEMINI_COLORS);
+          isPx
+            ? spawnPixel({ sprite: pick(['star-lg', 'star-sm', 'heart']), colorA: col, colorB: '#ffffff', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-34, 34), dy: rand(-42, -20), duration: 1020 })
+            : spawnSmooth({ text: pick(['✦', '★', '✧', '♦']), cls: 'is-star', color: col, startX: rand(-32, 32), startY: rand(16, 32), dx: rand(-38, 38), dy: rand(-44, -22), duration: 1080, rot: rand(-80, 80) });
+        }
+        break;
+      case 'hearts':
+        isPx
+          ? spawnPixel({ sprite: 'heart', colorA: pick(['#f376b8', '#ff94cc', '#ff649c']), startX: rand(-30, 30), startY: rand(12, 28), dx: rand(-14, 14), dy: -34, duration: 1180 })
+          : spawnSmooth({ text: pick(['♥', '♡']), cls: 'is-star', color: pick(['#f376b8', '#ffb3d6', '#ff6b9d']), startX: rand(-32, 32), startY: rand(14, 30), dx: rand(-16, 16), dy: -36, duration: 1200 });
+        break;
+      case 'rice':
+        isPx
+          ? spawnPixel({ sprite: pick(['rice', 'star-sm']), colorA: '#f4c85b', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -32, duration: 1180 })
+          : spawnSmooth({ text: pick(['🍚', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-18, 18), dy: -34, duration: 1180 });
+        break;
+      case 'empty-bowl':
+        isPx
+          ? spawnPixel({ sprite: 'empty-bowl', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 })
+          : spawnSmooth({ text: pick(['🥣 饿了…', '大米告急']), cls: 'is-warn', startX: rand(-22, 22), startY: 14, dx: rand(-8, 8), dy: -30, duration: 1350 });
+        break;
+      case 'battery-low':
+        isPx
+          ? spawnPixel({ sprite: 'battery-low', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1200 })
+          : spawnSmooth({ text: pick(['🪫 LOW', '省点大米']), cls: 'is-err', startX: rand(-24, 24), startY: 14, dx: rand(-8, 8), dy: -28, duration: 1200 });
+        break;
+      case 'done-badge':
+        isPx
+          ? spawnPixelTag({ text: pick(['OK!', 'DONE', '✦']), cls: 'is-badge', startX: rand(-16, 16), startY: 14, dx: rand(-6, 6), dy: -28, duration: 1180 })
+          : spawnSmooth({ text: pick(['✨ DONE!', '✦ OK!', '✓']), cls: 'is-badge', color: '#87efc0', startX: rand(-18, 18), startY: 16, dx: rand(-8, 8), dy: -30, duration: 1250 });
+        break;
+      case 'shock':
+        isPx
+          ? spawnPixel({ sprite: pick(['bolt', 'drop', 'bang']), colorA: '#ff6f80', startX: rand(-34, 34), startY: rand(10, 26), dx: rand(-16, 16), dy: -28, duration: 840 })
+          : spawnSmooth({ text: pick(['⚡', '💧', '!']), cls: 'is-star', color: pick(['#f4c85b', '#9ca8ff', '#ff7b89']), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -28, duration: 820, rot: rand(-18, 18) });
+        break;
+      case 'err-tags':
+        isPx
+          ? spawnPixelTag({ text: pick(['ERR!', '500', 'NaN', '!?']), cls: 'is-err', startX: rand(-30, 30), startY: rand(12, 24), dx: rand(-12, 12), dy: -28, duration: 1020 })
+          : spawnSmooth({ text: pick(['ERR!', '500', 'NaN', '!?']), cls: 'is-err', startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 1020 });
+        break;
+      case 'rain-cloud':
+        isPx
+          ? spawnPixel({ sprite: pick(['cloud', 'drop']), startX: rand(-24, 24), startY: 10, dx: rand(-6, 6), dy: 16, duration: 1100 })
+          : spawnSmooth({ text: pick(['☁', '💧', '·']), cls: 'is-star', color: '#9ab6cc', startX: rand(-24, 24), startY: 10, dx: rand(-6, 6), dy: 18, duration: 1120 });
+        break;
+      case 'bang':
+        isPx
+          ? spawnPixel({ sprite: 'bang', colorA: '#f4c85b', startX: rand(-16, 16), startY: 12, dx: rand(-10, 10), dy: -30, duration: 820 })
+          : spawnSmooth({ text: '❗', cls: 'is-star', color: '#f4c85b', startX: rand(-18, 18), startY: 14, dx: rand(-12, 12), dy: -32, duration: 800 });
+        break;
+      case 'paw':
+        isPx
+          ? spawnPixel({ sprite: 'paw', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 960 })
+          : spawnSmooth({ text: pick(['🐾', '💢', '哈…']), cls: 'is-star', color: '#ff96c2', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 960 });
+        break;
+      case 'zzz':
+        isPx
+          ? spawnPixel({ sprite: 'zzz', startX: rand(16, 28), startY: 20, dx: 16, dy: -30, duration: 1650 })
+          : spawnSmooth({ text: pick(['Z', 'z', 'z']), cls: 'is-star', color: '#9cd2ff', startX: rand(16, 30), startY: 20, dx: 16, dy: -30, duration: 1750, scaleFrom: 0.65, scaleTo: 1.08 });
+        break;
+      case 'coffee':
+        isPx
+          ? spawnPixel({ sprite: 'coffee', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -30, duration: 1450 })
+          : spawnSmooth({ text: pick(['☕', '🌙', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-24, 24), startY: 16, dx: rand(-8, 8), dy: -30, duration: 1450 });
+        break;
+      case 'tickle-burst':
+        for (let i = 0; i < 3; i += 1) {
+          isPx
+            ? spawnPixel({ sprite: pick(['heart', 'star-lg', 'note']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-34, 34), startY: rand(12, 30), dx: rand(-40, 40), dy: rand(-44, -18), duration: 880 })
+            : spawnSmooth({ text: pick(['♥', '✦', '★', '♪']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(12, 34), dx: rand(-44, 44), dy: rand(-46, -20), duration: 900, rot: rand(-70, 70) });
+        }
+        break;
+      default:
+        break;
+    }
+  };
+
+  const startFx = (fxKind) => {
+    stopFx();
+    state.stage.fxKind = fxKind || null;
+    if (!fxKind || !state.fxLayer || motionReduced() || document.hidden || state.quietMode) return;
+
+    if (fxKind === 'orbit') {
+      if (isPixelSkin()) {
+        const box = document.createElement('span');
+        box.className = 'agy-mascot-px-orbit';
+        const cols = ['#f376b8', '#f4c85b', '#9ca8ff', '#72d19e'];
+        cols.forEach((c, idx) => {
+          const sp = renderPixelSprite('star-sm', c, '#ffffff');
+          if (!sp) return;
+          const st = document.createElement('img');
+          st.className = 'agy-mascot-px-orbit-star';
+          st.src = sp.url;
+          st.width = sp.w;
+          st.height = sp.h;
+          st.alt = '';
+          st.style.animationDelay = `${-idx * 0.4}s`;
+          box.appendChild(st);
+        });
+        state.fxLayer.appendChild(box);
+      } else {
+        const ring = document.createElement('span');
+        ring.className = 'agy-mascot-fx-orbit';
+        const dot = document.createElement('span');
+        dot.className = 'agy-mascot-fx-orbit-dot';
+        ring.appendChild(dot);
+        state.fxLayer.appendChild(ring);
+      }
+      state.stage.fxTimer = setInterval(() => runFxTick('stars-soft'), 1050);
+      return;
+    }
+
+    runFxTick(fxKind);
+    let pace = 760;
+    if (fxKind === 'code-rain' || fxKind === 'token-stream' || fxKind === 'spark-rush' || fxKind === 'tickle-burst') {
+      pace = 400;
+    } else if (fxKind === 'music' || fxKind === 'stars-soft' || fxKind === 'zzz' || fxKind === 'coffee') {
+      pace = 1100;
+    }
+    state.stage.fxTimer = setInterval(() => runFxTick(fxKind), pace);
+  };
+
+  const showBubble = (text, holdMs = 1950, force = false) => {
+    const bubble = state.bubble;
+    if (!bubble) return;
+    if (state.stage.bubbleTimer) {
+      clearTimeout(state.stage.bubbleTimer);
+      state.stage.bubbleTimer = null;
+    }
+    if (!text || (state.quietMode && !force)) {
+      bubble.classList.remove('is-show');
+      return;
+    }
+    bubble.textContent = text;
+    bubble.classList.add('is-show');
+    state.stage.bubbleTimer = setTimeout(() => {
+      state.stage.bubbleTimer = null;
+      bubble.classList.remove('is-show');
+    }, holdMs);
+  };
+
+  /* ============================================================================
+     State Machine & Variant Selection (12 AGY States × 3-5 Variants)
+     ============================================================================ */
+  const isLateNight = () => {
+    const h = new Date().getHours();
+    return h >= 0 && h < 5;
+  };
+
+  const isLowQuota = () => {
+    const pct = AgyTweaks.latestQuotaPct;
+    return typeof pct === 'number' && Number.isFinite(pct) && pct > 0 && pct < 15;
+  };
+
+  const startMoment = (stage, name, now, meta = null) => {
     const next = MOMENTS[name];
-    const animKey = name === 'attention' ? pickCelebrationAnimation() : next.animation;
-    stage.moment = { state: next.state, animation: animKey, priority: next.priority, until: now + next.holdMs };
+    if (!next) return;
+    stage.moment = { state: next.state, priority: next.priority, until: now + next.holdMs, meta };
   };
 
-  const takeMoment = (stage, name, now) => {
+  const takeMoment = (stage, name, now, meta = null) => {
     if (!MOMENTS[name]) return false;
     if (stage.moment !== null && now < stage.moment.until && stage.moment.priority > MOMENTS[name].priority) {
-      stage.queued = name;
+      stage.queued = { name, meta };
       return false;
     }
-    startMoment(stage, name, now);
+    startMoment(stage, name, now, meta);
     return true;
   };
 
-  const decideStage = (stage, now, level, extrasAllowed) => {
+  const decideStage = (stage, now, level) => {
     if (stage.moment !== null && now >= stage.moment.until) {
       stage.moment = null;
-      if (stage.queued !== null) startMoment(stage, stage.queued, now);
-      stage.queued = null;
+      if (stage.queued !== null) {
+        startMoment(stage, stage.queued.name, now, stage.queued.meta);
+        stage.queued = null;
+      }
     }
     if (stage.reaction !== null) {
       return {
@@ -159,36 +1122,110 @@
     if (pick.state !== 'idle') {
       stage.asleep = false;
       stage.waking = false;
-      stage.extra = null;
-      stage.nextExtraAt = 0;
       stage.quietSince = now;
-      return { key: pick.animation, mode: 'loop', priority: pick.priority };
+      return { key: pick.state, mode: 'loop', priority: pick.priority, meta: pick.meta || null };
+    }
+    if (stage.listeningUntil > now) {
+      stage.asleep = false;
+      stage.waking = false;
+      return { key: 'listening', mode: 'loop', priority: 3 };
     }
     if (!stage.asleep && now - stage.quietSince >= SLEEP_AFTER_MS) {
       stage.asleep = true;
-      stage.extra = null;
     }
     if (stage.asleep) return { key: 'sleeping', mode: 'loop', priority: 1 };
-    if (stage.waking) return { key: 'waking', mode: 'once', priority: 1 };
-    const extras = skin.extras || [];
-    if (stage.extra === null && extrasAllowed && extras.length > 0) {
-      if (stage.nextExtraAt === 0) {
-        stage.nextExtraAt = now + EXTRA_MIN_MS + Math.random() * EXTRA_SPAN_MS;
-      } else if (now >= stage.nextExtraAt) {
-        stage.extra = extras[Math.floor(Math.random() * extras.length)];
-      }
+    if (stage.waking) return { key: 'waking', mode: 'once', priority: 2 };
+    if (isLowQuota() && Math.random() < 0.35) {
+      return { key: 'low-quota', mode: 'loop', priority: 1 };
     }
-    if (stage.extra !== null) return { key: stage.extra, mode: 'once', priority: 1 };
     return { key: 'idle', mode: 'loop', priority: 1 };
   };
 
-  const finishStage = (stage, key, now) => {
-    if (stage.reaction !== null && stage.reaction.key === key && !stage.reaction.fresh) stage.reaction = null;
-    if (stage.extra === key) {
-      stage.extra = null;
-      stage.nextExtraAt = now + EXTRA_MIN_MS + Math.random() * EXTRA_SPAN_MS;
+  const pickVariantForState = (key, avoidSame = true, meta = null) => {
+    const list = skin.variants?.[key] || skin.variants?.idle || [];
+    if (list.length === 0) return { id: key, pose: 'idle', anim: 'breathe', fx: null };
+    if (list.length === 1) return list[0];
+
+    // Special contextual weighting
+    if (key === 'happy' && meta?.longTask) {
+      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'rice');
+      if (grandPool.length > 0) return grandPool[Math.floor(Math.random() * grandPool.length)];
     }
-    if (key === 'waking') stage.waking = false;
+    if (key === 'sleeping' && isLateNight() && Math.random() < 0.45) {
+      const nightVar = list.find((v) => v.id === 'late-night');
+      if (nightVar) return nightVar;
+    }
+    if (key === 'idle' && !avoidSame && Math.random() < 0.58) {
+      const calm = list.find((v) => v.id === 'breathe');
+      if (calm) {
+        state.stage.lastVariantByKey[key] = calm.id;
+        return calm;
+      }
+    }
+
+    const lastId = state.stage.lastVariantByKey[key];
+    let candidate = list[Math.floor(Math.random() * list.length)];
+    if (avoidSame && candidate.id === lastId) {
+      const idx = list.indexOf(candidate);
+      candidate = list[(idx + 1) % list.length];
+    }
+    state.stage.lastVariantByKey[key] = candidate.id;
+    return candidate;
+  };
+
+  const applyVariant = (stateKey, variant) => {
+    state.stage.variant = variant;
+    state.stage.pose = variant?.pose || 'idle';
+    clearBlinkSeq();
+    state.stage.eyeFrame = '';
+    if (state.rig) {
+      state.rig.dataset.anim = motionReduced() ? 'none' : (variant?.anim || 'breathe');
+    }
+    if (state.root) {
+      state.root.setAttribute('data-animation', stateKey);
+      state.root.setAttribute('data-variant', variant?.id || stateKey);
+    }
+    refreshRigImages();
+    applyBaseEarPosture(baseEarMoodFor(stateKey, state.stage.pose, variant?.id));
+    startFx(variant?.fx || null);
+    if (variant?.glance) triggerGlance();
+  };
+
+  const scheduleVariantRoll = (key) => {
+    if (state.stage.variantTimer) {
+      clearTimeout(state.stage.variantTimer);
+      state.stage.variantTimer = null;
+    }
+    if (state.stage.reaction) return;
+    const list = skin.variants?.[key];
+    if (!Array.isArray(list) || list.length <= 1) return;
+
+    // For idle: stay calm most of the time, run a brief 4.5-6.5s skit every 22-40s then return to calm breathe
+    let delay;
+    let returnToCalm = false;
+    if (key === 'idle') {
+      if (state.stage.variant && state.stage.variant.id !== 'breathe') {
+        delay = 4800 + Math.random() * 2200;
+        returnToCalm = true;
+      } else {
+        delay = 22000 + Math.random() * 18000;
+      }
+    } else if (key === 'sleeping') {
+      delay = 14000 + Math.random() * 10000;
+    } else {
+      delay = 6500 + Math.random() * 4500;
+    }
+
+    state.stage.variantTimer = setTimeout(() => {
+      state.stage.variantTimer = null;
+      if (AgyTweaks.destroyed || document.hidden || !state.stage.current) return;
+      if (state.stage.reaction || state.stage.current.key !== key) return;
+      const nextVar = returnToCalm
+        ? (list.find((v) => v.id === 'breathe') || pickVariantForState(key, false))
+        : pickVariantForState(key, true);
+      applyVariant(key, nextVar);
+      scheduleVariantRoll(key);
+    }, delay);
   };
 
   const switchSettles = (stage, next, now) => {
@@ -202,391 +1239,72 @@
     );
   };
 
-  const nextDecisionAt = (stage, now, waitSettle, playMs) => {
+  const nextDecisionAt = (stage, now, waitSettle) => {
     let at = Infinity;
     if (stage.moment !== null) at = Math.min(at, stage.moment.until);
     if (waitSettle && stage.current !== null) at = Math.min(at, stage.current.start + MIN_SHOW_MS);
-    if (stage.current !== null && stage.current.mode === 'once' && stage.current.done !== true) {
-      at = Math.min(at, stage.current.start + playMs(stage.current.key));
+    if (stage.listeningUntil > now) at = Math.min(at, stage.listeningUntil);
+    if (stage.current !== null && stage.current.mode === 'once' && stage.current.key === 'waking') {
+      at = Math.min(at, stage.current.start + 1100);
     }
-    if (!stage.asleep && stage.level?.state === 'idle') {
+    if (!stage.asleep && stage.level?.state === 'idle' && stage.listeningUntil <= now) {
       at = Math.min(at, stage.quietSince + SLEEP_AFTER_MS);
     }
-    if (stage.extra === null && stage.nextExtraAt > now) at = Math.min(at, stage.nextExtraAt);
     return at;
   };
 
-  /* ============================================================================
-     Lightweight FX Particle Engine (for reactive-image skins like Hakimi)
-     ============================================================================ */
-  const stopFx = () => {
-    if (state.stage.fxTimer) {
-      clearInterval(state.stage.fxTimer);
-      state.stage.fxTimer = null;
-    }
-    state.stage.fxKind = null;
-    if (state.fxLayer) state.fxLayer.replaceChildren();
-  };
-
-  const spawnParticle = ({ text, cls, color, startX, startY, dx, dy, duration = 1200, scaleFrom = 0.72, scaleTo = 1.04, rot = 0 }) => {
-    const layer = state.fxLayer;
-    if (!layer || !layer.isConnected || document.hidden || motionReduced()) return;
-    if (layer.childElementCount >= 10) return;
-    const el = document.createElement('span');
-    el.className = `agy-mascot-fx-p ${cls || ''}`;
-    el.textContent = text;
-    if (color) el.style.color = color;
-    el.style.left = `calc(50% + ${Math.round(startX)}px)`;
-    el.style.top = `${Math.round(startY)}px`;
-    layer.appendChild(el);
-    try {
-      const anim = el.animate(
-        [
-          { opacity: 0, transform: `translate(-50%, 0) scale(${scaleFrom}) rotate(0deg)` },
-          { opacity: 1, offset: 0.2, transform: `translate(calc(-50% + ${dx * 0.25}px), ${dy * 0.25}px) scale(${scaleTo}) rotate(${rot * 0.35}deg)` },
-          { opacity: 0.92, offset: 0.72, transform: `translate(calc(-50% + ${dx * 0.8}px), ${dy * 0.8}px) scale(${scaleTo}) rotate(${rot * 0.8}deg)` },
-          { opacity: 0, transform: `translate(calc(-50% + ${dx}px), ${dy}px) scale(${scaleTo * 0.86}) rotate(${rot}deg)` },
-        ],
-        { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
-      );
-      anim.onfinish = () => el.remove();
-      anim.oncancel = () => el.remove();
-    } catch {
-      setTimeout(() => el.remove(), duration);
-    }
-  };
-
-  const runFxTick = (fxKind) => {
-    if (!fxKind || document.hidden || motionReduced()) return;
-    const rand = (min, max) => min + Math.random() * (max - min);
-    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
-    switch (fxKind) {
-      case 'music':
-        spawnParticle({ text: pick(['♪', '♫', '♩']), cls: 'is-star', color: pick(['#7cc5ff', '#72d19e', '#ebc975']), startX: rand(-30, 30), startY: rand(12, 30), dx: rand(-14, 14), dy: -34, duration: 1450, rot: rand(-16, 16) });
-        break;
-      case 'stars-soft':
-        spawnParticle({ text: pick(['✦', '✧', '·']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-42, 42), startY: rand(16, 40), dx: rand(-10, 10), dy: -30, duration: 1550, scaleFrom: 0.55, scaleTo: 0.95 });
-        break;
-      case 'zzz':
-        spawnParticle({ text: pick(['Z', 'z', 'z']), cls: 'is-star', color: '#9cd2ff', startX: rand(16, 30), startY: 20, dx: 16, dy: -30, duration: 1750, scaleFrom: 0.65, scaleTo: 1.08 });
-        break;
-      case 'gemini-stars':
-        for (let i = 0; i < 2; i += 1) {
-          spawnParticle({ text: pick(['✦', '✧']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-40, 40), startY: rand(12, 34), dx: rand(-18, 18), dy: rand(-40, -24), duration: 1120, rot: rand(-36, 36) });
-        }
-        break;
-      case 'code-thought':
-        spawnParticle({ text: pick(THOUGHT_TOKENS), cls: 'is-code', startX: rand(-34, 34), startY: rand(12, 26), dx: rand(-12, 12), dy: -34, duration: 1320 });
-        break;
-      case 'question':
-        spawnParticle({ text: pick(['?', '？', '·?']), cls: 'is-star', color: pick(['#8fd0ff', '#ffd466']), startX: rand(-24, 32), startY: rand(12, 24), dx: rand(-10, 12), dy: -28, duration: 1180, rot: rand(-12, 12) });
-        break;
-      case 'code-rain':
-        spawnParticle({ text: pick(CODE_TOKENS), cls: 'is-code', startX: rand(-42, 42), startY: rand(14, 32), dx: rand(-14, 14), dy: -42, duration: 1020 });
-        break;
-      case 'token-stream':
-        spawnParticle({ text: pick(['✦', '▪', '_', '1', '0', '✧']), cls: 'is-star', color: pick(['#72d19e', '#7cc5ff', '#ebc975']), startX: rand(-38, 38), startY: rand(18, 36), dx: rand(-20, 20), dy: -40, duration: 900, scaleFrom: 0.6, scaleTo: 1.0 });
-        break;
-      case 'spark-rush':
-        spawnParticle({ text: pick(['⚡', '✦', '»']), cls: 'is-star', color: pick(['#ffd466', '#72d19e', '#7cc5ff']), startX: rand(-40, 40), startY: rand(16, 36), dx: rand(-22, 22), dy: -34, duration: 760, rot: rand(-22, 22) });
-        break;
-      case 'confetti':
-        for (let i = 0; i < 2; i += 1) {
-          spawnParticle({ text: pick(['✦', '★', '✧', '♦']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-32, 32), startY: rand(16, 32), dx: rand(-38, 38), dy: rand(-44, -22), duration: 1080, rot: rand(-80, 80) });
-        }
-        break;
-      case 'hearts':
-        spawnParticle({ text: pick(['♥', '♡']), cls: 'is-star', color: pick(['#ff8fab', '#ffb3c6', '#ff6b9d']), startX: rand(-32, 32), startY: rand(14, 30), dx: rand(-16, 16), dy: -36, duration: 1200 });
-        break;
-      case 'rice':
-        spawnParticle({ text: pick(['🍚', '✦']), cls: 'is-star', color: '#ffd466', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-18, 18), dy: -34, duration: 1180 });
-        break;
-      case 'done-badge':
-        spawnParticle({ text: pick(['✨ DONE!', '✦ OK!', '✓']), cls: 'is-badge', color: '#87efc0', startX: rand(-18, 18), startY: 16, dx: rand(-8, 8), dy: -30, duration: 1250 });
-        break;
-      case 'shock':
-        spawnParticle({ text: pick(['⚡', '💧', '!']), cls: 'is-star', color: pick(['#ffd466', '#7cc5ff', '#ff7b89']), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -28, duration: 820, rot: rand(-18, 18) });
-        break;
-      case 'err-tags':
-        spawnParticle({ text: pick(['ERR!', '500', 'NaN', '!?']), cls: 'is-err', startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 1020 });
-        break;
-      case 'rain-cloud':
-        spawnParticle({ text: pick(['☁', '💧', '·']), cls: 'is-star', color: '#9ab6cc', startX: rand(-24, 24), startY: 10, dx: rand(-6, 6), dy: 18, duration: 1120 });
-        break;
-      case 'bang':
-        spawnParticle({ text: '❗', cls: 'is-star', color: '#ffd466', startX: rand(-18, 18), startY: 14, dx: rand(-12, 12), dy: -32, duration: 800 });
-        break;
-      case 'tickle-burst':
-        for (let i = 0; i < 3; i += 1) {
-          spawnParticle({ text: pick(['♥', '✦', '★', '♪']), cls: 'is-star', color: pick(['#ff8fab', ...GEMINI_COLORS]), startX: rand(-38, 38), startY: rand(12, 34), dx: rand(-44, 44), dy: rand(-46, -20), duration: 900, rot: rand(-70, 70) });
-        }
-        break;
-      default:
-        break;
-    }
-  };
-
-  const startFx = (fxKind) => {
-    stopFx();
-    if (!fxKind || !state.fxLayer || motionReduced() || document.hidden) {
-      state.stage.fxKind = fxKind || null;
-      return;
-    }
-    state.stage.fxKind = fxKind;
-    if (fxKind === 'orbit') {
-      const ring = document.createElement('span');
-      ring.className = 'agy-mascot-fx-orbit';
-      const dot = document.createElement('span');
-      dot.className = 'agy-mascot-fx-orbit-dot';
-      ring.appendChild(dot);
-      state.fxLayer.appendChild(ring);
-      state.stage.fxTimer = setInterval(() => runFxTick('stars-soft'), 1050);
-      return;
-    }
-    runFxTick(fxKind);
-    let pace = 760;
-    if (fxKind === 'code-rain' || fxKind === 'token-stream' || fxKind === 'spark-rush' || fxKind === 'tickle-burst') {
-      pace = 400;
-    } else if (fxKind === 'music' || fxKind === 'stars-soft' || fxKind === 'zzz') {
-      pace = 1100;
-    }
-    state.stage.fxTimer = setInterval(() => runFxTick(fxKind), pace);
-  };
-
-  const showBubble = (text, holdMs = 1900) => {
-    const bubble = state.bubble;
-    if (!bubble) return;
-    if (state.stage.bubbleTimer) {
-      clearTimeout(state.stage.bubbleTimer);
-      state.stage.bubbleTimer = null;
-    }
-    if (!text) {
-      bubble.classList.remove('is-show');
-      return;
-    }
-    bubble.textContent = text;
-    bubble.classList.add('is-show');
-    state.stage.bubbleTimer = setTimeout(() => {
-      state.stage.bubbleTimer = null;
-      bubble.classList.remove('is-show');
-    }, holdMs);
-  };
-
-  const pickVariantForState = (key, avoidSame = true) => {
-    const list = skin.variants?.[key] || skin.variants?.idle || [];
-    if (list.length === 0) return { id: key, pose: key, anim: 'breathe', fx: null };
-    if (list.length === 1) return list[0];
-    const lastId = state.stage.lastVariantByKey[key];
-    // For idle, favor calm breathing slightly (~45%) so it stays tasteful while coding
-    if (key === 'idle' && !avoidSame && Math.random() < 0.45) {
-      const calm = list.find((v) => v.id === 'breathe');
-      if (calm) return calm;
-    }
-    let candidate = list[Math.floor(Math.random() * list.length)];
-    if (avoidSame && candidate.id === lastId) {
-      const idx = list.indexOf(candidate);
-      candidate = list[(idx + 1) % list.length];
-    }
-    state.stage.lastVariantByKey[key] = candidate.id;
-    return candidate;
-  };
-
-  const scheduleVariantRoll = (key) => {
-    if (state.stage.variantTimer) {
-      clearTimeout(state.stage.variantTimer);
-      state.stage.variantTimer = null;
-    }
-    if (skin.type !== 'reactive-image' || state.stage.reaction) return;
-    const list = skin.variants?.[key];
-    if (!Array.isArray(list) || list.length <= 1) return;
-    const delay = key === 'idle'
-      ? 15000 + Math.random() * 11000
-      : 6500 + Math.random() * 4500;
-    state.stage.variantTimer = setTimeout(() => {
-      state.stage.variantTimer = null;
-      if (AgyTweaks.destroyed || document.hidden || !state.stage.current) return;
-      if (state.stage.reaction || state.stage.current.key !== key) return;
-      applyReactiveVariant(key, pickVariantForState(key, true));
-      scheduleVariantRoll(key);
-    }, delay);
-  };
-
-  const applyReactiveVariant = (key, variant) => {
-    state.stage.variant = variant;
-    if (state.img) {
-      const pose = variant?.pose || key;
-      const src = skin.states?.[pose] || skin.states?.idle || '';
-      if (src && state.img.src !== src) state.img.src = src;
-      state.img.dataset.anim = motionReduced() ? 'none' : (variant?.anim || 'breathe');
-    }
-    if (state.root) {
-      state.root.setAttribute('data-variant', variant?.id || key);
-    }
-    startFx(variant?.fx || null);
-  };
-
-  /* ============================================================================
-     Spritesheet & Reactive-Image Playback
-     ============================================================================ */
-  const playAnimation = (key, mode, payload = null) => {
-    if (state.stage.animation) {
-      state.stage.animation.cancel();
-      state.stage.animation = null;
-    }
-
-    if (skin.type === 'reactive-image') {
-      const variant = payload || pickVariantForState(key, true);
-      applyReactiveVariant(key, variant);
-      if (payload?.text) {
-        showBubble(payload.text, payload.holdMs || 1900);
-      }
-      scheduleVariantRoll(key);
-      return;
-    }
-
-    if (skin.type === 'image') {
-      if (state.img) {
-        const src = skin.states?.[key] || skin.states?.idle || '';
-        if (src && state.img.src !== src) state.img.src = src;
-      }
-      return;
-    }
-
-    const sheet = skin.sheets?.[key];
-    const strip = state.strip;
-    if (!sheet || !strip) return;
-
-    const gutter = getSkinGutter();
-    if (motionReduced() && !state.stage.reaction) {
-      strip.style.transform = frameOffset(sheet, sheet.still, gutter);
-      return;
-    }
-    strip.style.transform = '';
-    const keyframes = [];
-    const hasDurs = Array.isArray(sheet.durs) && sheet.durs.length === sheet.frames;
-    const duration = sheetDurationMs(sheet);
-    let elapsed = 0;
-    for (let f = 0; f < sheet.frames; f += 1) {
-      const offset = hasDurs ? elapsed / duration : f / sheet.frames;
-      keyframes.push({
-        offset: Math.min(0.999999, Math.max(0, offset)),
-        transform: frameOffset(sheet, f, gutter),
-        easing: 'steps(1)',
-      });
-      if (hasDurs) elapsed += sheet.durs[f];
-    }
-    keyframes.push({
-      offset: 1,
-      transform: frameOffset(sheet, mode === 'loop' ? 0 : sheet.frames - 1, gutter),
-    });
-    const anim = strip.animate(keyframes, {
-      duration,
-      iterations: mode === 'loop' ? Infinity : 1,
-      fill: 'forwards',
-    });
-    if (document.hidden && mode === 'loop' && typeof anim.pause === 'function') {
-      try { anim.pause(); } catch {}
-    }
-    state.stage.animation = anim;
-    if (mode === 'once') {
-      anim.finished.then(
-        () => {
-          if (state.stage.animation !== anim || !state.stage.current || state.stage.current.key !== key || state.stage.current.done) return;
-          state.stage.current.done = true;
-          finishStage(state.stage, key, Date.now());
-          stepMascot();
-        },
-        () => {},
-      );
-    }
-  };
-
-  const showSheet = (next, now) => {
+  const showStage = (next, now) => {
     if (!state.root) return;
     state.stage.current = { key: next.key, mode: next.mode, priority: next.priority, start: now };
     if (state.stage.reaction && state.stage.reaction.key === next.key) {
       state.stage.reaction.fresh = false;
     }
-    if (skin.type === 'spritesheet') {
-      const sheet = skin.sheets?.[next.key] || skin.sheets?.idle;
-      const urlEntry = skin.urls?.[next.key] || skin.urls?.idle;
-      if (!sheet || !urlEntry) return;
-      const gutter = getSkinGutter();
-      const [cw, ch] = cellSize(sheet, gutter);
-      const cols = sheet.columns || 8;
-      const rows = Math.max(1, Math.ceil(sheet.frames / cols));
-      const st = state.root.style;
-      if (typeof urlEntry === 'string') {
-        st.setProperty('--agy-mascot-sheet', `url("${urlEntry}")`);
-        st.removeProperty('--agy-mascot-ink');
-      } else {
-        st.setProperty('--agy-mascot-sheet', `url("${urlEntry.body}")`);
-        st.setProperty('--agy-mascot-ink', `url("${urlEntry.ink}")`);
-      }
-      st.setProperty('--agy-mascot-x', String(sheet.box[0]));
-      st.setProperty('--agy-mascot-y', String(sheet.box[1]));
-      st.setProperty('--agy-mascot-w', String(sheet.box[2]));
-      st.setProperty('--agy-mascot-h', String(sheet.box[3]));
-      st.setProperty('--agy-mascot-cell-w', String(cw));
-      st.setProperty('--agy-mascot-columns', String(cols));
-      st.setProperty('--agy-mascot-strip-h', String(ch * rows));
+    const variant = next.payload || pickVariantForState(next.key, next.key !== 'idle', next.meta);
+    applyVariant(next.key, variant);
+    if (next.key === 'listening' || next.key === 'waiting' || next.key === 'waking') {
+      triggerEarAction('perk');
     }
-    state.root.setAttribute('data-animation', next.key);
-    playAnimation(next.key, next.mode, next.payload || null);
+    if (next.payload?.text) {
+      showBubble(next.payload.text, next.payload.holdMs || 1950);
+    } else if (next.key === 'cancelled') {
+      showBubble('诶？急刹车停住啦~', 1800);
+    } else if (next.key === 'happy' && next.meta?.longTask) {
+      showBubble('大功告成！奖励一碗大米 🍚', 2400);
+    }
+    scheduleVariantRoll(next.key);
     if (!state.root.hasAttribute('data-ready')) state.root.setAttribute('data-ready', '');
   };
 
   function stepMascot() {
     if (AgyTweaks.destroyed || !state.root) return;
     const now = Date.now();
-    if (
-      skin.type === 'spritesheet' &&
-      state.stage.current &&
-      state.stage.current.mode === 'once' &&
-      !state.stage.current.done
-    ) {
-      const dur = sheetDurationMs(skin.sheets?.[state.stage.current.key]);
-      if (now - state.stage.current.start >= dur) {
-        state.stage.current.done = true;
-        finishStage(state.stage, state.stage.current.key, now);
-      }
+    if (state.stage.waking && state.stage.current?.key === 'waking' && now - state.stage.current.start >= 1100) {
+      state.stage.waking = false;
     }
 
-    const next = decideStage(state.stage, now, state.stage.level, !motionReduced() && !document.hidden);
+    const next = decideStage(state.stage, now, state.stage.level);
     const switching =
       !state.stage.current ||
       next.key !== state.stage.current.key ||
       Boolean(state.stage.reaction?.fresh);
     const settled = switchSettles(state.stage, next, now);
-    if (switching && settled) showSheet(next, now);
+    if (switching && settled) showStage(next, now);
 
     if (state.stage.timer) {
       clearTimeout(state.stage.timer);
       state.stage.timer = null;
     }
-    const at = nextDecisionAt(
-      state.stage,
-      now,
-      switching && !settled,
-      (k) => {
-        if (skin.type === 'reactive-image') {
-          if (k === 'waking') return 900;
-          return state.stage.reaction?.payload?.holdMs || 1900;
-        }
-        return sheetDurationMs(skin.sheets?.[k]);
-      },
-    );
+    const at = nextDecisionAt(state.stage, now, switching && !settled);
     if (at !== Infinity) {
       state.stage.timer = setTimeout(() => {
         state.stage.timer = null;
         stepMascot();
-      }, Math.max(0, at - now));
+      }, Math.max(20, at - now));
     }
   }
 
   /* ============================================================================
-     Right-Click Skin Switcher Context Menu
+     Right-Click Context Menu & Skin / Quiet / Feed Controls
      ============================================================================ */
   const closeSkinMenu = () => {
     if (state.menu) {
@@ -595,18 +1313,58 @@
     }
   };
 
-  const listSwitchableSkins = () => {
-    const entries = Object.entries(Skins.skins)
-      .filter(([, cfg]) => Boolean(cfg && (cfg.label || Number.isFinite(cfg.order))))
+  const listSwitchableSkins = () =>
+    Object.entries(Skins.skins)
+      .filter(([, cfg]) => Boolean(cfg && cfg.label))
       .sort((a, b) => (a[1].order ?? 99) - (b[1].order ?? 99));
-    return entries;
+
+  const triggerReactionPayload = (payload) => {
+    if (!payload) return;
+    if (state.stage.reactionClearTimer) {
+      clearTimeout(state.stage.reactionClearTimer);
+      state.stage.reactionClearTimer = null;
+    }
+    const holdMs = payload.holdMs || 2000;
+    state.stage.reaction = {
+      key: `react-${payload.id || 'act'}`,
+      mode: 'once',
+      fresh: true,
+      payload,
+    };
+    stepMascot();
+    state.stage.reactionClearTimer = setTimeout(() => {
+      state.stage.reactionClearTimer = null;
+      if (state.stage.reaction?.payload === payload) {
+        state.stage.reaction = null;
+        stepMascot();
+      }
+    }, holdMs);
+  };
+
+  const triggerFeed = () => {
+    const list = skin.reactions?.feed || [];
+    if (list.length === 0) return;
+    const item = list[Math.floor(Math.random() * list.length)];
+    triggerReactionPayload(item);
+  };
+
+  const toggleQuietMode = () => {
+    state.quietMode = !state.quietMode;
+    writeQuietMode(state.quietMode);
+    if (state.quietMode) {
+      stopFx();
+      showBubble('已开启安静模式（仅保留呼吸/眨眼/猫耳）', 1800, true);
+    } else {
+      startFx(state.stage.variant?.fx || null);
+      showBubble('安静模式已关闭 ✨', 1600, true);
+    }
   };
 
   const switchSkin = (nextName) => {
     if (!nextName || !Skins.skins[nextName] || nextName === activeName) return;
     closeSkinMenu();
     const prevRunning = state.wasRunning;
-    const prevLevel = state.stage?.level || { state: 'idle', animation: 'idle', priority: 1 };
+    const prevLevel = state.stage?.level || { state: 'idle', priority: 1 };
     const anchor = state.anchor;
 
     unmountMascot();
@@ -614,25 +1372,15 @@
     skin = Skins.skins[activeName];
     Skins.active = activeName;
     writeStoredSkin(activeName);
+    preloadActiveSkin();
 
     state.wasRunning = prevRunning;
     state.stage.level = prevLevel;
 
     if (anchor && anchor.isConnected) {
-      const built = buildNode();
-      state.root = built.root;
-      state.sprite = built.sprite;
-      state.strip = built.strip;
-      state.img = built.img;
-      state.fxLayer = built.fxLayer;
-      state.bubble = built.bubble;
-      anchor.setAttribute('data-agy-mascot-anchor', 'composer');
-      anchor.appendChild(state.root);
-      state.anchor = anchor;
+      mountToAnchor(anchor);
       stepMascot();
-      if (skin.type === 'reactive-image') {
-        showBubble(`已切换为 ${skin.label || activeName}`, 1600);
-      }
+      showBubble(`已切换为 ${skin.label || activeName}`, 1600, true);
     } else {
       syncMascot();
     }
@@ -649,53 +1397,50 @@
 
     const title = document.createElement('div');
     title.className = 'agy-mascot-menu-title';
-    title.textContent = '切换小宠物形象';
+    title.textContent = '哈基米桌面宠物';
     menu.appendChild(title);
 
-    for (const [id, cfg] of entries) {
+    const addAction = (label, active, onClick) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `agy-mascot-menu-item${id === activeName ? ' is-active' : ''}`;
-      btn.setAttribute('role', 'menuitemradio');
-      btn.setAttribute('aria-checked', String(id === activeName));
+      btn.className = `agy-mascot-menu-item${active ? ' is-active' : ''}`;
+      btn.setAttribute('role', 'menuitem');
 
       const left = document.createElement('span');
       left.className = 'agy-mascot-menu-label';
-      left.textContent = `${cfg.icon ? `${cfg.icon} ` : ''}${cfg.label || id}`;
+      left.textContent = label;
 
       const check = document.createElement('span');
       check.className = 'agy-mascot-menu-check';
-      check.textContent = id === activeName ? '✓' : '';
+      check.textContent = active ? '✓' : '';
 
       btn.appendChild(left);
       btn.appendChild(check);
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        switchSkin(id);
+        closeSkinMenu();
+        onClick();
       });
       menu.appendChild(btn);
+    };
+
+    for (const [id, cfg] of entries) {
+      addAction(`${cfg.icon ? `${cfg.icon} ` : ''}${cfg.label || id}`, id === activeName, () => switchSkin(id));
     }
 
-    if (skin.type === 'reactive-image') {
-      const sep = document.createElement('div');
-      sep.className = 'agy-mascot-menu-sep';
-      menu.appendChild(sep);
+    const sep = document.createElement('div');
+    sep.className = 'agy-mascot-menu-sep';
+    menu.appendChild(sep);
 
-      const rollBtn = document.createElement('button');
-      rollBtn.type = 'button';
-      rollBtn.className = 'agy-mascot-menu-item';
-      rollBtn.innerHTML = '<span class="agy-mascot-menu-label">🎲 随机换个花样动作</span>';
-      rollBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        closeSkinMenu();
-        const curKey = state.stage.current?.key || 'idle';
-        const nextVar = pickVariantForState(curKey, true);
-        applyReactiveVariant(curKey, nextVar);
-        showBubble(nextVar.name, 1400);
-        scheduleVariantRoll(curKey);
-      });
-      menu.appendChild(rollBtn);
-    }
+    addAction('🎲 随机换个花样动作', false, () => {
+      const curKey = state.stage.current?.key || 'idle';
+      const nextVar = pickVariantForState(curKey, true);
+      applyVariant(curKey, nextVar);
+      showBubble(nextVar.name, 1400, true);
+      scheduleVariantRoll(curKey);
+    });
+    addAction('🍚 投喂一碗大米', false, triggerFeed);
+    addAction('🌙 安静专注模式', state.quietMode, toggleQuietMode);
 
     document.body.appendChild(menu);
     const rect = menu.getBoundingClientRect();
@@ -707,100 +1452,64 @@
   };
 
   /* ============================================================================
-     Triggering Reactive Click / Tickle / Drag Interactions
+     DOM Construction & Gesture Handling (Headpat, Click, 4x Tickle/Hiss, Drag)
      ============================================================================ */
-  const triggerReactiveClick = (isTickle) => {
-    if (state.stage.reactionClearTimer) {
-      clearTimeout(state.stage.reactionClearTimer);
-      state.stage.reactionClearTimer = null;
-    }
-    let reactionPayload = null;
-    if (isTickle && skin.reactions?.tickle) {
-      reactionPayload = skin.reactions.tickle;
-    } else {
-      const list = skin.reactions?.click || [];
-      if (list.length > 0) {
-        let idx = Math.floor(Math.random() * list.length);
-        if (list.length > 1 && idx === state.stage.lastClickIdx) {
-          idx = (idx + 1) % list.length;
-        }
-        state.stage.lastClickIdx = idx;
-        reactionPayload = list[idx];
-      }
-    }
-    if (!reactionPayload) return;
-    const holdMs = reactionPayload.holdMs || 1900;
-    state.stage.reaction = {
-      key: `react-${reactionPayload.id || 'click'}`,
-      mode: 'once',
-      fresh: true,
-      payload: reactionPayload,
-    };
-    stepMascot();
-    state.stage.reactionClearTimer = setTimeout(() => {
-      state.stage.reactionClearTimer = null;
-      if (state.stage.reaction?.payload === reactionPayload) {
-        state.stage.reaction = null;
-        stepMascot();
-      }
-    }, holdMs);
-  };
-
   const buildNode = () => {
-    const scale = getSkinScale();
+    const scale = Number.isFinite(skin.scale) ? skin.scale : 2;
     const root = document.createElement('span');
     root.className = 'agy-mascot';
     root.setAttribute('aria-hidden', 'true');
     root.setAttribute('data-skin', activeName);
-    root.setAttribute('data-skin-mode', getSkinMode());
-    if (skin.pixelated) root.setAttribute('data-pixelated', '1');
+    if (isPixelSkin()) root.setAttribute('data-pixelated', '1');
 
-    const boxW = (skin.width || 52) * scale;
-    const boxH = (skin.height || 36) * scale;
-    const hitBox = skin.hitBox || { left: 48, top: 40, width: 48, height: 32 };
+    const boxW = (skin.width || 69) * scale;
+    const boxH = (skin.height || 66) * scale;
+    const hitBox = skin.hitBox || { left: 14, top: 10, width: 110, height: 118 };
     root.style.setProperty('--agy-mascot-scale', String(scale));
     root.style.setProperty('--agy-mascot-box-w', `${boxW}px`);
     root.style.setProperty('--agy-mascot-box-h', `${boxH}px`);
     root.style.setProperty('--agy-mascot-right', `${skin.right ?? 10}px`);
-    root.style.setProperty('--agy-mascot-bottom-offset', `${skin.bottomOffset ?? 0}px`);
+    root.style.setProperty('--agy-mascot-bottom-offset', `${skin.bottomOffset ?? -3}px`);
     root.style.setProperty('--agy-mascot-hit-left', `${hitBox.left}px`);
     root.style.setProperty('--agy-mascot-hit-top', `${hitBox.top}px`);
     root.style.setProperty('--agy-mascot-hit-w', `${hitBox.width}px`);
     root.style.setProperty('--agy-mascot-hit-h', `${hitBox.height}px`);
 
-    let sprite = null;
-    let strip = null;
-    let img = null;
-    let fxLayer = null;
-    let bubble = null;
+    const fxLayer = document.createElement('span');
+    fxLayer.className = 'agy-mascot-fx';
+    root.appendChild(fxLayer);
 
-    if (skin.type === 'reactive-image' || skin.type === 'image') {
-      if (skin.type === 'reactive-image') {
-        fxLayer = document.createElement('span');
-        fxLayer.className = 'agy-mascot-fx';
-        root.appendChild(fxLayer);
+    const bubble = document.createElement('span');
+    bubble.className = 'agy-mascot-bubble';
+    root.appendChild(bubble);
 
-        bubble = document.createElement('span');
-        bubble.className = 'agy-mascot-bubble';
-        root.appendChild(bubble);
-      }
-      img = document.createElement('img');
-      img.className = `agy-mascot-img${skin.pixelated ? ' is-pixelated' : ''}`;
-      img.alt = '';
-      img.draggable = false;
-      root.appendChild(img);
-    } else {
-      sprite = document.createElement('span');
-      sprite.className = 'agy-mascot-sprite';
-      strip = document.createElement('span');
-      strip.className = 'agy-mascot-strip';
-      sprite.appendChild(strip);
-      root.appendChild(sprite);
-    }
+    const rig = document.createElement('span');
+    rig.className = 'agy-mascot-rig';
+    rig.dataset.anim = 'breathe';
+
+    const earL = document.createElement('img');
+    earL.className = 'agy-mascot-ear agy-mascot-ear-l';
+    earL.alt = '';
+    earL.draggable = false;
+
+    const earR = document.createElement('img');
+    earR.className = 'agy-mascot-ear agy-mascot-ear-r';
+    earR.alt = '';
+    earR.draggable = false;
+
+    const bodyImg = document.createElement('img');
+    bodyImg.className = 'agy-mascot-body';
+    bodyImg.alt = '';
+    bodyImg.draggable = false;
+
+    rig.appendChild(earL);
+    rig.appendChild(earR);
+    rig.appendChild(bodyImg);
+    root.appendChild(rig);
 
     const hit = document.createElement('span');
     hit.className = 'agy-mascot-hit';
-    hit.title = `${skin.label || activeName}（左键戳一戳 · 右键切换形象）`;
+    hit.title = `${skin.label || activeName}（头顶划动摸头 · 左键戳 · 拖动拎起 · 右键设置）`;
 
     hit.addEventListener('contextmenu', (ev) => {
       ev.preventDefault();
@@ -819,25 +1528,55 @@
 
     hit.addEventListener('pointermove', (ev) => {
       const p = state.stage.press;
-      if (!p || ev.pointerId !== p.id) return;
-      if (typeof ev.buttons === 'number' && (ev.buttons & 1) === 0) {
-        endPress(ev, false);
-        return;
-      }
-      if (p.lifted || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 4) return;
-      p.lifted = true;
-      state.stage.clicks = [];
-      if (state.stage.reactionClearTimer) {
-        clearTimeout(state.stage.reactionClearTimer);
-        state.stage.reactionClearTimer = null;
-      }
-      if (skin.type === 'reactive-image') {
+      if (p && ev.pointerId === p.id) {
+        if (typeof ev.buttons === 'number' && (ev.buttons & 1) === 0) {
+          endPress(ev, false);
+          return;
+        }
+        if (p.lifted || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 5) return;
+        p.lifted = true;
+        state.stage.clicks = [];
+        if (state.stage.reactionClearTimer) {
+          clearTimeout(state.stage.reactionClearTimer);
+          state.stage.reactionClearTimer = null;
+        }
         const dragVar = pickVariantForState('drag', false);
         state.stage.reaction = { key: 'drag', mode: 'loop', fresh: true, payload: dragVar };
-      } else {
-        state.stage.reaction = { key: 'drag', mode: 'loop', fresh: true };
+        stepMascot();
+        return;
       }
-      stepMascot();
+
+      // Hover headpat gesture: gentle horizontal rubbing across top 50% (ears/head zone)
+      const rect = hit.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      const relY = (ev.clientY - rect.top) / rect.height;
+      if (relY > 0.50) {
+        state.stage.petAccum = 0;
+        hit.classList.remove('is-petting');
+        return;
+      }
+      hit.classList.add('is-petting');
+      const now = Date.now();
+      if (now - state.stage.lastPetAt > 460) state.stage.petAccum = 0;
+      if (state.stage.lastPetX !== null) {
+        state.stage.petAccum += Math.abs(ev.clientX - state.stage.lastPetX);
+      }
+      state.stage.lastPetX = ev.clientX;
+      state.stage.lastPetAt = now;
+      if (state.stage.petAccum > 95 && !state.stage.reaction) {
+        state.stage.petAccum = 0;
+        state.stage.quietSince = now;
+        const pats = skin.reactions?.headpat || [];
+        if (pats.length > 0) {
+          triggerReactionPayload(pats[Math.floor(Math.random() * pats.length)]);
+        }
+      }
+    });
+
+    hit.addEventListener('pointerleave', () => {
+      state.stage.petAccum = 0;
+      state.stage.lastPetX = null;
+      hit.classList.remove('is-petting');
     });
 
     const endPress = (ev, allowPoke) => {
@@ -849,6 +1588,7 @@
       if (lifted) {
         state.stage.reaction = null;
         stepMascot();
+        showBubble('呼…终于落地啦~', 1400);
         return;
       }
       if (!allowPoke) return;
@@ -859,22 +1599,21 @@
       state.stage.clicks.push(now);
       if (state.stage.clicks.length >= 4) {
         state.stage.clicks = [];
-        if (skin.type === 'reactive-image') {
-          triggerReactiveClick(true);
-        } else {
-          state.stage.reaction = { key: 'tickle', mode: 'once', fresh: true };
-          stepMascot();
+        const tickles = skin.reactions?.tickle || [];
+        if (tickles.length > 0) {
+          triggerReactionPayload(tickles[Math.floor(Math.random() * tickles.length)]);
         }
         return;
       }
-      if (skin.type === 'reactive-image') {
-        triggerReactiveClick(false);
-        return;
+      const list = skin.reactions?.click || [];
+      if (list.length > 0) {
+        let idx = Math.floor(Math.random() * list.length);
+        if (list.length > 1 && idx === state.stage.lastClickIdx) {
+          idx = (idx + 1) % list.length;
+        }
+        state.stage.lastClickIdx = idx;
+        triggerReactionPayload(list[idx]);
       }
-      const box = hit.getBoundingClientRect();
-      const key = ev.clientX - box.left < box.width / 2 ? 'poke-left' : 'poke-right';
-      state.stage.reaction = { key, mode: 'once', fresh: true };
-      stepMascot();
     };
 
     hit.addEventListener('pointerup', (ev) => endPress(ev, true));
@@ -883,7 +1622,24 @@
     hit.addEventListener('click', (ev) => ev.stopPropagation());
     root.appendChild(hit);
 
-    return { root, sprite, strip, img, fxLayer, bubble };
+    return { root, rig, earL, earR, bodyImg, fxLayer, bubble };
+  };
+
+  const mountToAnchor = (card) => {
+    preloadActiveSkin();
+    const built = buildNode();
+    state.root = built.root;
+    state.rig = built.rig;
+    state.earL = built.earL;
+    state.earR = built.earR;
+    state.bodyImg = built.bodyImg;
+    state.fxLayer = built.fxLayer;
+    state.bubble = built.bubble;
+    card.setAttribute('data-agy-mascot-anchor', 'composer');
+    card.appendChild(state.root);
+    state.anchor = card;
+    scheduleNextBlink();
+    scheduleNextEarTwitch();
   };
 
   const unmountMascot = () => {
@@ -892,21 +1648,48 @@
     if (state.stage.variantTimer) clearTimeout(state.stage.variantTimer);
     if (state.stage.reactionClearTimer) clearTimeout(state.stage.reactionClearTimer);
     if (state.stage.bubbleTimer) clearTimeout(state.stage.bubbleTimer);
+    if (state.stage.blinkTimer) clearTimeout(state.stage.blinkTimer);
+    if (state.stage.earAutoTimer) clearTimeout(state.stage.earAutoTimer);
+    clearBlinkSeq();
+    clearEarSeq();
     stopFx();
-    if (state.stage.animation) state.stage.animation.cancel();
     state.root?.remove();
     if (state.anchor) {
       state.anchor.removeAttribute('data-agy-mascot-anchor');
       state.anchor.style?.removeProperty?.('--agy-mascot-lift');
     }
     state.root = null;
-    state.sprite = null;
-    state.strip = null;
-    state.img = null;
+    state.rig = null;
+    state.earL = null;
+    state.earR = null;
+    state.bodyImg = null;
     state.fxLayer = null;
     state.bubble = null;
     state.anchor = null;
     state.stage = freshStage(Date.now());
+  };
+
+  /* ============================================================================
+     AGY Desktop DOM Status Detection
+     ============================================================================ */
+  const hasPendingApprovalUi = (view) => {
+    if (!view) return false;
+    if (view.querySelector('[data-testid="approval-card"], [data-testid="ask-question-card"], [data-testid="review-changes-bar"]')) {
+      return true;
+    }
+    // Lightweight scan of visible primary confirmation buttons near the bottom of conversation
+    const buttons = view.querySelectorAll('button');
+    const len = buttons.length;
+    const start = Math.max(0, len - 18);
+    for (let i = start; i < len; i += 1) {
+      const btn = buttons[i];
+      if (btn.disabled || btn.closest('[data-testid="agent-input-box"]')) continue;
+      const tid = btn.getAttribute('data-testid') || '';
+      if (/accept|approve|proceed|allow|confirm/i.test(tid)) return true;
+      const txt = (btn.textContent || '').trim();
+      if (/^(Proceed|Approve|Allow|Accept|Run command|继续|允许|批准|确认执行)$/i.test(txt)) return true;
+    }
+    return false;
   };
 
   const detectStatusFromDom = (card) => {
@@ -915,20 +1698,29 @@
     const isRunning = Boolean(cancelBtn || sidebarLoading);
 
     let isThinking = false;
+    let isWorking = false;
+    let isWaiting = false;
     let hasError = false;
+
     const view = card.closest('[data-testid="conversation-view"]');
     if (view) {
       if (isRunning) {
         isThinking = Boolean(
-          view.querySelector('[data-testid="thinking-collapsible-trigger"] .shimmer-active, [data-testid="thinking-collapsible-trigger"] .animate-pulse, [data-testid="status-loading-spinner"]'),
+          view.querySelector('[data-testid="thinking-collapsible-trigger"] .shimmer-active, [data-testid="thinking-collapsible-trigger"] .animate-pulse'),
         );
+        if (!isThinking) {
+          isWorking = Boolean(
+            view.querySelector('[data-testid="tool-group-collapsible"] [data-testid="status-loading-spinner"], [data-testid="tool-group-collapsible"] .animate-spin, [data-testid="tool-group-collapsible"] .animate-pulse, [data-testid*="tool-call"] .animate-spin'),
+          );
+        }
       }
+      isWaiting = hasPendingApprovalUi(view);
       hasError = Boolean(
         view.querySelector('[data-testid="error-banner"], [data-testid="quota-exhausted-banner"], [role="alert"].text-error'),
       );
     }
 
-    return { isRunning, isThinking, hasError };
+    return { isRunning, isThinking, isWorking, isWaiting, hasError };
   };
 
   const syncClearance = (card) => {
@@ -970,16 +1762,9 @@
 
     let needsStep = false;
     if (!state.root) {
-      const built = buildNode();
-      state.root = built.root;
-      state.sprite = built.sprite;
-      state.strip = built.strip;
-      state.img = built.img;
-      state.fxLayer = built.fxLayer;
-      state.bubble = built.bubble;
+      mountToAnchor(card);
       needsStep = true;
-    }
-    if (state.root.parentElement !== card) {
+    } else if (state.root.parentElement !== card) {
       state.anchor?.removeAttribute('data-agy-mascot-anchor');
       card.setAttribute('data-agy-mascot-anchor', 'composer');
       card.appendChild(state.root);
@@ -989,19 +1774,35 @@
 
     const info = detectStatusFromDom(card);
     const now = Date.now();
-    if (state.wasRunning && !info.isRunning) {
-      takeMoment(state.stage, info.hasError ? 'error' : 'attention', now);
+
+    if (!state.wasRunning && info.isRunning) {
+      state.runStartedAt = now;
+    } else if (state.wasRunning && !info.isRunning) {
+      const elapsed = state.runStartedAt > 0 ? now - state.runStartedAt : 0;
+      const wasCancelled = now - state.lastCancelClickAt < 2600;
+      if (info.hasError) {
+        takeMoment(state.stage, 'error', now);
+      } else if (wasCancelled) {
+        takeMoment(state.stage, 'cancelled', now);
+      } else {
+        takeMoment(state.stage, 'happy', now, { longTask: elapsed >= LONG_TASK_MS });
+      }
+      state.runStartedAt = 0;
       needsStep = true;
     }
     state.wasRunning = info.isRunning;
 
     const nextLevel = info.hasError
-      ? { state: 'error', animation: 'error', priority: 8 }
-      : info.isThinking
-        ? { state: 'thinking', animation: 'thinking', priority: 6 }
-        : info.isRunning
-          ? { state: 'typing', animation: 'typing', priority: 5 }
-          : { state: 'idle', animation: 'idle', priority: 1 };
+      ? { state: 'error', priority: 8 }
+      : info.isWaiting
+        ? { state: 'waiting', priority: 7 }
+        : info.isThinking
+          ? { state: 'thinking', priority: 6 }
+          : info.isWorking
+            ? { state: 'working', priority: 6 }
+            : info.isRunning
+              ? { state: 'typing', priority: 5 }
+              : { state: 'idle', priority: 1 };
 
     if (!state.stage.level || state.stage.level.state !== nextLevel.state) {
       state.stage.level = nextLevel;
@@ -1011,23 +1812,27 @@
     if (needsStep || !state.stage.current) stepMascot();
   };
 
+  /* ============================================================================
+     Global Activity, Composer Typing, Cancel Detection & Visibility Hooks
+     ============================================================================ */
   const onVisibilityChange = () => {
-    const anim = state.stage?.animation;
     try {
       if (document.hidden) {
         closeSkinMenu();
         state.stage.press = null;
-        if (anim?.playState === 'running') anim.pause?.();
+        clearBlinkSeq();
+        clearEarSeq();
         if (state.stage.fxTimer) {
           clearInterval(state.stage.fxTimer);
           state.stage.fxTimer = null;
         }
         if (state.fxLayer) state.fxLayer.replaceChildren();
       } else {
-        if (anim?.playState === 'paused') anim.play?.();
-        if (skin.type === 'reactive-image' && state.stage.fxKind) {
-          startFx(state.stage.fxKind);
-        }
+        if (state.stage.fxKind) startFx(state.stage.fxKind);
+        const curKey = state.stage.current?.key || 'idle';
+        applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
+        scheduleNextBlink();
+        scheduleNextEarTwitch();
         if (!AgyTweaks.destroyed) AgyTweaks.scheduleSync();
       }
     } catch {}
@@ -1048,22 +1853,46 @@
 
   const onGlobalPointerDown = (ev) => {
     if (state.menu && !state.menu.contains(ev.target)) closeSkinMenu();
+    if (ev.target?.closest?.('[data-testid="input-cancel-button"]')) {
+      state.lastCancelClickAt = Date.now();
+    }
     onUserActivity();
   };
 
   const onGlobalKeyDown = (ev) => {
-    if (ev.key === 'Escape' && state.menu) closeSkinMenu();
+    if (ev.key === 'Escape') {
+      if (state.menu) closeSkinMenu();
+      if (state.wasRunning) state.lastCancelClickAt = Date.now();
+    }
     onUserActivity();
   };
 
-  document.addEventListener('pointerdown', onGlobalPointerDown, { passive: true });
+  const onComposerInput = (ev) => {
+    if (AgyTweaks.destroyed || !state.root) return;
+    const target = ev.target;
+    if (!target || !target.closest?.('[data-testid="agent-input-box"]')) return;
+    const now = Date.now();
+    state.stage.quietSince = now;
+    const wasListening = state.stage.listeningUntil > now;
+    state.stage.listeningUntil = now + LISTENING_HOLD_MS;
+    state.stage.keyTickCount += 1;
+    if (!wasListening) {
+      stepMascot();
+    } else if (state.stage.current?.key === 'listening' && state.stage.keyTickCount % 6 === 0) {
+      triggerEarAction(Math.random() < 0.5 ? 'twitchL' : 'twitchR');
+    }
+  };
+
+  document.addEventListener('pointerdown', onGlobalPointerDown, { passive: true, capture: true });
   document.addEventListener('keydown', onGlobalKeyDown, { passive: true });
+  document.addEventListener('input', onComposerInput, { passive: true, capture: true });
   document.addEventListener('visibilitychange', onVisibilityChange);
   window.addEventListener('blur', closeSkinMenu);
   AgyTweaks.subscribeSync(syncMascot);
   AgyTweaks.registerCleanup(() => {
-    document.removeEventListener('pointerdown', onGlobalPointerDown);
+    document.removeEventListener('pointerdown', onGlobalPointerDown, true);
     document.removeEventListener('keydown', onGlobalKeyDown);
+    document.removeEventListener('input', onComposerInput, true);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('blur', closeSkinMenu);
     document.querySelectorAll('[data-agy-mascot-tucked]').forEach((el) => el.removeAttribute('data-agy-mascot-tucked'));

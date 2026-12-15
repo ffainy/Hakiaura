@@ -251,6 +251,7 @@
     if (pill.getAttribute('data-agy-hud-sig') === sig) return;
 
     const minPct = lastQuota.pctWeek !== null ? Math.min(lastQuota.pct5h, lastQuota.pctWeek) : lastQuota.pct5h;
+    AgyTweaks.latestQuotaPct = minPct;
     const outerTone = toneForPct(minPct);
 
     pill.setAttribute('data-tone', outerTone);
