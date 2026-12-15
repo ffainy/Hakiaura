@@ -12,7 +12,7 @@ When you are writing code or thinking through a problem, the interface shouldn't
 ## What It Brings
 
 - **Calm Mossy Deep-Forest Aesthetic**: Dedicated dark palette, frosted-glass sidebar and command palette (`Ctrl+Shift+P` / `Ctrl+K`), softly glowing focused composer, plus a `2px` smooth-gliding emerald caret.
-- **Unobtrusive Workflow Polish**: Auto-hiding top-left menu and minimal three-icon footer, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, right-shifted navigation rail with serif preview cards, and automatic thinking-block expansion (without overriding manual collapses).
+- **Unobtrusive Workflow Polish**: Auto-hiding top-left menu and minimal three-icon footer, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, **universal top-right toolbar plugin pins** (pin/unpin any aux-pane plugin from the `... → Plugins` submenu, pre-pinning `Git Tree` by default for flicker-free one-click toggle with live active state), right-shifted navigation rail with serif preview cards, and automatic thinking-block expansion (without overriding manual collapses).
 - **Glanceable Micro-Widgets**: Zero-polling dual-capsule quota HUD reading passively from host Redux cache, an `18`-column periodic-table model selector (`Alt`/`Shift`-click anytime to fall back to the native menu), and an AGY-desktop-native **Hakimi Mascot** — defaulting to **lossless `69×66` Pixel** with right-click persistent switching to **High-Res Chibi**; built from 12 layered catgirl poses with independent blinking/glancing and behind-head ear animation (3-frame hard-alpha pixel ears + 19 custom 2x pixel FX sprites & RPG bubbles in pixel mode; spring-physics ears & soft FX in Chibi mode), covering 12 real AGY desktop states across 48 randomized variants (composer listening, tool execution, approval waiting, stop/cancel reaction, HUD low-quota link, late-night sleep, etc.) plus hover headpats, pokes, combo tickle/hiss, collar drag, rice feeding, and quiet mode.
 - **Interactive New-Chat Home Stage**: WebGL2 drifting-mist character ripples paired with a luminous mossy particle-quote hero using standalone display fonts (independent of `typography.jsonc`); click anywhere to reveal 3 non-repeating Gemini-chan portraits from the mist, with a 5% chance to drop the golden **SSR Chibi Shuangyao** Easter egg.
 - **Zoned CJK / Latin Typography Engine**: Fine-tune UI chrome, body text, Markdown headings, code blocks, and the right-hand Git tree independently in `typography.jsonc`, with weight-based font-family mapping, CJK optical scaling, and hot reload.
@@ -37,7 +37,7 @@ When you are writing code or thinking through a problem, the interface shouldn't
 
 - **Internal Structure** (Node 22+, zero build step, zero external dependencies; injected and hot-reloaded over local CDP):
   - `styles/00~50-*.css`: Palette tokens, app shell, conversation stream, composer, widgets, and home stage styles
-  - `scripts/00~60-*.js`: Lifecycle & observers, edge drawer, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, and WebGL2 home stage
+  - `scripts/00~60-*.js`: Lifecycle & observers, edge drawer, toolbar plugin pins, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, and WebGL2 home stage
   - `assets/`: Plugin emblem (`logo.svg`), layered Hakimi (Pixel / Chibi) mascot sprites, and home stage Gemini-chan grayscale portraits
   - `typography.jsonc`: Zoned CJK / Latin typography rules
   - `sidecars/ui_tweaks/`: CDP watcher/injector, font CSS compiler, and host-exit watchdog
@@ -56,6 +56,6 @@ node sidecars/ui_tweaks/main.mjs --inspect-fonts  # Inspect matched elements and
 **Hakiaura** owes much of its existence to two inspiring open-source predecessors (both under the MIT License):
 
 - **[Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)** (`Claude Style` for DSH) — Provided the core aesthetic inspiration for the desktop suite, status mascot interaction patterns, and the WebGL2 drifting-mist character-ripple canvas.
-- **[eosglyph/agy-claude-studio](https://github.com/eosglyph/agy-claude-studio)** (`Claude Studio` for AGY) — Inspired many of the Antigravity desktop UX refinements; the periodic-table model selector layout/data (`40-periodic-core.js`) and zero-polling passive host Redux cache reader are adapted and derived from this repository.
+- **[eosglyph/agy-claude-studio](https://github.com/eosglyph/agy-claude-studio)** (`Claude Studio` for AGY) — Inspired many of the Antigravity desktop UX refinements; the periodic-table model selector layout/data (`40-periodic-core.js`), the React Fiber / Sidecar Bridge pattern behind toolbar plugin pins (`15-toolbar-pins.js`), and the zero-polling passive host Redux cache reader are adapted and derived from this repository.
 
 *Note: All Gemini-chan / Shuangyao fanart variants shown in the home stage Easter egg and desktop mascot are used strictly for personal desktop display and non-commercial tribute.*

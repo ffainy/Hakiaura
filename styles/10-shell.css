@@ -940,3 +940,143 @@ html body [data-side-panel-body="true"] .file-viewer-root .line-content {
 html[data-agy-ui-tweaks] [data-testid="suggested-actions-section"] {
   display: none !important;
 }
+
+/* ============================================================================
+   Toolbar Pinned Plugins & Plugins Submenu Pin Toggle
+   ============================================================================ */
+.agy-toolbar-pin-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 2px;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.agy-toolbar-pin-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--agy-radius-pill, 9999px);
+  background: transparent;
+  color: var(--agy-control-ink, #91aa95);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 120ms ease;
+}
+
+.agy-toolbar-pin-btn:hover,
+.agy-toolbar-pin-btn:focus-visible {
+  background: var(--agy-control-hover-bg, rgba(180, 224, 190, 0.10));
+  border-color: var(--agy-control-hover-border, rgba(180, 224, 190, 0.22));
+  color: var(--agy-control-hover-ink, #dcead7);
+  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08);
+  outline: none;
+}
+
+.agy-toolbar-pin-btn.is-active {
+  background: color-mix(in srgb, var(--agy-accent, #57b885) 18%, transparent);
+  border-color: color-mix(in srgb, var(--agy-accent-bright, #72d19e) 38%, transparent);
+  color: var(--agy-accent-bright, #72d19e);
+  box-shadow:
+    inset 0 1px 0 rgba(235, 252, 239, 0.10),
+    0 0 10px color-mix(in srgb, var(--agy-accent, #57b885) 22%, transparent);
+}
+
+.agy-toolbar-pin-btn.is-active:hover {
+  background: color-mix(in srgb, var(--agy-accent, #57b885) 26%, transparent);
+}
+
+.agy-toolbar-pin-btn:active {
+  transform: scale(0.94);
+}
+
+.agy-toolbar-pin-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.agy-toolbar-pin-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  pointer-events: none;
+}
+
+html[data-agy-ui-tweaks] [role="menuitem"][data-agy-has-pin="1"] {
+  gap: 8px;
+  padding-right: 4px !important;
+}
+
+.agy-menu-pin-btn {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground, #7d9681);
+  opacity: 0.48;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease,
+    transform 120ms ease;
+}
+
+[role="menuitem"]:hover > .agy-menu-pin-btn,
+.agy-menu-pin-btn:hover,
+.agy-menu-pin-btn:focus-visible {
+  opacity: 0.95;
+  outline: none;
+}
+
+.agy-menu-pin-btn:hover {
+  background: var(--agy-control-hover-bg, rgba(180, 224, 190, 0.12));
+  color: var(--foreground, #dcead7);
+}
+
+.agy-menu-pin-btn.is-pinned {
+  opacity: 1;
+  color: var(--agy-accent-bright, #72d19e);
+  background: color-mix(in srgb, var(--agy-accent, #57b885) 16%, transparent);
+  border-color: color-mix(in srgb, var(--agy-accent-bright, #72d19e) 32%, transparent);
+}
+
+.agy-menu-pin-btn.is-pinned:hover {
+  background: color-mix(in srgb, var(--agy-accent, #57b885) 24%, transparent);
+}
+
+.agy-menu-pin-btn:active {
+  transform: scale(0.92);
+}
+
+.agy-menu-pin-btn svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+  pointer-events: none;
+}

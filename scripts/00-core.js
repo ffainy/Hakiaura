@@ -99,7 +99,7 @@
     if (!target || typeof target.closest !== 'function') return false;
     return Boolean(
       target.closest(
-        '.agy-ps-backdrop, .agy-ps-drawer, .agy-mascot, .agy-mini-hud, .agy-smooth-caret, .agy-model-display, .agy-home-stage, .agy-home-ripple-canvas, .agy-home-hakimi-canvas, .agy-home-hero, [data-agy-footer-proxy], [data-agy-peek-resizer]',
+        '.agy-ps-backdrop, .agy-ps-drawer, .agy-mascot, .agy-mini-hud, .agy-smooth-caret, .agy-model-display, .agy-home-stage, .agy-home-ripple-canvas, .agy-home-hakimi-canvas, .agy-home-hero, .agy-toolbar-pin-group, .agy-toolbar-pin-btn, .agy-menu-pin-btn, [data-agy-footer-proxy], [data-agy-peek-resizer]',
       ),
     );
   };
@@ -211,6 +211,8 @@
     delete globalThis.__agyUiTweaksMascotSkins;
     delete globalThis.__agyUiTweaksHomeHakimiAssets;
     delete globalThis.__agyUiTweaksHomeStage;
+    delete globalThis.__agyUiTweaksPluginIcons;
+    delete globalThis.__agyUiTweaksToolbarSvgs;
     delete globalThis.__agyUiTweaksCleanup;
     delete globalThis.__agyUiTweaksRuntimeHash;
   };

@@ -1,7 +1,7 @@
-import { existsSync, readdirSync, readFileSync, watch } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, watch } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   GIT_TREE_ZONE_DEFINITIONS,
@@ -37,6 +37,20 @@ function resolveAppDataDir() {
 
 const PORT_FILE = join(resolveAppDataDir(), 'Antigravity', 'DevToolsActivePort');
 const HOST_CONFIG_FILE = join(homedir(), '.gemini', 'config', 'config.json');
+const PLUGINS_CONFIG_FILE = join(homedir(), '.gemini', 'config', 'plugins.json');
+const USER_PLUGINS_DIR = join(homedir(), '.gemini', 'config', 'plugins');
+const BUILTIN_PLUGINS_DIR = join(homedir(), '.gemini', 'antigravity', 'builtin', 'plugins');
+const PLUGIN_ICON_MAX_BYTES = 64 * 1024;
+const TOOLBAR_SVG_REL_PATH = 'assets/toolbar-icon.svg';
+const TOOLBAR_SVG_MAX_BYTES = 16 * 1024;
+const UNSAFE_SVG_RE = /<\s*(?:script|foreignObject|iframe|object|embed|style)\b|\bon[a-z]+\s*=|javascript:|data:|expression\s*\(|url\s*\(|@import|xlink:href\s*=\s*["']?\s*https?:|href\s*=\s*["']?\s*https?:/i;
+const PLUGIN_ICON_MIME_BY_EXT = {
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+};
 
 function httpGet(host, port, reqPath, timeoutMs = 2000) {
   return new Promise((resolvePromise, reject) => {
@@ -251,6 +265,180 @@ function resolveTypographyFile() {
   return null;
 }
 
+function isPathInsideDir(parentDir, childPath) {
+  const normParent = process.platform === 'win32' ? parentDir.toLowerCase() : parentDir;
+  const normChild = process.platform === 'win32' ? childPath.toLowerCase() : childPath;
+  const prefix = normParent.endsWith(sep) ? normParent : `${normParent}${sep}`;
+  return normChild.startsWith(prefix);
+}
+
+function readPluginLogoDataUri(pluginDir, manifest) {
+  let realPluginRoot;
+  try {
+    realPluginRoot = realpathSync(pluginDir);
+  } catch {
+    return '';
+  }
+  const logoCandidates = [];
+  if (typeof manifest?.logo === 'string') {
+    const trimmed = manifest.logo.trim();
+    if (trimmed && !/^(?:https?:|data:|blob:|javascript:)/i.test(trimmed)) {
+      logoCandidates.push(trimmed);
+    }
+  }
+  if (!logoCandidates.includes('assets/logo.svg')) {
+    logoCandidates.push('assets/logo.svg');
+  }
+  for (const rel of logoCandidates) {
+    try {
+      const candidatePath = resolve(realPluginRoot, rel);
+      if (!existsSync(candidatePath)) continue;
+      const realLogoPath = realpathSync(candidatePath);
+      if (!isPathInsideDir(realPluginRoot, realLogoPath)) continue;
+      const st = statSync(realLogoPath);
+      if (!st.isFile() || st.size <= 0 || st.size > PLUGIN_ICON_MAX_BYTES) continue;
+      const ext = extname(realLogoPath).toLowerCase();
+      if (ext === '.svg') {
+        const svgText = readFileSync(realLogoPath, 'utf8').trim();
+        if (!svgText || !/<svg\b/i.test(svgText)) continue;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
+      }
+      const mime = PLUGIN_ICON_MIME_BY_EXT[ext];
+      if (!mime) continue;
+      const buf = readFileSync(realLogoPath);
+      return `data:${mime};base64,${buf.toString('base64')}`;
+    } catch {}
+  }
+  return '';
+}
+
+function readPluginToolbarSvg(pluginDir) {
+  let realPluginRoot;
+  try {
+    realPluginRoot = realpathSync(pluginDir);
+  } catch {
+    return '';
+  }
+  try {
+    const candidatePath = resolve(realPluginRoot, TOOLBAR_SVG_REL_PATH);
+    if (!existsSync(candidatePath)) return '';
+    const realSvgPath = realpathSync(candidatePath);
+    if (!isPathInsideDir(realPluginRoot, realSvgPath)) return '';
+    const st = statSync(realSvgPath);
+    if (!st.isFile() || st.size <= 0 || st.size > TOOLBAR_SVG_MAX_BYTES) return '';
+    const raw = readFileSync(realSvgPath, 'utf8')
+      .replace(/^\uFEFF/, '')
+      .replace(/<\?xml[\s\S]*?\?>/gi, '')
+      .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .trim();
+    if (!raw || !/^<svg\b[\s\S]*<\/svg>$/i.test(raw)) return '';
+    if (UNSAFE_SVG_RE.test(raw)) return '';
+    return raw;
+  } catch {
+    return '';
+  }
+}
+
+function listPluginDirsFromRoot(rootDir, includeOnly = null, exclude = null) {
+  const dirs = [];
+  if (!rootDir || !existsSync(rootDir)) return dirs;
+  if (existsSync(join(rootDir, 'plugin.json'))) {
+    dirs.push(rootDir);
+    return dirs;
+  }
+  let entries;
+  try {
+    entries = readdirSync(rootDir, { withFileTypes: true });
+  } catch {
+    return dirs;
+  }
+  const includeSet = Array.isArray(includeOnly) && includeOnly.length > 0
+    ? new Set(includeOnly.map((n) => String(n || '').trim().toLowerCase()).filter(Boolean))
+    : null;
+  const excludeSet = Array.isArray(exclude) && exclude.length > 0
+    ? new Set(exclude.map((n) => String(n || '').trim().toLowerCase()).filter(Boolean))
+    : null;
+  for (const entry of entries) {
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+    const lowerName = entry.name.toLowerCase();
+    if (includeSet && !includeSet.has(lowerName)) continue;
+    if (excludeSet && excludeSet.has(lowerName)) continue;
+    const subDir = join(rootDir, entry.name);
+    if (existsSync(join(subDir, 'plugin.json'))) {
+      dirs.push(subDir);
+    }
+  }
+  return dirs;
+}
+
+function collectPluginToolbarAssets() {
+  const candidateDirs = [];
+  const seenDirs = new Set();
+  const addDir = (dirPath) => {
+    if (!dirPath) return;
+    try {
+      const real = realpathSync(dirPath);
+      const key = process.platform === 'win32' ? real.toLowerCase() : real;
+      if (seenDirs.has(key)) return;
+      seenDirs.add(key);
+      candidateDirs.push(real);
+    } catch {}
+  };
+
+  // 1. Plugins mounted via ~/.gemini/config/plugins.json (entries + include_only)
+  try {
+    if (existsSync(PLUGINS_CONFIG_FILE)) {
+      const raw = readFileSync(PLUGINS_CONFIG_FILE, 'utf8').replace(/^\uFEFF/, '');
+      const parsed = JSON.parse(raw);
+      const entries = Array.isArray(parsed?.entries) ? parsed.entries : [];
+      for (const entry of entries) {
+        if (typeof entry === 'string') {
+          for (const d of listPluginDirsFromRoot(entry)) addDir(d);
+        } else if (entry && typeof entry === 'object' && typeof entry.path === 'string') {
+          const entryPath = entry.path.trim();
+          if (!entryPath) continue;
+          const resolvedRoot = entryPath.startsWith('~')
+            ? join(homedir(), entryPath.slice(1))
+            : entryPath;
+          for (const d of listPluginDirsFromRoot(resolvedRoot, entry.include_only, entry.exclude)) {
+            addDir(d);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  // 2. Installed user plugins (~/.gemini/config/plugins/*)
+  for (const d of listPluginDirsFromRoot(USER_PLUGINS_DIR)) addDir(d);
+
+  // 3. Built-in plugins (~/.gemini/antigravity/builtin/plugins/*)
+  for (const d of listPluginDirsFromRoot(BUILTIN_PLUGINS_DIR)) addDir(d);
+
+  const logoIcons = {};
+  const toolbarSvgs = {};
+  for (const pluginDir of candidateDirs) {
+    let manifest = null;
+    try {
+      const raw = readFileSync(join(pluginDir, 'plugin.json'), 'utf8').replace(/^\uFEFF/, '');
+      manifest = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    const nameKey = String(manifest?.name || basename(pluginDir) || '').trim().toLowerCase();
+    if (!nameKey) continue;
+    if (!logoIcons[nameKey]) {
+      const dataUri = readPluginLogoDataUri(pluginDir, manifest);
+      if (dataUri) logoIcons[nameKey] = dataUri;
+    }
+    if (!toolbarSvgs[nameKey]) {
+      const svgMarkup = readPluginToolbarSvg(pluginDir);
+      if (svgMarkup) toolbarSvgs[nameKey] = svgMarkup;
+    }
+  }
+  return { logoIcons, toolbarSvgs };
+}
+
 function readAllTypographyCss(fallback = { hostCss: '', gitTreeCss: '' }) {
   const filePath = resolveTypographyFile();
   if (!filePath) return { hostCss: '', gitTreeCss: '' };
@@ -379,8 +567,12 @@ class CdpSession {
   }
 }
 
-function buildInjectExpression(css, js = '', typographyCss = '') {
+function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = null) {
   const jsHash = computeHash(js);
+  const logoIcons = pluginAssets?.logoIcons && typeof pluginAssets.logoIcons === 'object' ? pluginAssets.logoIcons : {};
+  const toolbarSvgs = pluginAssets?.toolbarSvgs && typeof pluginAssets.toolbarSvgs === 'object' ? pluginAssets.toolbarSvgs : {};
+  const pluginIconsJson = JSON.stringify(logoIcons);
+  const toolbarSvgsJson = JSON.stringify(toolbarSvgs);
   const runtimeBlock = js.trim()
     ? `try {\n${js}\n} catch (err) { console.warn('[agy-ui-tweaks] runtime error:', err); }`
     : '';
@@ -395,6 +587,8 @@ function buildInjectExpression(css, js = '', typographyCss = '') {
     const css = ${JSON.stringify(css)};
     const typographyCss = ${JSON.stringify(typographyCss)};
     const jsHash = ${JSON.stringify(jsHash)};
+    const pluginIcons = ${pluginIconsJson};
+    const toolbarSvgs = ${toolbarSvgsJson};
     const hasHostMarker = () => Boolean(
       window.electronNative ||
       window.nativeStorage ||
@@ -476,8 +670,15 @@ function buildInjectExpression(css, js = '', typographyCss = '') {
       return true;
     };
     const applyRuntime = () => {
-      if (globalThis.__agyUiTweaksRuntimeHash === jsHash) return;
+      if (globalThis.__agyUiTweaksRuntimeHash === jsHash) {
+        globalThis.__agyUiTweaksPluginIcons = pluginIcons;
+        globalThis.__agyUiTweaksToolbarSvgs = toolbarSvgs;
+        try { globalThis.__agyUiTweaks?.scheduleSync?.(); } catch {}
+        return;
+      }
       try { globalThis.__agyUiTweaksCleanup?.(); } catch {}
+      globalThis.__agyUiTweaksPluginIcons = pluginIcons;
+      globalThis.__agyUiTweaksToolbarSvgs = toolbarSvgs;
       globalThis.__agyUiTweaksRuntimeHash = jsHash;
       ${runtimeBlock}
     };
@@ -525,6 +726,14 @@ const REMOVE_EXPRESSION = `(() => {
   if ('__agyUiTweaksRuntimeHash' in globalThis) {
     hadRuntime = true;
     delete globalThis.__agyUiTweaksRuntimeHash;
+  }
+  if ('__agyUiTweaksPluginIcons' in globalThis) {
+    hadRuntime = true;
+    delete globalThis.__agyUiTweaksPluginIcons;
+  }
+  if ('__agyUiTweaksToolbarSvgs' in globalThis) {
+    hadRuntime = true;
+    delete globalThis.__agyUiTweaksToolbarSvgs;
   }
   const el = document.getElementById(${JSON.stringify(STYLE_ID)});
   const typoEl = document.getElementById(${JSON.stringify(TYPOGRAPHY_STYLE_ID)});
@@ -675,6 +884,7 @@ async function runCli(mode) {
   }
 
   const allTypo = mode === 'once' ? readAllTypographyCss() : { hostCss: '', gitTreeCss: '' };
+  const pluginAssets = mode === 'once' ? collectPluginToolbarAssets() : null;
   const tasks = [];
 
   for (const target of hostTargets) {
@@ -682,7 +892,7 @@ async function runCli(mode) {
       ? REMOVE_EXPRESSION
       : mode === 'inspect-fonts'
         ? buildInspectFontsExpression(ZONE_DEFINITIONS)
-        : buildInjectExpression(readCss(), readJs(), allTypo.hostCss);
+        : buildInjectExpression(readCss(), readJs(), allTypo.hostCss, pluginAssets);
     tasks.push({ target, kind: 'host', expr });
   }
   for (const target of gitTreeTargets) {
@@ -756,6 +966,8 @@ function startDaemon() {
   let currentCss = readCss();
   let currentJs = readJs();
   let currentTypo = readAllTypographyCss();
+  let currentPluginAssets = collectPluginToolbarAssets();
+  let currentPluginAssetsHash = computeHash(JSON.stringify(currentPluginAssets));
   const sessions = new Map();
   let pollTimer = null;
   let watchdogTimer = null;
@@ -770,7 +982,7 @@ function startDaemon() {
       ? buildIframeStyleInjectExpression(currentTypo.gitTreeCss, TYPOGRAPHY_STYLE_ID)
       : entry.kind === 'swarm'
         ? buildIframeStyleInjectExpression(SWARM_THEME_BRIDGE_CSS, SWARM_STYLE_ID)
-        : buildInjectExpression(currentCss, currentJs, currentTypo.hostCss);
+        : buildInjectExpression(currentCss, currentJs, currentTypo.hostCss, currentPluginAssets);
     try {
       await entry.session.evaluate(expr);
     } catch {}
@@ -886,12 +1098,20 @@ function startDaemon() {
       const nextCss = readCss();
       const nextJs = readJs();
       const nextTypo = readAllTypographyCss(currentTypo);
-      const hostChanged = nextCss !== currentCss || nextJs !== currentJs || nextTypo.hostCss !== currentTypo.hostCss;
+      const nextPluginAssets = collectPluginToolbarAssets();
+      const nextPluginAssetsHash = computeHash(JSON.stringify(nextPluginAssets));
+      const hostChanged =
+        nextCss !== currentCss ||
+        nextJs !== currentJs ||
+        nextTypo.hostCss !== currentTypo.hostCss ||
+        nextPluginAssetsHash !== currentPluginAssetsHash;
       const gitTreeChanged = nextTypo.gitTreeCss !== currentTypo.gitTreeCss;
       if (hostChanged || gitTreeChanged) {
         currentCss = nextCss;
         currentJs = nextJs;
         currentTypo = nextTypo;
+        currentPluginAssets = nextPluginAssets;
+        currentPluginAssetsHash = nextPluginAssetsHash;
         for (const entry of sessions.values()) {
           if ((entry.kind === 'git-tree' && gitTreeChanged) || (entry.kind === 'host' && hostChanged)) {
             void injectEntry(entry);
