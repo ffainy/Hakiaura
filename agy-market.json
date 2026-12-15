@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "pluginRoot": ".",
+  "categories": ["ui-themes"],
+  "tags": [
+    "theme",
+    "dark-theme",
+    "typography",
+    "hud",
+    "periodic-table",
+    "mascot",
+    "hakimi",
+    "webgl2",
+    "cdp"
+  ],
+  "platforms": ["win32", "darwin", "linux"],
+  "releaseAsset": "hakiaura.tar.gz",
+  "preservePaths": [
+    "typography.jsonc"
+  ]
+}
