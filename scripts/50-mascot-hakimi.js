@@ -21,7 +21,7 @@
 
   registry.skins['hakimi-pixel'] = {
     label: '哈基米（像素版）',
-    icon: '✦',
+    icon: 'pixel',
     order: 1,
     pixelated: true,
     scale: 2,
@@ -40,7 +40,7 @@
 
   registry.skins.hakimi = {
     label: '哈基米（Q 版）',
-    icon: '💫',
+    icon: 'chibi',
     order: 2,
     pixelated: false,
     scale: 2,

@@ -4,7 +4,7 @@
  * - Layered character rig: behind-head independent cat ears + foreground body/eyes
  * - Natural random blinking (half/full + double-blink + idle glance) decoupled from CSS motion
  * - Independent cat-ear micro-motion (spring physics for chibi, 3-frame hard-alpha sprites for pixel)
- * - Dual-pipeline head FX (19 hand-crafted 2x pixel sprite matrices vs smooth vector FX) + RPG pixel bubble
+ * - Dual-pipeline head FX (19 hand-crafted 2x pixel sprite matrices vs smooth vector FX) + soft rounded bubble
  * - 12 real AGY desktop states x 3-5 variants + headpat rub, click, 4x tickle/hiss, collar drag, feed, quiet mode
  */
 (() => {
@@ -822,25 +822,23 @@
     }
   };
 
-  const spawnPixelTag = ({ text, cls, startX, startY, dx, dy, duration = 1100 }) => {
+  const spawnPixelTag = ({ text, cls, startX, startY, dx, dy, duration = 1150 }) => {
     const layer = state.fxLayer;
     if (!layer || !layer.isConnected || document.hidden || motionReduced() || state.quietMode) return;
     if (layer.childElementCount >= 10) return;
     const el = document.createElement('span');
     el.className = `agy-mascot-fx-p ${cls || 'is-code'}`;
     el.textContent = text;
-    el.style.left = `calc(50% + ${snap2(startX)}px)`;
-    el.style.top = `${snap2(startY)}px`;
+    el.style.left = `calc(50% + ${Math.round(startX)}px)`;
+    el.style.top = `${Math.round(startY)}px`;
     layer.appendChild(el);
-    const ddx = snap2(dx);
-    const ddy = snap2(dy);
     try {
       const anim = el.animate([
-        { opacity: 0, transform: 'translate(-50%, 0px)' },
-        { opacity: 1, offset: 0.15, transform: `translate(calc(-50% + ${snap2(ddx * 0.2)}px), ${snap2(ddy * 0.2)}px)` },
-        { opacity: 1, offset: 0.78, transform: `translate(calc(-50% + ${snap2(ddx * 0.85)}px), ${snap2(ddy * 0.85)}px)` },
-        { opacity: 0, transform: `translate(calc(-50% + ${ddx}px), ${ddy}px)` },
-      ], { duration, easing: 'steps(6, end)', fill: 'forwards' });
+        { opacity: 0, transform: 'translate(-50%, 2px) scale(0.84)' },
+        { opacity: 1, offset: 0.2, transform: `translate(calc(-50% + ${dx * 0.25}px), ${dy * 0.25}px) scale(1.02)` },
+        { opacity: 0.94, offset: 0.74, transform: `translate(calc(-50% + ${dx * 0.82}px), ${dy * 0.82}px) scale(1)` },
+        { opacity: 0, transform: `translate(calc(-50% + ${dx}px), ${dy}px) scale(0.9)` },
+      ], { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
       anim.onfinish = () => el.remove();
       anim.oncancel = () => el.remove();
     } catch {
@@ -1053,7 +1051,20 @@
     state.stage.fxTimer = setInterval(() => runFxTick(fxKind), pace);
   };
 
-  const showBubble = (text, holdMs = 1950, force = false) => {
+  const inferBubbleTone = (next) => {
+    const p = next?.payload;
+    const key = next?.key || '';
+    if (p) {
+      if (p.pose === 'error' || p.pose === 'hiss' || p.pose === 'drag') return 'alert';
+      if (p.pose === 'shy' || p.fx === 'hearts' || p.fx === 'tickle-burst') return 'love';
+      if (p.pose === 'eating' || p.fx === 'rice' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
+    }
+    if (key === 'cancelled' || key === 'error') return 'alert';
+    if (key === 'happy') return 'gold';
+    return '';
+  };
+
+  const showBubble = (text, holdMs = 1950, force = false, tone = '') => {
     const bubble = state.bubble;
     if (!bubble) return;
     if (state.stage.bubbleTimer) {
@@ -1064,6 +1075,8 @@
       bubble.classList.remove('is-show');
       return;
     }
+    if (tone) bubble.setAttribute('data-tone', tone);
+    else bubble.removeAttribute('data-tone');
     bubble.textContent = text;
     bubble.classList.add('is-show');
     state.stage.bubbleTimer = setTimeout(() => {
@@ -1265,11 +1278,11 @@
       triggerEarAction('perk');
     }
     if (next.payload?.text) {
-      showBubble(next.payload.text, next.payload.holdMs || 1950);
+      showBubble(next.payload.text, next.payload.holdMs || 1950, false, inferBubbleTone(next));
     } else if (next.key === 'cancelled') {
-      showBubble('诶？急刹车停住啦~', 1800);
+      showBubble('诶？急刹车停住啦~', 1800, false, 'alert');
     } else if (next.key === 'happy' && next.meta?.longTask) {
-      showBubble('大功告成！奖励一碗大米 🍚', 2400);
+      showBubble('大功告成！奖励一碗大米 🍚', 2400, false, 'gold');
     }
     scheduleVariantRoll(next.key);
     if (!state.root.hasAttribute('data-ready')) state.root.setAttribute('data-ready', '');
@@ -1386,6 +1399,62 @@
     }
   };
 
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const MENU_ICON_SHAPES = {
+    pixel: [
+      ['rect', { x: '3.5', y: '3.5', width: '7', height: '7', rx: '1.6' }],
+      ['rect', { x: '13.5', y: '3.5', width: '7', height: '7', rx: '1.6' }],
+      ['rect', { x: '3.5', y: '13.5', width: '7', height: '7', rx: '1.6' }],
+      ['rect', { x: '13.5', y: '13.5', width: '7', height: '7', rx: '1.6' }],
+    ],
+    chibi: [
+      ['path', { d: 'M10.5 4.2C11.1 8.6 12.7 10.2 17 10.8C12.7 11.4 11.1 13 10.5 17.4C9.9 13 8.3 11.4 4 10.8C8.3 10.2 9.9 8.6 10.5 4.2Z' }],
+      ['path', { d: 'M18.5 3.5V7.5M16.5 5.5H20.5' }],
+      ['path', { d: 'M18 16.5V19.5M16.5 18H19.5' }],
+    ],
+    dice: [
+      ['rect', { x: '3.5', y: '3.5', width: '17', height: '17', rx: '3.6' }],
+      ['circle', { cx: '8.5', cy: '8.5', r: '1.25', fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: '12', cy: '12', r: '1.25', fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: '15.5', cy: '15.5', r: '1.25', fill: 'currentColor', stroke: 'none' }],
+    ],
+    rice: [
+      ['path', { d: 'M3.5 12.5H20.5C20 17.1 16.5 19.5 12 19.5C7.5 19.5 4 17.1 3.5 12.5Z' }],
+      ['path', { d: 'M5.5 12.5C6.2 7.8 8.8 6 12 6C15.2 6 17.8 7.8 18.5 12.5' }],
+      ['path', { d: 'M9 19.5H15' }],
+      ['circle', { cx: '10.2', cy: '9.6', r: '0.95', fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: '13.8', cy: '9.2', r: '0.95', fill: 'currentColor', stroke: 'none' }],
+    ],
+    quiet: [
+      ['path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }],
+    ],
+  };
+
+  const buildMenuIcon = (iconKey) => {
+    const slot = document.createElement('span');
+    slot.className = 'agy-mascot-menu-icon';
+    slot.setAttribute('aria-hidden', 'true');
+    const shapes = iconKey ? MENU_ICON_SHAPES[iconKey] : null;
+    if (shapes) {
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.85');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      for (const [tag, attrs] of shapes) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        svg.appendChild(el);
+      }
+      slot.appendChild(svg);
+    } else if (iconKey) {
+      slot.textContent = iconKey;
+    }
+    return slot;
+  };
+
   const openSkinMenu = (clientX, clientY) => {
     closeSkinMenu();
     const entries = listSwitchableSkins();
@@ -1400,21 +1469,26 @@
     title.textContent = '哈基米桌面宠物';
     menu.appendChild(title);
 
-    const addAction = (label, active, onClick) => {
+    const addAction = (iconKey, label, active, onClick) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `agy-mascot-menu-item${active ? ' is-active' : ''}`;
       btn.setAttribute('role', 'menuitem');
 
+      const main = document.createElement('span');
+      main.className = 'agy-mascot-menu-main';
+      main.appendChild(buildMenuIcon(iconKey));
+
       const left = document.createElement('span');
       left.className = 'agy-mascot-menu-label';
       left.textContent = label;
+      main.appendChild(left);
 
       const check = document.createElement('span');
       check.className = 'agy-mascot-menu-check';
       check.textContent = active ? '✓' : '';
 
-      btn.appendChild(left);
+      btn.appendChild(main);
       btn.appendChild(check);
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -1425,22 +1499,23 @@
     };
 
     for (const [id, cfg] of entries) {
-      addAction(`${cfg.icon ? `${cfg.icon} ` : ''}${cfg.label || id}`, id === activeName, () => switchSkin(id));
+      const iconKey = cfg.icon || (cfg.pixelated ? 'pixel' : 'chibi');
+      addAction(iconKey, cfg.label || id, id === activeName, () => switchSkin(id));
     }
 
     const sep = document.createElement('div');
     sep.className = 'agy-mascot-menu-sep';
     menu.appendChild(sep);
 
-    addAction('🎲 随机换个花样动作', false, () => {
+    addAction('dice', '随机换个花样动作', false, () => {
       const curKey = state.stage.current?.key || 'idle';
       const nextVar = pickVariantForState(curKey, true);
       applyVariant(curKey, nextVar);
       showBubble(nextVar.name, 1400, true);
       scheduleVariantRoll(curKey);
     });
-    addAction('🍚 投喂一碗大米', false, triggerFeed);
-    addAction('🌙 安静专注模式', state.quietMode, toggleQuietMode);
+    addAction('rice', '投喂一碗大米', false, triggerFeed);
+    addAction('quiet', '安静专注模式', state.quietMode, toggleQuietMode);
 
     document.body.appendChild(menu);
     const rect = menu.getBoundingClientRect();
