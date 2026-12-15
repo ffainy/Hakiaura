@@ -17,6 +17,7 @@ const PLUGIN_NAME = 'hakiaura';
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
 const STYLES_DIR = join(PLUGIN_ROOT, 'styles');
 const SCRIPTS_DIR = join(PLUGIN_ROOT, 'scripts');
+const TOOLBAR_ICON_OVERRIDES_DIR = join(PLUGIN_ROOT, 'assets', 'toolbar-icons');
 const LEGACY_CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
 const LEGACY_JS_FILE = join(PLUGIN_ROOT, 'custom.js');
 const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
@@ -312,18 +313,11 @@ function readPluginLogoDataUri(pluginDir, manifest) {
   return '';
 }
 
-function readPluginToolbarSvg(pluginDir) {
-  let realPluginRoot;
+function readSafeToolbarSvgFile(realRootDir, candidatePath) {
   try {
-    realPluginRoot = realpathSync(pluginDir);
-  } catch {
-    return '';
-  }
-  try {
-    const candidatePath = resolve(realPluginRoot, TOOLBAR_SVG_REL_PATH);
     if (!existsSync(candidatePath)) return '';
     const realSvgPath = realpathSync(candidatePath);
-    if (!isPathInsideDir(realPluginRoot, realSvgPath)) return '';
+    if (!isPathInsideDir(realRootDir, realSvgPath)) return '';
     const st = statSync(realSvgPath);
     if (!st.isFile() || st.size <= 0 || st.size > TOOLBAR_SVG_MAX_BYTES) return '';
     const raw = readFileSync(realSvgPath, 'utf8')
@@ -338,6 +332,38 @@ function readPluginToolbarSvg(pluginDir) {
   } catch {
     return '';
   }
+}
+
+function readPluginToolbarSvg(pluginDir) {
+  let realPluginRoot;
+  try {
+    realPluginRoot = realpathSync(pluginDir);
+  } catch {
+    return '';
+  }
+  return readSafeToolbarSvgFile(realPluginRoot, resolve(realPluginRoot, TOOLBAR_SVG_REL_PATH));
+}
+
+function collectOverrideToolbarSvgs() {
+  const overrides = {};
+  if (!existsSync(TOOLBAR_ICON_OVERRIDES_DIR)) return overrides;
+  let realDir;
+  try {
+    realDir = realpathSync(TOOLBAR_ICON_OVERRIDES_DIR);
+  } catch {
+    return overrides;
+  }
+  const files = readSortedDirFiles(realDir, '.svg');
+  for (const fileName of files) {
+    const rawStem = fileName.slice(0, -4).trim().toLowerCase();
+    if (!rawStem) continue;
+    const key = rawStem.includes('--') ? rawStem.replace('--', '/') : rawStem;
+    const svgMarkup = readSafeToolbarSvgFile(realDir, join(realDir, fileName));
+    if (svgMarkup) {
+      overrides[key] = svgMarkup;
+    }
+  }
+  return overrides;
 }
 
 function listPluginDirsFromRoot(rootDir, includeOnly = null, exclude = null) {
@@ -436,6 +462,7 @@ function collectPluginToolbarAssets() {
       if (svgMarkup) toolbarSvgs[nameKey] = svgMarkup;
     }
   }
+  Object.assign(toolbarSvgs, collectOverrideToolbarSvgs());
   return { logoIcons, toolbarSvgs };
 }
 
@@ -1144,6 +1171,7 @@ function startDaemon() {
 
   addDirWatcher(STYLES_DIR, (name) => name.toLowerCase().endsWith('.css'));
   addDirWatcher(SCRIPTS_DIR, (name) => name.toLowerCase().endsWith('.js'));
+  addDirWatcher(TOOLBAR_ICON_OVERRIDES_DIR, (name) => name.toLowerCase().endsWith('.svg'));
   const rootWatchTargets = [...TYPOGRAPHY_FILES, basename(LEGACY_CSS_FILE), basename(LEGACY_JS_FILE)];
   addDirWatcher(PLUGIN_ROOT, (name) =>
     rootWatchTargets.some((targetBase) =>
