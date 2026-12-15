@@ -133,6 +133,16 @@ html body [data-side-panel-body="true"] .md-divider-spacing a:hover {
   text-decoration-color: color-mix(in srgb, var(--agy-link-color, #5cb086) 88%, transparent) !important;
 }
 
+/* Optically center leading URL icons (e.g. GitHub octocat) with prose glyphs and trailing open_in_new icon */
+html body a.text-link svg.align-text-bottom,
+html body [data-testid="agent-response"] a svg.align-text-bottom,
+html body [data-testid="user-message"] a svg.align-text-bottom,
+html body [data-side-panel-body="true"] .md-divider-spacing a svg.align-text-bottom {
+  vertical-align: middle !important;
+  position: relative !important;
+  top: -0.08em !important;
+}
+
 html body [data-testid="agent-response"] .context-scope-mention button.text-link,
 html body [data-testid="user-message"] .context-scope-mention button.text-link {
   color: var(--agy-link-color, #5cb086) !important;
