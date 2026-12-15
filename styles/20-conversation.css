@@ -103,18 +103,453 @@ html body [data-testid="conversation-navigator-card"] > span:nth-child(3) > span
 }
 
 /* ============================================================================
-   Conversation Prose, User Bubbles, Links, Code Blocks & Headings
+   Conversation Stage Canvas: Architectural Grid, Model-Linked Canopy Aura,
+   Top Specular Rim & Scroll Edge Feathering
+   ============================================================================ */
+html[data-agy-ui-tweaks] [data-testid="conversation-view"] {
+  --agy-aura-primary-rgb: 87, 184, 133;
+  --agy-aura-secondary-rgb: 235, 201, 117;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-aura-tone="neon"] {
+  --agy-aura-primary-rgb: 87, 184, 133;
+  --agy-aura-secondary-rgb: 235, 201, 117;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-aura-tone="carbon"] {
+  --agy-aura-primary-rgb: 235, 201, 117;
+  --agy-aura-secondary-rgb: 114, 209, 158;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-aura-tone="hydrogen"] {
+  --agy-aura-primary-rgb: 96, 204, 216;
+  --agy-aura-secondary-rgb: 114, 209, 158;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-aura-tone="argon"] {
+  --agy-aura-primary-rgb: 100, 223, 169;
+  --agy-aura-secondary-rgb: 235, 201, 117;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-aura-tone="opus"] {
+  --agy-aura-primary-rgb: 232, 150, 104;
+  --agy-aura-secondary-rgb: 235, 201, 117;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-aura-tone="sonnet"] {
+  --agy-aura-primary-rgb: 217, 178, 119;
+  --agy-aura-secondary-rgb: 114, 209, 158;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-aura-tone="haiku"] {
+  --agy-aura-primary-rgb: 177, 162, 226;
+  --agy-aura-secondary-rgb: 124, 219, 227;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-aura-tone="gemini"] {
+  --agy-aura-primary-rgb: 114, 209, 158;
+  --agy-aura-secondary-rgb: 235, 201, 117;
+}
+
+.agy-conv-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+/* Top 1px glass specular rim */
+.agy-conv-backdrop::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 3%,
+    rgba(226, 250, 234, 0.10) 24%,
+    rgba(var(--agy-aura-primary-rgb), 0.26) 50%,
+    rgba(226, 250, 234, 0.10) 76%,
+    transparent 97%
+  );
+  transition: background 420ms ease;
+}
+
+.agy-conv-backdrop-glow,
+.agy-conv-backdrop-grid,
+.agy-conv-backdrop-vignette {
+  position: absolute;
+  inset: 0;
+}
+
+.agy-conv-backdrop-glow {
+  background:
+    radial-gradient(
+      ellipse 64% 46% at 24% -6%,
+      rgba(var(--agy-aura-primary-rgb), 0.105) 0%,
+      rgba(var(--agy-aura-primary-rgb), 0.032) 48%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 48% 38% at 84% 4%,
+      rgba(var(--agy-aura-secondary-rgb), 0.055) 0%,
+      rgba(var(--agy-aura-secondary-rgb), 0.015) 45%,
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 72% 36% at 50% 106%,
+      rgba(var(--agy-aura-primary-rgb), 0.052) 0%,
+      transparent 72%
+    );
+  transition: opacity 420ms ease, background 520ms ease;
+}
+
+@keyframes agyConvAuraBreathe {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.74;
+    transform: scale(1.03);
+  }
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-conv-thinking="1"] .agy-conv-backdrop-glow {
+  animation: agyConvAuraBreathe 6.5s ease-in-out infinite;
+}
+
+.agy-conv-backdrop-grid {
+  background-image:
+    linear-gradient(to right, rgba(180, 224, 190, 0.038) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(180, 224, 190, 0.038) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.90) 0%,
+    rgba(0, 0, 0, 0.36) 36%,
+    rgba(0, 0, 0, 0.15) 76%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.90) 0%,
+    rgba(0, 0, 0, 0.36) 36%,
+    rgba(0, 0, 0, 0.15) 76%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+}
+
+.agy-conv-backdrop-vignette {
+  background: radial-gradient(
+    ellipse 92% 86% at 50% 42%,
+    transparent 58%,
+    rgba(7, 11, 8, 0.34) 100%
+  );
+}
+
+/* Scroll Top & Bottom Edge Feathering */
+html[data-agy-ui-tweaks] [data-testid="conversation-view"] div:has(> [data-testid="autoscroll-viewport"]) {
+  position: relative !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"] div:has(> [data-testid="autoscroll-viewport"])::before,
+html[data-agy-ui-tweaks] [data-testid="conversation-view"] div:has(> [data-testid="autoscroll-viewport"])::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 8px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"] div:has(> [data-testid="autoscroll-viewport"])::before {
+  top: 0;
+  height: 24px;
+  background: linear-gradient(180deg, rgba(19, 26, 20, 0.88) 0%, rgba(19, 26, 20, 0) 100%);
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"] div:has(> [data-testid="autoscroll-viewport"])::after {
+  bottom: 0;
+  height: 36px;
+  background: linear-gradient(0deg, rgba(19, 26, 20, 0.94) 14%, rgba(19, 26, 20, 0) 100%);
+}
+
+/* ============================================================================
+   Conversation Prose, User Bubbles (B · Brand Emerald-Gold Spine), Avatars
    ============================================================================ */
 html body .agy-user-bubble-frame {
+  position: relative !important;
+  overflow: visible !important;
   background: transparent !important;
   padding: 0 !important;
 }
 
 html body [data-testid="user-message-bubble"] {
-  background: var(--agy-user-bubble, #1d2a20) !important;
-  border: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.12)) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 4px 16px -4px rgba(4, 10, 6, 0.34) !important;
+  position: relative !important;
+  padding-right: 18px !important;
+  background: linear-gradient(
+    270deg,
+    rgba(87, 184, 133, 0.115) 0%,
+    rgba(26, 40, 30, 0.88) 38%,
+    rgba(21, 32, 24, 0.94) 100%
+  ) !important;
+  border: 1px solid rgba(168, 222, 184, 0.16) !important;
+  border-radius: 14px 10px 14px 14px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 252, 239, 0.10),
+    0 8px 24px -8px rgba(4, 10, 6, 0.52) !important;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease !important;
+}
+
+html body [data-testid="user-message-bubble"]::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  right: 5px;
+  width: 2.5px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--agy-gold, #ebc975) 0%,
+    var(--agy-accent-bright, #72d19e) 100%
+  );
+  box-shadow: 0 0 10px rgba(114, 209, 158, 0.45);
+  opacity: 0.88;
+  transition: opacity 180ms ease, box-shadow 180ms ease;
+}
+
+html body .agy-user-bubble-frame:hover [data-testid="user-message-bubble"],
+html body [data-testid="user-input-step"]:hover [data-testid="user-message-bubble"] {
+  border-color: rgba(140, 220, 174, 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 252, 239, 0.14),
+    0 10px 28px -8px rgba(4, 10, 6, 0.58) !important;
+}
+
+html body .agy-user-bubble-frame:hover [data-testid="user-message-bubble"]::after,
+html body [data-testid="user-input-step"]:hover [data-testid="user-message-bubble"]::after {
+  opacity: 1;
+  box-shadow: 0 0 14px rgba(235, 201, 117, 0.55);
+}
+
+/* ============================================================================
+   Outer Dual Avatars (34px Squircle, Sticky Follow, Model-Linked Aura Ring)
+   ============================================================================ */
+html[data-agy-ui-tweaks] [data-testid="agent-response"] {
+  position: relative !important;
+}
+
+.agy-msg-avatar {
+  width: var(--agy-avatar-size, 34px);
+  height: var(--agy-avatar-size, 34px);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  user-select: none;
+  z-index: 3;
+  transition:
+    transform 220ms var(--agy-ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    opacity 180ms ease;
+}
+
+.agy-msg-avatar:hover {
+  transform: scale(1.07);
+}
+
+.agy-msg-avatar.is-user {
+  position: absolute;
+  top: 0;
+  right: calc((var(--agy-avatar-size, 34px) + 12px) * -1);
+  pointer-events: auto;
+}
+
+.agy-msg-avatar-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((var(--agy-avatar-size, 34px) + 14px) * -1);
+  width: var(--agy-avatar-size, 34px);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.agy-msg-avatar.is-agent {
+  position: sticky;
+  top: 18px;
+  pointer-events: auto;
+}
+
+.agy-msg-avatar-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--agy-avatar-radius, 11px);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  transition:
+    border-color 280ms ease,
+    box-shadow 280ms ease,
+    background 320ms ease,
+    border-radius 200ms ease;
+}
+
+.agy-msg-avatar-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.agy-msg-avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* User Avatar: Warm Gold Accent Frame */
+.agy-msg-avatar.is-user .agy-msg-avatar-inner {
+  background: linear-gradient(145deg, #273628 0%, #162018 100%);
+  border: 1.5px solid rgba(235, 201, 117, 0.44);
+  color: var(--agy-gold, #ebc975);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 214, 0.22),
+    0 4px 14px -3px rgba(3, 8, 5, 0.58),
+    0 0 14px -4px rgba(235, 201, 117, 0.24);
+}
+
+/* Hakimi Avatar: Model-Linked Border & Ambient Tint */
+.agy-msg-avatar.is-agent .agy-msg-avatar-inner {
+  background: radial-gradient(
+    circle at 50% 28%,
+    rgba(var(--agy-aura-primary-rgb), 0.24),
+    rgba(18, 28, 21, 0.94) 76%
+  );
+  border: 1.5px solid rgba(var(--agy-aura-primary-rgb), 0.48);
+  color: rgb(var(--agy-aura-primary-rgb));
+  box-shadow:
+    inset 0 1px 0 rgba(232, 255, 240, 0.20),
+    0 4px 14px -3px rgba(3, 8, 5, 0.58),
+    0 0 14px -4px rgba(var(--agy-aura-primary-rgb), 0.28);
+}
+
+/* Model-Linked Thinking / Streaming Breathing Halo */
+.agy-msg-avatar.is-agent::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: calc(var(--agy-avatar-radius, 11px) + 3px);
+  border: 1.5px solid rgba(var(--agy-aura-primary-rgb), 0.58);
+  box-shadow: 0 0 16px rgba(var(--agy-aura-primary-rgb), 0.36);
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+@keyframes agyAvatarRingPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+    border-color: rgba(var(--agy-aura-primary-rgb), 0.72);
+    box-shadow:
+      0 0 14px -1px rgba(var(--agy-aura-primary-rgb), 0.48),
+      0 0 24px -4px rgba(var(--agy-aura-secondary-rgb), 0.24);
+  }
+  50% {
+    opacity: 0.22;
+    transform: scale(1.13);
+    border-color: rgba(var(--agy-aura-secondary-rgb), 0.52);
+    box-shadow:
+      0 0 22px 2px rgba(var(--agy-aura-primary-rgb), 0.28),
+      0 0 28px 0 rgba(var(--agy-aura-secondary-rgb), 0.34);
+  }
+}
+
+html[data-agy-ui-tweaks] [data-testid="agent-response"][data-agy-agent-thinking="1"] .agy-msg-avatar.is-agent::before {
+  animation: agyAvatarRingPulse 2.3s ease-in-out infinite;
+}
+
+html[data-agy-ui-tweaks] [data-testid="agent-response"][data-agy-agent-thinking="1"] .agy-msg-avatar.is-agent .agy-msg-avatar-inner {
+  border-color: rgba(var(--agy-aura-primary-rgb), 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 255, 246, 0.28),
+    0 4px 16px -2px rgba(3, 8, 5, 0.62),
+    0 0 18px -2px rgba(var(--agy-aura-primary-rgb), 0.44);
+}
+
+/* Error / Quota-Exhausted Derp Avatar Accent */
+html[data-agy-ui-tweaks] [data-testid="agent-response"][data-agy-agent-error="1"] .agy-msg-avatar.is-agent .agy-msg-avatar-inner {
+  background: radial-gradient(
+    circle at 50% 30%,
+    rgba(232, 122, 122, 0.26),
+    rgba(24, 18, 19, 0.95) 76%
+  );
+  border-color: rgba(232, 122, 122, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 224, 0.22),
+    0 4px 14px -3px rgba(10, 3, 4, 0.60),
+    0 0 16px -3px rgba(232, 122, 122, 0.42);
+}
+
+/* Narrow / Aux-Pane Responsive Fallback: gracefully tuck avatars inline-top */
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-avatar-layout="inline"] .agy-user-bubble-frame {
+  margin-top: 28px !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-avatar-layout="inline"] .agy-msg-avatar.is-user {
+  top: -28px;
+  right: 2px;
+  width: 22px;
+  height: 22px;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-avatar-layout="inline"] .agy-msg-avatar.is-user .agy-msg-avatar-inner {
+  border-radius: 7px;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-avatar-layout="inline"] [data-testid="agent-response"][data-agy-has-avatar="1"] {
+  padding-top: 30px !important;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-avatar-layout="inline"] .agy-msg-avatar-rail {
+  top: 0;
+  left: 0;
+  bottom: auto;
+  width: auto;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-avatar-layout="inline"] .agy-msg-avatar.is-agent {
+  position: relative;
+  top: 0;
+  width: 24px;
+  height: 24px;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-avatar-layout="inline"] .agy-msg-avatar.is-agent .agy-msg-avatar-inner {
+  border-radius: 8px;
+}
+
+html[data-agy-ui-tweaks] [data-testid="conversation-view"][data-agy-avatar-layout="inline"] .agy-msg-avatar.is-agent::before {
+  inset: -2px;
+  border-radius: 10px;
 }
 
 html body [data-testid="agent-response"] a,

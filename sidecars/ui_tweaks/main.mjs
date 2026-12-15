@@ -18,6 +18,8 @@ const PLUGIN_ROOT = resolve(__dirname, '..', '..');
 const STYLES_DIR = join(PLUGIN_ROOT, 'styles');
 const SCRIPTS_DIR = join(PLUGIN_ROOT, 'scripts');
 const TOOLBAR_ICON_OVERRIDES_DIR = join(PLUGIN_ROOT, 'assets', 'toolbar-icons');
+const AVATARS_DIR = join(PLUGIN_ROOT, 'assets', 'avatars');
+const USER_AVATARS_DIR = join(homedir(), '.gemini', 'config', 'hakiaura', 'avatars');
 const LEGACY_CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
 const LEGACY_JS_FILE = join(PLUGIN_ROOT, 'custom.js');
 const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
@@ -42,6 +44,7 @@ const PLUGINS_CONFIG_FILE = join(homedir(), '.gemini', 'config', 'plugins.json')
 const USER_PLUGINS_DIR = join(homedir(), '.gemini', 'config', 'plugins');
 const BUILTIN_PLUGINS_DIR = join(homedir(), '.gemini', 'antigravity', 'builtin', 'plugins');
 const PLUGIN_ICON_MAX_BYTES = 64 * 1024;
+const AVATAR_IMAGE_MAX_BYTES = 1536 * 1024;
 const TOOLBAR_SVG_REL_PATH = 'assets/toolbar-icon.svg';
 const TOOLBAR_SVG_MAX_BYTES = 16 * 1024;
 const UNSAFE_SVG_RE = /<\s*(?:script|foreignObject|iframe|object|embed|style)\b|\bon[a-z]+\s*=|javascript:|data:|expression\s*\(|url\s*\(|@import|xlink:href\s*=\s*["']?\s*https?:|href\s*=\s*["']?\s*https?:/i;
@@ -50,8 +53,10 @@ const PLUGIN_ICON_MIME_BY_EXT = {
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
   '.ico': 'image/x-icon',
 };
+const AVATAR_EXTS = ['.webp', '.png', '.jpg', '.jpeg', '.gif', '.svg'];
 
 function httpGet(host, port, reqPath, timeoutMs = 2000) {
   return new Promise((resolvePromise, reject) => {
@@ -463,7 +468,93 @@ function collectPluginToolbarAssets() {
     }
   }
   Object.assign(toolbarSvgs, collectOverrideToolbarSvgs());
-  return { logoIcons, toolbarSvgs };
+  return { logoIcons, toolbarSvgs, avatars: collectAvatarAssets() };
+}
+
+function readAvatarFileDataUri(realRootDir, candidatePath) {
+  try {
+    if (!existsSync(candidatePath)) return '';
+    const realFile = realpathSync(candidatePath);
+    if (!isPathInsideDir(realRootDir, realFile)) return '';
+    const st = statSync(realFile);
+    if (!st.isFile() || st.size <= 0 || st.size > AVATAR_IMAGE_MAX_BYTES) return '';
+    const ext = extname(realFile).toLowerCase();
+    if (ext === '.svg') {
+      const svgText = readFileSync(realFile, 'utf8')
+        .replace(/^\uFEFF/, '')
+        .replace(/<\?xml[\s\S]*?\?>/gi, '')
+        .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+        .trim();
+      if (!svgText || !/^<svg\b[\s\S]*<\/svg>$/i.test(svgText) || UNSAFE_SVG_RE.test(svgText)) return '';
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
+    }
+    const mime = PLUGIN_ICON_MIME_BY_EXT[ext];
+    if (!mime) return '';
+    const buf = readFileSync(realFile);
+    return `data:${mime};base64,${buf.toString('base64')}`;
+  } catch {
+    return '';
+  }
+}
+
+function findAvatarInDir(dirPath, stems) {
+  if (!dirPath || !existsSync(dirPath)) return '';
+  let realDir;
+  try {
+    realDir = realpathSync(dirPath);
+  } catch {
+    return '';
+  }
+  let entries;
+  try {
+    entries = readdirSync(realDir, { withFileTypes: true });
+  } catch {
+    return '';
+  }
+  const fileMap = new Map();
+  for (const entry of entries) {
+    if (!entry.isFile() && !entry.isSymbolicLink()) continue;
+    fileMap.set(entry.name.toLowerCase(), entry.name);
+  }
+  for (const stem of stems) {
+    for (const ext of AVATAR_EXTS) {
+      const actualName = fileMap.get(`${stem}${ext}`);
+      if (!actualName) continue;
+      const uri = readAvatarFileDataUri(realDir, join(realDir, actualName));
+      if (uri) return uri;
+    }
+  }
+  return '';
+}
+
+const AVATAR_SLOT_STEMS = {
+  user: ['user', 'me', 'owner'],
+  hakimi: ['hakimi', 'agent', 'assistant', 'bot'],
+  happy: ['hakimi-happy', 'agent-happy'],
+  thinking: ['hakimi-thinking', 'agent-thinking'],
+  error: ['hakimi-error', 'agent-error'],
+  neon: ['hakimi-neon', 'agent-neon'],
+  carbon: ['hakimi-carbon', 'agent-carbon'],
+  hydrogen: ['hakimi-hydrogen', 'agent-hydrogen'],
+  argon: ['hakimi-argon', 'agent-argon'],
+  opus: ['hakimi-opus', 'agent-opus'],
+  sonnet: ['hakimi-sonnet', 'agent-sonnet'],
+  haiku: ['hakimi-haiku', 'agent-haiku'],
+  gemini: ['hakimi-gemini', 'agent-gemini'],
+};
+
+function collectAvatarAssets() {
+  const dirs = [USER_AVATARS_DIR, AVATARS_DIR];
+  const result = {};
+  for (const [slot, stems] of Object.entries(AVATAR_SLOT_STEMS)) {
+    let found = '';
+    for (const dir of dirs) {
+      found = findAvatarInDir(dir, stems);
+      if (found) break;
+    }
+    if (found) result[slot] = found;
+  }
+  return result;
 }
 
 function readAllTypographyCss(fallback = { hostCss: '', gitTreeCss: '' }) {
@@ -598,8 +689,10 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
   const jsHash = computeHash(js);
   const logoIcons = pluginAssets?.logoIcons && typeof pluginAssets.logoIcons === 'object' ? pluginAssets.logoIcons : {};
   const toolbarSvgs = pluginAssets?.toolbarSvgs && typeof pluginAssets.toolbarSvgs === 'object' ? pluginAssets.toolbarSvgs : {};
+  const avatars = pluginAssets?.avatars && typeof pluginAssets.avatars === 'object' ? pluginAssets.avatars : { user: '', hakimi: '' };
   const pluginIconsJson = JSON.stringify(logoIcons);
   const toolbarSvgsJson = JSON.stringify(toolbarSvgs);
+  const avatarsJson = JSON.stringify(avatars);
   const runtimeBlock = js.trim()
     ? `try {\n${js}\n} catch (err) { console.warn('[agy-ui-tweaks] runtime error:', err); }`
     : '';
@@ -616,6 +709,7 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
     const jsHash = ${JSON.stringify(jsHash)};
     const pluginIcons = ${pluginIconsJson};
     const toolbarSvgs = ${toolbarSvgsJson};
+    const avatars = ${avatarsJson};
     const hasHostMarker = () => Boolean(
       window.electronNative ||
       window.nativeStorage ||
@@ -700,12 +794,14 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
       if (globalThis.__agyUiTweaksRuntimeHash === jsHash) {
         globalThis.__agyUiTweaksPluginIcons = pluginIcons;
         globalThis.__agyUiTweaksToolbarSvgs = toolbarSvgs;
+        globalThis.__agyUiTweaksAvatars = avatars;
         try { globalThis.__agyUiTweaks?.scheduleSync?.(); } catch {}
         return;
       }
       try { globalThis.__agyUiTweaksCleanup?.(); } catch {}
       globalThis.__agyUiTweaksPluginIcons = pluginIcons;
       globalThis.__agyUiTweaksToolbarSvgs = toolbarSvgs;
+      globalThis.__agyUiTweaksAvatars = avatars;
       globalThis.__agyUiTweaksRuntimeHash = jsHash;
       ${runtimeBlock}
     };
@@ -761,6 +857,10 @@ const REMOVE_EXPRESSION = `(() => {
   if ('__agyUiTweaksToolbarSvgs' in globalThis) {
     hadRuntime = true;
     delete globalThis.__agyUiTweaksToolbarSvgs;
+  }
+  if ('__agyUiTweaksAvatars' in globalThis) {
+    hadRuntime = true;
+    delete globalThis.__agyUiTweaksAvatars;
   }
   const el = document.getElementById(${JSON.stringify(STYLE_ID)});
   const typoEl = document.getElementById(${JSON.stringify(TYPOGRAPHY_STYLE_ID)});
@@ -1172,6 +1272,9 @@ function startDaemon() {
   addDirWatcher(STYLES_DIR, (name) => name.toLowerCase().endsWith('.css'));
   addDirWatcher(SCRIPTS_DIR, (name) => name.toLowerCase().endsWith('.js'));
   addDirWatcher(TOOLBAR_ICON_OVERRIDES_DIR, (name) => name.toLowerCase().endsWith('.svg'));
+  const isAvatarFile = (name) => AVATAR_EXTS.some((ext) => name.toLowerCase().endsWith(ext));
+  addDirWatcher(AVATARS_DIR, isAvatarFile);
+  addDirWatcher(USER_AVATARS_DIR, isAvatarFile);
   const rootWatchTargets = [...TYPOGRAPHY_FILES, basename(LEGACY_CSS_FILE), basename(LEGACY_JS_FILE)];
   addDirWatcher(PLUGIN_ROOT, (name) =>
     rootWatchTargets.some((targetBase) =>

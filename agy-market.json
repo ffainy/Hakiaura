@@ -16,6 +16,7 @@
   "platforms": ["win32", "darwin", "linux"],
   "releaseAsset": "hakiaura.tar.gz",
   "preservePaths": [
-    "typography.jsonc"
+    "typography.jsonc",
+    "assets/avatars"
   ]
 }

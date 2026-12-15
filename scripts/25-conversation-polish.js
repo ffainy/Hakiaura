@@ -1,0 +1,374 @@
+(() => {
+  const AgyTweaks = globalThis.__agyUiTweaks;
+  if (!AgyTweaks) return;
+
+  const VIEW_SEL = '[data-testid="conversation-view"]';
+  const VIEWPORT_SEL = '[data-testid="autoscroll-viewport"]';
+  const USER_FRAME_SEL = '.agy-user-bubble-frame';
+  const USER_BUBBLE_SEL = '[data-testid="user-message-bubble"]';
+  const AGENT_RESP_SEL = '[data-testid="agent-response"]';
+  const MODEL_TRIGGER_SEL = '[data-testid="model-selector-trigger"]';
+
+  const BACKDROP_CLASS = 'agy-conv-backdrop';
+  const AVATAR_CLASS = 'agy-msg-avatar';
+  const RAIL_CLASS = 'agy-msg-avatar-rail';
+
+  const INLINE_ENTER_GUTTER = 58;
+  const OUTER_RETURN_GUTTER = 70;
+
+  const triggerObservers = new Map();
+  const resizeObservers = new Map();
+
+  const USER_PLACEHOLDER_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M12 2.4L14.45 9.55L21.6 12L14.45 14.45L12 21.6L9.55 14.45L2.4 12L9.55 9.55L12 2.4Z" fill="currentColor" opacity="0.92"/>
+  </svg>`;
+
+  const HAKIMI_PLACEHOLDER_SVG = `<svg width="20" height="20" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <path d="M15 27L18.5 11L30 21.5H34L45.5 11L49 27C51.6 33.5 50.6 45 43.2 51C37.4 55.4 26.6 55.4 20.8 51C13.4 45 12.4 33.5 15 27Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M21 17.5L26 22.5M43 17.5L38 22.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.62"/>
+    <circle cx="25.5" cy="36.5" r="3.4" fill="#ef6ca8"/>
+    <circle cx="38.5" cy="36.5" r="3.4" fill="#ebc975"/>
+    <path d="M29 44.5C30.8 46.2 33.2 46.2 35 44.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
+    <path d="M48 16L49.2 19.3L52.5 20.5L49.2 21.7L48 25L46.8 21.7L43.5 20.5L46.8 19.3L48 16Z" fill="#ebc975"/>
+  </svg>`;
+
+  const classifyTone = (text) => {
+    const lower = String(text || '').toLowerCase();
+    if (/\bneon\b/.test(lower)) return 'neon';
+    if (/\bcarbon\b/.test(lower)) return 'carbon';
+    if (/\bhydrogen\b/.test(lower)) return 'hydrogen';
+    if (/\bargon\b/.test(lower)) return 'argon';
+    if (/\bopus\b/.test(lower)) return 'opus';
+    if (/\bsonnet\b/.test(lower)) return 'sonnet';
+    if (/\bhaiku\b/.test(lower)) return 'haiku';
+    if (/\bgemini\b/.test(lower)) return 'gemini';
+    return 'default';
+  };
+
+  const resolveModelTriggerForView = (view) => {
+    if (!view) return null;
+    const local = view.querySelector(MODEL_TRIGGER_SEL);
+    if (local) return local;
+    return document.querySelector(MODEL_TRIGGER_SEL);
+  };
+
+  const resolveToneFromTrigger = (trigger) => {
+    if (!trigger) return 'default';
+    const styledTone = trigger.getAttribute('data-agy-model-tone');
+    if (styledTone && styledTone.trim()) return styledTone.trim();
+    const label = trigger.getAttribute('data-model-label') || trigger.textContent || '';
+    return classifyTone(label);
+  };
+
+  const ensureTriggerObserved = (trigger) => {
+    if (!trigger || triggerObservers.has(trigger) || typeof MutationObserver !== 'function') return;
+    const obs = new MutationObserver(() => {
+      if (AgyTweaks.destroyed) return;
+      AgyTweaks.scheduleSync();
+    });
+    obs.observe(trigger, {
+      attributes: true,
+      attributeFilter: ['data-agy-model-tone', 'data-model-label'],
+    });
+    triggerObservers.set(trigger, obs);
+  };
+
+  const ensureBackdrop = (view) => {
+    let backdrop = view.querySelector(`:scope > .${BACKDROP_CLASS}`);
+    if (backdrop) return backdrop;
+
+    backdrop = document.createElement('div');
+    backdrop.className = BACKDROP_CLASS;
+    backdrop.setAttribute('aria-hidden', 'true');
+
+    const glow = document.createElement('div');
+    glow.className = 'agy-conv-backdrop-glow';
+    const grid = document.createElement('div');
+    grid.className = 'agy-conv-backdrop-grid';
+    const vignette = document.createElement('div');
+    vignette.className = 'agy-conv-backdrop-vignette';
+
+    backdrop.append(glow, grid, vignette);
+    view.appendChild(backdrop);
+    return backdrop;
+  };
+
+  const measureViewLayout = (view) => {
+    if (!view || !view.isConnected) return;
+    const viewport = view.querySelector(VIEWPORT_SEL);
+    const vpRect = (viewport || view).getBoundingClientRect();
+    if (!vpRect || vpRect.width <= 0) return;
+
+    const sampleTurn =
+      view.querySelector(AGENT_RESP_SEL) ||
+      view.querySelector('[data-testid="user-message"]');
+    const colWidth = sampleTurn ? sampleTurn.getBoundingClientRect().width : Math.min(vpRect.width - 32, 960);
+    const gutter = (vpRect.width - colWidth) / 2;
+
+    const current = view.getAttribute('data-agy-avatar-layout') || 'outer';
+    let next = current;
+    if (current === 'inline') {
+      if (gutter >= OUTER_RETURN_GUTTER) next = 'outer';
+    } else if (gutter < INLINE_ENTER_GUTTER) {
+      next = 'inline';
+    }
+    if (next !== current) {
+      view.setAttribute('data-agy-avatar-layout', next);
+    } else if (!view.hasAttribute('data-agy-avatar-layout')) {
+      view.setAttribute('data-agy-avatar-layout', next);
+    }
+  };
+
+  const ensureViewportObserved = (view) => {
+    const viewport = view.querySelector(VIEWPORT_SEL) || view;
+    if (!viewport || resizeObservers.has(view) || typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(() => {
+      if (AgyTweaks.destroyed) return;
+      measureViewLayout(view);
+    });
+    ro.observe(viewport);
+    resizeObservers.set(view, ro);
+  };
+
+  const getAvatarAssets = () => {
+    const raw = globalThis.__agyUiTweaksAvatars;
+    if (!raw || typeof raw !== 'object') return {};
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (typeof v === 'string' && v.trim()) out[k] = v.trim();
+    }
+    return out;
+  };
+
+  const resolveAgentAvatarSrc = (assets, tone, isThinking, isError) => {
+    if (isError && assets.error) return assets.error;
+    if (tone && tone !== 'default' && assets[tone]) return assets[tone];
+    if (isThinking) return assets.thinking || assets.hakimi || assets.happy || '';
+    return assets.happy || assets.hakimi || assets.thinking || '';
+  };
+
+  const ERROR_MARKER_SEL = '[data-testid="error-banner"], [data-testid="quota-exhausted-banner"], [role="alert"].text-error';
+
+  const hasErrorMarker = (root) => Boolean(root && root.querySelector(ERROR_MARKER_SEL));
+
+  const renderAvatarContent = (avatarEl, kind, src) => {
+    const sig = src ? `img:${src.length}:${src.slice(0, 32)}:${src.slice(-24)}` : `placeholder:${kind}`;
+    if (avatarEl.dataset.agyAvatarSig === sig) return;
+
+    let inner = avatarEl.querySelector(':scope > .agy-msg-avatar-inner');
+    if (!inner) {
+      inner = document.createElement('div');
+      inner.className = 'agy-msg-avatar-inner';
+      avatarEl.appendChild(inner);
+    }
+
+    if (src) {
+      const existingImg = inner.querySelector(':scope > img');
+      if (existingImg) {
+        existingImg.src = src;
+      } else {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = kind === 'user' ? 'User avatar' : 'Hakimi avatar';
+        img.draggable = false;
+        img.decoding = 'async';
+        inner.replaceChildren(img);
+      }
+    } else {
+      const holder = document.createElement('span');
+      holder.className = 'agy-msg-avatar-placeholder';
+      holder.innerHTML = kind === 'user' ? USER_PLACEHOLDER_SVG : HAKIMI_PLACEHOLDER_SVG;
+      inner.replaceChildren(holder);
+    }
+
+    avatarEl.dataset.agyAvatarSig = sig;
+  };
+
+  const hasVisibleAgentContent = (el) => {
+    if (!el || !el.isConnected) return false;
+    if (el.querySelector('[data-testid="thinking-collapsible-trigger"], [data-testid="tool-group-collapsible"], pre, table, blockquote, p, ul, ol, h1, h2, h3, h4')) {
+      return true;
+    }
+    const text = (el.textContent || '').replace(/\s+/g, '');
+    return text.length > 0;
+  };
+
+  const isViewRunning = (view) => {
+    if (!view) return false;
+    if (view.querySelector('[data-testid="input-cancel-button"]')) return true;
+    const isVisible = view.offsetParent !== null;
+    if (isVisible) {
+      const sidebarSpinner = document.querySelector(
+        '[data-testid="conversation-row-sidebar"][data-selected="true"] [data-testid="status-loading-spinner"]',
+      );
+      if (sidebarSpinner) return true;
+    }
+    return false;
+  };
+
+  const syncConversationView = (view, assets) => {
+    if (!view || !view.isConnected) return;
+
+    ensureBackdrop(view);
+    ensureViewportObserved(view);
+    measureViewLayout(view);
+
+    // 1. Sync Model-Linked Aura Tone (backdrop + Hakimi avatar border + thinking halo)
+    const trigger = resolveModelTriggerForView(view);
+    if (trigger) ensureTriggerObserved(trigger);
+    const tone = resolveToneFromTrigger(trigger);
+    if (view.getAttribute('data-agy-aura-tone') !== tone) {
+      view.setAttribute('data-agy-aura-tone', tone);
+    }
+
+    // 2. Sync Running / Thinking state
+    const running = isViewRunning(view);
+    if (running) {
+      if (view.getAttribute('data-agy-conv-thinking') !== '1') {
+        view.setAttribute('data-agy-conv-thinking', '1');
+      }
+    } else if (view.hasAttribute('data-agy-conv-thinking')) {
+      view.removeAttribute('data-agy-conv-thinking');
+    }
+
+    // 3. Sync User Bubble Outer Top-Right Avatars
+    const userFrames = view.querySelectorAll(USER_FRAME_SEL);
+    for (let i = 0; i < userFrames.length; i += 1) {
+      const frame = userFrames[i];
+      const bubble = frame.querySelector(`:scope > ${USER_BUBBLE_SEL}`);
+      const existing = frame.querySelector(`:scope > .${AVATAR_CLASS}.is-user`);
+      const hasContent = Boolean(bubble && bubble.childNodes.length > 0 && (bubble.textContent || '').trim().length + bubble.querySelectorAll('img, svg').length > 0);
+      if (!hasContent) {
+        if (existing) existing.remove();
+        continue;
+      }
+      let avatar = existing;
+      if (!avatar) {
+        avatar = document.createElement('div');
+        avatar.className = `${AVATAR_CLASS} is-user`;
+        avatar.setAttribute('aria-hidden', 'true');
+        frame.appendChild(avatar);
+      }
+      renderAvatarContent(avatar, 'user', assets.user);
+    }
+
+    // 4. Sync Agent Response Outer Top-Left Avatars (1 per turn, sticky follow, model + state linked)
+    const viewHasError = !running && hasErrorMarker(view);
+    const agentResponses = Array.from(view.querySelectorAll(AGENT_RESP_SEL));
+    const activeResponses = [];
+    for (let i = 0; i < agentResponses.length; i += 1) {
+      const resp = agentResponses[i];
+      const existingRail = resp.querySelector(`:scope > .${RAIL_CLASS}`);
+      const isLastAndRunning = running && i === agentResponses.length - 1;
+      if (!hasVisibleAgentContent(resp) && !isLastAndRunning) {
+        if (existingRail) existingRail.remove();
+        resp.removeAttribute('data-agy-has-avatar');
+        resp.removeAttribute('data-agy-agent-thinking');
+        resp.removeAttribute('data-agy-agent-error');
+        continue;
+      }
+      activeResponses.push(resp);
+      let rail = existingRail;
+      let avatar = rail?.querySelector(`:scope > .${AVATAR_CLASS}.is-agent`) || null;
+      if (!rail) {
+        rail = document.createElement('div');
+        rail.className = RAIL_CLASS;
+        rail.setAttribute('aria-hidden', 'true');
+        avatar = document.createElement('div');
+        avatar.className = `${AVATAR_CLASS} is-agent`;
+        rail.appendChild(avatar);
+        resp.appendChild(rail);
+      } else if (!avatar) {
+        avatar = document.createElement('div');
+        avatar.className = `${AVATAR_CLASS} is-agent`;
+        rail.appendChild(avatar);
+      }
+      if (resp.getAttribute('data-agy-has-avatar') !== '1') {
+        resp.setAttribute('data-agy-has-avatar', '1');
+      }
+    }
+
+    const latestActive = activeResponses.length > 0 ? activeResponses[activeResponses.length - 1] : null;
+    for (let i = 0; i < activeResponses.length; i += 1) {
+      const resp = activeResponses[i];
+      const isLatest = resp === latestActive;
+      const isThinking = running && isLatest;
+      const isError = hasErrorMarker(resp) || (isLatest && viewHasError);
+
+      if (isThinking) {
+        if (resp.getAttribute('data-agy-agent-thinking') !== '1') {
+          resp.setAttribute('data-agy-agent-thinking', '1');
+        }
+      } else if (resp.hasAttribute('data-agy-agent-thinking')) {
+        resp.removeAttribute('data-agy-agent-thinking');
+      }
+
+      if (isError) {
+        if (resp.getAttribute('data-agy-agent-error') !== '1') {
+          resp.setAttribute('data-agy-agent-error', '1');
+        }
+      } else if (resp.hasAttribute('data-agy-agent-error')) {
+        resp.removeAttribute('data-agy-agent-error');
+      }
+
+      const avatar = resp.querySelector(`:scope > .${RAIL_CLASS} > .${AVATAR_CLASS}.is-agent`);
+      if (avatar) {
+        const src = resolveAgentAvatarSrc(assets, tone, isThinking, isError);
+        renderAvatarContent(avatar, 'hakimi', src);
+      }
+    }
+  };
+
+  const syncAll = () => {
+    if (AgyTweaks.destroyed) return;
+
+    for (const [trigger, obs] of triggerObservers.entries()) {
+      if (!trigger.isConnected) {
+        try { obs.disconnect(); } catch {}
+        triggerObservers.delete(trigger);
+      }
+    }
+    for (const [view, ro] of resizeObservers.entries()) {
+      if (!view.isConnected) {
+        try { ro.disconnect(); } catch {}
+        resizeObservers.delete(view);
+      }
+    }
+
+    const assets = getAvatarAssets();
+    const views = document.querySelectorAll(VIEW_SEL);
+    for (let i = 0; i < views.length; i += 1) {
+      syncConversationView(views[i], assets);
+    }
+  };
+
+  AgyTweaks.subscribeSync(syncAll);
+
+  AgyTweaks.registerCleanup(() => {
+    for (const obs of triggerObservers.values()) {
+      try { obs.disconnect(); } catch {}
+    }
+    triggerObservers.clear();
+
+    for (const ro of resizeObservers.values()) {
+      try { ro.disconnect(); } catch {}
+    }
+    resizeObservers.clear();
+
+    document.querySelectorAll(`.${BACKDROP_CLASS}, .${RAIL_CLASS}, .${AVATAR_CLASS}`).forEach((el) => {
+      try { el.remove(); } catch {}
+    });
+    document.querySelectorAll(VIEW_SEL).forEach((view) => {
+      view.removeAttribute('data-agy-aura-tone');
+      view.removeAttribute('data-agy-conv-thinking');
+      view.removeAttribute('data-agy-avatar-layout');
+    });
+    document.querySelectorAll(AGENT_RESP_SEL).forEach((resp) => {
+      resp.removeAttribute('data-agy-has-avatar');
+      resp.removeAttribute('data-agy-agent-thinking');
+      resp.removeAttribute('data-agy-agent-error');
+    });
+  });
+
+  syncAll();
+})();

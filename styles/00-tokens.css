@@ -106,6 +106,12 @@
   --agy-home-ripple-crest: #ebc975;
   --agy-home-hakimi-ink: #5ea37c;
   --agy-home-hakimi-dot: #549672;
+
+  /* Conversation Stage Ambient Aura & Model-Linked Avatar Tokens */
+  --agy-aura-primary-rgb: 87, 184, 133;
+  --agy-aura-secondary-rgb: 235, 201, 117;
+  --agy-avatar-size: 34px;
+  --agy-avatar-radius: 11px;
 }
 
 html[data-agy-ui-tweaks],
