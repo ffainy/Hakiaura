@@ -5,16 +5,109 @@
   <p><a href="./README.md">简体中文</a> · <strong>English</strong></p>
 </div>
 
-When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) settles rigid high-contrast panels into a `#131a14` deep pine-needle canvas, edged with emerald light and restrained warm gold: seldom-used top and side bars tuck quietly behind frosted glass until your cursor approaches; perched on the composer is Hakiaura's signature cat-eared, pink-and-gold heterochromia **Hakimi** desktop mascot (defaulting to crisp `69×66` pixel art, right-click switchable to high-res Chibi) with independent natural blinking, glancing, and animated cat ears that react as you type, think, run tools, await approval, hit low quota, or doze off late at night — rub her head to pet, drag her by the collar, or right-click to feed rice or toggle quiet focus mode; open a fresh chat and you're greeted by a WebGL2 mossy particle-mist floor that ripples beneath your pointer, beneath a softly glowing four-point star and a timely line — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
+When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) settles rigid high-contrast panels into a `#131a14` deep pine-needle canvas, edged with emerald light and restrained warm gold: seldom-used top and side bars tuck quietly behind frosted glass until your cursor approaches; the conversation stage rests on a subtle architectural grid lit by a model-linked canopy aura, flanked by 34px squircle companion avatars that automatically swap expressions by model and state; perched on the composer is Hakiaura's signature cat-eared, pink-and-gold heterochromia **Hakimi** desktop mascot (defaulting to crisp `69×66` pixel art, right-click switchable to high-res Chibi); open a fresh chat and you're greeted by a WebGL2 mossy particle-mist floor that ripples beneath your pointer, beneath a softly glowing four-point star and a timely line — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
+
+<p align="center">
+  <img src="./docs/showcase/04-conversation.jpg" alt="Hakiaura Conversation Canvas & Dual Companion Avatars" width="100%" />
+</p>
+
+---
+
+## Showcase
+
+### 1. Interactive WebGL2 Home Stage & 5% SSR Golden Easter Egg
+
+A WebGL2 drifting-mist glyph ripple floor paired with a luminous mossy particle-quote hero using standalone display fonts. Sweep your cursor for emerald ripples, or click anywhere to reveal 3 non-repeating Hakimi portraits — with a 5% chance to trigger the rare golden **SSR Chibi Shuangyao** Easter egg.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/showcase/01-home-stage.jpg" alt="Interactive Home Stage Feature Callouts" width="100%" />
+      <br /><sub><b>Home Stage Overview</b> · WebGL2 mist & portrait, toolbar pins, passive HUD & pixel mascot</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/showcase/02-home-ssr.jpg" alt="5% Rare SSR Golden Chibi Shuangyao Easter Egg" width="100%" />
+      <br /><sub><b>5% Rare Easter Egg</b> · Golden halftone SSR Chibi Shuangyao</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="./docs/showcase/anim-home-stage.webp" alt="Live Demo of WebGL2 Home Stage Ripples and Portrait" width="92%" />
+  <br /><sub><b>Live Demo</b> · Pointer wake ripples → Click to breach Hakimi from the mist → Dive splash & seamless quote swap</sub>
+</p>
+
+---
+
+### 2. Edge-Hover Frosted Glass Sidebar
+
+Collapse the sidebar (`Ctrl+B`) to enjoy an unobstructed centered reading column. Move your cursor to the left edge to glide open the draggable frosted-glass drawer without shifting conversation layout, with a minimal three-icon footer tucked cleanly below.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/showcase/03-sidebar-peek.jpg" alt="Edge-Hover Frosted Sidebar Feature Callouts" width="100%" />
+      <br /><sub><b>Frosted Peek Drawer</b> · Floating overlay, zero layout shift & minimal 3-icon footer</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/showcase/anim-sidebar-peek.webp" alt="Live Demo of Hovering Edge Sidebar Open and Close" width="100%" />
+      <br /><sub><b>Live Demo</b> · Glide cursor to left edge to open; move back to dismiss</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+### 3. 18-Column Periodic Table Model Selector
+
+Click the model badge in the composer to open a frosted 18-column periodic table modal: available model elements light up automatically, showing instant hover previews and one-click `Effort` tier buttons (`Alt`/`Shift`-click anytime to fall back to the native menu).
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/showcase/05-periodic-table.jpg" alt="Periodic Table Model Selector Callouts" width="100%" />
+      <br /><sub><b>Periodic Model Picker</b> · Lit model tiles, live hover details & Effort switcher</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/showcase/anim-periodic-table.webp" alt="Live Demo of Periodic Table Hover Switching" width="100%" />
+      <br /><sub><b>Live Demo</b> · Hover across Ne / C / H for real-time card & effort updates</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+### 4. Hakimi V3 Desktop Mascot (Pixel / High-Res Chibi)
+
+A layered desktop character engine built specifically for Antigravity: behind-head animated cat ears (3-frame pixel ears in pixel mode, spring physics in Chibi mode), natural random blinking & glancing, and 19 custom 2x pixel head FX sprites across **12 real AGY states (48 variants)** — with headpats, pokes, 4x tickle/hiss, collar drag, rice feeding, and quiet focus mode.
+
+<p align="center">
+  <img src="./docs/showcase/06-mascot-menu.jpg" alt="Hakimi V3 Pixel Mascot and Linear SVG Context Menu" width="84%" />
+  <br /><sub><b>Pixel Mascot & 15px Linear SVG Context Menu</b> · Switch Pixel / Chibi skins, feed rice, or enable quiet mode</sub>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/showcase/anim-mascot-pixel.webp" alt="Live Demo of Pixel Hakimi Interactions" width="100%" />
+      <br /><sub><b>True Pixel (69×66 Default)</b> · Headpat → Poke → 4x Tickle/Hiss → Feed Rice</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/showcase/anim-mascot-chibi.webp" alt="Live Demo of High-Res Chibi Hakimi Interactions" width="100%" />
+      <br /><sub><b>High-Res Chibi (Right-Click)</b> · Spring cat ears → Headpat hearts → Poke → Feed Rice</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## What It Brings
 
-- **Calm Mossy Deep-Forest Aesthetic**: Dedicated dark palette, frosted-glass sidebar and command palette (`Ctrl+Shift+P` / `Ctrl+K`), softly glowing focused composer, plus a `2px` smooth-gliding emerald caret.
+- **Calm Mossy Deep-Forest Aesthetic**: Unified four-layer design token system, frosted-glass sidebar and command palette (`Ctrl+Shift+P` / `Ctrl+K`), softly glowing focused composer, plus a `2px` smooth-gliding emerald caret.
+- **Refined Conversation Stage & Outer Companion Avatars**: `36px` architectural grid, top `1px` glass specular rim, scroll edge feathering, and model-linked dual-tone canopy aura; emerald-gold spine user cards paired with `34px` outer squircle avatars (warm-gold star badge for you + sticky Hakimi companion that automatically switches faces for Neon / Carbon / Hydrogen / thinking / error states, tucking inline on narrow widths, with hot-reloadable overrides in `~/.gemini/config/hakiaura/avatars/`).
 - **Unobtrusive Workflow Polish**: Auto-hiding top-left menu and minimal three-icon footer, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, **universal top-right toolbar plugin pins** (pin/unpin any aux-pane plugin from the `... → Plugins` submenu, pre-pinning `Git Tree` by default for flicker-free one-click toggle with live active state), right-shifted navigation rail with serif preview cards, and automatic thinking-block expansion (without overriding manual collapses).
-- **Glanceable Micro-Widgets**: Zero-polling dual-capsule quota HUD reading passively from host Redux cache, an `18`-column periodic-table model selector (`Alt`/`Shift`-click anytime to fall back to the native menu), and an AGY-desktop-native **Hakimi Mascot** — defaulting to **lossless `69×66` Pixel** with right-click persistent switching to **High-Res Chibi**; built from 12 layered catgirl poses with independent blinking/glancing and behind-head ear animation (3-frame hard-alpha pixel ears + 19 custom 2x pixel FX sprites & RPG bubbles in pixel mode; spring-physics ears & soft FX in Chibi mode), covering 12 real AGY desktop states across 48 randomized variants (composer listening, tool execution, approval waiting, stop/cancel reaction, HUD low-quota link, late-night sleep, etc.) plus hover headpats, pokes, combo tickle/hiss, collar drag, rice feeding, and quiet mode.
-- **Interactive New-Chat Home Stage**: WebGL2 drifting-mist character ripples paired with a luminous mossy particle-quote hero using standalone display fonts (independent of `typography.jsonc`); click anywhere to reveal 3 non-repeating Gemini-chan portraits from the mist, with a 5% chance to drop the golden **SSR Chibi Shuangyao** Easter egg.
+- **Glanceable Micro-Widgets**: Zero-polling dual-capsule quota HUD reading passively from host Redux cache, an `18`-column periodic-table model selector, and the dual-skin **Hakimi V3 Desktop Mascot** (`69×66` lossless pixel default / switchable high-res Chibi).
+- **Interactive New-Chat Home Stage**: WebGL2 drifting-mist character ripples paired with a luminous mossy particle-quote hero using standalone display fonts (independent of `typography.jsonc`); click anywhere to reveal 3 non-repeating Hakimi portraits from the mist, with a 5% chance to drop the golden **SSR Chibi Shuangyao** Easter egg.
 - **Zoned CJK / Latin Typography Engine**: Fine-tune UI chrome, body text, Markdown headings, code blocks, and the right-hand Git tree independently in `typography.jsonc`, with weight-based font-family mapping, CJK optical scaling, and hot reload.
 
 ---
@@ -37,8 +130,9 @@ When you are writing code or thinking through a problem, the interface shouldn't
 
 - **Internal Structure** (Node 22+, zero build step, zero external dependencies; injected and hot-reloaded over local CDP):
   - `styles/00~50-*.css`: Palette tokens, app shell, conversation stream, composer, widgets, and home stage styles
-  - `scripts/00~60-*.js`: Lifecycle & observers, edge drawer, toolbar plugin pins, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, and WebGL2 home stage
-  - `assets/`: Plugin emblem (`logo.svg`), layered Hakimi (Pixel / Chibi) mascot sprites, and home stage Gemini-chan grayscale portraits
+  - `scripts/00~60-*.js`: Lifecycle & observers, edge drawer, toolbar plugin pins, conversation polish & dual avatars, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, and WebGL2 home stage
+  - `assets/`: Plugin emblem (`logo.svg`), multi-state companion avatars (`avatars/`), inline toolbar SVGs (`toolbar-icons/`), layered Hakimi mascot sprites (`mascot/`), and home stage portraits (`home/`)
+  - `docs/showcase/`: README showcase posters and live animated WebP previews
   - `typography.jsonc`: Zoned CJK / Latin typography rules
   - `sidecars/ui_tweaks/`: CDP watcher/injector, font CSS compiler, and host-exit watchdog
 
