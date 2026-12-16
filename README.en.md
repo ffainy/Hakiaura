@@ -1,11 +1,11 @@
 <div align="center">
   <img src="./assets/logo.svg" alt="Hakiaura Logo" width="112" height="112" />
   <h1>Hakiaura</h1>
-  <p><em>Tuck Antigravity desktop into a quiet, breathing mossy forest.</em></p>
+  <p><em>A breathing, multi-theme frosted-glass UI/UX suite for Antigravity desktop — from quiet mossy forest to sunlit cream paper.</em></p>
   <p><a href="./README.md">简体中文</a> · <strong>English</strong></p>
 </div>
 
-When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) settles rigid high-contrast panels into a `#131a14` deep pine-needle canvas, edged with emerald light and restrained warm gold: seldom-used top and side bars tuck quietly behind frosted glass until your cursor approaches; the conversation stage rests on a subtle architectural grid lit by a model-linked canopy aura, flanked by 34px squircle companion avatars that automatically swap expressions by model and state; perched on the composer is Hakiaura's signature cat-eared, pink-and-gold heterochromia **Hakimi** desktop mascot (defaulting to crisp `69×66` pixel art, right-click switchable to high-res Chibi); open a fresh chat and you're greeted by a WebGL2 mossy particle-mist floor that ripples beneath your pointer, beneath a softly glowing four-point star and a timely line — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
+When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) brings a declarative dark & light theme compiler to Antigravity: sink rigid high-contrast panels into the `#131a14` **Mossy Deep Forest** dark theme, or switch with one click to **Sunlit Cream**, a warm reading-by-the-window light theme with roasted caramel accents — all managed from the dedicated Hakiaura Settings modal (`Ctrl+Shift+H` or the four-point star trigger). Unified layered frosted glass ties together the peek sidebar, command palette, settings dialogs, and popovers; the conversation stage rests on an architectural grid lit by a model-linked aura, flanked by 34px squircle companion avatars; perched on the composer is Hakiaura's signature cat-eared, pink-and-gold heterochromia **Hakimi** desktop mascot (defaulting to crisp `69×66` pixel art, switchable to high-res Chibi); open a fresh chat and you're greeted by a WebGL2 particle-mist floor that ripples beneath your pointer under a particle-etched hero quote — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
 
 <p align="center">
   <img src="./docs/showcase/04-conversation.jpg" alt="Hakiaura Conversation Canvas & Dual Companion Avatars" width="100%" />
@@ -103,11 +103,13 @@ A layered desktop character engine built specifically for Antigravity: behind-he
 
 ## What It Brings
 
-- **Calm Mossy Deep-Forest Aesthetic**: Unified four-layer design token system, frosted-glass sidebar and command palette (`Ctrl+Shift+P` / `Ctrl+K`), softly glowing focused composer, plus a `2px` smooth-gliding emerald caret.
-- **Refined Conversation Stage & Outer Companion Avatars**: `36px` architectural grid, top `1px` glass specular rim, scroll edge feathering, and model-linked dual-tone canopy aura; emerald-gold spine user cards paired with `34px` outer squircle avatars (warm-gold star badge for you + sticky Hakimi companion that automatically switches faces for Neon / Carbon / Hydrogen / thinking / error states, tucking inline on narrow widths, with hot-reloadable overrides in `~/.gemini/config/hakiaura/avatars/`).
-- **Unobtrusive Workflow Polish**: Auto-hiding top-left menu and minimal three-icon footer, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, **universal top-right toolbar plugin pins** (pin/unpin any aux-pane plugin from the `... → Plugins` submenu, pre-pinning `Git Tree` by default for flicker-free one-click toggle with live active state), right-shifted navigation rail with serif preview cards, and automatic thinking-block expansion (without overriding manual collapses).
+- **Declarative Dark & Light Theme Engine + Unified Frosted Glass**: Ships with **Mossy Deep Forest (dark)** and **Sunlit Cream (light)** presets compiled from `themes/*.jsonc`, with zero-build hot reload for custom user themes dropped into `~/.gemini/config/hakiaura/themes/`. A unified multi-layer frosted-glass system aligns the peek sidebar, `Ctrl+P` / `Ctrl+K` command palette, two-pane AGY Settings modal, Periodic Table, and popovers, paired with a `2px` smooth-gliding caret.
+- **Dedicated Hakiaura Settings Modal**: Open from the toolbar/sidebar four-point star icon, mascot context menu, or `Ctrl+Shift+H` to preview and switch themes live, filter dark/light schemes, toggle model color modes, and control the Hakimi mascot — styled in relative `rem` units so typography scales automatically with Antigravity's host font-size setting.
+- **Standalone Model Color Registry**: Decouples model identity colors and 18-column periodic-table tile palettes from individual themes via `themes/_models.jsonc` (overridable at `~/.gemini/config/hakiaura/models.jsonc`), automatically harmonizing colors to any dark or light theme with a one-click **Harmonized / Vivid** switch.
+- **Refined Conversation Stage & Outer Companion Avatars**: `36px` architectural grid, top `1px` glass specular rim, seamless alpha-masked scroll-edge feathering, and model-linked dual-tone aura; accent-gold spine user cards paired with `34px` outer squircle avatars (warm-gold star badge for you + sticky Hakimi companion that automatically switches faces for Neon / Carbon / Hydrogen / thinking / error states, tucking inline on narrow widths, with hot-reloadable overrides in `~/.gemini/config/hakiaura/avatars/`).
+- **Unobtrusive Workflow Polish**: Auto-hiding top-left menu and minimal footer dock, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, **universal top-right toolbar plugin pins** (pin/unpin any aux-pane plugin from the `... → Plugins` submenu, pre-pinning `Git Tree` by default for flicker-free one-click toggle with live active state), right-shifted navigation rail with serif preview cards, and automatic thinking-block expansion (without overriding manual collapses).
 - **Glanceable Micro-Widgets**: Zero-polling dual-capsule quota HUD reading passively from host Redux cache, an `18`-column periodic-table model selector, and the dual-skin **Hakimi V3 Desktop Mascot** (`69×66` lossless pixel default / switchable high-res Chibi).
-- **Interactive New-Chat Home Stage**: WebGL2 drifting-mist character ripples paired with a luminous mossy particle-quote hero using standalone display fonts (independent of `typography.jsonc`); click anywhere to reveal 3 non-repeating Hakimi portraits from the mist, with a 5% chance to drop the golden **SSR Chibi Shuangyao** Easter egg.
+- **Interactive New-Chat Home Stage**: WebGL2 drifting-mist character ripples (re-tinted live on theme switch) paired with a particle-etched hero quote calibrated for both dark and light schemes (independent of `typography.jsonc`); click anywhere to reveal 3 non-repeating Hakimi portraits from the mist, with a 5% chance to drop the golden **SSR Chibi Shuangyao** Easter egg.
 - **Zoned CJK / Latin Typography Engine**: Fine-tune UI chrome, body text, Markdown headings, code blocks, and the right-hand Git tree independently in `typography.jsonc`, with weight-based font-family mapping, CJK optical scaling, and hot reload.
 
 ---
@@ -128,19 +130,23 @@ A layered desktop character engine built specifically for Antigravity: behind-he
 }
 ```
 
-- **Internal Structure** (Node 22+, zero build step, zero external dependencies; injected and hot-reloaded over local CDP):
-  - `styles/00~50-*.css`: Palette tokens, app shell, conversation stream, composer, widgets, and home stage styles
-  - `scripts/00~60-*.js`: Lifecycle & observers, edge drawer, toolbar plugin pins, conversation polish & dual avatars, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, and WebGL2 home stage
+- **Internal Structure** (Node 22+, zero build step, zero external dependencies; injected and hot-reloaded over local CDP under an isolated `hakiaura-` namespace):
+  - `themes/`: Declarative JSONC theme presets (`moss-forest.jsonc` dark, `sunlit-cream.jsonc` light) and the standalone model color registry (`_models.jsonc`); extensible with hot reload via `~/.gemini/config/hakiaura/themes/` and `models.jsonc`
+  - `styles/00~55-*.css`: Structural tokens, global primitives, shell & command palette, conversation stream, composer, widgets, settings views, and home stage styles (zero hardcoded theme colors)
+  - `scripts/00~70-*.js`: Core lifecycle & theme event bus, edge drawer, toolbar plugin pins, conversation polish & dual avatars, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, WebGL2 home stage, and Hakiaura Settings modal
   - `assets/`: Plugin emblem (`logo.svg`), multi-state companion avatars (`avatars/`), inline toolbar SVGs (`toolbar-icons/`), layered Hakimi mascot sprites (`mascot/`), and home stage portraits (`home/`)
   - `docs/showcase/`: README showcase posters and live animated WebP previews
   - `typography.jsonc`: Zoned CJK / Latin typography rules
-  - `sidecars/ui_tweaks/`: CDP watcher/injector, font CSS compiler, and host-exit watchdog
+  - `sidecars/ui_tweaks/`: CDP watcher/injector & bridge (`main.mjs`), multi-theme compiler (`theme-engine.mjs`), font CSS compiler (`typography.mjs`), and host-exit watchdog
 
 ```bash
-node sidecars/ui_tweaks/main.mjs --once           # Compile and inject into all windows immediately
-node sidecars/ui_tweaks/main.mjs --remove         # Unload all styles and scripts from windows
-node sidecars/ui_tweaks/main.mjs --print-css      # Preview compiled typography CSS
-node sidecars/ui_tweaks/main.mjs --inspect-fonts  # Inspect matched elements and resolved fonts per zone
+node sidecars/ui_tweaks/main.mjs --once                   # Compile and inject into all windows immediately
+node sidecars/ui_tweaks/main.mjs --remove                 # Unload all styles and scripts from windows
+node sidecars/ui_tweaks/main.mjs --list-themes            # List built-in and user theme presets
+node sidecars/ui_tweaks/main.mjs --set-theme sunlit-cream # Switch and persist the active theme
+node sidecars/ui_tweaks/main.mjs --check-theme            # Audit contrast & verify zero hardcoded CSS colors
+node sidecars/ui_tweaks/main.mjs --print-css              # Preview compiled typography CSS
+node sidecars/ui_tweaks/main.mjs --inspect-fonts          # Inspect matched elements and resolved fonts per zone
 ```
 
 ---
