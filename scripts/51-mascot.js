@@ -8,12 +8,15 @@
  * - 12 real AGY desktop states x 3-5 variants + headpat rub, click, 4x tickle/hiss, collar drag, feed, quiet mode
  */
 (() => {
-  const AgyTweaks = globalThis.__agyUiTweaks;
-  const Skins = globalThis.__agyUiTweaksMascotSkins;
-  if (!AgyTweaks || !Skins || !Skins.skins) return;
+  const Hakiaura = globalThis.__hakiaura;
+  const Skins = globalThis.__hakiauraMascotSkins;
+  if (!Hakiaura || !Skins || !Skins.skins) return;
 
-  const SKIN_STORAGE_KEY = 'agy-ui-tweaks:mascot-skin';
-  const QUIET_STORAGE_KEY = 'agy-ui-tweaks:mascot-quiet';
+  const SKIN_STORAGE_KEY = 'hakiaura:mascot-skin';
+  const LEGACY_SKIN_STORAGE_KEY = 'agy-ui-tweaks:mascot-skin';
+  const QUIET_STORAGE_KEY = 'hakiaura:mascot-quiet';
+  const LEGACY_QUIET_STORAGE_KEY = 'agy-ui-tweaks:mascot-quiet';
+  const HIDE_STORAGE_KEY = 'hakiaura:mascot-hidden';
   const DEFAULT_SKIN = 'hakimi-pixel';
 
   const MIN_SHOW_MS = 900;
@@ -317,7 +320,7 @@
      ============================================================================ */
   const readStoredSkin = () => {
     try {
-      const saved = localStorage.getItem(SKIN_STORAGE_KEY);
+      const saved = Hakiaura.migrateStorage(SKIN_STORAGE_KEY, LEGACY_SKIN_STORAGE_KEY);
       if (saved && Skins.skins[saved]) return saved;
     } catch {}
     return null;
@@ -331,7 +334,7 @@
 
   const readQuietMode = () => {
     try {
-      return localStorage.getItem(QUIET_STORAGE_KEY) === '1';
+      return Hakiaura.migrateStorage(QUIET_STORAGE_KEY, LEGACY_QUIET_STORAGE_KEY) === '1';
     } catch {
       return false;
     }
@@ -340,6 +343,20 @@
   const writeQuietMode = (val) => {
     try {
       localStorage.setItem(QUIET_STORAGE_KEY, val ? '1' : '0');
+    } catch {}
+  };
+
+  const readHiddenMode = () => {
+    try {
+      return localStorage.getItem(HIDE_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  const writeHiddenMode = (val) => {
+    try {
+      localStorage.setItem(HIDE_STORAGE_KEY, val ? '1' : '0');
     } catch {}
   };
 
@@ -435,6 +452,7 @@
     runStartedAt: 0,
     lastCancelClickAt: 0,
     quietMode: readQuietMode(),
+    hidden: readHiddenMode(),
     stage: freshStage(Date.now()),
   };
 
@@ -515,7 +533,7 @@
     let acc = 0;
     for (const step of seq) {
       state.stage.blinkSeqTimers.push(setTimeout(() => {
-        if (AgyTweaks.destroyed || !state.bodyImg) return;
+        if (Hakiaura.destroyed || !state.bodyImg) return;
         state.stage.eyeFrame = step.f;
         refreshRigImages();
       }, acc));
@@ -536,7 +554,7 @@
     let acc = 0;
     for (const step of seq) {
       state.stage.blinkSeqTimers.push(setTimeout(() => {
-        if (AgyTweaks.destroyed || !state.bodyImg) return;
+        if (Hakiaura.destroyed || !state.bodyImg) return;
         state.stage.eyeFrame = step.f;
         refreshRigImages();
       }, acc));
@@ -555,7 +573,7 @@
     const span = curKey === 'typing' ? 2800 : 2800;
     state.stage.blinkTimer = setTimeout(() => {
       state.stage.blinkTimer = null;
-      if (AgyTweaks.destroyed) return;
+      if (Hakiaura.destroyed) return;
       if (!document.hidden && isOpenEyePose(state.stage.pose)) {
         if (state.stage.pose === 'idle' && !state.stage.reaction && Math.random() < 0.14) {
           triggerGlance();
@@ -591,7 +609,7 @@
   const runPixelEarLoop = (steps) => {
     let idx = 0;
     const tick = () => {
-      if (AgyTweaks.destroyed || !isPixelSkin() || document.hidden || motionReduced()) return;
+      if (Hakiaura.destroyed || !isPixelSkin() || document.hidden || motionReduced()) return;
       const [l, r, ms] = steps[idx % steps.length];
       state.stage.pxEarL = l;
       state.stage.pxEarR = r;
@@ -677,7 +695,7 @@
       let acc = 0;
       for (const [l, r, ms] of seq) {
         state.stage.earSeqTimers.push(setTimeout(() => {
-          if (AgyTweaks.destroyed) return;
+          if (Hakiaura.destroyed) return;
           state.stage.pxEarL = l;
           state.stage.pxEarR = r;
           refreshEars();
@@ -685,7 +703,7 @@
         acc += ms;
       }
       state.stage.earSeqTimers.push(setTimeout(() => {
-        if (!AgyTweaks.destroyed) applyBaseEarPosture(restoreMood);
+        if (!Hakiaura.destroyed) applyBaseEarPosture(restoreMood);
       }, acc + 30));
       return;
     }
@@ -739,7 +757,7 @@
     const delay = sleepMode ? (6000 + Math.random() * 5000) : (3200 + Math.random() * 4000);
     state.stage.earAutoTimer = setTimeout(() => {
       state.stage.earAutoTimer = null;
-      if (AgyTweaks.destroyed) return;
+      if (Hakiaura.destroyed) return;
       if (!document.hidden && !state.stage.reaction) {
         const curKey = state.stage.current?.key || 'idle';
         const mood = baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id);
@@ -771,7 +789,7 @@
     if (!layer || !layer.isConnected || document.hidden || motionReduced() || state.quietMode) return;
     if (layer.childElementCount >= 10) return;
     const el = document.createElement('span');
-    el.className = `agy-mascot-fx-p ${cls || ''}`;
+    el.className = `hakiaura-mascot-fx-p ${cls || ''}`;
     el.textContent = text;
     if (color) el.style.color = color;
     el.style.left = `calc(50% + ${Math.round(startX)}px)`;
@@ -798,7 +816,7 @@
     const sp = renderPixelSprite(sprite, colorA, colorB);
     if (!sp) return;
     const el = document.createElement('img');
-    el.className = 'agy-mascot-fx-px';
+    el.className = 'hakiaura-mascot-fx-px';
     el.src = sp.url;
     el.width = sp.w;
     el.height = sp.h;
@@ -827,7 +845,7 @@
     if (!layer || !layer.isConnected || document.hidden || motionReduced() || state.quietMode) return;
     if (layer.childElementCount >= 10) return;
     const el = document.createElement('span');
-    el.className = `agy-mascot-fx-p ${cls || 'is-code'}`;
+    el.className = `hakiaura-mascot-fx-p ${cls || 'is-code'}`;
     el.textContent = text;
     el.style.left = `calc(50% + ${Math.round(startX)}px)`;
     el.style.top = `${Math.round(startY)}px`;
@@ -1014,13 +1032,13 @@
     if (fxKind === 'orbit') {
       if (isPixelSkin()) {
         const box = document.createElement('span');
-        box.className = 'agy-mascot-px-orbit';
+        box.className = 'hakiaura-mascot-px-orbit';
         const cols = ['#f376b8', '#f4c85b', '#9ca8ff', '#72d19e'];
         cols.forEach((c, idx) => {
           const sp = renderPixelSprite('star-sm', c, '#ffffff');
           if (!sp) return;
           const st = document.createElement('img');
-          st.className = 'agy-mascot-px-orbit-star';
+          st.className = 'hakiaura-mascot-px-orbit-star';
           st.src = sp.url;
           st.width = sp.w;
           st.height = sp.h;
@@ -1031,9 +1049,9 @@
         state.fxLayer.appendChild(box);
       } else {
         const ring = document.createElement('span');
-        ring.className = 'agy-mascot-fx-orbit';
+        ring.className = 'hakiaura-mascot-fx-orbit';
         const dot = document.createElement('span');
-        dot.className = 'agy-mascot-fx-orbit-dot';
+        dot.className = 'hakiaura-mascot-fx-orbit-dot';
         ring.appendChild(dot);
         state.fxLayer.appendChild(ring);
       }
@@ -1094,7 +1112,7 @@
   };
 
   const isLowQuota = () => {
-    const pct = AgyTweaks.latestQuotaPct;
+    const pct = Hakiaura.latestQuotaPct;
     return typeof pct === 'number' && Number.isFinite(pct) && pct > 0 && pct < 15;
   };
 
@@ -1231,7 +1249,7 @@
 
     state.stage.variantTimer = setTimeout(() => {
       state.stage.variantTimer = null;
-      if (AgyTweaks.destroyed || document.hidden || !state.stage.current) return;
+      if (Hakiaura.destroyed || document.hidden || !state.stage.current) return;
       if (state.stage.reaction || state.stage.current.key !== key) return;
       const nextVar = returnToCalm
         ? (list.find((v) => v.id === 'breathe') || pickVariantForState(key, false))
@@ -1289,7 +1307,7 @@
   };
 
   function stepMascot() {
-    if (AgyTweaks.destroyed || !state.root) return;
+    if (Hakiaura.destroyed || !state.root) return;
     const now = Date.now();
     if (state.stage.waking && state.stage.current?.key === 'waking' && now - state.stage.current.start >= 1100) {
       state.stage.waking = false;
@@ -1428,11 +1446,14 @@
     quiet: [
       ['path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }],
     ],
+    settings: [
+      ['path', { d: 'M12 3c.6 5.4 3.6 8.4 9 9-5.4.6-8.4 3.6-9 9-.6-5.4-3.6-8.4-9-9 5.4-.6 8.4-3.6 9-9Z' }],
+    ],
   };
 
   const buildMenuIcon = (iconKey) => {
     const slot = document.createElement('span');
-    slot.className = 'agy-mascot-menu-icon';
+    slot.className = 'hakiaura-mascot-menu-icon';
     slot.setAttribute('aria-hidden', 'true');
     const shapes = iconKey ? MENU_ICON_SHAPES[iconKey] : null;
     if (shapes) {
@@ -1461,31 +1482,31 @@
     if (entries.length === 0) return;
 
     const menu = document.createElement('div');
-    menu.className = 'agy-mascot-menu';
+    menu.className = 'hakiaura-mascot-menu';
     menu.setAttribute('role', 'menu');
 
     const title = document.createElement('div');
-    title.className = 'agy-mascot-menu-title';
+    title.className = 'hakiaura-mascot-menu-title';
     title.textContent = '哈基米桌面宠物';
     menu.appendChild(title);
 
     const addAction = (iconKey, label, active, onClick) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `agy-mascot-menu-item${active ? ' is-active' : ''}`;
+      btn.className = `hakiaura-mascot-menu-item${active ? ' is-active' : ''}`;
       btn.setAttribute('role', 'menuitem');
 
       const main = document.createElement('span');
-      main.className = 'agy-mascot-menu-main';
+      main.className = 'hakiaura-mascot-menu-main';
       main.appendChild(buildMenuIcon(iconKey));
 
       const left = document.createElement('span');
-      left.className = 'agy-mascot-menu-label';
+      left.className = 'hakiaura-mascot-menu-label';
       left.textContent = label;
       main.appendChild(left);
 
       const check = document.createElement('span');
-      check.className = 'agy-mascot-menu-check';
+      check.className = 'hakiaura-mascot-menu-check';
       check.textContent = active ? '✓' : '';
 
       btn.appendChild(main);
@@ -1504,7 +1525,7 @@
     }
 
     const sep = document.createElement('div');
-    sep.className = 'agy-mascot-menu-sep';
+    sep.className = 'hakiaura-mascot-menu-sep';
     menu.appendChild(sep);
 
     addAction('dice', '随机换个花样动作', false, () => {
@@ -1516,6 +1537,13 @@
     });
     addAction('rice', '投喂一碗大米', false, triggerFeed);
     addAction('quiet', '安静专注模式', state.quietMode, toggleQuietMode);
+
+    const sepSettings = document.createElement('div');
+    sepSettings.className = 'hakiaura-mascot-menu-sep';
+    menu.appendChild(sepSettings);
+    addAction('settings', 'Hakiaura 设置…', false, () => {
+      Hakiaura.openSettings?.();
+    });
 
     document.body.appendChild(menu);
     const rect = menu.getBoundingClientRect();
@@ -1532,7 +1560,7 @@
   const buildNode = () => {
     const scale = Number.isFinite(skin.scale) ? skin.scale : 2;
     const root = document.createElement('span');
-    root.className = 'agy-mascot';
+    root.className = 'hakiaura-mascot';
     root.setAttribute('aria-hidden', 'true');
     root.setAttribute('data-skin', activeName);
     if (isPixelSkin()) root.setAttribute('data-pixelated', '1');
@@ -1540,40 +1568,40 @@
     const boxW = (skin.width || 69) * scale;
     const boxH = (skin.height || 66) * scale;
     const hitBox = skin.hitBox || { left: 14, top: 10, width: 110, height: 118 };
-    root.style.setProperty('--agy-mascot-scale', String(scale));
-    root.style.setProperty('--agy-mascot-box-w', `${boxW}px`);
-    root.style.setProperty('--agy-mascot-box-h', `${boxH}px`);
-    root.style.setProperty('--agy-mascot-right', `${skin.right ?? 10}px`);
-    root.style.setProperty('--agy-mascot-bottom-offset', `${skin.bottomOffset ?? -3}px`);
-    root.style.setProperty('--agy-mascot-hit-left', `${hitBox.left}px`);
-    root.style.setProperty('--agy-mascot-hit-top', `${hitBox.top}px`);
-    root.style.setProperty('--agy-mascot-hit-w', `${hitBox.width}px`);
-    root.style.setProperty('--agy-mascot-hit-h', `${hitBox.height}px`);
+    root.style.setProperty('--hakiaura-mascot-scale', String(scale));
+    root.style.setProperty('--hakiaura-mascot-box-w', `${boxW}px`);
+    root.style.setProperty('--hakiaura-mascot-box-h', `${boxH}px`);
+    root.style.setProperty('--hakiaura-mascot-right', `${skin.right ?? 10}px`);
+    root.style.setProperty('--hakiaura-mascot-bottom-offset', `${skin.bottomOffset ?? -3}px`);
+    root.style.setProperty('--hakiaura-mascot-hit-left', `${hitBox.left}px`);
+    root.style.setProperty('--hakiaura-mascot-hit-top', `${hitBox.top}px`);
+    root.style.setProperty('--hakiaura-mascot-hit-w', `${hitBox.width}px`);
+    root.style.setProperty('--hakiaura-mascot-hit-h', `${hitBox.height}px`);
 
     const fxLayer = document.createElement('span');
-    fxLayer.className = 'agy-mascot-fx';
+    fxLayer.className = 'hakiaura-mascot-fx';
     root.appendChild(fxLayer);
 
     const bubble = document.createElement('span');
-    bubble.className = 'agy-mascot-bubble';
+    bubble.className = 'hakiaura-mascot-bubble';
     root.appendChild(bubble);
 
     const rig = document.createElement('span');
-    rig.className = 'agy-mascot-rig';
+    rig.className = 'hakiaura-mascot-rig';
     rig.dataset.anim = 'breathe';
 
     const earL = document.createElement('img');
-    earL.className = 'agy-mascot-ear agy-mascot-ear-l';
+    earL.className = 'hakiaura-mascot-ear hakiaura-mascot-ear-l';
     earL.alt = '';
     earL.draggable = false;
 
     const earR = document.createElement('img');
-    earR.className = 'agy-mascot-ear agy-mascot-ear-r';
+    earR.className = 'hakiaura-mascot-ear hakiaura-mascot-ear-r';
     earR.alt = '';
     earR.draggable = false;
 
     const bodyImg = document.createElement('img');
-    bodyImg.className = 'agy-mascot-body';
+    bodyImg.className = 'hakiaura-mascot-body';
     bodyImg.alt = '';
     bodyImg.draggable = false;
 
@@ -1583,7 +1611,7 @@
     root.appendChild(rig);
 
     const hit = document.createElement('span');
-    hit.className = 'agy-mascot-hit';
+    hit.className = 'hakiaura-mascot-hit';
     hit.title = `${skin.label || activeName}（头顶划动摸头 · 左键戳 · 拖动拎起 · 右键设置）`;
 
     hit.addEventListener('contextmenu', (ev) => {
@@ -1710,7 +1738,7 @@
     state.bodyImg = built.bodyImg;
     state.fxLayer = built.fxLayer;
     state.bubble = built.bubble;
-    card.setAttribute('data-agy-mascot-anchor', 'composer');
+    card.setAttribute('data-hakiaura-mascot-anchor', 'composer');
     card.appendChild(state.root);
     state.anchor = card;
     scheduleNextBlink();
@@ -1730,8 +1758,8 @@
     stopFx();
     state.root?.remove();
     if (state.anchor) {
-      state.anchor.removeAttribute('data-agy-mascot-anchor');
-      state.anchor.style?.removeProperty?.('--agy-mascot-lift');
+      state.anchor.removeAttribute('data-hakiaura-mascot-anchor');
+      state.anchor.style?.removeProperty?.('--hakiaura-mascot-lift');
     }
     state.root = null;
     state.rig = null;
@@ -1806,11 +1834,11 @@
       document.querySelector('[data-testid="slash-command-menu"], [data-testid="mention-menu"]'),
     );
     if (hasPopup) {
-      if (inputBox.getAttribute('data-agy-mascot-tucked') !== '1') {
-        inputBox.setAttribute('data-agy-mascot-tucked', '1');
+      if (inputBox.getAttribute('data-hakiaura-mascot-tucked') !== '1') {
+        inputBox.setAttribute('data-hakiaura-mascot-tucked', '1');
       }
-    } else if (inputBox.hasAttribute('data-agy-mascot-tucked')) {
-      inputBox.removeAttribute('data-agy-mascot-tucked');
+    } else if (inputBox.hasAttribute('data-hakiaura-mascot-tucked')) {
+      inputBox.removeAttribute('data-hakiaura-mascot-tucked');
     }
   };
 
@@ -1826,7 +1854,11 @@
   };
 
   const syncMascot = () => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
+    if (state.hidden) {
+      if (state.root) unmountMascot();
+      return;
+    }
     const card = resolvePrimaryComposerCard();
     if (!card) {
       unmountMascot();
@@ -1840,8 +1872,8 @@
       mountToAnchor(card);
       needsStep = true;
     } else if (state.root.parentElement !== card) {
-      state.anchor?.removeAttribute('data-agy-mascot-anchor');
-      card.setAttribute('data-agy-mascot-anchor', 'composer');
+      state.anchor?.removeAttribute('data-hakiaura-mascot-anchor');
+      card.setAttribute('data-hakiaura-mascot-anchor', 'composer');
       card.appendChild(state.root);
       state.anchor = card;
       needsStep = true;
@@ -1908,7 +1940,7 @@
         applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
         scheduleNextBlink();
         scheduleNextEarTwitch();
-        if (!AgyTweaks.destroyed) AgyTweaks.scheduleSync();
+        if (!Hakiaura.destroyed) Hakiaura.scheduleSync();
       }
     } catch {}
   };
@@ -1943,7 +1975,7 @@
   };
 
   const onComposerInput = (ev) => {
-    if (AgyTweaks.destroyed || !state.root) return;
+    if (Hakiaura.destroyed || !state.root) return;
     const target = ev.target;
     if (!target || !target.closest?.('[data-testid="agent-input-box"]')) return;
     const now = Date.now();
@@ -1958,19 +1990,55 @@
     }
   };
 
+  const setQuietMode = (next) => {
+    const val = Boolean(next);
+    if (state.quietMode === val) return;
+    toggleQuietMode();
+  };
+
+  const setHiddenMode = (next) => {
+    const val = Boolean(next);
+    if (state.hidden === val) return;
+    state.hidden = val;
+    writeHiddenMode(val);
+    if (val) {
+      unmountMascot();
+    } else {
+      syncMascot();
+    }
+  };
+
+  Hakiaura.mascot = {
+    getState: () => ({
+      skin: activeName,
+      quietMode: state.quietMode,
+      hidden: state.hidden,
+    }),
+    listSkins: () => listSwitchableSkins().map(([id, cfg]) => ({
+      id,
+      label: cfg.label || id,
+      pixelated: Boolean(cfg.pixelated),
+    })),
+    setSkin: (id) => switchSkin(id),
+    setQuiet: (val) => setQuietMode(val),
+    setHidden: (val) => setHiddenMode(val),
+    feed: () => triggerFeed(),
+  };
+
   document.addEventListener('pointerdown', onGlobalPointerDown, { passive: true, capture: true });
   document.addEventListener('keydown', onGlobalKeyDown, { passive: true });
   document.addEventListener('input', onComposerInput, { passive: true, capture: true });
   document.addEventListener('visibilitychange', onVisibilityChange);
   window.addEventListener('blur', closeSkinMenu);
-  AgyTweaks.subscribeSync(syncMascot);
-  AgyTweaks.registerCleanup(() => {
+  Hakiaura.subscribeSync(syncMascot);
+  Hakiaura.registerCleanup(() => {
+    Hakiaura.mascot = null;
     document.removeEventListener('pointerdown', onGlobalPointerDown, true);
     document.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('input', onComposerInput, true);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('blur', closeSkinMenu);
-    document.querySelectorAll('[data-agy-mascot-tucked]').forEach((el) => el.removeAttribute('data-agy-mascot-tucked'));
+    document.querySelectorAll('[data-hakiaura-mascot-tucked]').forEach((el) => el.removeAttribute('data-hakiaura-mascot-tucked'));
     unmountMascot();
   });
 })();

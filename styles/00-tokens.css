@@ -1,275 +1,44 @@
 /* ============================================================================
-   Mossy Deep Forest Green Dark Theme Tokens (Hakiaura Design System)
-   Anchored to dark forest palette (#131a14 / #dcead7 / #ebc975 / #57b885)
+   Hakiaura Structural Design Tokens & Unified Scrollbars
+   (Color tokens are compiled & injected via <style id="hakiaura-theme">)
    ============================================================================ */
 :root {
-  /* Tier 1: Solid & Surface Hierarchy */
-  --agy-canvas: #131a14;
-  --agy-sidebar-bg: #101611;
-  --agy-recessed: #0e140f;
-  --agy-surface: #18221a;
-  --agy-surface-raised: #1e2a20;
-  --agy-surface-glass: #162018;
-  --agy-composer-bg: #101711;
-  --agy-user-bubble: #1d2a20;
-
-  /* Core Accents & Borders */
-  --agy-accent: #57b885;
-  --agy-accent-bright: #72d19e;
-  --agy-gold: #ebc975;
-  --agy-danger: #e87a7a;
-  --agy-danger-bg: rgba(232, 122, 122, 0.14);
-  --agy-danger-hover-bg: rgba(232, 122, 122, 0.24);
-  --agy-danger-border: rgba(232, 122, 122, 0.34);
-
-  --agy-hover-wash: rgba(180, 224, 190, 0.08);
-  --agy-border-subtle: rgba(180, 224, 190, 0.10);
-  --agy-border-strong: rgba(180, 224, 190, 0.18);
-
-  /* Tier 2: Glass-Float (Popovers, Menus, Context/Mention Menus, Tooltips, Toasts) */
-  --agy-glass-float-bg: rgba(18, 28, 21, 0.80);
-  --agy-glass-float-blur: blur(20px) saturate(1.5);
-  --agy-glass-float-border: rgba(188, 232, 200, 0.18);
-  --agy-glass-float-highlight: rgba(235, 252, 239, 0.13);
-  --agy-glass-float-shadow:
-    inset 0 1px 0 var(--agy-glass-float-highlight),
-    0 16px 40px -10px rgba(4, 10, 6, 0.56),
-    0 4px 14px -2px rgba(4, 10, 6, 0.32);
-
-  /* Tier 3: Glass-Modal (FastPick, Periodic Table, Modal Dialogs, Peek Drawer) */
-  --agy-glass-modal-bg: rgba(19, 29, 22, 0.88);
-  --agy-glass-modal-blur: blur(24px) saturate(1.5);
-  --agy-glass-modal-border: rgba(192, 234, 204, 0.22);
-  --agy-glass-modal-highlight: rgba(235, 252, 239, 0.15);
-  --agy-glass-modal-shadow:
-    inset 0 1px 0 var(--agy-glass-modal-highlight),
-    0 26px 68px -12px rgba(3, 8, 5, 0.62),
-    0 8px 24px -4px rgba(3, 8, 5, 0.36);
-  --agy-backdrop-scrim: rgba(5, 10, 6, 0.52);
-
   /* Concentric Radius Scale */
-  --agy-radius-xs: 6px;
-  --agy-radius-sm: 8px;
-  --agy-radius-md: 12px;
-  --agy-radius-lg: 16px;
-  --agy-radius-xl: 20px;
-  --agy-radius-pill: 9999px;
+  --hakiaura-radius-xs: 6px;
+  --hakiaura-radius-sm: 8px;
+  --hakiaura-radius-md: 12px;
+  --hakiaura-radius-lg: 16px;
+  --hakiaura-radius-xl: 20px;
+  --hakiaura-radius-overlay-md: 14px;
+  --hakiaura-radius-overlay-lg: 18px;
+  --hakiaura-radius-pill: 9999px;
 
-  /* Shared Interactive Row & Active Tokens */
-  --agy-item-hover-bg: rgba(180, 224, 190, 0.07);
-  --agy-item-active-bg: linear-gradient(
-    90deg,
-    rgba(87, 184, 133, 0.17) 0%,
-    rgba(180, 224, 190, 0.06) 62%,
-    rgba(180, 224, 190, 0.025) 100%
-  );
-  --agy-item-active-ring: inset 0 0 0 1px rgba(114, 209, 158, 0.18);
+  /* Layout & Surface Opacity Proportions */
+  --hakiaura-sidebar-peek-width: 320px;
+  --hakiaura-sidebar-peek-opacity: 88%;
+  --hakiaura-fastpick-bg-opacity: 88%;
+  --hakiaura-fastpick-menu-opacity: 82%;
+  --hakiaura-nav-card-opacity: 82%;
+  --hakiaura-backdrop-blur: none;
 
-  --agy-sidebar-peek-width: 320px;
-  --agy-sidebar-peek-opacity: 88%;
-  --agy-fastpick-bg-opacity: 88%;
-  --agy-fastpick-menu-opacity: 82%;
-  --agy-nav-card-opacity: 82%;
+  /* Motion Curves */
+  --hakiaura-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --hakiaura-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --agy-link-color: #5cb086;
-  --agy-inline-code-bg: rgba(150, 195, 162, 0.065);
-  --agy-inline-code-border: rgba(150, 195, 162, 0.12);
-  --agy-inline-code-color: #b5cbb9;
-  --agy-code-block-bg: #0e140f;
-  --agy-code-block-border: rgba(150, 195, 162, 0.10);
-
-  --agy-section-title-color: color-mix(in srgb, var(--agy-accent-bright) 58%, var(--foreground, #dcead7));
-  --agy-ws-header-color: var(--agy-gold);
-  --agy-ws-header-icon-color: color-mix(in srgb, var(--agy-gold) 86%, transparent);
-  --agy-selected-accent: var(--agy-accent-bright);
-  --agy-thinking-row-color: #72d19e;
-  --agy-tree-guide-color: rgba(180, 224, 190, 0.09);
-  --agy-tree-guide-active-color: rgba(114, 209, 158, 0.45);
-
-  --agy-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-  --agy-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --agy-scrollbar-thumb: rgba(132, 186, 148, 0.24);
-  --agy-scrollbar-thumb-hover: rgba(114, 209, 158, 0.44);
-  --agy-scrollbar-thumb-active: rgba(114, 209, 158, 0.66);
-
-  --agy-control-bg: rgba(180, 224, 190, 0.045);
-  --agy-control-hover-bg: rgba(180, 224, 190, 0.10);
-  --agy-control-border: rgba(180, 224, 190, 0.11);
-  --agy-control-hover-border: rgba(180, 224, 190, 0.22);
-  --agy-control-ink: #91aa95;
-  --agy-control-hover-ink: #dcead7;
-
-  /* Mossy Forest Interactive Home Stage */
-  --agy-home-ripple-ink: #385442;
-  --agy-home-ripple-wave: #72d19e;
-  --agy-home-ripple-crest: #ebc975;
-  --agy-home-hakimi-ink: #5ea37c;
-  --agy-home-hakimi-dot: #549672;
-
-  /* Conversation Stage Ambient Aura & Model-Linked Avatar Tokens */
-  --agy-aura-primary-rgb: 87, 184, 133;
-  --agy-aura-secondary-rgb: 235, 201, 117;
-  --agy-avatar-size: 34px;
-  --agy-avatar-radius: 11px;
+  /* Conversation Avatar Geometry */
+  --hakiaura-avatar-size: 34px;
+  --hakiaura-avatar-radius: 11px;
 }
 
-html[data-agy-ui-tweaks],
-html[data-agy-ui-tweaks] > body,
-html[data-agy-ui-tweaks] > body.theme-dark,
-html[data-agy-ui-tweaks] > body.dark-theme,
-html[data-agy-ui-tweaks] > body.dark,
-html[data-agy-ui-tweaks] > body.theme-light,
-html[data-agy-ui-tweaks] > body.light-theme,
-html[data-agy-ui-tweaks] > body.light {
-  color-scheme: dark !important;
-
-  /* Core Canvas & Surfaces */
-  --background: #131a14 !important;
-  --content: #131a14 !important;
-  --shell: #131a14 !important;
-  --body-background: #131a14 !important;
-  --shell-canvas: #101611 !important;
-  --sidebar: #101611 !important;
-  --card: #18221a !important;
-  --popover: #18221a !important;
-  --glass: var(--agy-glass-float-bg) !important;
-  --secondary: #212e23 !important;
-  --sidebar-secondary: #212e23 !important;
-  --muted: #18211a !important;
-  --sidebar-muted: #18211a !important;
-  --border: #243226 !important;
-  --card-border: #2c3d2f !important;
-  --glass-border: var(--agy-glass-float-border) !important;
-  --glass-shadow: var(--agy-glass-float-shadow) !important;
-  --scrim: rgba(6, 11, 7, 0.72) !important;
-  --home-glow: radial-gradient(ellipse 65% 45% at 50% 0%, rgba(87, 184, 133, 0.10), transparent 72%) !important;
-  --glass-highlight: rgba(235, 252, 239, 0.14) !important;
-
-  /* Text & Ink */
-  --foreground: #dcead7 !important;
-  --popover-foreground: #dcead7 !important;
-  --secondary-foreground: #a7bea9 !important;
-  --muted-foreground: #7d9681 !important;
-  --placeholder: #5b7360 !important;
-  --code-foreground: #e0efe0 !important;
-
-  /* Semantic Accents & CTA */
-  --primary: #57b885 !important;
-  --primary-foreground: #0c150e !important;
-  --cta: #57b885 !important;
-  --cta-foreground: #0c150e !important;
-  --link: #5cb086 !important;
-  --success: #5ccb8a !important;
-  --warning: #ebc975 !important;
-  --error: #e87a7a !important;
-
-  /* Native NUX Concentric Radii, Focus & Shadows */
-  --nux-radius-md: 12px !important;
-  --nux-radius-lg: 16px !important;
-  --nux-radius-xl: 16px !important;
-  --nux-radius-2xl: 20px !important;
-  --nux-composer-radius: 16px !important;
-  --nux-composer-frame-radius: 17px !important;
-  --nux-focus-ring: rgba(114, 209, 158, 0.55) !important;
-  --nux-chip-shadow: 0 6px 18px -4px rgba(4, 10, 6, 0.52), 0 1px 3px rgba(4, 10, 6, 0.30) !important;
-
-  /* Antigravity Onyx & Selection / Caret / Find / Diff Tokens */
-  --onyx-frame: #0e140f !important;
-  --onyx-well: #151d16 !important;
-  --onyx-raised: #1b251d !important;
-  --onyx-selected: rgba(110, 207, 160, 0.12) !important;
-  --onyx-key: #27362a !important;
-
-  --fg-cursor: #6ecfa0 !important;
-  --focus-ring-color: rgba(87, 184, 133, 0.45) !important;
-  --focus-ring-offset-color: #131a14 !important;
-  --bg-selection: rgba(87, 184, 133, 0.26) !important;
-  --bg-selection-overlay: rgba(87, 184, 133, 0.22) !important;
-  --bg-cursor-line: rgba(180, 224, 190, 0.05) !important;
-  --editor-selection-background: rgba(87, 184, 133, 0.28) !important;
-  --editor-comment-selection-background: rgba(235, 201, 117, 0.22) !important;
-  --editor-find-match-background: rgba(235, 201, 117, 0.28) !important;
-  --editor-find-current-background: rgba(235, 201, 117, 0.48) !important;
-  --editor-find-current-border: rgba(235, 201, 117, 0.82) !important;
-  --editor-diff-inserted-line-background: rgba(87, 184, 133, 0.15) !important;
-  --editor-diff-inserted-text-background: rgba(114, 209, 158, 0.28) !important;
-  --editor-diff-removed-line-background: rgba(232, 122, 122, 0.14) !important;
-  --editor-diff-removed-text-background: rgba(232, 122, 122, 0.28) !important;
-
-  /* Charts & React-Tooltip Tokens */
-  --chart-1: #72d19e !important;
-  --chart-2: #ebc975 !important;
-  --chart-3: #60ccd8 !important;
-  --chart-4: #b7a8e6 !important;
-  --chart-5: #e88a8a !important;
-  --chart-6: #98d88a !important;
-  --chart-blue: #60ccd8 !important;
-  --chart-green: #5ccb8a !important;
-  --chart-purple: #b7a8e6 !important;
-  --chart-yellow: #ebc975 !important;
-  --chart-orange: #e5a56e !important;
-  --chart-red: #e87a7a !important;
-
-  --rt-color-dark: #162119 !important;
-  --rt-color-white: #dcead7 !important;
-  --rt-color-info: #5cb086 !important;
-  --rt-color-success: #5ccb8a !important;
-  --rt-color-warning: #ebc975 !important;
-  --rt-color-error: #e87a7a !important;
-  --rt-opacity: 0.96 !important;
-
-  /* Subtle Syntax Harmony */
-  --syntax-comment: #6d8572 !important;
-  --syntax-punctuation: #9cb4a1 !important;
-  --syntax-property: #e58e88 !important;
-  --syntax-deleted: #e87a7a !important;
-  --syntax-inserted: #72d19e !important;
-  --syntax-tag: #e58e88 !important;
-  --syntax-constant: #e5b878 !important;
-  --syntax-number: #e5b878 !important;
-  --syntax-string: #98d696 !important;
-  --syntax-attr-name: #e5b878 !important;
-  --syntax-builtin: #ebc975 !important;
-  --syntax-operator: #72d1b8 !important;
-  --syntax-variable: #e5988e !important;
-  --syntax-attr-value: #98d696 !important;
-  --syntax-keyword: #c2a7e6 !important;
-  --syntax-function: #78c4d4 !important;
-  --syntax-class-name: #ebc975 !important;
-  --syntax-regex: #72d1b8 !important;
-  --syntax-default-fg: #dcead7 !important;
-
-  /* VS Code / Monaco Bridge Tokens */
-  --vscode-editor-background: #131a14 !important;
-  --vscode-editorGutter-background: #131a14 !important;
-  --vscode-panel-background: #131a14 !important;
-  --vscode-sideBar-background: #101611 !important;
-  --vscode-titleBar-activeBackground: #101611 !important;
-  --vscode-button-background: #57b885 !important;
-  --vscode-button-hoverBackground: #6ecfa0 !important;
-  --vscode-textLink-foreground: #5cb086 !important;
-  --vscode-editor-findMatchBackground: rgba(235, 201, 117, 0.42) !important;
-  --vscode-editor-findMatchHighlightBackground: rgba(87, 184, 133, 0.24) !important;
-}
-
-/* Native .dark .agy-inset-shell sets --card-edge / --sash-line directly on element */
-html[data-agy-ui-tweaks] body .agy-inset-shell {
-  --card-edge: rgba(180, 224, 190, 0.12) !important;
-  --sash-line: rgba(114, 209, 158, 0.55) !important;
-  --sash-glow: rgba(87, 184, 133, 0.22) !important;
-  --peek-shadow: 10px 0 32px -6px rgba(4, 10, 6, 0.56) !important;
-}
-
-html[data-agy-ui-tweaks] ::selection {
-  background: var(--bg-selection, rgba(87, 184, 133, 0.26));
+html[data-hakiaura] ::selection {
+  background: var(--bg-selection);
 }
 
 /* ============================================================================
-   Unified Mossy Forest Scrollbars (Overlay Scrollbars + Native/Table/Portal)
+   Unified Scrollbars (Overlay Scrollbars + Native/Table/Portal)
    ============================================================================ */
-html[data-agy-ui-tweaks] [data-testid="overlay-scrollbar"] [data-testid="overlay-scrollbar-thumb"] {
-  background-color: var(--agy-scrollbar-thumb) !important;
+html[data-hakiaura] [data-testid="overlay-scrollbar"] [data-testid="overlay-scrollbar-thumb"] {
+  background-color: var(--hakiaura-scrollbar-thumb) !important;
   transition:
     width 150ms ease-out,
     height 150ms ease-out,
@@ -277,18 +46,18 @@ html[data-agy-ui-tweaks] [data-testid="overlay-scrollbar"] [data-testid="overlay
     box-shadow 150ms ease-out !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="overlay-scrollbar"][data-expanded="true"] [data-testid="overlay-scrollbar-thumb"],
-html[data-agy-ui-tweaks] [data-testid="overlay-scrollbar"][data-hovered="true"] [data-testid="overlay-scrollbar-thumb"] {
-  background-color: var(--agy-scrollbar-thumb-hover) !important;
-  box-shadow: 0 0 8px rgba(87, 184, 133, 0.20) !important;
+html[data-hakiaura] [data-testid="overlay-scrollbar"][data-expanded="true"] [data-testid="overlay-scrollbar-thumb"],
+html[data-hakiaura] [data-testid="overlay-scrollbar"][data-hovered="true"] [data-testid="overlay-scrollbar-thumb"] {
+  background-color: var(--hakiaura-scrollbar-thumb-hover) !important;
+  box-shadow: 0 0 8px rgba(var(--hakiaura-accent-rgb), 0.20) !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="overlay-scrollbar"][data-dragging="true"] [data-testid="overlay-scrollbar-thumb"] {
-  background-color: var(--agy-scrollbar-thumb-active) !important;
-  box-shadow: 0 0 10px rgba(87, 184, 133, 0.34) !important;
+html[data-hakiaura] [data-testid="overlay-scrollbar"][data-dragging="true"] [data-testid="overlay-scrollbar-thumb"] {
+  background-color: var(--hakiaura-scrollbar-thumb-active) !important;
+  box-shadow: 0 0 10px rgba(var(--hakiaura-accent-rgb), 0.34) !important;
 }
 
-html[data-agy-ui-tweaks] :is(
+html[data-hakiaura] :is(
   [data-native-scrollbar],
   .md-table-scroll,
   .scrollbar-muted,
@@ -298,13 +67,14 @@ html[data-agy-ui-tweaks] :is(
   [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto),
   [data-testid="fastpick"] [role="listbox"],
   .agy-dialog .overflow-y-auto,
-  .agy-ps-body
+  .hakiaura-ps-body,
+  .hakiaura-settings-body
 )::-webkit-scrollbar {
   width: 5px !important;
   height: 5px !important;
 }
 
-html[data-agy-ui-tweaks] :is(
+html[data-hakiaura] :is(
   [data-native-scrollbar],
   .md-table-scroll,
   .scrollbar-muted,
@@ -314,25 +84,27 @@ html[data-agy-ui-tweaks] :is(
   [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto),
   [data-testid="fastpick"] [role="listbox"],
   .agy-dialog .overflow-y-auto,
-  .agy-ps-body
+  .hakiaura-ps-body,
+  .hakiaura-settings-body
 )::-webkit-scrollbar-track {
   background: transparent !important;
 }
 
-html[data-agy-ui-tweaks] :is(
+html[data-hakiaura] :is(
   [data-native-scrollbar],
   .md-table-scroll,
   .scrollbar-muted,
   .agy-dialog .overflow-y-auto,
-  .agy-ps-body
+  .hakiaura-ps-body,
+  .hakiaura-settings-body
 )::-webkit-scrollbar-thumb {
-  background-color: var(--agy-scrollbar-thumb) !important;
+  background-color: var(--hakiaura-scrollbar-thumb) !important;
   border: 1px solid transparent !important;
   background-clip: content-box !important;
   border-radius: 9999px !important;
 }
 
-html[data-agy-ui-tweaks] :is(
+html[data-hakiaura] :is(
   [data-testid="conversation-list-sidebar"],
   [data-testid="conversation-view"] .overflow-y-auto,
   [data-side-panel-body="true"] :is(.overflow-y-auto, .overflow-auto, .file-viewer-root),
@@ -343,7 +115,7 @@ html[data-agy-ui-tweaks] :is(
   border-radius: 9999px !important;
 }
 
-html[data-agy-ui-tweaks] :is(
+html[data-hakiaura] :is(
   [data-native-scrollbar],
   .md-table-scroll,
   .scrollbar-muted,
@@ -353,7 +125,8 @@ html[data-agy-ui-tweaks] :is(
   [data-base-ui-portal] :is([role="menu"], [role="listbox"], .overflow-y-auto),
   [data-testid="fastpick"] [role="listbox"],
   .agy-dialog .overflow-y-auto,
-  .agy-ps-body
+  .hakiaura-ps-body,
+  .hakiaura-settings-body
 ):hover::-webkit-scrollbar-thumb {
-  background-color: var(--agy-scrollbar-thumb-hover) !important;
+  background-color: var(--hakiaura-scrollbar-thumb-hover) !important;
 }

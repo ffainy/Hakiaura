@@ -1,16 +1,16 @@
 (() => {
-  const AgyTweaks = globalThis.__agyUiTweaks;
-  if (!AgyTweaks) return;
+  const Hakiaura = globalThis.__hakiaura;
+  if (!Hakiaura) return;
 
-  const CARET_CLASS = 'agy-smooth-caret';
-  const CARET_HOST_ATTR = 'data-agy-caret-host';
-  const CARET_EDITOR_ATTR = 'data-agy-smooth-caret';
-  const CARET_VISIBLE_ATTR = 'data-agy-caret-visible';
-  const CARET_TYPING_ATTR = 'data-agy-caret-typing';
+  const CARET_CLASS = 'hakiaura-smooth-caret';
+  const CARET_HOST_ATTR = 'data-hakiaura-caret-host';
+  const CARET_EDITOR_ATTR = 'data-hakiaura-smooth-caret';
+  const CARET_VISIBLE_ATTR = 'data-hakiaura-caret-visible';
+  const CARET_TYPING_ATTR = 'data-hakiaura-caret-typing';
 
   const THOUGHT_TRIGGER_SEL = 'button[data-testid="thinking-collapsible-trigger"]';
-  const THOUGHT_SCROLL_ATTR = 'data-agy-thought-scroll';
-  const THOUGHT_CARD_ATTR = 'data-agy-thought-card';
+  const THOUGHT_SCROLL_ATTR = 'data-hakiaura-thought-scroll';
+  const THOUGHT_CARD_ATTR = 'data-hakiaura-thought-card';
   const THOUGHT_EXPAND_COOLDOWN_MS = 280;
   const THOUGHT_EXPAND_BATCH = 6;
 
@@ -195,7 +195,7 @@
   };
 
   const syncSmoothCaret = (isTypingEvent = false) => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     const editors = document.querySelectorAll('[data-testid="agent-input-box"] [contenteditable="true"]');
     const activeEl = document.activeElement;
 
@@ -270,14 +270,14 @@
         }, 420);
       } else if (prev && (prev.x !== x || prev.y !== y) && typeof caret.getAnimations === 'function') {
         for (const anim of caret.getAnimations()) {
-          if (anim && anim.animationName === 'agyCaretBlink') anim.currentTime = 0;
+          if (anim && anim.animationName === 'hakiauraCaretBlink') anim.currentTime = 0;
         }
       }
     }
   };
 
   const queueSmoothCaret = (isTyping = false, immediate = false) => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     if (isTyping) pendingCaretTyping = true;
     if (immediate) {
       const typingNow = pendingCaretTyping || isTyping;
@@ -346,7 +346,7 @@
   };
 
   const syncThoughtBlocks = () => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     const triggers = document.querySelectorAll(THOUGHT_TRIGGER_SEL);
     const activeToolGroups = new Set();
     const now = Date.now();
@@ -354,7 +354,7 @@
     let needRetryMs = 0;
 
     for (const triggerBtn of triggers) {
-      if (!triggerBtn || !triggerBtn.isConnected || AgyTweaks.isOwnNode(triggerBtn)) continue;
+      if (!triggerBtn || !triggerBtn.isConnected || Hakiaura.isOwnNode(triggerBtn)) continue;
       const parentEl = triggerBtn.parentElement;
       const expanded = triggerBtn.getAttribute('aria-expanded') === 'true';
       const thinking = isThinkingInProgress(triggerBtn);
@@ -441,15 +441,15 @@
     if (needRetryMs > 0 && thoughtRetryTimer === null) {
       thoughtRetryTimer = setTimeout(() => {
         thoughtRetryTimer = null;
-        if (!AgyTweaks.destroyed) syncThoughtBlocks();
+        if (!Hakiaura.destroyed) syncThoughtBlocks();
       }, needRetryMs);
     }
   };
 
   const onThoughtClick = (ev) => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     const triggerBtn = ev.target?.closest?.(THOUGHT_TRIGGER_SEL);
-    if (!triggerBtn || AgyTweaks.isOwnNode(triggerBtn)) return;
+    if (!triggerBtn || Hakiaura.isOwnNode(triggerBtn)) return;
     if (thoughtProgrammaticClicks.has(triggerBtn)) return;
     const wasExpanded = triggerBtn.getAttribute('aria-expanded') === 'true';
     if (wasExpanded) thoughtUserCollapsed.add(triggerBtn);
@@ -465,12 +465,12 @@
   document.addEventListener('scroll', onScroll, true);
   document.addEventListener('click', onThoughtClick, true);
 
-  AgyTweaks.subscribeSync(() => {
+  Hakiaura.subscribeSync(() => {
     syncSmoothCaret(false);
     syncThoughtBlocks();
   });
 
-  AgyTweaks.registerCleanup(() => {
+  Hakiaura.registerCleanup(() => {
     if (caretRaf) {
       cancelAnimationFrame(caretRaf);
       caretRaf = 0;

@@ -1,7 +1,8 @@
 /* ============================================================================
-   Modern Mossy Floating Composer, Smooth Caret & Minimal Passive HUD Pill
+   Hakiaura Floating Composer, Smooth Caret & Minimal Passive HUD Pill
+   (Per-model tone rules are compiled into <style id="hakiaura-theme">)
    ============================================================================ */
-html[data-agy-ui-tweaks] #antigravity\.agentSidePanelInputBox {
+html[data-hakiaura] #antigravity\.agentSidePanelInputBox {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -11,60 +12,59 @@ html[data-agy-ui-tweaks] #antigravity\.agentSidePanelInputBox {
 }
 
 /* Outer concentric frame: clean wrapper in normal dock, modal glass shadow when floating */
-html[data-agy-ui-tweaks] .surface-composer:not(.agy-floating-composer-pill) {
+html[data-hakiaura] .surface-composer:not(.agy-floating-composer-pill) {
   background: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
 }
 
-html[data-agy-ui-tweaks] .agy-floating-composer-expanded .surface-composer,
-html[data-agy-ui-tweaks] .agy-floating-composer-pill.surface-composer {
-  border-radius: var(--agy-radius-lg, 16px) !important;
-  box-shadow: var(--agy-glass-modal-shadow) !important;
+html[data-hakiaura] .agy-floating-composer-expanded .surface-composer,
+html[data-hakiaura] .agy-floating-composer-pill.surface-composer {
+  border-radius: var(--hakiaura-radius-lg) !important;
+  box-shadow: var(--hakiaura-glass-modal-shadow) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-floating-composer-pill.surface-composer {
+html[data-hakiaura] .agy-floating-composer-pill.surface-composer {
   border-radius: 21px !important;
-  background: var(--agy-glass-modal-bg) !important;
-  backdrop-filter: var(--agy-glass-modal-blur) !important;
-  -webkit-backdrop-filter: var(--agy-glass-modal-blur) !important;
-  border: 1px solid var(--agy-glass-modal-border) !important;
+  background: var(--hakiaura-glass-modal-surface) !important;
+  backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
+  border: 1px solid var(--hakiaura-glass-modal-border) !important;
 }
 
-html[data-agy-ui-tweaks] .surface-composer-card {
+html[data-hakiaura] .surface-composer-card {
   position: relative !important;
   overflow: visible !important;
-  background: color-mix(in srgb, var(--agy-composer-bg, #101711) 92%, transparent) !important;
-  border: 1px solid var(--agy-border-strong, rgba(180, 224, 190, 0.18)) !important;
-  border-radius: var(--agy-radius-lg, 16px) !important;
+  background: color-mix(in srgb, var(--hakiaura-composer-bg) 94%, transparent) !important;
+  border: 1px solid var(--hakiaura-border-strong) !important;
+  border-radius: var(--hakiaura-radius-lg) !important;
   box-shadow:
-    inset 0 1px 0 rgba(220, 234, 215, 0.06),
-    0 10px 30px -10px rgba(4, 10, 6, 0.45),
-    0 2px 8px rgba(4, 10, 6, 0.22) !important;
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-md) !important;
   transition:
     border-color 180ms ease,
-    box-shadow 200ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 200ms var(--hakiaura-ease-smooth),
     background-color 180ms ease !important;
 }
 
-html[data-agy-ui-tweaks] .agy-floating-composer-expanded .surface-composer-card {
-  background: var(--agy-glass-modal-bg) !important;
-  backdrop-filter: var(--agy-glass-modal-blur) !important;
-  -webkit-backdrop-filter: var(--agy-glass-modal-blur) !important;
-  border-color: var(--agy-glass-modal-border) !important;
+html[data-hakiaura] .agy-floating-composer-expanded .surface-composer-card {
+  background: var(--hakiaura-glass-modal-surface) !important;
+  backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
+  border-color: var(--hakiaura-glass-modal-border) !important;
 }
 
-html[data-agy-ui-tweaks] .surface-composer-card:focus-within {
-  border-color: color-mix(in srgb, var(--agy-accent, #57b885) 55%, var(--agy-border-strong, rgba(180, 224, 190, 0.22))) !important;
+html[data-hakiaura] .surface-composer-card:focus-within {
+  border-color: color-mix(in srgb, var(--hakiaura-accent) 55%, var(--hakiaura-border-strong)) !important;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--agy-accent, #57b885) 24%, transparent),
-    0 12px 34px -10px rgba(4, 10, 6, 0.55),
-    0 0 22px -6px rgba(87, 184, 133, 0.18) !important;
+    0 0 0 1px color-mix(in srgb, var(--hakiaura-accent) 24%, transparent),
+    var(--hakiaura-card-shadow-md),
+    0 0 22px -6px rgba(var(--hakiaura-accent-rgb), 0.20) !important;
 }
 
 /* Keep collapsed floating composer pill crisp in maximized right-pane mode */
-html[data-agy-ui-tweaks] .agy-floating-composer-pill > .surface-composer-card,
-html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer"][data-mode="collapsed"] > .surface-composer-card {
+html[data-hakiaura] .agy-floating-composer-pill > .surface-composer-card,
+html[data-hakiaura] [data-testid="aux-pane-floating-composer"][data-mode="collapsed"] > .surface-composer-card {
   border-radius: 21px !important;
   overflow: hidden !important;
   background: transparent !important;
@@ -72,64 +72,64 @@ html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer"][data-mode="c
   box-shadow: none !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer-shelf"] {
-  border-top: 1px solid var(--agy-border-subtle) !important;
+html[data-hakiaura] [data-testid="aux-pane-floating-composer-shelf"] {
+  border-top: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer-status"] {
+html[data-hakiaura] [data-testid="aux-pane-floating-composer-status"] {
   color: var(--secondary-foreground) !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="aux-pane-floating-composer-status"]:hover {
+html[data-hakiaura] [data-testid="aux-pane-floating-composer-status"]:hover {
   color: var(--foreground) !important;
 }
 
-/* Smooth Typing Cursor Gliding Animation (.agy-smooth-caret) */
-html[data-agy-ui-tweaks] [data-agy-caret-host="1"] {
+/* Smooth Typing Cursor Gliding Animation (.hakiaura-smooth-caret) */
+html[data-hakiaura] [data-hakiaura-caret-host="1"] {
   position: relative !important;
 }
 
-html[data-agy-ui-tweaks] [contenteditable="true"][data-agy-smooth-caret="1"] {
+html[data-hakiaura] [contenteditable="true"][data-hakiaura-smooth-caret="1"] {
   caret-color: transparent !important;
 }
 
-.agy-smooth-caret {
+.hakiaura-smooth-caret {
   position: absolute;
   top: 0;
   left: 0;
   width: 2px;
   height: 20px;
   border-radius: 1px;
-  background: var(--agy-accent-bright, #72d19e);
-  box-shadow: 0 0 8px rgba(114, 209, 158, 0.55);
+  background: var(--hakiaura-selected-accent);
+  box-shadow: 0 0 8px rgba(var(--hakiaura-accent-bright-rgb), 0.55);
   pointer-events: none;
   z-index: 12;
   opacity: 0;
   visibility: hidden;
   will-change: transform;
   transition:
-    transform 55ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 55ms var(--hakiaura-ease-smooth),
     opacity 70ms ease;
 }
 
-.agy-smooth-caret[data-agy-caret-visible="1"] {
+.hakiaura-smooth-caret[data-hakiaura-caret-visible="1"] {
   opacity: 1;
   visibility: visible;
-  animation: agyCaretBlink 1.05s step-end infinite;
+  animation: hakiauraCaretBlink 1.05s step-end infinite;
 }
 
-.agy-smooth-caret[data-agy-caret-visible="1"][data-agy-caret-typing="1"] {
+.hakiaura-smooth-caret[data-hakiaura-caret-visible="1"][data-hakiaura-caret-typing="1"] {
   animation: none;
   opacity: 1;
 }
 
-@keyframes agyCaretBlink {
+@keyframes hakiauraCaretBlink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
 }
 
-/* Ultra-minimal Dual-Window Quota Pill (.agy-mini-hud) */
-.agy-mini-hud {
+/* Ultra-minimal Dual-Window Quota Pill (.hakiaura-mini-hud) */
+.hakiaura-mini-hud {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -137,9 +137,9 @@ html[data-agy-ui-tweaks] [contenteditable="true"][data-agy-smooth-caret="1"] {
   padding: 0 8px;
   margin-left: 4px;
   border-radius: 999px;
-  border: 1px solid var(--agy-control-border, rgba(180, 224, 190, 0.11));
-  background: rgba(14, 21, 16, 0.72);
-  color: var(--secondary-foreground, #a7bea9);
+  border: 1px solid var(--hakiaura-control-border);
+  background: var(--hakiaura-hud-bg);
+  color: var(--secondary-foreground);
   font-size: 11px;
   font-weight: 500;
   line-height: 1;
@@ -148,65 +148,65 @@ html[data-agy-ui-tweaks] [contenteditable="true"][data-agy-smooth-caret="1"] {
   user-select: none;
   cursor: default;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   transition:
     border-color 150ms ease,
     background-color 150ms ease,
     color 150ms ease;
 }
 
-.agy-mini-hud[data-tone="high"] {
-  border-color: rgba(114, 209, 158, 0.20);
+.hakiaura-mini-hud[data-tone="high"] {
+  border-color: rgba(var(--hakiaura-success-rgb), 0.26);
 }
 
-.agy-mini-hud[data-tone="mid"] {
-  border-color: rgba(205, 224, 122, 0.24);
+.hakiaura-mini-hud[data-tone="mid"] {
+  border-color: color-mix(in srgb, var(--hakiaura-hud-mid-dot) 30%, transparent);
 }
 
-.agy-mini-hud[data-tone="warn"] {
-  border-color: rgba(235, 201, 117, 0.32);
-  background: rgba(235, 201, 117, 0.06);
+.hakiaura-mini-hud[data-tone="warn"] {
+  border-color: rgba(var(--hakiaura-warning-rgb), 0.36);
+  background: rgba(var(--hakiaura-warning-rgb), 0.08);
 }
 
-.agy-mini-hud[data-tone="low"] {
-  border-color: rgba(232, 122, 122, 0.38);
-  background: rgba(232, 122, 122, 0.08);
+.hakiaura-mini-hud[data-tone="low"] {
+  border-color: rgba(var(--hakiaura-danger-rgb), 0.40);
+  background: rgba(var(--hakiaura-danger-rgb), 0.09);
 }
 
-.agy-mini-hud:hover {
-  background: rgba(22, 33, 25, 0.88);
-  border-color: var(--agy-border-strong, rgba(180, 224, 190, 0.25));
+.hakiaura-mini-hud:hover {
+  background: var(--hakiaura-hud-hover-bg);
+  border-color: var(--hakiaura-border-strong);
 }
 
-.agy-mini-hud-seg {
-  --hud-dot: #5ce09e;
-  --hud-ink: #8be6b6;
+.hakiaura-mini-hud-seg {
+  --hud-dot: var(--hakiaura-hud-high-dot);
+  --hud-ink: var(--hakiaura-hud-high-ink);
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.agy-mini-hud-seg[data-tone="high"] {
-  --hud-dot: #5ce09e;
-  --hud-ink: #8be6b6;
+.hakiaura-mini-hud-seg[data-tone="high"] {
+  --hud-dot: var(--hakiaura-hud-high-dot);
+  --hud-ink: var(--hakiaura-hud-high-ink);
 }
 
-.agy-mini-hud-seg[data-tone="mid"] {
-  --hud-dot: #c8df78;
-  --hud-ink: #dceca0;
+.hakiaura-mini-hud-seg[data-tone="mid"] {
+  --hud-dot: var(--hakiaura-hud-mid-dot);
+  --hud-ink: var(--hakiaura-hud-mid-ink);
 }
 
-.agy-mini-hud-seg[data-tone="warn"] {
-  --hud-dot: #ebc975;
-  --hud-ink: #f4d890;
+.hakiaura-mini-hud-seg[data-tone="warn"] {
+  --hud-dot: var(--hakiaura-hud-warn-dot);
+  --hud-ink: var(--hakiaura-hud-warn-ink);
 }
 
-.agy-mini-hud-seg[data-tone="low"] {
-  --hud-dot: #e87a7a;
-  --hud-ink: #f59c9c;
+.hakiaura-mini-hud-seg[data-tone="low"] {
+  --hud-dot: var(--hakiaura-hud-low-dot);
+  --hud-ink: var(--hakiaura-hud-low-ink);
 }
 
-.agy-mini-hud-dot {
+.hakiaura-mini-hud-dot {
   width: 5.5px;
   height: 5.5px;
   border-radius: 999px;
@@ -215,40 +215,40 @@ html[data-agy-ui-tweaks] [contenteditable="true"][data-agy-smooth-caret="1"] {
   box-shadow: 0 0 6px color-mix(in srgb, var(--hud-dot) 60%, transparent);
 }
 
-.agy-mini-hud-lbl {
+.hakiaura-mini-hud-lbl {
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.01em;
-  color: var(--muted-foreground, #7d9681);
+  color: var(--muted-foreground);
   opacity: 0.85;
 }
 
-.agy-mini-hud-val {
+.hakiaura-mini-hud-val {
   font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--hud-ink);
 }
 
-.agy-mini-hud-sep {
+.hakiaura-mini-hud-sep {
   width: 1px;
   height: 11px;
-  background: rgba(180, 224, 190, 0.14);
+  background: var(--hakiaura-border-subtle);
   flex-shrink: 0;
 }
 
 /* ============================================================================
-   Styled Model Selector Trigger (.agy-model-display)
+   Styled Model Selector Trigger (.hakiaura-model-display)
    ============================================================================ */
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"] > span.min-w-0 {
+html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] > span.min-w-0 {
   display: none !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"] {
-  --agy-model-ink: #dcead7;
-  --agy-model-dot: #8fa892;
-  --agy-model-tint: rgba(180, 224, 190, 0.08);
-  --agy-model-border: rgba(180, 224, 190, 0.16);
+html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] {
+  --hakiaura-model-ink: var(--foreground);
+  --hakiaura-model-dot: var(--hakiaura-control-ink);
+  --hakiaura-model-tint: var(--hakiaura-hover-wash);
+  --hakiaura-model-border: var(--hakiaura-border-strong);
 
   height: 26px !important;
   padding: 0 7px 0 6px !important;
@@ -262,78 +262,22 @@ html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-s
     box-shadow 150ms ease !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="neon"] {
-  --agy-model-ink: #7de8b2;
-  --agy-model-dot: #5ce09e;
-  --agy-model-tint: rgba(87, 184, 133, 0.12);
-  --agy-model-border: rgba(114, 209, 158, 0.28);
+html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"]:not([aria-disabled="true"]):hover {
+  background: var(--hakiaura-model-tint) !important;
+  border-color: var(--hakiaura-model-border) !important;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="carbon"] {
-  --agy-model-ink: #f0d27f;
-  --agy-model-dot: #ebc975;
-  --agy-model-tint: rgba(235, 201, 117, 0.11);
-  --agy-model-border: rgba(235, 201, 117, 0.28);
-}
-
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="hydrogen"] {
-  --agy-model-ink: #7cdbe3;
-  --agy-model-dot: #60ccd8;
-  --agy-model-tint: rgba(96, 204, 216, 0.11);
-  --agy-model-border: rgba(124, 219, 227, 0.28);
-}
-
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="argon"] {
-  --agy-model-ink: #8ef0c7;
-  --agy-model-dot: #64dfa9;
-  --agy-model-tint: rgba(100, 223, 169, 0.11);
-  --agy-model-border: rgba(142, 240, 199, 0.28);
-}
-
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="opus"] {
-  --agy-model-ink: #f0ad84;
-  --agy-model-dot: #e89668;
-  --agy-model-tint: rgba(232, 150, 104, 0.12);
-  --agy-model-border: rgba(240, 173, 132, 0.30);
-}
-
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="sonnet"] {
-  --agy-model-ink: #e5c592;
-  --agy-model-dot: #d9b277;
-  --agy-model-tint: rgba(217, 178, 119, 0.11);
-  --agy-model-border: rgba(229, 197, 146, 0.28);
-}
-
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="haiku"] {
-  --agy-model-ink: #c7bce9;
-  --agy-model-dot: #b1a2e2;
-  --agy-model-tint: rgba(177, 162, 226, 0.11);
-  --agy-model-border: rgba(199, 188, 233, 0.28);
-}
-
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"][data-agy-model-tone="gemini"] {
-  --agy-model-ink: #98dcb4;
-  --agy-model-dot: #72d19e;
-  --agy-model-tint: rgba(114, 209, 158, 0.11);
-  --agy-model-border: rgba(152, 220, 180, 0.26);
-}
-
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"]:not([aria-disabled="true"]):hover {
-  background: var(--agy-model-tint) !important;
-  border-color: var(--agy-model-border) !important;
-  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08) !important;
-}
-
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"] > svg:last-of-type {
-  color: color-mix(in srgb, var(--agy-model-ink) 72%, #8fa892) !important;
+html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] > svg:last-of-type {
+  color: color-mix(in srgb, var(--hakiaura-model-ink) 72%, var(--hakiaura-control-ink)) !important;
   transition: color 150ms ease, transform 150ms ease !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-styled="1"]:not([aria-disabled="true"]):hover > svg:last-of-type {
-  color: var(--agy-model-ink) !important;
+html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"]:not([aria-disabled="true"]):hover > svg:last-of-type {
+  color: var(--hakiaura-model-ink) !important;
 }
 
-.agy-model-display {
+.hakiaura-model-display {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -341,7 +285,7 @@ html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-s
   overflow: hidden;
 }
 
-.agy-model-orch-pill {
+.hakiaura-model-orch-pill {
   height: 19px;
   padding: 0 7px 0 6px;
   border-radius: 999px;
@@ -353,50 +297,50 @@ html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-s
   letter-spacing: 0.02em;
   line-height: 1;
   flex-shrink: 0;
-  color: #f6e7b8;
-  background: linear-gradient(135deg, rgba(235, 201, 117, 0.19), rgba(87, 184, 133, 0.16));
-  border: 1px solid rgba(235, 201, 117, 0.34);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.14);
+  color: color-mix(in srgb, var(--hakiaura-gold) 70%, var(--foreground));
+  background: linear-gradient(135deg, rgba(var(--hakiaura-gold-rgb), 0.19), rgba(var(--hakiaura-accent-rgb), 0.16));
+  border: 1px solid rgba(var(--hakiaura-gold-rgb), 0.36);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
 }
 
-.agy-model-orch-icon {
+.hakiaura-model-orch-icon {
   width: 5px;
   height: 5px;
   border-radius: 1px;
   transform: rotate(45deg);
-  background: #ebc975;
-  box-shadow: 0 0 6px rgba(235, 201, 117, 0.65);
+  background: var(--hakiaura-gold);
+  box-shadow: 0 0 6px rgba(var(--hakiaura-gold-rgb), 0.65);
   flex-shrink: 0;
 }
 
-.agy-model-name {
+.hakiaura-model-name {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
-  color: var(--agy-model-ink);
+  color: var(--hakiaura-model-ink);
   font-size: 12.5px;
   font-weight: 560;
   letter-spacing: -0.01em;
 }
 
-.agy-model-dot {
+.hakiaura-model-dot {
   width: 6px;
   height: 6px;
   border-radius: 999px;
   flex-shrink: 0;
-  background: var(--agy-model-dot);
-  box-shadow: 0 0 7px color-mix(in srgb, var(--agy-model-dot) 60%, transparent);
+  background: var(--hakiaura-model-dot);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--hakiaura-model-dot) 60%, transparent);
 }
 
-.agy-model-text {
+.hakiaura-model-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.agy-model-effort {
+.hakiaura-model-effort {
   height: 17px;
   padding: 0 5.5px;
   border-radius: 5px;
@@ -406,26 +350,26 @@ html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-s
   font-weight: 550;
   line-height: 1;
   flex-shrink: 0;
-  color: color-mix(in srgb, var(--agy-model-ink) 88%, #dcead7);
-  background: var(--agy-model-tint);
-  border: 1px solid color-mix(in srgb, var(--agy-model-border) 75%, transparent);
+  color: color-mix(in srgb, var(--hakiaura-model-ink) 88%, var(--foreground));
+  background: var(--hakiaura-model-tint);
+  border: 1px solid color-mix(in srgb, var(--hakiaura-model-border) 75%, transparent);
 }
 
-.agy-model-effort[data-effort-tier="peak"] {
-  color: #f3d786;
-  background: rgba(235, 201, 117, 0.15);
-  border-color: rgba(235, 201, 117, 0.34);
+.hakiaura-model-effort[data-effort-tier="peak"] {
+  color: color-mix(in srgb, var(--hakiaura-gold) 78%, var(--foreground));
+  background: rgba(var(--hakiaura-gold-rgb), 0.16);
+  border-color: rgba(var(--hakiaura-gold-rgb), 0.36);
 }
 
-.agy-model-effort[data-effort-tier="low"] {
+.hakiaura-model-effort[data-effort-tier="low"] {
   opacity: 0.78;
 }
 
-.agy-model-ctx {
+.hakiaura-model-ctx {
   font-size: 10.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground, #7d9681);
+  color: var(--muted-foreground);
   flex-shrink: 0;
   opacity: 0.85;
 }
@@ -433,27 +377,27 @@ html[data-agy-ui-tweaks] [data-testid="model-selector-trigger"][data-agy-model-s
 /* ============================================================================
    Unified Composer Footer Toolbar (Permissions / Context / Mic / Voice / Send)
    ============================================================================ */
-html[data-agy-ui-tweaks] .agy-composer-footer {
+html[data-hakiaura] .agy-composer-footer {
   padding: 3px 4px !important;
   gap: 6px !important;
 }
 
 /* Permissions Trigger: Icon-only mode matching Context Ring & Mic */
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"] > span,
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:nth-of-type(2) {
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"] > span,
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:nth-of-type(2) {
   display: none !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:first-of-type {
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:first-of-type {
   width: 16px !important;
   height: 16px !important;
 }
 
 /* Shared 28x28 Circular Ghost Utility Buttons */
-html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"],
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"],
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"],
-html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"] {
+html[data-hakiaura] .agy-composer-footer button[aria-label="Add context"],
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"],
+html[data-hakiaura] .agy-composer-footer [data-testid="context-usage-indicator"],
+html[data-hakiaura] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"] {
   width: 28px !important;
   height: 28px !important;
   min-width: 28px !important;
@@ -465,7 +409,7 @@ html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send
   border-radius: 9999px !important;
   border: 1px solid transparent !important;
   background: transparent !important;
-  color: var(--agy-control-ink, #91aa95) !important;
+  color: var(--hakiaura-control-ink) !important;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -474,42 +418,42 @@ html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send
     transform 120ms ease !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"] > svg,
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:first-of-type,
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"] > svg,
-html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not([aria-pressed="true"]) > svg {
+html[data-hakiaura] .agy-composer-footer button[aria-label="Add context"] > svg,
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"] > svg:first-of-type,
+html[data-hakiaura] .agy-composer-footer [data-testid="context-usage-indicator"] > svg,
+html[data-hakiaura] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not([aria-pressed="true"]) > svg {
   color: inherit !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"]:not(:disabled):not([aria-disabled="true"]):hover,
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"]:not(:disabled):not([aria-disabled="true"]):hover,
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"]:not(:disabled):not([aria-disabled="true"]):hover,
-html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not(:disabled):not([aria-disabled="true"]):hover {
-  background: var(--agy-control-hover-bg, rgba(180, 224, 190, 0.10)) !important;
-  border-color: var(--agy-control-hover-border, rgba(180, 224, 190, 0.22)) !important;
-  color: var(--agy-control-hover-ink, #dcead7) !important;
-  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08) !important;
+html[data-hakiaura] .agy-composer-footer button[aria-label="Add context"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-hakiaura] .agy-composer-footer [data-testid="context-usage-indicator"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-hakiaura] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--hakiaura-control-hover-bg) !important;
+  border-color: var(--hakiaura-control-hover-border) !important;
+  color: var(--hakiaura-control-hover-ink) !important;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"]:not(:disabled):not([aria-disabled="true"]):active,
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"]:not(:disabled):not([aria-disabled="true"]):active,
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"]:not(:disabled):not([aria-disabled="true"]):active,
-html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not(:disabled):not([aria-disabled="true"]):active {
+html[data-hakiaura] .agy-composer-footer button[aria-label="Add context"]:not(:disabled):not([aria-disabled="true"]):active,
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"]:not(:disabled):not([aria-disabled="true"]):active,
+html[data-hakiaura] .agy-composer-footer [data-testid="context-usage-indicator"]:not(:disabled):not([aria-disabled="true"]):active,
+html[data-hakiaura] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:not(:disabled):not([aria-disabled="true"]):active {
   transform: scale(0.94) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"][aria-expanded="true"],
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"][aria-expanded="true"],
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"][aria-expanded="true"] {
-  background: rgba(87, 184, 133, 0.14) !important;
-  border-color: rgba(114, 209, 158, 0.30) !important;
-  color: #7de8b2 !important;
+html[data-hakiaura] .agy-composer-footer button[aria-label="Add context"][aria-expanded="true"],
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"][aria-expanded="true"],
+html[data-hakiaura] .agy-composer-footer [data-testid="context-usage-indicator"][aria-expanded="true"] {
+  background: rgba(var(--hakiaura-accent-rgb), 0.14) !important;
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.32) !important;
+  color: var(--hakiaura-selected-accent) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer button[aria-label="Add context"]:is(:disabled, [aria-disabled="true"]),
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="permissions-selector-trigger"]:is(:disabled, [aria-disabled="true"]),
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"]:is(:disabled, [aria-disabled="true"]),
-html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:is(:disabled, [aria-disabled="true"]) {
+html[data-hakiaura] .agy-composer-footer button[aria-label="Add context"]:is(:disabled, [aria-disabled="true"]),
+html[data-hakiaura] .agy-composer-footer [data-testid="permissions-selector-trigger"]:is(:disabled, [aria-disabled="true"]),
+html[data-hakiaura] .agy-composer-footer [data-testid="context-usage-indicator"]:is(:disabled, [aria-disabled="true"]),
+html[data-hakiaura] .agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.42 !important;
   background: transparent !important;
   border-color: transparent !important;
@@ -518,23 +462,23 @@ html[data-agy-ui-tweaks] .agy-composer-footer button[data-tooltip-id="input-send
 }
 
 /* Context Usage Ring Accent */
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"] svg circle:first-of-type {
-  stroke: rgba(180, 224, 190, 0.22) !important;
+html[data-hakiaura] .agy-composer-footer [data-testid="context-usage-indicator"] svg circle:first-of-type {
+  stroke: rgba(var(--hakiaura-tint-rgb), 0.24) !important;
   opacity: 1 !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="context-usage-indicator"] svg circle:last-of-type {
-  stroke: var(--agy-accent-bright, #72d19e) !important;
+html[data-hakiaura] .agy-composer-footer [data-testid="context-usage-indicator"] svg circle:last-of-type {
+  stroke: var(--hakiaura-selected-accent) !important;
 }
 
-/* Start Voice Mode Pill (.bg-foreground -> Frosted Moss Glass Circle) */
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600) {
-  background: var(--agy-control-bg, rgba(180, 224, 190, 0.045)) !important;
+/* Start Voice Mode Pill (.bg-foreground -> Frosted Glass Circle) */
+html[data-hakiaura] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600) {
+  background: var(--hakiaura-control-bg) !important;
   border: none !important;
-  color: #a7c6ae !important;
+  color: var(--secondary-foreground) !important;
   box-shadow:
-    inset 0 0 0 1px var(--agy-control-border, rgba(180, 224, 190, 0.11)),
-    inset 0 1px 0 rgba(235, 252, 239, 0.06) !important;
+    inset 0 0 0 1px var(--hakiaura-control-border),
+    inset 0 1px 0 var(--hakiaura-card-highlight) !important;
   transition:
     background-color 150ms ease,
     color 150ms ease,
@@ -542,31 +486,31 @@ html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"]:no
     transform 120ms ease !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600):hover {
+html[data-hakiaura] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600):hover {
   opacity: 1 !important;
-  background: rgba(87, 184, 133, 0.15) !important;
-  color: #7de8b2 !important;
+  background: rgba(var(--hakiaura-accent-rgb), 0.15) !important;
+  color: var(--hakiaura-selected-accent) !important;
   box-shadow:
-    inset 0 0 0 1px rgba(114, 209, 158, 0.32),
-    inset 0 1px 0 rgba(235, 252, 239, 0.12),
-    0 0 12px -2px rgba(87, 184, 133, 0.24) !important;
+    inset 0 0 0 1px rgba(var(--hakiaura-accent-bright-rgb), 0.34),
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    0 0 12px -2px rgba(var(--hakiaura-accent-rgb), 0.24) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600):active {
+html[data-hakiaura] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600):active {
   transform: scale(0.94) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="voice-live-pill"].bg-red-600 {
-  background: rgba(214, 72, 72, 0.86) !important;
-  border: 1px solid rgba(255, 160, 160, 0.34) !important;
-  color: #fff6f6 !important;
+html[data-hakiaura] .agy-composer-footer [data-testid="voice-live-pill"].bg-red-600 {
+  background: rgba(var(--hakiaura-danger-rgb), 0.90) !important;
+  border: 1px solid rgba(var(--hakiaura-danger-rgb), 0.48) !important;
+  color: var(--hakiaura-fg-on-primary-btn) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 230, 230, 0.22),
-    0 0 14px -2px rgba(232, 90, 90, 0.42) !important;
+    inset 0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.24),
+    0 0 14px -2px rgba(var(--hakiaura-danger-rgb), 0.42) !important;
 }
 
-/* Send Message Button (Layered Moss-Emerald Glass Jewel) */
-html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button) {
+/* Send Message Button (Layered Accent Glass Jewel) */
+html[data-hakiaura] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button) {
   width: 28px !important;
   height: 28px !important;
   margin-left: 4px !important;
@@ -578,171 +522,181 @@ html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .
     transform 120ms ease !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled) {
-  background: linear-gradient(155deg, rgba(82, 168, 122, 0.92), rgba(47, 114, 78, 0.96)) !important;
-  border: 1px solid rgba(138, 224, 178, 0.38) !important;
-  color: #eefbf2 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(235, 255, 242, 0.24),
-    0 2px 10px -2px rgba(45, 122, 82, 0.44) !important;
+html[data-hakiaura] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled) {
+  background: var(--hakiaura-primary-btn-bg) !important;
+  border: 1px solid var(--hakiaura-primary-btn-border) !important;
+  color: var(--hakiaura-fg-on-primary-btn) !important;
+  box-shadow: var(--hakiaura-primary-btn-shadow) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled) > svg {
-  color: #eefbf2 !important;
+html[data-hakiaura] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled) > svg {
+  color: var(--hakiaura-fg-on-primary-btn) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled):hover {
+html[data-hakiaura] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled):hover {
   opacity: 1 !important;
-  background: linear-gradient(155deg, rgba(96, 186, 138, 0.96), rgba(55, 132, 90, 0.98)) !important;
-  border-color: rgba(158, 236, 194, 0.50) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(240, 255, 245, 0.30),
-    0 4px 14px -2px rgba(87, 184, 133, 0.42) !important;
+  background: var(--hakiaura-primary-btn-hover-bg) !important;
+  border-color: var(--hakiaura-primary-btn-hover-border) !important;
+  box-shadow: var(--hakiaura-primary-btn-hover-shadow) !important;
   transform: translateY(-0.5px) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled):active {
+html[data-hakiaura] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):not(:disabled):active {
   transform: scale(0.94) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):disabled {
-  background: var(--agy-control-bg, rgba(180, 224, 190, 0.045)) !important;
-  border: 1px solid var(--agy-control-border, rgba(180, 224, 190, 0.11)) !important;
-  color: #5b7360 !important;
+html[data-hakiaura] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):disabled {
+  background: var(--hakiaura-control-bg) !important;
+  border: 1px solid var(--hakiaura-control-border) !important;
+  color: var(--placeholder) !important;
   box-shadow: none !important;
   opacity: 0.72 !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):disabled > svg {
-  color: #5b7360 !important;
+html[data-hakiaura] .agy-composer-footer :is([data-testid="send-button"], .agy-send-button):disabled > svg {
+  color: var(--placeholder) !important;
 }
 
-/* Cancel Running Turn Button (Soft Coral Glass) */
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"] {
+/* Cancel Running Turn Button (Soft Danger Glass) */
+html[data-hakiaura] .agy-composer-footer [data-testid="input-cancel-button"] {
   width: 28px !important;
   height: 28px !important;
   margin-left: 4px !important;
-  background: rgba(232, 122, 122, 0.14) !important;
-  border: 1px solid rgba(232, 122, 122, 0.34) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 210, 210, 0.14) !important;
+  background: var(--hakiaura-danger-bg) !important;
+  border: 1px solid var(--hakiaura-danger-border) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.14) !important;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
     transform 120ms ease !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"]:hover {
+html[data-hakiaura] .agy-composer-footer [data-testid="input-cancel-button"]:hover {
   opacity: 1 !important;
-  background: rgba(232, 122, 122, 0.24) !important;
-  border-color: rgba(238, 138, 138, 0.48) !important;
+  background: var(--hakiaura-danger-hover-bg) !important;
+  border-color: var(--hakiaura-danger-hover-border) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"]:active {
+html[data-hakiaura] .agy-composer-footer [data-testid="input-cancel-button"]:active {
   transform: scale(0.94) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-composer-footer [data-testid="input-cancel-button"] > div {
-  background: #ee8282 !important;
+html[data-hakiaura] .agy-composer-footer [data-testid="input-cancel-button"] > div {
+  background: var(--hakiaura-danger) !important;
   border-radius: 2.5px !important;
-  box-shadow: 0 0 8px rgba(232, 122, 122, 0.45) !important;
+  box-shadow: 0 0 8px rgba(var(--hakiaura-danger-rgb), 0.45) !important;
 }
 
 /* ============================================================================
    Composer Takeover Cards (AskQuestion / Permission Approval / Plan Review)
    ============================================================================ */
-html[data-agy-ui-tweaks] .agy-takeover-frame {
+html[data-hakiaura] .agy-takeover-frame {
   background: transparent !important;
   padding: 0 !important;
   box-shadow: none !important;
 }
 
-html[data-agy-ui-tweaks] .agy-takeover-card {
-  background: color-mix(in srgb, var(--agy-composer-bg, #101711) 94%, transparent) !important;
-  border: 1px solid var(--agy-border-strong) !important;
-  border-radius: var(--agy-radius-lg, 16px) !important;
+html[data-hakiaura] .agy-takeover-card {
+  background: color-mix(in srgb, var(--hakiaura-composer-bg) 95%, transparent) !important;
+  border: 1px solid var(--hakiaura-border-strong) !important;
+  border-radius: var(--hakiaura-radius-lg) !important;
   box-shadow:
-    inset 0 1px 0 rgba(220, 234, 215, 0.07),
-    0 12px 32px -10px rgba(4, 10, 6, 0.50),
-    0 2px 8px rgba(4, 10, 6, 0.24) !important;
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-md) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])) {
+html[data-hakiaura] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])) {
   border-radius: 10px !important;
-  border: 1px solid var(--agy-border-subtle) !important;
-  background: rgba(180, 224, 190, 0.03) !important;
+  border: 1px solid var(--hakiaura-border-subtle) !important;
+  background: rgba(var(--hakiaura-tint-rgb), 0.03) !important;
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
 }
 
-html[data-agy-ui-tweaks] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])):hover {
-  background: var(--agy-item-hover-bg) !important;
-  border-color: var(--agy-border-strong) !important;
+html[data-hakiaura] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])):hover {
+  background: var(--hakiaura-item-hover-bg) !important;
+  border-color: var(--hakiaura-border-strong) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])):is(:has(input:checked), [data-selected="true"]) {
-  background: var(--agy-item-active-bg) !important;
-  border-color: rgba(114, 209, 158, 0.34) !important;
-  box-shadow: var(--agy-item-active-ring) !important;
+html[data-hakiaura] .agy-takeover-card :is([data-testid="ask-question-option"], label:has([data-testid="ask-question-writein"])):is(:has(input:checked), [data-selected="true"]) {
+  background: var(--hakiaura-item-active-bg) !important;
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.36) !important;
+  box-shadow: var(--hakiaura-item-active-ring) !important;
 }
 
-html[data-agy-ui-tweaks] .agy-takeover-card div:has(> [data-testid="permission-target-editor"]) {
-  background: var(--agy-recessed, #0e140f) !important;
-  border: 1px solid var(--agy-border-subtle) !important;
-  border-radius: var(--agy-radius-sm, 8px) !important;
+html[data-hakiaura] .agy-takeover-card div:has(> [data-testid="permission-target-editor"]) {
+  background: var(--hakiaura-recessed) !important;
+  border: 1px solid var(--hakiaura-border-subtle) !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
 }
 
 /* ============================================================================
    Queued Messages, Attachments, Notifications & New-Convo Companion Controls
    ============================================================================ */
-html[data-agy-ui-tweaks] :is([data-testid="queued-messages-card"], [data-testid="input-box-notification-card"]) {
-  background: var(--agy-surface, #18221a) !important;
-  border: 1px solid var(--agy-border-subtle) !important;
-  border-radius: var(--agy-radius-md, 12px) !important;
-  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.05) !important;
+html[data-hakiaura] :is([data-testid="queued-messages-card"], [data-testid="input-box-notification-card"]) {
+  background: var(--hakiaura-surface) !important;
+  border: 1px solid var(--hakiaura-border-subtle) !important;
+  border-radius: var(--hakiaura-radius-md) !important;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="chat-composer-attachments"] {
-  border-bottom-color: var(--agy-border-subtle) !important;
+html[data-hakiaura] [data-testid="chat-composer-attachments"] {
+  border-bottom-color: var(--hakiaura-border-subtle) !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="chat-composer-attachment"],
-html[data-agy-ui-tweaks] [data-testid="attached-context-pill"] > :first-child {
-  background: rgba(180, 224, 190, 0.065) !important;
-  border: 1px solid var(--agy-border-subtle) !important;
-  border-radius: var(--agy-radius-sm, 8px) !important;
+html[data-hakiaura] [data-testid="chat-composer-attachment"],
+html[data-hakiaura] [data-testid="attached-context-pill"] > :first-child {
+  background: var(--hakiaura-item-hover-bg) !important;
+  border: 1px solid var(--hakiaura-border-subtle) !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
   transition: background-color 140ms ease, border-color 140ms ease !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="chat-composer-attachment"]:hover,
-html[data-agy-ui-tweaks] [data-testid="attached-context-pill"]:hover > :first-child {
-  background: rgba(180, 224, 190, 0.11) !important;
-  border-color: var(--agy-border-strong) !important;
+html[data-hakiaura] [data-testid="chat-composer-attachment"]:hover,
+html[data-hakiaura] [data-testid="attached-context-pill"]:hover > :first-child {
+  background: var(--hakiaura-control-hover-bg) !important;
+  border-color: var(--hakiaura-border-strong) !important;
 }
 
 /* New-conversation Branch / Worktree Triggers matching Model Badge */
-html[data-agy-ui-tweaks] :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) {
+html[data-hakiaura] :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) {
   height: 26px !important;
   padding: 0 9px !important;
-  border-radius: var(--agy-radius-pill) !important;
-  border: 1px solid var(--agy-control-border) !important;
-  background: var(--agy-control-bg) !important;
-  color: var(--agy-control-ink) !important;
+  border-radius: var(--hakiaura-radius-pill) !important;
+  border: 1px solid var(--hakiaura-control-border) !important;
+  background: var(--hakiaura-control-bg) !important;
+  color: var(--hakiaura-control-ink) !important;
   font-size: 12px !important;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
 }
 
-html[data-agy-ui-tweaks] :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]):not(:disabled):not([aria-disabled="true"]):hover {
-  background: var(--agy-control-hover-bg) !important;
-  border-color: var(--agy-control-hover-border) !important;
-  color: var(--agy-control-hover-ink) !important;
+html[data-hakiaura] :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--hakiaura-control-hover-bg) !important;
+  border-color: var(--hakiaura-control-hover-border) !important;
+  color: var(--hakiaura-control-hover-ink) !important;
 }
 
-/* Context Usage & Model Quota Popover Panels */
-html[data-agy-ui-tweaks] [data-testid="context-usage-panel"] .bg-secondary,
-html[data-agy-ui-tweaks] [data-testid="model-quota-panel"] .bg-secondary {
-  background: rgba(180, 224, 190, 0.12) !important;
+/* Context Usage & Model Quota Popover Panels (unified frosted glass interior) */
+html[data-hakiaura] [data-popover-popup]:has([data-testid="context-usage-panel"]),
+html[data-hakiaura] [data-popover-popup]:has([data-testid="model-quota-panel"]) {
+  background: var(--hakiaura-glass-float-surface) !important;
+  backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  border: 1px solid var(--hakiaura-glass-float-border) !important;
+  border-radius: var(--hakiaura-radius-overlay-md) !important;
+  box-shadow: var(--hakiaura-glass-float-shadow) !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="context-usage-panel"] .bg-primary,
-html[data-agy-ui-tweaks] [data-testid="model-quota-panel"] .bg-primary {
-  background: linear-gradient(90deg, var(--agy-accent, #57b885), var(--agy-accent-bright, #72d19e)) !important;
+html[data-hakiaura] [data-testid="context-usage-panel"],
+html[data-hakiaura] [data-testid="model-quota-panel"] {
+  background: transparent !important;
+}
+
+html[data-hakiaura] [data-testid="context-usage-panel"] .bg-secondary,
+html[data-hakiaura] [data-testid="model-quota-panel"] .bg-secondary {
+  background: rgba(var(--hakiaura-tint-rgb), 0.14) !important;
+}
+
+html[data-hakiaura] [data-testid="context-usage-panel"] .bg-primary,
+html[data-hakiaura] [data-testid="model-quota-panel"] .bg-primary {
+  background: linear-gradient(90deg, var(--hakiaura-accent), var(--hakiaura-accent-bright)) !important;
 }

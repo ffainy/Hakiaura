@@ -322,7 +322,7 @@
     );
   };
 
-  globalThis.__agyUiTweaksPeriodicCore = {
+  globalThis.__hakiauraPeriodicCore = {
     PERIODIC_ELEMENTS,
     GEMINI4_SPECS,
     parseOptionEffort,

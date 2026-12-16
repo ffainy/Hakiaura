@@ -5,7 +5,7 @@
  * - hakimi: 276x264 cel-shaded chibi WebP (rendered crisp at 138x132), spring-physics ears
  */
 (() => {
-  const registry = (globalThis.__agyUiTweaksMascotSkins = globalThis.__agyUiTweaksMascotSkins || {
+  const registry = (globalThis.__hakiauraMascotSkins = globalThis.__hakiauraMascotSkins || {
     active: 'hakimi-pixel',
     skins: {},
   });

@@ -1,42 +1,41 @@
 /* ============================================================================
-   Periodic Table Model Selector (.agy-ps-drawer) — Mossy Deep Forest Theme
+   Periodic Table Model Selector (.hakiaura-ps-drawer)
+   (Element tile palettes .hakiaura-ps-theme-* are compiled into #hakiaura-theme)
    ============================================================================ */
-.agy-ps-backdrop {
+.hakiaura-ps-backdrop {
   position: fixed;
   inset: 0;
   z-index: 10040;
-  background: var(--agy-backdrop-scrim, rgba(5, 10, 6, 0.52));
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  animation: agyPsFadeIn 150ms ease-out forwards;
+  background: var(--hakiaura-backdrop-scrim);
+  animation: hakiauraPsFadeIn 150ms ease-out forwards;
 }
 
-@keyframes agyPsFadeIn {
+@keyframes hakiauraPsFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-.agy-ps-drawer {
-  --ps-bg: var(--agy-glass-modal-bg, rgba(19, 29, 22, 0.88));
-  --ps-surface: rgba(24, 38, 28, 0.34);
-  --ps-surface-container: rgba(14, 23, 17, 0.42);
-  --ps-surface-high: rgba(36, 54, 41, 0.48);
-  --ps-surface-highest: rgba(46, 68, 52, 0.56);
-  --ps-text: var(--foreground, #dcead7);
-  --ps-text-var: var(--secondary-foreground, #a7bea9);
-  --ps-text-disable: rgba(220, 234, 215, 0.35);
-  --ps-outline-var: var(--agy-border-subtle, rgba(180, 224, 190, 0.10));
-  --ps-outline: var(--agy-glass-modal-border, rgba(192, 234, 204, 0.22));
-  --ps-hover: var(--agy-hover-wash, rgba(180, 224, 190, 0.08));
-  --ps-accent: var(--agy-accent, #57b885);
-  --ps-accent-bright: var(--agy-accent-bright, #72d19e);
-  --ps-gold: var(--agy-gold, #ebc975);
-  --ps-tile-shadow-tight: rgba(0, 0, 0, 0.45);
-  --ps-tile-shadow-soft: rgba(0, 0, 0, 0.32);
-  --ps-tile-edge-highlight: rgba(220, 234, 215, 0.14);
-  --ps-tile-edge-side: rgba(220, 234, 215, 0.07);
-  --ps-sheen-top: rgba(220, 234, 215, 0.08);
-  --ps-sheen-bot: rgba(0, 0, 0, 0.18);
+.hakiaura-ps-drawer {
+  --ps-bg: var(--hakiaura-glass-modal-surface);
+  --ps-surface: var(--hakiaura-ps-surface);
+  --ps-surface-container: var(--hakiaura-ps-surface-container);
+  --ps-surface-high: var(--hakiaura-ps-surface-high);
+  --ps-surface-highest: var(--hakiaura-ps-surface-highest);
+  --ps-text: var(--foreground);
+  --ps-text-var: var(--secondary-foreground);
+  --ps-text-disable: var(--hakiaura-ps-text-disable);
+  --ps-outline-var: var(--hakiaura-border-subtle);
+  --ps-outline: var(--hakiaura-glass-modal-border);
+  --ps-hover: var(--hakiaura-hover-wash);
+  --ps-accent: var(--hakiaura-accent);
+  --ps-accent-bright: var(--hakiaura-selected-accent);
+  --ps-gold: var(--hakiaura-gold);
+  --ps-tile-shadow-tight: var(--hakiaura-ps-tile-shadow-tight);
+  --ps-tile-shadow-soft: var(--hakiaura-ps-tile-shadow-soft);
+  --ps-tile-edge-highlight: var(--hakiaura-ps-tile-edge-highlight);
+  --ps-tile-edge-side: var(--hakiaura-ps-tile-edge-side);
+  --ps-sheen-top: var(--hakiaura-ps-sheen-top);
+  --ps-sheen-bot: var(--hakiaura-ps-sheen-bot);
 
   position: fixed;
   left: 50%;
@@ -48,27 +47,27 @@
   max-height: min(780px, calc(100vh - 48px));
   z-index: 10041;
   background: var(--ps-bg);
-  backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5));
-  -webkit-backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5));
+  backdrop-filter: var(--hakiaura-glass-modal-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur);
   color: var(--ps-text);
-  border-radius: var(--agy-radius-lg, 16px);
+  border-radius: var(--hakiaura-radius-overlay-lg);
   border: 1px solid var(--ps-outline);
-  box-shadow: var(--agy-glass-modal-shadow);
+  box-shadow: var(--hakiaura-glass-modal-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  font-family: var(--agy-typo-font-ui, var(--font-sans, system-ui, sans-serif));
+  font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   opacity: 0;
-  animation: agyPsPopIn 180ms var(--agy-ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation: hakiauraPsPopIn 180ms var(--hakiaura-ease-spring) forwards;
 }
 
-@keyframes agyPsPopIn {
+@keyframes hakiauraPsPopIn {
   from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(0.97); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
-.agy-ps-header {
+.hakiaura-ps-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -77,7 +76,7 @@
   flex-shrink: 0;
 }
 
-.agy-ps-title {
+.hakiaura-ps-title {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -87,16 +86,16 @@
   color: var(--ps-text);
 }
 
-.agy-ps-hint {
+.hakiaura-ps-hint {
   font-size: 11px;
   font-weight: 400;
   color: var(--ps-text-var);
 }
 
-.agy-ps-close {
+.hakiaura-ps-close {
   width: 26px;
   height: 26px;
-  border-radius: var(--agy-radius-sm, 8px);
+  border-radius: var(--hakiaura-radius-sm);
   border: 0;
   background: transparent;
   color: var(--ps-text-var);
@@ -109,12 +108,12 @@
   transition: background-color 120ms ease, color 120ms ease;
 }
 
-.agy-ps-close:hover {
+.hakiaura-ps-close:hover {
   background: var(--ps-hover);
   color: var(--ps-text);
 }
 
-.agy-ps-body {
+.hakiaura-ps-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -124,7 +123,7 @@
   gap: 10px;
 }
 
-.agy-ps-tabs {
+.hakiaura-ps-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
@@ -132,7 +131,7 @@
   flex-shrink: 0;
 }
 
-.agy-ps-chip {
+.hakiaura-ps-chip {
   height: 29px;
   padding: 0 12px;
   border-radius: 999px;
@@ -149,28 +148,28 @@
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.agy-ps-chip:hover {
+.hakiaura-ps-chip:hover {
   background: var(--ps-surface-high);
   color: var(--ps-text);
 }
 
-.agy-ps-chip.is-active {
+.hakiaura-ps-chip.is-active {
   border-color: var(--ps-accent);
   color: var(--ps-text);
   background: color-mix(in srgb, var(--ps-accent) 14%, transparent);
 }
 
 /* Periodic Table Stage & 18x6 Grid */
-.agy-ps-stage {
+.hakiaura-ps-stage {
   background: var(--ps-surface);
   border: 1px solid var(--ps-outline-var);
-  box-shadow: inset 0 1px 0 rgba(220, 234, 215, 0.06);
-  border-radius: 12px;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
+  border-radius: var(--hakiaura-radius-md);
   padding: 13px 12px 10px;
   box-sizing: border-box;
 }
 
-.agy-ps-grid {
+.hakiaura-ps-grid {
   display: grid;
   grid-template-columns: repeat(18, minmax(0, 1fr));
   grid-template-rows: repeat(6, auto);
@@ -178,7 +177,7 @@
   align-items: stretch;
 }
 
-.agy-ps-saddle {
+.hakiaura-ps-saddle {
   grid-column: 3 / 13;
   grid-row: 1 / 4;
   padding: 4px 14px 6px 16px;
@@ -189,7 +188,7 @@
   pointer-events: none;
 }
 
-.agy-ps-eyebrow {
+.hakiaura-ps-eyebrow {
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -197,7 +196,7 @@
   color: var(--ps-accent-bright);
 }
 
-.agy-ps-board-title {
+.hakiaura-ps-board-title {
   margin: 4px 0 0;
   font-size: clamp(24px, 4vw, 36px);
   font-weight: 700;
@@ -207,18 +206,18 @@
   white-space: nowrap;
 }
 
-.agy-ps-legend {
+.hakiaura-ps-legend {
   margin-top: 8px;
   font-size: 12px;
   color: var(--ps-text-var);
 }
 
-.agy-ps-tile {
+.hakiaura-ps-tile {
   --tile-bg: transparent;
   --tile-edge-lip: var(--ps-surface);
   --tile-num-ink: var(--ps-text-disable);
   --tile-symbol-ink: var(--ps-text-disable);
-  --tile-pip: #dcead7;
+  --tile-pip: var(--foreground);
 
   aspect-ratio: 1 / 1.12;
   border: 0;
@@ -232,22 +231,22 @@
   box-sizing: border-box;
   user-select: none;
   background: transparent;
-  transition: transform 130ms var(--agy-ease-smooth), opacity 150ms ease, box-shadow 130ms ease;
+  transition: transform 130ms var(--hakiaura-ease-smooth), opacity 150ms ease, box-shadow 130ms ease;
 }
 
-.agy-ps-tile.is-dormant {
+.hakiaura-ps-tile.is-dormant {
   box-shadow: inset 0 0 0 1px var(--ps-outline-var);
   cursor: default;
 }
 
-.agy-ps-tile.is-faded-row {
+.hakiaura-ps-tile.is-faded-row {
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.54) 0, rgba(0, 0, 0, 0.16) 68%, transparent);
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.54) 0, rgba(0, 0, 0, 0.16) 68%, transparent);
   pointer-events: none;
 }
 
-.agy-ps-tile.is-launched,
-.agy-ps-swatch.is-launched {
+.hakiaura-ps-tile.is-launched,
+.hakiaura-ps-swatch.is-launched {
   background-color: var(--tile-bg);
   background-image: linear-gradient(155deg, var(--ps-sheen-top), transparent 46%, var(--ps-sheen-bot));
   box-shadow:
@@ -258,33 +257,33 @@
     2px 4px 8px -1px var(--ps-tile-shadow-soft);
 }
 
-.agy-ps-tile.is-launched {
+.hakiaura-ps-tile.is-launched {
   cursor: pointer;
 }
 
-.agy-ps-tile.is-launched.is-preview-only {
+.hakiaura-ps-tile.is-launched.is-preview-only {
   opacity: 0.48;
   cursor: not-allowed;
 }
 
-.agy-ps-tile.is-launched:not(.is-preview-only):hover {
+.hakiaura-ps-tile.is-launched:not(.is-preview-only):hover {
   transform: translateY(-2px);
   z-index: 3;
 }
 
-.agy-ps-tile.is-launched:not(.is-preview-only):active {
+.hakiaura-ps-tile.is-launched:not(.is-preview-only):active {
   transform: translateY(0.5px) scale(0.97);
 }
 
-.agy-ps-tile.is-launched.is-selected,
-.agy-ps-tile.is-launched.is-pinned {
+.hakiaura-ps-tile.is-launched.is-selected,
+.hakiaura-ps-tile.is-launched.is-pinned {
   outline: 2px solid var(--ps-accent-bright);
   outline-offset: 2px;
   transform: translateY(-1px);
   z-index: 2;
 }
 
-.agy-ps-num {
+.hakiaura-ps-num {
   position: absolute;
   top: 3px;
   left: 4px;
@@ -295,7 +294,7 @@
   color: var(--tile-num-ink);
 }
 
-.agy-ps-sym {
+.hakiaura-ps-sym {
   font-size: clamp(11px, 1.4vw, 16px);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -304,13 +303,13 @@
   color: var(--tile-symbol-ink);
 }
 
-.agy-ps-tile.is-range-placeholder .agy-ps-sym {
+.hakiaura-ps-tile.is-range-placeholder .hakiaura-ps-sym {
   font-size: 8.5px;
   font-weight: 500;
   padding-top: 0;
 }
 
-.agy-ps-pip {
+.hakiaura-ps-pip {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -321,48 +320,18 @@
   opacity: 0.85;
 }
 
-.agy-ps-tile.is-selected .agy-ps-pip {
+.hakiaura-ps-tile.is-selected .hakiaura-ps-pip {
   width: 5px;
   height: 5px;
   background: var(--ps-gold);
-  box-shadow: 0 0 6px rgba(235, 201, 117, 0.7);
-}
-
-/* Mossy Forest Harmonized Element Themes */
-.agy-ps-theme-hydrogen {
-  --tile-bg: #23382e;
-  --tile-edge-lip: #182720;
-  --tile-symbol-ink: #b9ebd0;
-  --tile-num-ink: #7bb998;
-}
-
-.agy-ps-theme-carbon {
-  --tile-bg: #2c3823;
-  --tile-edge-lip: #1e2817;
-  --tile-symbol-ink: #dce8b5;
-  --tile-num-ink: #a4b777;
-}
-
-.agy-ps-theme-argon {
-  --tile-bg: #1e3f33;
-  --tile-edge-lip: #142c23;
-  --tile-symbol-ink: #8ef0c7;
-  --tile-num-ink: #5cb894;
-}
-
-.agy-ps-theme-neon {
-  --tile-bg: #3b6d49;
-  --tile-edge-lip: #264830;
-  --tile-symbol-ink: #f6fced;
-  --tile-num-ink: rgba(246, 252, 237, 0.86);
-  --tile-pip: #ebc975;
+  box-shadow: 0 0 6px rgba(var(--hakiaura-gold-rgb), 0.70);
 }
 
 /* Preview Detail Card */
-.agy-ps-preview {
+.hakiaura-ps-preview {
   background: var(--ps-surface-container);
   border: 1px solid var(--ps-outline-var);
-  box-shadow: inset 0 1px 0 rgba(220, 234, 215, 0.06);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   border-radius: 10px;
   min-height: 118px;
   padding: 11px 14px;
@@ -372,14 +341,14 @@
   box-sizing: border-box;
 }
 
-.agy-ps-preview-row {
+.hakiaura-ps-preview-row {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
 
-.agy-ps-swatch {
+.hakiaura-ps-swatch {
   width: 38px;
   height: 42px;
   border-radius: 4px;
@@ -391,16 +360,16 @@
   box-sizing: border-box;
 }
 
-.agy-ps-swatch .agy-ps-num {
+.hakiaura-ps-swatch .hakiaura-ps-num {
   font-size: 8.5px;
 }
 
-.agy-ps-swatch .agy-ps-sym {
+.hakiaura-ps-swatch .hakiaura-ps-sym {
   font-size: 15px;
   padding-top: 4px;
 }
 
-.agy-ps-preview-details {
+.hakiaura-ps-preview-details {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -408,26 +377,26 @@
   gap: 3px;
 }
 
-.agy-ps-preview-head {
+.hakiaura-ps-preview-head {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.agy-ps-preview-title {
+.hakiaura-ps-preview-title {
   font-size: 14px;
   font-weight: 600;
   color: var(--ps-text);
 }
 
-.agy-ps-preview-slug {
+.hakiaura-ps-preview-slug {
   font-size: 11.5px;
   color: var(--ps-text-var);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-.agy-ps-badge {
+.hakiaura-ps-badge {
   display: inline-flex;
   align-items: center;
   padding: 1px 7px;
@@ -439,26 +408,26 @@
   border: 1px solid var(--ps-outline-var);
 }
 
-.agy-ps-badge.is-new {
-  color: #72d19e;
-  background: rgba(87, 184, 133, 0.16);
-  border-color: rgba(114, 209, 158, 0.30);
+.hakiaura-ps-badge.is-new {
+  color: var(--hakiaura-selected-accent);
+  background: rgba(var(--hakiaura-accent-rgb), 0.16);
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.30);
 }
 
-.agy-ps-badge.is-locked {
-  color: #ebc975;
-  background: rgba(235, 201, 117, 0.14);
-  border-color: rgba(235, 201, 117, 0.28);
+.hakiaura-ps-badge.is-locked {
+  color: var(--hakiaura-gold);
+  background: rgba(var(--hakiaura-gold-rgb), 0.15);
+  border-color: rgba(var(--hakiaura-gold-rgb), 0.30);
 }
 
-.agy-ps-preview-desc {
+.hakiaura-ps-preview-desc {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.45;
   color: var(--ps-text-var);
 }
 
-.agy-ps-effort-row {
+.hakiaura-ps-effort-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -467,16 +436,16 @@
   border-top: 1px solid var(--ps-outline-var);
 }
 
-.agy-ps-effort-lbl {
+.hakiaura-ps-effort-lbl {
   font-size: 11.5px;
   color: var(--ps-text-var);
   margin-right: 2px;
 }
 
-.agy-ps-effort-btn {
+.hakiaura-ps-effort-btn {
   height: 24px;
   padding: 0 9px;
-  border-radius: 6px;
+  border-radius: var(--hakiaura-radius-xs);
   border: 1px solid var(--ps-outline);
   background: transparent;
   color: var(--ps-text-var);
@@ -486,12 +455,12 @@
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.agy-ps-effort-btn:hover {
+.hakiaura-ps-effort-btn:hover {
   background: var(--ps-hover);
   color: var(--ps-text);
 }
 
-.agy-ps-effort-btn.is-active {
+.hakiaura-ps-effort-btn.is-active {
   border-color: var(--ps-accent-bright);
   background: color-mix(in srgb, var(--ps-accent) 18%, transparent);
   color: var(--ps-text);
@@ -499,20 +468,20 @@
 }
 
 /* Fallback & Category List Cards */
-.agy-ps-other-title {
+.hakiaura-ps-other-title {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ps-text-var);
   margin: 2px 0 6px;
 }
 
-.agy-ps-list {
+.hakiaura-ps-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 8px;
 }
 
-.agy-ps-list-card {
+.hakiaura-ps-list-card {
   border: 1px solid var(--ps-outline-var);
   background: var(--ps-surface-container);
   border-radius: 10px;
@@ -524,332 +493,185 @@
   transition: border-color 130ms ease, background-color 130ms ease, transform 130ms ease;
 }
 
-.agy-ps-list-card:hover {
+.hakiaura-ps-list-card:hover {
   border-color: var(--ps-outline);
   background: var(--ps-surface-high);
   transform: translateY(-1px);
 }
 
-.agy-ps-list-card.is-selected {
+.hakiaura-ps-list-card.is-selected {
   border-color: var(--ps-accent-bright);
   background: color-mix(in srgb, var(--ps-accent) 10%, var(--ps-surface-container));
 }
 
 /* ============================================================================
-   Hakiaura Desktop Status Mascot (.agy-mascot) — Layered Hakimi V3 Engine
+   Hakiaura Desktop Status Mascot (.hakiaura-mascot) — Layered Hakimi V3 Engine
    ============================================================================ */
-[data-agy-mascot-anchor="composer"] {
+[data-hakiaura-mascot-anchor="composer"] {
   position: relative !important;
 }
 
-.agy-mascot {
+.hakiaura-mascot {
   position: absolute;
-  right: var(--agy-mascot-right, 10px);
-  bottom: calc(100% + var(--agy-mascot-bottom-offset, -3px) + var(--agy-mascot-lift, 0px));
+  right: var(--hakiaura-mascot-right, 10px);
+  bottom: calc(100% + var(--hakiaura-mascot-bottom-offset, -3px) + var(--hakiaura-mascot-lift, 0px));
   z-index: 8;
-  width: var(--agy-mascot-box-w, 138px);
-  height: var(--agy-mascot-box-h, 132px);
+  width: var(--hakiaura-mascot-box-w, 138px);
+  height: var(--hakiaura-mascot-box-h, 132px);
   pointer-events: none;
   user-select: none;
   contain: layout style;
   transition: opacity 140ms ease, bottom 160ms ease, right 160ms ease;
 }
 
-.agy-mascot:not([data-ready]) {
+.hakiaura-mascot:not([data-ready]) {
   visibility: hidden;
 }
 
-[data-testid="agent-input-box"][data-agy-mascot-tucked="1"] .agy-mascot {
+[data-testid="agent-input-box"][data-hakiaura-mascot-tucked="1"] .hakiaura-mascot {
   opacity: 0 !important;
   pointer-events: none !important;
 }
 
-.surface-composer:has([data-testid="holiday-frost-dismiss-button"]) .agy-mascot {
-  right: calc(var(--agy-mascot-right, 10px) + 18px);
+.surface-composer:has([data-testid="holiday-frost-dismiss-button"]) .hakiaura-mascot {
+  right: calc(var(--hakiaura-mascot-right, 10px) + 18px);
 }
 
-html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"] {
-  background: var(--agy-glass-float-bg) !important;
-  border-color: var(--agy-glass-float-border) !important;
-  color: var(--agy-control-ink, #91aa95) !important;
-  box-shadow: var(--agy-glass-float-shadow) !important;
+html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"] {
+  background: var(--hakiaura-glass-float-bg) !important;
+  border-color: var(--hakiaura-glass-float-border) !important;
+  color: var(--hakiaura-control-ink) !important;
+  box-shadow: var(--hakiaura-glass-float-shadow) !important;
 }
 
-html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
-  background: rgba(24, 38, 28, 0.92) !important;
-  border-color: rgba(114, 209, 158, 0.36) !important;
-  color: var(--agy-accent-bright, #72d19e) !important;
+html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
+  background: var(--hakiaura-glass-modal-bg) !important;
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.36) !important;
+  color: var(--hakiaura-selected-accent) !important;
 }
 
 /* Layered Character Rig: whole-body motion stays 100% locked across ears + body */
-.agy-mascot-rig {
+.hakiaura-mascot-rig {
   position: absolute;
   left: 0;
   bottom: 0;
-  width: var(--agy-mascot-box-w, 138px);
-  height: var(--agy-mascot-box-h, 132px);
+  width: var(--hakiaura-mascot-box-w, 138px);
+  height: var(--hakiaura-mascot-box-h, 132px);
   transform-origin: center bottom;
   pointer-events: none;
-  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.30));
+  filter: drop-shadow(0 3px 8px rgba(var(--hakiaura-shadow-rgb), 0.28));
 }
 
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig {
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig {
   filter: none;
 }
 
-.agy-mascot-ear,
-.agy-mascot-body {
+.hakiaura-mascot-ear,
+.hakiaura-mascot-body {
   position: absolute;
   left: 0;
   bottom: 0;
-  width: var(--agy-mascot-box-w, 138px);
-  height: var(--agy-mascot-box-h, 132px);
+  width: var(--hakiaura-mascot-box-w, 138px);
+  height: var(--hakiaura-mascot-box-h, 132px);
   object-fit: contain;
   object-position: center bottom;
   pointer-events: none;
 }
 
 /* Ears sit behind foreground head/body so hair crown & 4-point star clip naturally mask roots */
-.agy-mascot-ear {
+.hakiaura-mascot-ear {
   z-index: 1;
   will-change: transform;
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.agy-mascot-body {
+.hakiaura-mascot-body {
   z-index: 2;
 }
 
-.agy-mascot[data-pixelated="1"] .agy-mascot-ear,
-.agy-mascot[data-pixelated="1"] .agy-mascot-body {
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-ear,
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-body {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   transition: none;
 }
 
 /* Smooth motion presets for high-res chibi (hakimi) */
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="breathe"] {
-  animation: agyMascotBreathe 2.8s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="sway"] {
-  animation: agyMascotSway 2.1s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="lean"] {
-  animation: agyMascotLean 2.2s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="doze"] {
-  animation: agyMascotDoze 3.6s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="tilt"] {
-  animation: agyMascotTilt 2.4s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="type"] {
-  animation: agyMascotType 0.38s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="work"] {
-  animation: agyMascotWork 0.62s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="rush"] {
-  animation: agyMascotRush 0.26s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="bounce"] {
-  animation: agyMascotBounce 0.82s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="cheer"] {
-  animation: agyMascotCheer 0.72s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="shake"] {
-  animation: agyMascotShake 0.34s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="glitch"] {
-  animation: agyMascotGlitch 0.42s steps(2) infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="hiss"] {
-  animation: agyMascotHiss 0.46s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="shy"] {
-  animation: agyMascotShy 1.25s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="jump"] {
-  animation: agyMascotJump 0.48s cubic-bezier(0.16, 1, 0.3, 1) 1;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="tickle"] {
-  animation: agyMascotTickle 0.18s ease-in-out infinite;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="dangle"] {
-  animation: agyMascotDangle 1.2s ease-in-out infinite;
-  transform-origin: center top;
-}
-.agy-mascot:not([data-pixelated="1"]) .agy-mascot-rig[data-anim="nom"] {
-  animation: agyMascotNom 0.56s ease-in-out infinite;
-}
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="breathe"] { animation: hakiauraMascotBreathe 2.8s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="sway"] { animation: hakiauraMascotSway 2.1s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="lean"] { animation: hakiauraMascotLean 2.2s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="doze"] { animation: hakiauraMascotDoze 3.6s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="tilt"] { animation: hakiauraMascotTilt 2.4s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="type"] { animation: hakiauraMascotType 0.38s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="work"] { animation: hakiauraMascotWork 0.62s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="rush"] { animation: hakiauraMascotRush 0.26s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="bounce"] { animation: hakiauraMascotBounce 0.82s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="cheer"] { animation: hakiauraMascotCheer 0.72s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="shake"] { animation: hakiauraMascotShake 0.34s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="glitch"] { animation: hakiauraMascotGlitch 0.42s steps(2) infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="hiss"] { animation: hakiauraMascotHiss 0.46s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="shy"] { animation: hakiauraMascotShy 1.25s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="jump"] { animation: hakiauraMascotJump 0.48s cubic-bezier(0.16, 1, 0.3, 1) 1; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="tickle"] { animation: hakiauraMascotTickle 0.18s ease-in-out infinite; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="dangle"] { animation: hakiauraMascotDangle 1.2s ease-in-out infinite; transform-origin: center top; }
+.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="nom"] { animation: hakiauraMascotNom 0.56s ease-in-out infinite; }
 
 /* Pixel-locked even-integer steps for hakimi-pixel (zero rotation/fractional blur) */
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="breathe"] {
-  animation: agyMascotPxBreathe 2.6s steps(1) infinite;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="sway"],
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="tilt"],
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="lean"] {
-  animation: agyMascotPxSway 1.5s steps(1) infinite;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="doze"] {
-  animation: agyMascotPxDoze 2.8s steps(1) infinite;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="type"],
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="work"],
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="rush"] {
-  animation: agyMascotPxType 0.34s steps(1) infinite;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="bounce"],
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="cheer"] {
-  animation: agyMascotPxBounce 0.70s steps(1) infinite;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="shake"],
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="glitch"],
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="hiss"] {
-  animation: agyMascotPxShake 0.30s steps(1) infinite;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="shy"],
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="nom"] {
-  animation: agyMascotPxNom 0.56s steps(1) infinite;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="jump"] {
-  animation: agyMascotPxJump 0.44s steps(1) 1;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="tickle"] {
-  animation: agyMascotPxShake 0.16s steps(1) infinite;
-}
-.agy-mascot[data-pixelated="1"] .agy-mascot-rig[data-anim="dangle"] {
-  animation: agyMascotPxDangle 0.9s steps(1) infinite;
-}
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="breathe"] { animation: hakiauraMascotPxBreathe 2.6s steps(1) infinite; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="sway"],
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="tilt"],
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="lean"] { animation: hakiauraMascotPxSway 1.5s steps(1) infinite; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="doze"] { animation: hakiauraMascotPxDoze 2.8s steps(1) infinite; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="type"],
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="work"],
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="rush"] { animation: hakiauraMascotPxType 0.34s steps(1) infinite; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="bounce"],
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="cheer"] { animation: hakiauraMascotPxBounce 0.70s steps(1) infinite; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="shake"],
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="glitch"],
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="hiss"] { animation: hakiauraMascotPxShake 0.30s steps(1) infinite; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="shy"],
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="nom"] { animation: hakiauraMascotPxNom 0.56s steps(1) infinite; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="jump"] { animation: hakiauraMascotPxJump 0.44s steps(1) 1; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="tickle"] { animation: hakiauraMascotPxShake 0.16s steps(1) infinite; }
+.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="dangle"] { animation: hakiauraMascotPxDangle 0.9s steps(1) infinite; }
 
-@keyframes agyMascotBreathe {
-  0%, 100% { transform: translateY(0) scaleY(1); }
-  50% { transform: translateY(-2px) scaleY(1.018); }
-}
-@keyframes agyMascotSway {
-  0%, 100% { transform: rotate(-1.8deg) translateY(0); }
-  50% { transform: rotate(2deg) translateY(-2px); }
-}
-@keyframes agyMascotLean {
-  0%, 100% { transform: translateY(0) rotate(-1deg) scale(1.01); }
-  50% { transform: translateY(1.5px) rotate(1.5deg) scale(1.02); }
-}
-@keyframes agyMascotDoze {
-  0%, 100% { transform: translateY(0) scaleY(1); }
-  55% { transform: translateY(2.5px) scaleY(0.965); }
-  82% { transform: translateY(-1px) scaleY(1.01); }
-}
-@keyframes agyMascotTilt {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  50% { transform: rotate(-3deg) translateY(-1.5px); }
-}
-@keyframes agyMascotType {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  50% { transform: translateY(2px) scale(1.018, 0.982); }
-}
-@keyframes agyMascotWork {
-  0%, 100% { transform: rotate(-2deg) translateY(0); }
-  50% { transform: rotate(2.5deg) translateY(-2.5px); }
-}
-@keyframes agyMascotRush {
-  0%, 100% { transform: translate(-1.5px, 0) rotate(-1deg); }
-  50% { transform: translate(1.5px, 1.5px) rotate(1deg); }
-}
-@keyframes agyMascotBounce {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  35% { transform: translateY(-8px) scale(0.98, 1.03); }
-  68% { transform: translateY(0) scale(1.03, 0.97); }
-}
-@keyframes agyMascotCheer {
-  0%, 100% { transform: translateY(0) rotate(-2.2deg); }
-  50% { transform: translateY(-5px) rotate(2.2deg); }
-}
-@keyframes agyMascotShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-2.5px) rotate(-1.3deg); }
-  75% { transform: translateX(2.5px) rotate(1.3deg); }
-}
-@keyframes agyMascotHiss {
-  0%, 100% { transform: translateY(0) scale(1.02, 0.98); }
-  40% { transform: translateY(-3px) scale(0.99, 1.03); }
-}
-@keyframes agyMascotGlitch {
-  0% { transform: translate(0, 0); filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.30)); }
-  33% { transform: translate(-2px, 0); filter: drop-shadow(2px 0 0 rgba(255, 90, 140, 0.70)) drop-shadow(-2px 0 0 rgba(90, 220, 255, 0.70)); }
-  66% { transform: translate(2px, -1px); filter: drop-shadow(-2px 0 0 rgba(255, 90, 140, 0.70)) drop-shadow(2px 0 0 rgba(90, 220, 255, 0.70)); }
+@keyframes hakiauraMascotBreathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2px) scaleY(1.018); } }
+@keyframes hakiauraMascotSway { 0%, 100% { transform: rotate(-1.8deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-2px); } }
+@keyframes hakiauraMascotLean { 0%, 100% { transform: translateY(0) rotate(-1deg) scale(1.01); } 50% { transform: translateY(1.5px) rotate(1.5deg) scale(1.02); } }
+@keyframes hakiauraMascotDoze { 0%, 100% { transform: translateY(0) scaleY(1); } 55% { transform: translateY(2.5px) scaleY(0.965); } 82% { transform: translateY(-1px) scaleY(1.01); } }
+@keyframes hakiauraMascotTilt { 0%, 100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(-3deg) translateY(-1.5px); } }
+@keyframes hakiauraMascotType { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(2px) scale(1.018, 0.982); } }
+@keyframes hakiauraMascotWork { 0%, 100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2.5deg) translateY(-2.5px); } }
+@keyframes hakiauraMascotRush { 0%, 100% { transform: translate(-1.5px, 0) rotate(-1deg); } 50% { transform: translate(1.5px, 1.5px) rotate(1deg); } }
+@keyframes hakiauraMascotBounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 35% { transform: translateY(-8px) scale(0.98, 1.03); } 68% { transform: translateY(0) scale(1.03, 0.97); } }
+@keyframes hakiauraMascotCheer { 0%, 100% { transform: translateY(0) rotate(-2.2deg); } 50% { transform: translateY(-5px) rotate(2.2deg); } }
+@keyframes hakiauraMascotShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2.5px) rotate(-1.3deg); } 75% { transform: translateX(2.5px) rotate(1.3deg); } }
+@keyframes hakiauraMascotHiss { 0%, 100% { transform: translateY(0) scale(1.02, 0.98); } 40% { transform: translateY(-3px) scale(0.99, 1.03); } }
+@keyframes hakiauraMascotGlitch {
+  0% { transform: translate(0, 0); filter: drop-shadow(0 3px 8px rgba(var(--hakiaura-shadow-rgb), 0.28)); }
+  33% { transform: translate(-2px, 0); filter: drop-shadow(2px 0 0 rgba(var(--hakiaura-danger-rgb), 0.70)) drop-shadow(-2px 0 0 rgba(var(--hakiaura-info-rgb), 0.70)); }
+  66% { transform: translate(2px, -1px); filter: drop-shadow(-2px 0 0 rgba(var(--hakiaura-danger-rgb), 0.70)) drop-shadow(2px 0 0 rgba(var(--hakiaura-info-rgb), 0.70)); }
   100% { transform: translate(0, 0); }
 }
-@keyframes agyMascotShy {
-  0%, 100% { transform: rotate(-1.5deg) scale(1.015, 0.985); }
-  50% { transform: rotate(1.5deg) scale(0.99, 1.012); }
-}
-@keyframes agyMascotJump {
-  0% { transform: translateY(0) scale(1.06, 0.92); }
-  38% { transform: translateY(-13px) scale(0.95, 1.06); }
-  74% { transform: translateY(1px) scale(1.02, 0.98); }
-  100% { transform: translateY(0) scale(1, 1); }
-}
-@keyframes agyMascotTickle {
-  0%, 100% { transform: translate(-2px, -2.5px) rotate(-3deg); }
-  50% { transform: translate(2px, 0) rotate(3deg); }
-}
-@keyframes agyMascotDangle {
-  0%, 100% { transform: translateY(-8px) rotate(-4deg); }
-  50% { transform: translateY(-10px) rotate(4deg); }
-}
-@keyframes agyMascotNom {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  50% { transform: translateY(1.5px) scale(1.025, 0.975); }
-}
+@keyframes hakiauraMascotShy { 0%, 100% { transform: rotate(-1.5deg) scale(1.015, 0.985); } 50% { transform: rotate(1.5deg) scale(0.99, 1.012); } }
+@keyframes hakiauraMascotJump { 0% { transform: translateY(0) scale(1.06, 0.92); } 38% { transform: translateY(-13px) scale(0.95, 1.06); } 74% { transform: translateY(1px) scale(1.02, 0.98); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes hakiauraMascotTickle { 0%, 100% { transform: translate(-2px, -2.5px) rotate(-3deg); } 50% { transform: translate(2px, 0) rotate(3deg); } }
+@keyframes hakiauraMascotDangle { 0%, 100% { transform: translateY(-8px) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+@keyframes hakiauraMascotNom { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(1.5px) scale(1.025, 0.975); } }
 
-@keyframes agyMascotPxBreathe {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(0, -2px); }
-}
-@keyframes agyMascotPxSway {
-  0%, 100% { transform: translate(-2px, 0); }
-  50% { transform: translate(2px, -2px); }
-}
-@keyframes agyMascotPxDoze {
-  0%, 100% { transform: translate(0, 0); }
-  65% { transform: translate(0, 2px); }
-  85% { transform: translate(0, 0); }
-}
-@keyframes agyMascotPxType {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(0, 2px); }
-}
-@keyframes agyMascotPxBounce {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(0, -4px); }
-  50% { transform: translate(0, -6px); }
-  75% { transform: translate(0, -2px); }
-}
-@keyframes agyMascotPxShake {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-2px, 0); }
-  50% { transform: translate(2px, -2px); }
-  75% { transform: translate(2px, 0); }
-}
-@keyframes agyMascotPxNom {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(0, 2px); }
-}
-@keyframes agyMascotPxJump {
-  0% { transform: translate(0, 2px); }
-  30% { transform: translate(0, -10px); }
-  65% { transform: translate(0, -4px); }
-  100% { transform: translate(0, 0); }
-}
-@keyframes agyMascotPxDangle {
-  0%, 100% { transform: translate(-2px, -8px); }
-  50% { transform: translate(2px, -10px); }
-}
+@keyframes hakiauraMascotPxBreathe { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, -2px); } }
+@keyframes hakiauraMascotPxSway { 0%, 100% { transform: translate(-2px, 0); } 50% { transform: translate(2px, -2px); } }
+@keyframes hakiauraMascotPxDoze { 0%, 100% { transform: translate(0, 0); } 65% { transform: translate(0, 2px); } 85% { transform: translate(0, 0); } }
+@keyframes hakiauraMascotPxType { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, 2px); } }
+@keyframes hakiauraMascotPxBounce { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(0, -4px); } 50% { transform: translate(0, -6px); } 75% { transform: translate(0, -2px); } }
+@keyframes hakiauraMascotPxShake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-2px, 0); } 50% { transform: translate(2px, -2px); } 75% { transform: translate(2px, 0); } }
+@keyframes hakiauraMascotPxNom { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, 2px); } }
+@keyframes hakiauraMascotPxJump { 0% { transform: translate(0, 2px); } 30% { transform: translate(0, -10px); } 65% { transform: translate(0, -4px); } 100% { transform: translate(0, 0); } }
+@keyframes hakiauraMascotPxDangle { 0%, 100% { transform: translate(-2px, -8px); } 50% { transform: translate(2px, -10px); } }
 
 /* Dual-pipeline particle FX layer above mascot head (Smooth Vector vs 2x Pixel Sprites) */
-.agy-mascot-fx {
+.hakiaura-mascot-fx {
   position: absolute;
   left: -32px;
   right: -32px;
@@ -860,80 +682,80 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
   z-index: 12;
 }
 
-.agy-mascot-fx-p {
+.hakiaura-mascot-fx-p {
   position: absolute;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
   will-change: transform, opacity;
-  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.68);
+  text-shadow: 0 2px 5px rgba(var(--hakiaura-shadow-rgb), 0.48);
 }
 
-.agy-mascot-fx-p.is-star {
+.hakiaura-mascot-fx-p.is-star {
   font-size: 14px;
 }
 
-.agy-mascot-fx-p.is-code {
+.hakiaura-mascot-fx-p.is-code {
   font-family: var(--editor-font-family, ui-monospace, Consolas, monospace);
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(17, 30, 22, 0.88);
-  border: 1px solid rgba(132, 224, 174, 0.34);
-  color: #9df4c9;
+  background: var(--hakiaura-bubble-bg);
+  border: 1px solid rgba(var(--hakiaura-accent-bright-rgb), 0.36);
+  color: var(--hakiaura-selected-accent);
   box-shadow:
-    inset 0 1px 0 rgba(235, 252, 239, 0.12),
-    0 4px 12px rgba(4, 10, 6, 0.36);
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-sm);
   text-shadow: none;
 }
 
-.agy-mascot-fx-p.is-badge {
+.hakiaura-mascot-fx-p.is-badge {
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(22, 34, 26, 0.88);
-  border: 1px solid rgba(196, 234, 206, 0.32);
-  color: #e4f2e0;
+  background: var(--hakiaura-bubble-bg);
+  border: 1px solid var(--hakiaura-bubble-border);
+  color: var(--hakiaura-bubble-ink);
   box-shadow:
-    inset 0 1px 0 rgba(240, 255, 244, 0.14),
-    0 4px 12px rgba(4, 10, 6, 0.36);
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-sm);
   text-shadow: none;
 }
 
-.agy-mascot-fx-p.is-err {
+.hakiaura-mascot-fx-p.is-err {
   font-family: var(--editor-font-family, ui-monospace, Consolas, monospace);
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(48, 22, 28, 0.88);
-  border: 1px solid rgba(244, 146, 160, 0.42);
-  color: #ffb3be;
+  background: var(--hakiaura-bubble-alert-bg);
+  border: 1px solid var(--hakiaura-bubble-alert-border);
+  color: var(--hakiaura-bubble-alert-ink);
   box-shadow:
-    inset 0 1px 0 rgba(255, 228, 232, 0.12),
-    0 4px 12px rgba(4, 10, 6, 0.38);
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-sm);
   text-shadow: none;
 }
 
-.agy-mascot-fx-p.is-warn {
+.hakiaura-mascot-fx-p.is-warn {
   font-family: var(--editor-font-family, ui-monospace, Consolas, monospace);
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(46, 36, 18, 0.88);
-  border: 1px solid rgba(244, 204, 114, 0.42);
-  color: #ffe49c;
+  background: var(--hakiaura-bubble-gold-bg);
+  border: 1px solid var(--hakiaura-bubble-gold-border);
+  color: var(--hakiaura-bubble-gold-ink);
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 220, 0.12),
-    0 4px 12px rgba(4, 10, 6, 0.38);
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-sm);
   text-shadow: none;
 }
 
-.agy-mascot-fx-px {
+.hakiaura-mascot-fx-px {
   position: absolute;
   pointer-events: none;
   image-rendering: pixelated;
@@ -942,36 +764,36 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
   display: block;
 }
 
-.agy-mascot-fx-orbit {
+.hakiaura-mascot-fx-orbit {
   position: absolute;
   left: 50%;
   top: 24px;
   width: 80px;
   height: 24px;
   margin-left: -40px;
-  border: 1.5px dashed rgba(156, 168, 255, 0.58);
+  border: 1.5px dashed rgba(var(--hakiaura-important-rgb), 0.58);
   border-radius: 50%;
-  animation: agyMascotOrbitPulse 2.2s ease-in-out infinite;
+  animation: hakiauraMascotOrbitPulse 2.2s ease-in-out infinite;
 }
 
-.agy-mascot-fx-orbit-dot {
+.hakiaura-mascot-fx-orbit-dot {
   position: absolute;
   width: 6px;
   height: 6px;
   border-radius: 999px;
   top: -3px;
   left: 50%;
-  background: #f376b8;
-  box-shadow: 0 0 8px #f376b8;
-  animation: agyMascotOrbitDot 1.8s linear infinite;
+  background: var(--hakiaura-gold);
+  box-shadow: 0 0 8px var(--hakiaura-gold);
+  animation: hakiauraMascotOrbitDot 1.8s linear infinite;
 }
 
-@keyframes agyMascotOrbitPulse {
+@keyframes hakiauraMascotOrbitPulse {
   0%, 100% { transform: scale(0.96) rotate(-5deg); opacity: 0.75; }
   50% { transform: scale(1.04) rotate(5deg); opacity: 1; }
 }
 
-@keyframes agyMascotOrbitDot {
+@keyframes hakiauraMascotOrbitDot {
   0% { transform: translate(-36px, 11px) scale(0.85); }
   25% { transform: translate(0, -1px) scale(1.15); }
   50% { transform: translate(36px, 11px) scale(0.85); }
@@ -980,7 +802,7 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
 }
 
 /* Pixel stepped orbit (4 crisp 2x pixel stars orbiting in stepped positions) */
-.agy-mascot-px-orbit {
+.hakiaura-mascot-px-orbit {
   position: absolute;
   left: 50%;
   top: 24px;
@@ -990,15 +812,15 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
   pointer-events: none;
 }
 
-.agy-mascot-px-orbit-star {
+.hakiaura-mascot-px-orbit-star {
   position: absolute;
   left: 50%;
   top: 50%;
   image-rendering: pixelated;
-  animation: agyMascotPxOrbitStar 1.6s steps(1) infinite;
+  animation: hakiauraMascotPxOrbitStar 1.6s steps(1) infinite;
 }
 
-@keyframes agyMascotPxOrbitStar {
+@keyframes hakiauraMascotPxOrbitStar {
   0% { transform: translate(-38px, 0px); }
   12.5% { transform: translate(-26px, -10px); }
   25% { transform: translate(0px, -14px); }
@@ -1011,25 +833,25 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
 }
 
 /* Speech bubble: soft rounded frosted pillow with thought-dot tail & mood tint */
-.agy-mascot-bubble {
-  --agy-bubble-bg: rgba(20, 32, 24, 0.86);
-  --agy-bubble-border: rgba(190, 234, 204, 0.24);
-  --agy-bubble-glow: rgba(114, 209, 158, 0.12);
-  --agy-bubble-ink: var(--foreground, #e2efe0);
-  --agy-bubble-dot-bg: rgba(24, 38, 28, 0.90);
-  --agy-bubble-dot-border: rgba(190, 234, 204, 0.28);
+.hakiaura-mascot-bubble {
+  --hakiaura-b-bg: var(--hakiaura-bubble-bg);
+  --hakiaura-b-border: var(--hakiaura-bubble-border);
+  --hakiaura-b-glow: var(--hakiaura-bubble-glow);
+  --hakiaura-b-ink: var(--hakiaura-bubble-ink);
+  --hakiaura-b-dot-bg: var(--hakiaura-bubble-dot-bg);
+  --hakiaura-b-dot-border: var(--hakiaura-bubble-dot-border);
 
   position: absolute;
   right: 6px;
   bottom: calc(100% + 16px);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 55%),
-    var(--agy-bubble-bg);
+    linear-gradient(180deg, rgba(var(--hakiaura-highlight-rgb), 0.08), transparent 55%),
+    var(--hakiaura-b-bg);
   backdrop-filter: blur(14px) saturate(1.35);
   -webkit-backdrop-filter: blur(14px) saturate(1.35);
-  border: 1px solid var(--agy-bubble-border);
-  color: var(--agy-bubble-ink);
-  font-family: var(--agy-typo-font-ui, var(--font-sans, system-ui, sans-serif));
+  border: 1px solid var(--hakiaura-b-border);
+  color: var(--hakiaura-b-ink);
+  font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   font-size: 11.5px;
   font-weight: 500;
   line-height: 1.4;
@@ -1043,42 +865,42 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
   transform: translateY(6px) scale(0.88);
   transition: opacity 150ms ease, transform 160ms ease;
   box-shadow:
-    inset 0 1px 0 rgba(240, 255, 244, 0.16),
-    0 8px 22px -4px rgba(4, 10, 6, 0.44),
-    0 2px 10px -2px var(--agy-bubble-glow);
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    0 8px 22px -4px rgba(var(--hakiaura-shadow-rgb), 0.24),
+    0 2px 10px -2px var(--hakiaura-b-glow);
   z-index: 16;
 }
 
-.agy-mascot-bubble::before,
-.agy-mascot-bubble::after {
+.hakiaura-mascot-bubble::before,
+.hakiaura-mascot-bubble::after {
   content: "";
   position: absolute;
   border-radius: 999px;
-  background: var(--agy-bubble-dot-bg);
-  border: 1px solid var(--agy-bubble-dot-border);
+  background: var(--hakiaura-b-dot-bg);
+  border: 1px solid var(--hakiaura-b-dot-border);
   box-sizing: border-box;
   pointer-events: none;
 }
 
-.agy-mascot-bubble::before {
+.hakiaura-mascot-bubble::before {
   right: 16px;
   bottom: -7px;
   width: 7px;
   height: 7px;
   box-shadow:
-    inset 0 1px 0 rgba(240, 255, 244, 0.16),
-    0 2px 6px rgba(4, 10, 6, 0.36);
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    0 2px 6px rgba(var(--hakiaura-shadow-rgb), 0.22);
 }
 
-.agy-mascot-bubble::after {
+.hakiaura-mascot-bubble::after {
   right: 11px;
   bottom: -12px;
   width: 4.5px;
   height: 4.5px;
-  box-shadow: 0 2px 4px rgba(4, 10, 6, 0.30);
+  box-shadow: 0 2px 4px rgba(var(--hakiaura-shadow-rgb), 0.18);
 }
 
-.agy-mascot-bubble.is-show {
+.hakiaura-mascot-bubble.is-show {
   opacity: 1;
   transform: translateY(0) scale(1);
   transition:
@@ -1086,85 +908,85 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
     transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.agy-mascot-bubble[data-tone="love"] {
-  --agy-bubble-bg: rgba(31, 24, 34, 0.86);
-  --agy-bubble-border: rgba(243, 152, 206, 0.36);
-  --agy-bubble-glow: rgba(243, 118, 184, 0.18);
-  --agy-bubble-ink: #f6e7f2;
-  --agy-bubble-dot-bg: rgba(36, 26, 39, 0.90);
-  --agy-bubble-dot-border: rgba(243, 152, 206, 0.40);
+.hakiaura-mascot-bubble[data-tone="love"] {
+  --hakiaura-b-bg: var(--hakiaura-bubble-love-bg);
+  --hakiaura-b-border: var(--hakiaura-bubble-love-border);
+  --hakiaura-b-glow: var(--hakiaura-bubble-love-glow);
+  --hakiaura-b-ink: var(--hakiaura-bubble-love-ink);
+  --hakiaura-b-dot-bg: var(--hakiaura-bubble-love-dot-bg);
+  --hakiaura-b-dot-border: var(--hakiaura-bubble-love-border);
 }
 
-.agy-mascot-bubble[data-tone="gold"] {
-  --agy-bubble-bg: rgba(31, 29, 20, 0.86);
-  --agy-bubble-border: rgba(235, 201, 117, 0.36);
-  --agy-bubble-glow: rgba(235, 201, 117, 0.16);
-  --agy-bubble-ink: #f5eed8;
-  --agy-bubble-dot-bg: rgba(36, 33, 22, 0.90);
-  --agy-bubble-dot-border: rgba(235, 201, 117, 0.40);
+.hakiaura-mascot-bubble[data-tone="gold"] {
+  --hakiaura-b-bg: var(--hakiaura-bubble-gold-bg);
+  --hakiaura-b-border: var(--hakiaura-bubble-gold-border);
+  --hakiaura-b-glow: var(--hakiaura-bubble-gold-glow);
+  --hakiaura-b-ink: var(--hakiaura-bubble-gold-ink);
+  --hakiaura-b-dot-bg: var(--hakiaura-bubble-gold-dot-bg);
+  --hakiaura-b-dot-border: var(--hakiaura-bubble-gold-border);
 }
 
-.agy-mascot-bubble[data-tone="alert"] {
-  --agy-bubble-bg: rgba(38, 22, 25, 0.86);
-  --agy-bubble-border: rgba(238, 138, 148, 0.38);
-  --agy-bubble-glow: rgba(232, 122, 122, 0.18);
-  --agy-bubble-ink: #fae4e6;
-  --agy-bubble-dot-bg: rgba(42, 24, 28, 0.90);
-  --agy-bubble-dot-border: rgba(238, 138, 148, 0.42);
+.hakiaura-mascot-bubble[data-tone="alert"] {
+  --hakiaura-b-bg: var(--hakiaura-bubble-alert-bg);
+  --hakiaura-b-border: var(--hakiaura-bubble-alert-border);
+  --hakiaura-b-glow: var(--hakiaura-bubble-alert-glow);
+  --hakiaura-b-ink: var(--hakiaura-bubble-alert-ink);
+  --hakiaura-b-dot-bg: var(--hakiaura-bubble-alert-dot-bg);
+  --hakiaura-b-dot-border: var(--hakiaura-bubble-alert-border);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .agy-mascot-bubble,
-  .agy-mascot-bubble.is-show {
+  .hakiaura-mascot-bubble,
+  .hakiaura-mascot-bubble.is-show {
     transition: opacity 120ms ease;
     transform: none;
   }
 }
 
 /* Right-click context menu */
-.agy-mascot-menu {
+.hakiaura-mascot-menu {
   position: fixed;
   z-index: 10060;
-  min-width: 210px;
+  min-width: 214px;
   padding: 5px;
-  border-radius: var(--agy-radius-md, 12px);
-  background: var(--agy-glass-modal-bg, rgba(19, 29, 22, 0.96));
-  backdrop-filter: var(--agy-glass-modal-blur, blur(20px) saturate(1.4));
-  -webkit-backdrop-filter: var(--agy-glass-modal-blur, blur(20px) saturate(1.4));
-  border: 1px solid var(--agy-glass-modal-border, rgba(192, 234, 204, 0.22));
-  box-shadow: var(--agy-glass-modal-shadow, 0 14px 36px rgba(0, 0, 0, 0.45));
+  border-radius: var(--hakiaura-radius-md);
+  background: var(--hakiaura-glass-modal-bg);
+  backdrop-filter: var(--hakiaura-glass-modal-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur);
+  border: 1px solid var(--hakiaura-glass-modal-border);
+  box-shadow: var(--hakiaura-glass-modal-shadow);
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-family: var(--agy-typo-font-ui, var(--font-sans, system-ui, sans-serif));
-  color: var(--foreground, #dcead7);
-  animation: agyMascotMenuIn 120ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
+  color: var(--foreground);
+  animation: hakiauraMascotMenuIn 120ms var(--hakiaura-ease-spring) forwards;
 }
 
-@keyframes agyMascotMenuIn {
+@keyframes hakiauraMascotMenuIn {
   from { opacity: 0; transform: translateY(4px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.agy-mascot-menu-title {
+.hakiaura-mascot-menu-title {
   padding: 4px 9px 3px;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--muted-foreground, #7d9681);
+  color: var(--muted-foreground);
   user-select: none;
 }
 
-.agy-mascot-menu-item {
+.hakiaura-mascot-menu-item {
   border: 0;
   background: transparent;
-  color: var(--foreground, #dcead7);
+  color: var(--foreground);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.35;
   padding: 6px 9px;
-  border-radius: var(--agy-radius-sm, 8px);
+  border-radius: var(--hakiaura-radius-sm);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1174,23 +996,23 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
   transition: background-color 100ms ease, color 100ms ease;
 }
 
-.agy-mascot-menu-item:hover {
-  background: var(--agy-hover-wash, rgba(180, 224, 190, 0.10));
+.hakiaura-mascot-menu-item:hover {
+  background: var(--hakiaura-hover-wash);
 }
 
-.agy-mascot-menu-item.is-active {
-  color: var(--agy-accent-bright, #72d19e);
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 12%, transparent);
+.hakiaura-mascot-menu-item.is-active {
+  color: var(--hakiaura-selected-accent);
+  background: color-mix(in srgb, var(--hakiaura-accent) 12%, transparent);
 }
 
-.agy-mascot-menu-main {
+.hakiaura-mascot-menu-main {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 
-.agy-mascot-menu-icon {
+.hakiaura-mascot-menu-icon {
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
@@ -1199,62 +1021,62 @@ html[data-agy-ui-tweaks] [data-testid="holiday-frost-dismiss-button"]:hover {
   justify-content: center;
   font-size: 13px;
   line-height: 1;
-  color: var(--agy-control-ink, #91aa95);
+  color: var(--hakiaura-control-ink);
   transition: color 100ms ease;
 }
 
-.agy-mascot-menu-icon svg {
+.hakiaura-mascot-menu-icon svg {
   width: 15px;
   height: 15px;
   display: block;
 }
 
-.agy-mascot-menu-item:hover .agy-mascot-menu-icon {
-  color: var(--foreground, #dcead7);
+.hakiaura-mascot-menu-item:hover .hakiaura-mascot-menu-icon {
+  color: var(--foreground);
 }
 
-.agy-mascot-menu-item.is-active .agy-mascot-menu-icon {
-  color: var(--agy-accent-bright, #72d19e);
+.hakiaura-mascot-menu-item.is-active .hakiaura-mascot-menu-icon {
+  color: var(--hakiaura-selected-accent);
 }
 
-.agy-mascot-menu-label {
+.hakiaura-mascot-menu-label {
   white-space: nowrap;
 }
 
-.agy-mascot-menu-check {
+.hakiaura-mascot-menu-check {
   font-size: 12px;
   font-weight: 700;
-  color: var(--agy-accent-bright, #72d19e);
+  color: var(--hakiaura-selected-accent);
   min-width: 12px;
   text-align: right;
 }
 
-.agy-mascot-menu-sep {
+.hakiaura-mascot-menu-sep {
   height: 1px;
-  background: var(--agy-border-subtle, rgba(180, 224, 190, 0.12));
+  background: var(--hakiaura-border-subtle);
   margin: 3px 6px;
 }
 
-.agy-mascot-hit {
+.hakiaura-mascot-hit {
   position: absolute;
-  left: var(--agy-mascot-hit-left, 14px);
-  top: var(--agy-mascot-hit-top, 10px);
-  width: var(--agy-mascot-hit-w, 110px);
-  height: var(--agy-mascot-hit-h, 118px);
+  left: var(--hakiaura-mascot-hit-left, 14px);
+  top: var(--hakiaura-mascot-hit-top, 10px);
+  width: var(--hakiaura-mascot-hit-w, 110px);
+  height: var(--hakiaura-mascot-hit-h, 118px);
   pointer-events: auto;
   touch-action: none;
   cursor: pointer;
 }
 
-.agy-mascot-hit.is-petting {
+.hakiaura-mascot-hit.is-petting {
   cursor: grab;
 }
 
-.agy-mascot-hit:active {
+.hakiaura-mascot-hit:active {
   cursor: grabbing;
 }
 
-[data-agy-mascot-clearance="1"] {
+[data-hakiaura-mascot-clearance="1"] {
   margin-bottom: 46px !important;
   position: relative !important;
   z-index: 12 !important;

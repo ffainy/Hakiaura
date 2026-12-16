@@ -1,8 +1,8 @@
 (() => {
-  const AgyTweaks = globalThis.__agyUiTweaks;
-  if (!AgyTweaks) return;
+  const Hakiaura = globalThis.__hakiaura;
+  if (!Hakiaura) return;
 
-  const HUD_CLASS = 'agy-mini-hud';
+  const HUD_CLASS = 'hakiaura-mini-hud';
   const MIN_UPDATE_INTERVAL_MS = 2000;
   let lastEvalAt = 0;
   let lastActiveLabel = '';
@@ -57,7 +57,7 @@
   };
 
   const getActiveLabel = (modelBtn) => {
-    const fp = AgyTweaks.getModelFiberProps(modelBtn);
+    const fp = Hakiaura.getModelFiberProps(modelBtn);
     return String(fp?.selectedModel?.label || modelBtn?.getAttribute?.('data-model-label') || '').trim();
   };
 
@@ -82,7 +82,7 @@
   };
 
   const readPassiveQuota = (modelBtn, activeLabelOverride) => {
-    const store = AgyTweaks.findHostReduxStore();
+    const store = Hakiaura.findHostReduxStore();
     if (!store) return null;
     let st = null;
     try {
@@ -188,22 +188,22 @@
 
   const buildSegment = (winKey, labelText, pct) => {
     const seg = document.createElement('span');
-    seg.className = 'agy-mini-hud-seg';
+    seg.className = 'hakiaura-mini-hud-seg';
     seg.setAttribute('data-window', winKey);
     seg.setAttribute('data-tone', toneForPct(pct));
 
     const dot = document.createElement('span');
-    dot.className = 'agy-mini-hud-dot';
+    dot.className = 'hakiaura-mini-hud-dot';
     dot.setAttribute('aria-hidden', 'true');
     seg.appendChild(dot);
 
     const lbl = document.createElement('span');
-    lbl.className = 'agy-mini-hud-lbl';
+    lbl.className = 'hakiaura-mini-hud-lbl';
     lbl.textContent = labelText;
     seg.appendChild(lbl);
 
     const val = document.createElement('span');
-    val.className = 'agy-mini-hud-val';
+    val.className = 'hakiaura-mini-hud-val';
     val.textContent = `${pct}%`;
     seg.appendChild(val);
 
@@ -211,7 +211,7 @@
   };
 
   const syncMiniHud = () => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     const target = resolveComposerSlot();
     if (!target) {
       document.querySelectorAll(`.${HUD_CLASS}`).forEach((el) => el.remove());
@@ -248,21 +248,21 @@
     }
 
     const sig = `${lastQuota.pct5h}|${lastQuota.pctWeek}|${lastQuota.tooltip}`;
-    if (pill.getAttribute('data-agy-hud-sig') === sig) return;
+    if (pill.getAttribute('data-hakiaura-hud-sig') === sig) return;
 
     const minPct = lastQuota.pctWeek !== null ? Math.min(lastQuota.pct5h, lastQuota.pctWeek) : lastQuota.pct5h;
-    AgyTweaks.latestQuotaPct = minPct;
+    Hakiaura.latestQuotaPct = minPct;
     const outerTone = toneForPct(minPct);
 
     pill.setAttribute('data-tone', outerTone);
     pill.setAttribute('title', lastQuota.tooltip);
-    pill.setAttribute('data-agy-hud-sig', sig);
+    pill.setAttribute('data-hakiaura-hud-sig', sig);
 
     const frag = document.createDocumentFragment();
     frag.appendChild(buildSegment('5h', '5h', lastQuota.pct5h));
     if (lastQuota.pctWeek !== null) {
       const sep = document.createElement('span');
-      sep.className = 'agy-mini-hud-sep';
+      sep.className = 'hakiaura-mini-hud-sep';
       sep.setAttribute('aria-hidden', 'true');
       frag.appendChild(sep);
       frag.appendChild(buildSegment('week', 'W', lastQuota.pctWeek));
@@ -270,8 +270,8 @@
     pill.replaceChildren(frag);
   };
 
-  AgyTweaks.subscribeSync(syncMiniHud);
-  AgyTweaks.registerCleanup(() => {
+  Hakiaura.subscribeSync(syncMiniHud);
+  Hakiaura.registerCleanup(() => {
     document.querySelectorAll(`.${HUD_CLASS}`).forEach((el) => el.remove());
   });
 })();

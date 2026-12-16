@@ -6,14 +6,14 @@
  *   triggering a secondary landing water ripple on dive.
  */
 (() => {
-  const AgyTweaks = globalThis.__agyUiTweaks;
-  if (!AgyTweaks) return;
+  const Hakiaura = globalThis.__hakiaura;
+  if (!Hakiaura) return;
 
-  const STAGE_CLASS = 'agy-home-stage';
-  const RIPPLE_CANVAS_CLASS = 'agy-home-ripple-canvas';
-  const HAKIMI_CANVAS_CLASS = 'agy-home-hakimi-canvas';
-  const STAGE_ATTR = 'data-agy-home-stage';
-  const HERO_ATTR = 'data-agy-hakimi-hero';
+  const STAGE_CLASS = 'hakiaura-home-stage';
+  const RIPPLE_CANVAS_CLASS = 'hakiaura-home-ripple-canvas';
+  const HAKIMI_CANVAS_CLASS = 'hakiaura-home-hakimi-canvas';
+  const STAGE_ATTR = 'data-hakiaura-home-stage';
+  const HERO_ATTR = 'data-hakiaura-hakimi-hero';
 
   const HOME_QUOTES = [
     { text: 'Step one, solve intelligence; step two, use it to solve everything else.', author: 'Demis Hassabis', category: 'ai' },
@@ -519,9 +519,9 @@ void main() {
       const cs = getComputedStyle(canvas);
       const codeFont = cs.getPropertyValue('--font-mono') || cs.fontFamily || 'monospace';
       return {
-        ink: parseRgb(cs.getPropertyValue('--agy-home-ripple-ink'), [56, 84, 66]),
-        wave: parseRgb(cs.getPropertyValue('--agy-home-ripple-wave'), [114, 209, 158]),
-        crest: parseRgb(cs.getPropertyValue('--agy-home-ripple-crest'), [235, 201, 117]),
+        ink: parseRgb(cs.getPropertyValue('--hakiaura-home-ripple-ink'), [56, 84, 66]),
+        wave: parseRgb(cs.getPropertyValue('--hakiaura-home-ripple-wave'), [114, 209, 158]),
+        crest: parseRgb(cs.getPropertyValue('--hakiaura-home-ripple-crest'), [235, 201, 117]),
         fontFamily: codeFont.trim(),
       };
     };
@@ -575,7 +575,7 @@ void main() {
       try {
         renderer = createWebGLRenderer(canvas, columns, rows);
       } catch (err) {
-        console.warn('[agy-ui-tweaks] home ripple WebGL2 init failed:', err);
+        console.warn('[hakiaura] home ripple WebGL2 init failed:', err);
         renderer = null;
       }
       if (!renderer) {
@@ -718,6 +718,12 @@ void main() {
       layout,
       disturbAtViewport,
       setHidden,
+      refreshTheme() {
+        if (disposed || webglDead || !renderer) return;
+        stale = true;
+        previous = performance.now();
+        wake();
+      },
       getStatus: () => ({ columns, rows, webgl: !webglDead, moving: waves.active(), glowing }),
       dispose() {
         disposed = true;
@@ -738,7 +744,7 @@ void main() {
    * pool (`regular` 95% non-repeating + `easterEggs` 5% SSR Chibi).
    */
   const createHakimiAssetStore = () => {
-    const registry = globalThis.__agyUiTweaksHomeHakimiAssets || { regular: [], easterEggs: [], easterEggChance: 0.05 };
+    const registry = globalThis.__hakiauraHomeHakimiAssets || { regular: [], easterEggs: [], easterEggChance: 0.05 };
     const regular = Array.isArray(registry.regular) ? registry.regular : [];
     const easterEggs = Array.isArray(registry.easterEggs) ? registry.easterEggs : [];
     const allEntries = [...regular, ...easterEggs];
@@ -808,7 +814,7 @@ void main() {
             cache.set(meta.id, decoded);
             resolve(decoded);
           } catch (err) {
-            console.warn(`[agy-ui-tweaks] Hakimi asset "${meta.id}" decode failed:`, err);
+            console.warn(`[hakiaura] Hakimi asset "${meta.id}" decode failed:`, err);
             resolve(null);
           } finally {
             inflight.delete(meta.id);
@@ -996,10 +1002,15 @@ void main() {
       const cs = getComputedStyle(canvas);
       return {
         fontFamily: (cs.getPropertyValue('--font-mono') || cs.fontFamily || 'monospace').trim(),
-        codeInk: (cs.getPropertyValue('--agy-home-hakimi-ink') || '#5ea37c').trim(),
-        dotInk: (cs.getPropertyValue('--agy-home-hakimi-dot') || '#549672').trim(),
-        crestInk: (cs.getPropertyValue('--agy-home-ripple-crest') || '#ebc975').trim(),
-        accentGlow: (cs.getPropertyValue('--agy-accent') || '#57b885').trim(),
+        canvasBg: (cs.getPropertyValue('--hakiaura-canvas') || '#131a14').trim(),
+        codeInk: (cs.getPropertyValue('--hakiaura-home-hakimi-ink') || '#5ea37c').trim(),
+        dotInk: (cs.getPropertyValue('--hakiaura-home-hakimi-dot') || '#549672').trim(),
+        hiInk: (cs.getPropertyValue('--hakiaura-home-hakimi-hi') || '#9ed9b8').trim(),
+        warmInk: (cs.getPropertyValue('--hakiaura-home-hakimi-warm') || '#d9bd78').trim(),
+        goldBrightInk: (cs.getPropertyValue('--hakiaura-home-hakimi-gold-bright') || '#e8d49c').trim(),
+        deepInk: (cs.getPropertyValue('--hakiaura-home-hakimi-deep') || '#2f5c44').trim(),
+        crestInk: (cs.getPropertyValue('--hakiaura-home-ripple-crest') || '#ebc975').trim(),
+        accentGlow: (cs.getPropertyValue('--hakiaura-accent') || '#57b885').trim(),
       };
     };
 
@@ -1049,11 +1060,11 @@ void main() {
           letterBaseCtx.fillText(text, x, y);
 
           const isWarm = rand() > 0.74;
-          letterHiCtx.fillStyle = isWarm ? '#d9bd78' : '#9ed9b8';
+          letterHiCtx.fillStyle = isWarm ? theme.warmInk : theme.hiInk;
           letterHiCtx.globalAlpha = 0.82 + rand() * 0.14;
           letterHiCtx.fillText(text, x, y);
 
-          letterGoldCtx.fillStyle = rand() > 0.35 ? '#d9bd78' : '#e8d49c';
+          letterGoldCtx.fillStyle = rand() > 0.35 ? theme.warmInk : theme.goldBrightInk;
           letterGoldCtx.globalAlpha = 0.84 + rand() * 0.12;
           letterGoldCtx.fillText(text, x, y);
 
@@ -1184,11 +1195,11 @@ void main() {
 
           let color = theme.dotInk;
           if (lum < 0.42) {
-            color = '#2f5c44';
+            color = theme.deepInk;
           } else if (isEgg && lum > 0.65) {
-            color = (sx + sy) % 4 === 0 ? '#e8d49c' : '#d9bd78';
+            color = (sx + sy) % 4 === 0 ? theme.goldBrightInk : theme.warmInk;
           } else if (lum > 0.78) {
-            color = (sx + sy) % 8 === 0 ? '#d9bd78' : '#9ed9b8';
+            color = (sx + sy) % 8 === 0 ? theme.warmInk : theme.hiInk;
           }
 
           targetCtx.fillStyle = color;
@@ -1309,7 +1320,7 @@ void main() {
       out.width = pw;
       out.height = ph;
       const octx = out.getContext('2d');
-      octx.fillStyle = '#131a14';
+      octx.fillStyle = readTheme().canvasBg;
       octx.fillRect(0, 0, pw, ph);
       renderSceneToCtx(octx, entry, previewMode, progress, (pw - sceneWidth) / 2, (ph - sceneHeight) / 2, sceneWidth, sceneHeight);
       const url = out.toDataURL('image/png');
@@ -1327,6 +1338,7 @@ void main() {
     return {
       canvas,
       layout,
+      refreshTheme: rebuildLettering,
       play,
       setHidden,
       renderPreview,
@@ -1372,41 +1384,41 @@ void main() {
 
     const buildHeroDom = () => {
       const hero = document.createElement('div');
-      hero.className = 'agy-home-hero';
+      hero.className = 'hakiaura-home-hero';
       hero.setAttribute('data-stage-active', stageActive ? '1' : '0');
       hero.setAttribute('data-egg-active', eggActive ? '1' : '0');
 
       const main = document.createElement('div');
-      main.className = 'agy-home-hero-main';
+      main.className = 'hakiaura-home-hero-main';
 
       const star = document.createElement('span');
-      star.className = 'agy-home-hero-star';
+      star.className = 'hakiaura-home-hero-star';
       star.setAttribute('aria-hidden', 'true');
       star.innerHTML =
         '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true">' +
-        '<defs><linearGradient id="agyHeroStarGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">' +
-        '<stop offset="0%" stop-color="#74d49e"/>' +
-        '<stop offset="100%" stop-color="#f2b25c"/>' +
+        '<defs><linearGradient id="hakiauraHeroStarGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" style="stop-color: var(--hakiaura-home-hero-star-start, #74d49e)"/>' +
+        '<stop offset="100%" style="stop-color: var(--hakiaura-home-hero-star-end, #f2b25c)"/>' +
         '</linearGradient></defs>' +
-        '<path d="M14 2C14.7 9.2 18.8 13.3 26 14C18.8 14.7 14.7 18.8 14 26C13.3 18.8 9.2 14.7 2 14C9.2 13.3 13.3 9.2 14 2Z" fill="url(#agyHeroStarGrad)"/>' +
+        '<path d="M14 2C14.7 9.2 18.8 13.3 26 14C18.8 14.7 14.7 18.8 14 26C13.3 18.8 9.2 14.7 2 14C9.2 13.3 13.3 9.2 14 2Z" fill="url(#hakiauraHeroStarGrad)"/>' +
         '</svg>';
 
       const eyebrow = document.createElement('span');
-      eyebrow.className = 'agy-home-hero-eyebrow';
+      eyebrow.className = 'hakiaura-home-hero-eyebrow';
       eyebrow.textContent = 'HAKIAURA';
 
       const quote = document.createElement('blockquote');
-      quote.className = 'agy-home-hero-quote';
+      quote.className = 'hakiaura-home-hero-quote';
       quote.textContent = `“${currentQuote.text}”`;
 
       const author = document.createElement('span');
-      author.className = 'agy-home-hero-author';
+      author.className = 'hakiaura-home-hero-author';
       author.textContent = `— ${currentQuote.author}`;
 
       main.append(star, eyebrow, quote, author);
 
       const eggBadge = document.createElement('div');
-      eggBadge.className = 'agy-home-hero-egg-badge';
+      eggBadge.className = 'hakiaura-home-hero-egg-badge';
       eggBadge.setAttribute('aria-hidden', 'true');
       eggBadge.textContent = '✦ Rare Chibi Shuangyao Appeared';
 
@@ -1503,7 +1515,7 @@ void main() {
     const t = ev.target;
     if (!t || typeof t.closest !== 'function') return true;
     return !t.closest(
-      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .agy-mascot, .agy-ps-drawer, .agy-mini-hud, .agy-ps-backdrop',
+      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-ps-drawer, .hakiaura-mini-hud, .hakiaura-ps-backdrop',
     );
   };
 
@@ -1587,7 +1599,7 @@ void main() {
   };
 
   const syncHomeStage = () => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     const homeRoot = document.querySelector('.agy-home');
     if (!homeRoot || !homeRoot.isConnected) {
       unmountHomeStage();
@@ -1609,7 +1621,7 @@ void main() {
     mounted.hakimi.setHidden(document.hidden);
   };
 
-  globalThis.__agyUiTweaksHomeStage = {
+  globalThis.__hakiauraHomeStage = {
     isMounted: () => Boolean(mounted),
     triggerHakimi: (mode, assetId) => (mounted ? mounted.hakimi.play(mode, assetId) : false),
     triggerRipple: (x, y, mode) => mounted?.ripple.disturbAtViewport(x, y, mode),
@@ -1679,11 +1691,18 @@ void main() {
     },
   };
 
+  const unsubscribeTheme = Hakiaura.onThemeChange(() => {
+    if (!mounted) return;
+    mounted.ripple.refreshTheme();
+    mounted.hakimi.refreshTheme();
+  });
+
   document.addEventListener('visibilitychange', onVisibilityChange);
-  AgyTweaks.subscribeSync(syncHomeStage);
-  AgyTweaks.registerCleanup(() => {
+  Hakiaura.subscribeSync(syncHomeStage);
+  Hakiaura.registerCleanup(() => {
+    unsubscribeTheme();
     document.removeEventListener('visibilitychange', onVisibilityChange);
     unmountHomeStage();
-    delete globalThis.__agyUiTweaksHomeStage;
+    delete globalThis.__hakiauraHomeStage;
   });
 })();

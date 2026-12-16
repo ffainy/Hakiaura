@@ -1,11 +1,11 @@
 /* ============================================================================
-   Mossy Deep Forest Home Stage (WebGL2 Glyph Ripple + Breaching Hakimi Cat)
+   Hakiaura Interactive Home Stage (WebGL2 Glyph Ripple + Breaching Hakimi Cat)
    ============================================================================ */
-html[data-agy-ui-tweaks] .agy-home[data-agy-home-stage="1"] {
+html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] {
   isolation: isolate;
 }
 
-.agy-home-stage {
+.hakiaura-home-stage {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -15,7 +15,7 @@ html[data-agy-ui-tweaks] .agy-home[data-agy-home-stage="1"] {
   contain: strict;
 }
 
-.agy-home-ripple-canvas {
+.hakiaura-home-ripple-canvas {
   position: absolute;
   top: 0;
   left: 0;
@@ -23,7 +23,7 @@ html[data-agy-ui-tweaks] .agy-home[data-agy-home-stage="1"] {
   pointer-events: none;
 }
 
-.agy-home-hakimi-canvas {
+.hakiaura-home-hakimi-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -33,15 +33,15 @@ html[data-agy-ui-tweaks] .agy-home[data-agy-home-stage="1"] {
 }
 
 /* ============================================================================
-   Hakimi · Gemini II Editorial Home Hero
+   Hakimi · Gemini Editorial Home Hero
    ============================================================================ */
-html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"] > .home-greeting-mark,
-html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"] > .home-greeting-title,
-html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"] > svg {
+html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] > .home-greeting-mark,
+html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] > .home-greeting-title,
+html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] > svg {
   display: none !important;
 }
 
-.agy-home-hero {
+.hakiaura-home-hero {
   position: relative;
   z-index: 2;
   display: flex;
@@ -53,21 +53,21 @@ html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"]
   padding: 0 20px;
   pointer-events: none;
   user-select: none;
-  animation: agyHeroRise 480ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: hakiauraHeroRise 480ms var(--hakiaura-ease-smooth) both;
 }
 
-.agy-home-hero-main {
+.hakiaura-home-hero-main {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
   transition:
     opacity 680ms ease,
-    transform 720ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 720ms var(--hakiaura-ease-smooth),
     filter 680ms ease;
 }
 
-.agy-home-hero[data-stage-active="1"] .agy-home-hero-main {
+.hakiaura-home-hero[data-stage-active="1"] .hakiaura-home-hero-main {
   opacity: 0;
   transform: translateY(8px) scale(0.985);
   filter: blur(3px);
@@ -77,40 +77,42 @@ html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"]
     filter 420ms ease;
 }
 
-.agy-home-hero-star {
+.hakiaura-home-hero-star {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
   padding: 0;
-  opacity: 0.72;
+  opacity: 0.78;
   pointer-events: none;
 }
 
-.agy-home-hero-star svg {
+.hakiaura-home-hero-star svg {
   width: 52px;
   height: 52px;
   display: block;
-  filter: drop-shadow(0 0 12px rgba(116, 212, 158, 0.30)) drop-shadow(0 0 24px rgba(242, 178, 92, 0.24));
-  animation: agyHeroStarBreathe 5.4s ease-in-out infinite;
+  filter:
+    drop-shadow(0 0 12px rgba(var(--hakiaura-accent-bright-rgb), 0.30))
+    drop-shadow(0 0 24px rgba(var(--hakiaura-gold-rgb), 0.24));
+  animation: hakiauraHeroStarBreathe 5.4s ease-in-out infinite;
 }
 
-.agy-home-hero-eyebrow {
+.hakiaura-home-hero-eyebrow {
   font-family: "SpaceMono Nerd Font Mono", ui-monospace, monospace;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: rgba(244, 174, 82, 0.88);
+  color: var(--hakiaura-home-hero-eyebrow);
   text-shadow:
-    0 0 10px rgba(244, 158, 62, 0.42),
-    0 0 22px rgba(235, 134, 46, 0.22);
+    0 0 10px rgba(var(--hakiaura-gold-rgb), 0.36),
+    0 0 22px rgba(var(--hakiaura-gold-rgb), 0.18);
   opacity: 1;
 }
 
-.agy-home-hero-quote {
+.hakiaura-home-hero-quote {
   margin: 2px 0 0;
   max-width: 780px;
   font-family: "Anthropic Serif Web Text", "Young Serif", "Merriweather 36pt", Georgia, serif;
@@ -121,54 +123,52 @@ html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"]
   text-wrap: balance;
   color: transparent;
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(19, 26, 20, 0.44) 0.8px, transparent 1.25px),
-    radial-gradient(circle at 2.5px 2px, rgba(244, 184, 96, 0.28) 0.65px, transparent 1.15px),
+    radial-gradient(circle at 1px 1px, var(--hakiaura-home-hero-dot-bg) 0.85px, transparent 1.3px),
+    radial-gradient(circle at 2.5px 2px, var(--hakiaura-home-hero-dot-accent) 0.65px, transparent 1.15px),
     linear-gradient(
       180deg,
-      rgba(182, 232, 168, 0.90) 0%,
-      rgba(132, 204, 134, 0.78) 54%,
-      rgba(94, 168, 114, 0.58) 100%
+      var(--hakiaura-home-hero-quote-top) 0%,
+      var(--hakiaura-home-hero-quote-mid) 54%,
+      var(--hakiaura-home-hero-quote-bot) 100%
     );
   background-size: 3px 3px, 4px 4px, 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
-  filter:
-    drop-shadow(0 0 10px rgba(128, 212, 134, 0.26))
-    drop-shadow(0 0 22px rgba(92, 184, 116, 0.16));
+  filter: var(--hakiaura-home-hero-quote-shadow);
 }
 
-.agy-home-hero-author {
+.hakiaura-home-hero-author {
   font-family: "SpaceMono Nerd Font Mono", ui-monospace, monospace;
   font-size: 13px;
   font-weight: 400;
   line-height: 1.3;
   letter-spacing: 0.12em;
-  color: rgba(154, 198, 152, 0.72);
-  text-shadow: 0 0 10px rgba(120, 196, 130, 0.22);
+  color: var(--hakiaura-home-hero-author);
+  text-shadow: 0 0 10px rgba(var(--hakiaura-accent-rgb), 0.18);
 }
 
-.agy-home-hero-egg-badge {
+.hakiaura-home-hero-egg-badge {
   margin-top: 2px;
   font-family: "SpaceMono Nerd Font Mono", ui-monospace, monospace;
   font-size: 12.5px;
   font-weight: 500;
   letter-spacing: 0.12em;
-  color: rgba(244, 184, 96, 0.88);
-  text-shadow: 0 0 14px rgba(244, 158, 62, 0.26);
+  color: var(--hakiaura-home-hero-eyebrow);
+  text-shadow: 0 0 14px rgba(var(--hakiaura-gold-rgb), 0.26);
   opacity: 0;
   transform: translateY(4px);
   pointer-events: none;
   transition:
     opacity 320ms ease,
-    transform 360ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1));
+    transform 360ms var(--hakiaura-ease-smooth);
 }
 
-.agy-home-hero[data-egg-active="1"] .agy-home-hero-egg-badge {
-  opacity: 0.68;
+.hakiaura-home-hero[data-egg-active="1"] .hakiaura-home-hero-egg-badge {
+  opacity: 0.72;
   transform: translateY(0);
 }
 
-@keyframes agyHeroRise {
+@keyframes hakiauraHeroRise {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -181,24 +181,28 @@ html[data-agy-ui-tweaks] [data-testid="home-greeting"][data-agy-hakimi-hero="1"]
   }
 }
 
-@keyframes agyHeroStarBreathe {
+@keyframes hakiauraHeroStarBreathe {
   0%, 100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 11px rgba(116, 212, 158, 0.28)) drop-shadow(0 0 22px rgba(242, 178, 92, 0.20));
+    filter:
+      drop-shadow(0 0 11px rgba(var(--hakiaura-accent-bright-rgb), 0.28))
+      drop-shadow(0 0 22px rgba(var(--hakiaura-gold-rgb), 0.20));
   }
   50% {
     transform: scale(1.035);
-    filter: drop-shadow(0 0 16px rgba(116, 212, 158, 0.42)) drop-shadow(0 0 30px rgba(242, 178, 92, 0.32));
+    filter:
+      drop-shadow(0 0 16px rgba(var(--hakiaura-accent-bright-rgb), 0.42))
+      drop-shadow(0 0 30px rgba(var(--hakiaura-gold-rgb), 0.32));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .agy-home-hero,
-  .agy-home-hero-star svg {
+  .hakiaura-home-hero,
+  .hakiaura-home-hero-star svg {
     animation: none !important;
   }
-  .agy-home-hero-main,
-  .agy-home-hero-egg-badge {
+  .hakiaura-home-hero-main,
+  .hakiaura-home-hero-egg-badge {
     transition: none !important;
   }
 }

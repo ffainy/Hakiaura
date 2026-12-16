@@ -1,7 +1,8 @@
 (() => {
-  const ROOT_ATTR = 'data-agy-ui-tweaks';
+  const ROOT_ATTR = 'data-hakiaura';
   const cleanups = [];
   const syncSubscribers = [];
+  const themeListeners = [];
 
   let started = false;
   let destroyed = false;
@@ -13,8 +14,24 @@
   let cachedReduxStore = null;
   let cachedReduxRootEl = null;
   let cachedReduxPath = null;
+  let settingsController = null;
 
   document.documentElement.setAttribute(ROOT_ATTR, '1');
+
+  const migrateStorage = (newKey, legacyKey) => {
+    try {
+      const existing = localStorage.getItem(newKey);
+      if (existing !== null) return existing;
+      if (legacyKey) {
+        const legacy = localStorage.getItem(legacyKey);
+        if (legacy !== null) {
+          localStorage.setItem(newKey, legacy);
+          return legacy;
+        }
+      }
+    } catch {}
+    return null;
+  };
 
   const resolveCachedFiberByPath = (rootFiber, path) => {
     let cur = rootFiber;
@@ -99,9 +116,87 @@
     if (!target || typeof target.closest !== 'function') return false;
     return Boolean(
       target.closest(
-        '.agy-ps-backdrop, .agy-ps-drawer, .agy-mascot, .agy-mini-hud, .agy-smooth-caret, .agy-model-display, .agy-home-stage, .agy-home-ripple-canvas, .agy-home-hakimi-canvas, .agy-home-hero, .agy-toolbar-pin-group, .agy-toolbar-pin-btn, .agy-menu-pin-btn, .agy-conv-backdrop, .agy-msg-avatar, .agy-msg-avatar-rail, [data-agy-footer-proxy], [data-agy-peek-resizer]',
+        '.hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-mini-hud, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-ripple-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-hero, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]',
       ),
     );
+  };
+
+  const getThemeState = () => {
+    const raw = globalThis.__hakiauraThemeState;
+    if (raw && typeof raw === 'object') return raw;
+    return {
+      activeId: document.documentElement?.getAttribute('data-hakiaura-theme') || 'moss-forest',
+      activeScheme: document.documentElement?.getAttribute('data-hakiaura-scheme') || 'dark',
+      userThemesDir: '',
+      themes: [],
+    };
+  };
+
+  const getTheme = () => {
+    const st = getThemeState();
+    return st.themes.find((t) => t.id === st.activeId) || {
+      id: st.activeId || 'moss-forest',
+      name: st.activeId || 'moss-forest',
+      label: st.activeId || 'moss-forest',
+      scheme: st.activeScheme || 'dark',
+      preview: [],
+    };
+  };
+
+  const listThemes = () => {
+    const st = getThemeState();
+    return Array.isArray(st.themes) ? st.themes.slice() : [];
+  };
+
+  const sendBridge = (payload) => {
+    try {
+      if (typeof globalThis.__hakiauraBridge === 'function') {
+        globalThis.__hakiauraBridge(JSON.stringify(payload));
+        return true;
+      }
+    } catch (err) {
+      console.warn('[hakiaura] bridge send failed:', err);
+    }
+    return false;
+  };
+
+  const setTheme = (themeId) => {
+    const id = String(themeId || '').trim().toLowerCase();
+    if (!id) return false;
+    return sendBridge({ action: 'setTheme', themeId: id });
+  };
+
+  const setModelColorMode = (mode) => {
+    const m = String(mode || '').trim().toLowerCase();
+    if (m !== 'harmonized' && m !== 'vivid') return false;
+    return sendBridge({ action: 'setModelColorMode', mode: m });
+  };
+
+  const reloadThemes = () => sendBridge({ action: 'reloadThemes' });
+
+  const onThemeChange = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    themeListeners.push(cb);
+    return () => {
+      const idx = themeListeners.indexOf(cb);
+      if (idx >= 0) themeListeners.splice(idx, 1);
+    };
+  };
+
+  const notifyThemeUpdated = (manifest) => {
+    if (destroyed) return;
+    if (manifest && typeof manifest === 'object') {
+      globalThis.__hakiauraThemeState = manifest;
+    }
+    const state = getThemeState();
+    for (let i = 0; i < themeListeners.length; i += 1) {
+      try {
+        themeListeners[i](state);
+      } catch (err) {
+        console.warn('[hakiaura] theme listener error:', err);
+      }
+    }
+    scheduleSync();
   };
 
   const runSync = () => {
@@ -111,7 +206,7 @@
       try {
         syncSubscribers[i]();
       } catch (err) {
-        console.warn('[agy-ui-tweaks] sync subscriber error:', err);
+        console.warn('[hakiaura] sync subscriber error:', err);
       }
     }
   };
@@ -146,6 +241,14 @@
     if (typeof fn === 'function') syncSubscribers.push(fn);
   };
 
+  const registerSettingsController = (ctrl) => {
+    settingsController = ctrl || null;
+  };
+
+  const openSettings = (tab) => settingsController?.open?.(tab);
+  const closeSettings = () => settingsController?.close?.();
+  const toggleSettings = (tab) => settingsController?.toggle?.(tab);
+
   const start = () => {
     if (destroyed || started) return;
     started = true;
@@ -169,6 +272,7 @@
     get destroyed() {
       return destroyed;
     },
+    migrateStorage,
     registerCleanup,
     subscribeSync,
     scheduleSync,
@@ -176,11 +280,24 @@
     getModelFiberProps,
     findHostReduxStore,
     isOwnNode,
+    getThemeState,
+    getTheme,
+    listThemes,
+    setTheme,
+    setModelColorMode,
+    reloadThemes,
+    onThemeChange,
+    notifyThemeUpdated,
+    registerSettingsController,
+    openSettings,
+    closeSettings,
+    toggleSettings,
+    mascot: null,
   };
 
-  globalThis.__agyUiTweaks = api;
+  globalThis.__hakiaura = api;
 
-  globalThis.__agyUiTweaksCleanup = () => {
+  globalThis.__hakiauraCleanup = () => {
     if (destroyed) return;
     destroyed = true;
     if (syncRaf) {
@@ -197,24 +314,27 @@
       try {
         cleanups[i]();
       } catch (err) {
-        console.warn('[agy-ui-tweaks] cleanup error:', err);
+        console.warn('[hakiaura] cleanup error:', err);
       }
     }
     cleanups.length = 0;
     syncSubscribers.length = 0;
+    themeListeners.length = 0;
+    settingsController = null;
     cachedReduxStore = null;
     cachedReduxRootEl = null;
     cachedReduxPath = null;
     document.documentElement?.removeAttribute?.(ROOT_ATTR);
-    delete globalThis.__agyUiTweaks;
-    delete globalThis.__agyUiTweaksPeriodicCore;
-    delete globalThis.__agyUiTweaksMascotSkins;
-    delete globalThis.__agyUiTweaksHomeHakimiAssets;
-    delete globalThis.__agyUiTweaksHomeStage;
-    delete globalThis.__agyUiTweaksPluginIcons;
-    delete globalThis.__agyUiTweaksToolbarSvgs;
-    delete globalThis.__agyUiTweaksAvatars;
-    delete globalThis.__agyUiTweaksCleanup;
-    delete globalThis.__agyUiTweaksRuntimeHash;
+    delete globalThis.__hakiaura;
+    delete globalThis.__hakiauraPeriodicCore;
+    delete globalThis.__hakiauraMascotSkins;
+    delete globalThis.__hakiauraHomeHakimiAssets;
+    delete globalThis.__hakiauraHomeStage;
+    delete globalThis.__hakiauraPluginIcons;
+    delete globalThis.__hakiauraToolbarSvgs;
+    delete globalThis.__hakiauraAvatars;
+    delete globalThis.__hakiauraThemeState;
+    delete globalThis.__hakiauraCleanup;
+    delete globalThis.__hakiauraRuntimeHash;
   };
 })();

@@ -4,7 +4,7 @@
  * Easter egg pool (5%): rare SSR Chibi Shuangyao.
  */
 (() => {
-  globalThis.__agyUiTweaksHomeHakimiAssets = {
+  globalThis.__hakiauraHomeHakimiAssets = {
   "easterEggChance": 0.05,
   "regular": [
     {

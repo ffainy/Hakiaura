@@ -1,9 +1,11 @@
 (() => {
-  const AgyTweaks = globalThis.__agyUiTweaks;
-  if (!AgyTweaks) return;
+  const Hakiaura = globalThis.__hakiaura;
+  if (!Hakiaura) return;
 
-  const PINNED_STORAGE_KEY = 'agy-ui-tweaks:toolbar-pinned-plugins';
-  const ICONS_STORAGE_KEY = 'agy-ui-tweaks:toolbar-plugin-icons';
+  const PINNED_STORAGE_KEY = 'hakiaura:toolbar-pinned-plugins';
+  const LEGACY_PINNED_STORAGE_KEY = 'agy-ui-tweaks:toolbar-pinned-plugins';
+  const ICONS_STORAGE_KEY = 'hakiaura:toolbar-plugin-icons';
+  const LEGACY_ICONS_STORAGE_KEY = 'agy-ui-tweaks:toolbar-plugin-icons';
   const DEFAULT_PINNED_PLUGINS = ['agy-git-tree/git_tree'];
   const MAX_PINNED = 12;
   const HOST_DISCOVERY_TTL_MS = 5000;
@@ -11,11 +13,11 @@
   const SIDECAR_ID_RE = /^[a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)?$/;
   const SAFE_DATA_IMAGE_RE = /^data:image\/(?:svg\+xml|png|webp|jpeg|jpg|gif|x-icon|vnd\.microsoft\.icon)[;,]/i;
 
-  const PIN_GROUP_CLASS = 'agy-toolbar-pin-group';
-  const PIN_BTN_CLASS = 'agy-toolbar-pin-btn';
-  const PIN_ICON_CLASS = 'agy-toolbar-pin-icon';
-  const MENU_PIN_BTN_CLASS = 'agy-menu-pin-btn';
-  const MENU_HAS_PIN_ATTR = 'data-agy-has-pin';
+  const PIN_GROUP_CLASS = 'hakiaura-toolbar-pin-group';
+  const PIN_BTN_CLASS = 'hakiaura-toolbar-pin-btn';
+  const PIN_ICON_CLASS = 'hakiaura-toolbar-pin-icon';
+  const MENU_PIN_BTN_CLASS = 'hakiaura-menu-pin-btn';
+  const MENU_HAS_PIN_ATTR = 'data-hakiaura-has-pin';
 
   const FALLBACK_PLUGIN_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -70,10 +72,10 @@
   };
 
   function scheduleTrackedTimeout(fn, delayMs) {
-    if (AgyTweaks.destroyed) return null;
+    if (Hakiaura.destroyed) return null;
     const id = setTimeout(() => {
       pendingTimers.delete(id);
-      if (!AgyTweaks.destroyed) fn();
+      if (!Hakiaura.destroyed) fn();
     }, delayMs);
     pendingTimers.add(id);
     return id;
@@ -115,7 +117,7 @@
 
   function loadPinnedPlugins() {
     try {
-      const raw = localStorage.getItem(PINNED_STORAGE_KEY);
+      const raw = Hakiaura.migrateStorage(PINNED_STORAGE_KEY, LEGACY_PINNED_STORAGE_KEY);
       if (raw === null) {
         const initial = sanitizePinnedList(DEFAULT_PINNED_PLUGINS);
         try {
@@ -144,7 +146,7 @@
 
   function loadCachedIcons() {
     try {
-      const raw = localStorage.getItem(ICONS_STORAGE_KEY);
+      const raw = Hakiaura.migrateStorage(ICONS_STORAGE_KEY, LEGACY_ICONS_STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return;
@@ -182,7 +184,7 @@
   }
 
   function getPreloadedPluginIcon(sidecarId, meta) {
-    const preloaded = globalThis.__agyUiTweaksPluginIcons;
+    const preloaded = globalThis.__hakiauraPluginIcons;
     if (!preloaded || typeof preloaded !== 'object') return '';
     const candidates = [
       meta?.pluginName ? String(meta.pluginName).trim().toLowerCase() : '',
@@ -198,7 +200,7 @@
   }
 
   function getPreloadedToolbarSvg(sidecarId, meta) {
-    const preloaded = globalThis.__agyUiTweaksToolbarSvgs;
+    const preloaded = globalThis.__hakiauraToolbarSvgs;
     if (!preloaded || typeof preloaded !== 'object') return '';
     const candidates = [
       meta?.pluginName ? String(meta.pluginName).trim().toLowerCase() : '',
@@ -649,11 +651,11 @@
   }
 
   function refreshActiveStatesOnly() {
-    if (AgyTweaks.destroyed || !toolbarPinGroupEl || !toolbarPinGroupEl.isConnected) return;
+    if (Hakiaura.destroyed || !toolbarPinGroupEl || !toolbarPinGroupEl.isConnected) return;
     const buttons = toolbarPinGroupEl.querySelectorAll(`.${PIN_BTN_CLASS}`);
     for (let i = 0; i < buttons.length; i += 1) {
       const btn = buttons[i];
-      const id = btn.getAttribute('data-agy-pin-sidecar') || '';
+      const id = btn.getAttribute('data-hakiaura-pin-sidecar') || '';
       if (!id) continue;
       const active = isSidecarActive(id);
       const nextPressed = active ? 'true' : 'false';
@@ -667,7 +669,7 @@
   }
 
   function scheduleActiveStateRefresh() {
-    if (AgyTweaks.destroyed || activeRefreshRaf) return;
+    if (Hakiaura.destroyed || activeRefreshRaf) return;
     activeRefreshRaf = requestAnimationFrame(() => {
       activeRefreshRaf = 0;
       refreshActiveStatesOnly();
@@ -693,7 +695,7 @@
   }
 
   function openSidecarViaRedux(sidecarId, meta) {
-    const store = AgyTweaks.findHostReduxStore?.();
+    const store = Hakiaura.findHostReduxStore?.();
     if (!store || typeof store.dispatch !== 'function') return false;
     const panelScope = findCurrentPanelScope();
     if (!panelScope) return false;
@@ -769,7 +771,7 @@
         scheduleTrackedTimeout(refreshActiveStatesOnly, 80);
         return true;
       }
-      const store = AgyTweaks.findHostReduxStore?.();
+      const store = Hakiaura.findHostReduxStore?.();
       const panelScope = findCurrentPanelScope();
       if (store && panelScope) {
         try {
@@ -846,10 +848,10 @@
     const toolbarSvgMarkup = getPreloadedToolbarSvg(sidecarId, meta);
     if (toolbarSvgMarkup) {
       const nextKey = `__svg__:${toolbarSvgMarkup}`;
-      if (btn.dataset.agyIconKey === nextKey && btn.firstElementChild) return;
+      if (btn.dataset.hakiauraIconKey === nextKey && btn.firstElementChild) return;
       const svgEl = parseSafeInlineSvg(toolbarSvgMarkup);
       if (svgEl) {
-        btn.dataset.agyIconKey = nextKey;
+        btn.dataset.hakiauraIconKey = nextKey;
         btn.replaceChildren(svgEl);
         return;
       }
@@ -857,8 +859,8 @@
 
     const iconSrc = resolvePluginIconSrc(sidecarId, meta);
     const nextKey = iconSrc || '__fallback__';
-    if (btn.dataset.agyIconKey === nextKey && btn.firstElementChild) return;
-    btn.dataset.agyIconKey = nextKey;
+    if (btn.dataset.hakiauraIconKey === nextKey && btn.firstElementChild) return;
+    btn.dataset.hakiauraIconKey = nextKey;
 
     if (iconSrc) {
       const img = document.createElement('img');
@@ -869,13 +871,13 @@
       img.addEventListener(
         'error',
         () => {
-          if (AgyTweaks.destroyed || !btn.isConnected) return;
+          if (Hakiaura.destroyed || !btn.isConnected) return;
           const fallbackSrc = resolvePluginIconSrc(sidecarId, meta, true);
           if (fallbackSrc && fallbackSrc !== iconSrc) {
-            btn.dataset.agyIconKey = fallbackSrc;
+            btn.dataset.hakiauraIconKey = fallbackSrc;
             img.src = fallbackSrc;
           } else {
-            btn.dataset.agyIconKey = '__fallback__';
+            btn.dataset.hakiauraIconKey = '__fallback__';
             btn.innerHTML = FALLBACK_PLUGIN_SVG;
           }
         },
@@ -892,7 +894,7 @@
     btn.type = 'button';
     btn.className = PIN_BTN_CLASS;
     btn.setAttribute('data-testid', PIN_BTN_CLASS);
-    btn.setAttribute('data-agy-pin-sidecar', sidecarId);
+    btn.setAttribute('data-hakiaura-pin-sidecar', sidecarId);
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
@@ -902,7 +904,7 @@
   }
 
   function syncToolbarPins() {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     const hostInfo = discoverHostSidecarPlugins();
     const visibleIds = pinnedPlugins.filter((id) => isPluginVisibleInHost(id, hostInfo));
     const toolbar = findActiveTitlebarToolbar();
@@ -921,7 +923,9 @@
     }
 
     // Insert before the last native child (typically the "..." more menu button)
-    const nativeChildren = Array.from(toolbar.children).filter((ch) => ch !== toolbarPinGroupEl);
+    const nativeChildren = Array.from(toolbar.children).filter(
+      (ch) => ch !== toolbarPinGroupEl && !ch.classList?.contains('hakiaura-settings-trigger'),
+    );
     const refNode = nativeChildren.length > 0 ? nativeChildren[nativeChildren.length - 1] : null;
     if (toolbarPinGroupEl.parentElement !== toolbar || toolbarPinGroupEl.nextElementSibling !== refNode) {
       if (refNode) {
@@ -933,7 +937,7 @@
 
     const existingMap = new Map();
     for (const child of Array.from(toolbarPinGroupEl.children)) {
-      const id = child.getAttribute?.('data-agy-pin-sidecar');
+      const id = child.getAttribute?.('data-hakiaura-pin-sidecar');
       if (id) existingMap.set(id, child);
     }
 
@@ -1094,8 +1098,8 @@
     const nextPressed = pinned ? 'true' : 'false';
     const label = pinned ? 'Unpin from toolbar' : 'Pin to toolbar';
 
-    if (btn.getAttribute('data-agy-pin-sidecar') !== sidecarId) {
-      btn.setAttribute('data-agy-pin-sidecar', sidecarId);
+    if (btn.getAttribute('data-hakiaura-pin-sidecar') !== sidecarId) {
+      btn.setAttribute('data-hakiaura-pin-sidecar', sidecarId);
     }
     if (btn.classList.contains('is-pinned') !== pinned) {
       btn.classList.toggle('is-pinned', pinned);
@@ -1109,8 +1113,8 @@
     if (btn.getAttribute('aria-label') !== label) {
       btn.setAttribute('aria-label', label);
     }
-    if (btn.dataset.agyPinIconState !== nextPinnedStr) {
-      btn.dataset.agyPinIconState = nextPinnedStr;
+    if (btn.dataset.hakiauraPinIconState !== nextPinnedStr) {
+      btn.dataset.hakiauraPinIconState = nextPinnedStr;
       btn.innerHTML = pinned ? PIN_SVG_FILLED : PIN_SVG_OUTLINE;
     }
   }
@@ -1120,7 +1124,7 @@
     btn.type = 'button';
     btn.className = MENU_PIN_BTN_CLASS;
     btn.setAttribute('data-testid', MENU_PIN_BTN_CLASS);
-    btn.setAttribute('data-agy-pin-sidecar', sidecarId);
+    btn.setAttribute('data-hakiaura-pin-sidecar', sidecarId);
 
     const stopOnly = (ev) => {
       ev.preventDefault();
@@ -1135,7 +1139,7 @@
       ev.preventDefault();
       ev.stopPropagation();
       ev.stopImmediatePropagation();
-      const liveId = btn.getAttribute('data-agy-pin-sidecar') || sidecarId;
+      const liveId = btn.getAttribute('data-hakiaura-pin-sidecar') || sidecarId;
       const title = readMenuItemCleanLabel(itemEl);
       const iconSrc = readMenuItemIconSrc(itemEl);
       togglePin(liveId, { title, iconSrc });
@@ -1144,7 +1148,7 @@
   }
 
   function syncMenuPinButtons() {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     const menus = document.querySelectorAll('[role="menu"]');
     if (!menus.length) return;
 
@@ -1190,13 +1194,13 @@
   }
 
   function syncAll() {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     syncMenuPinButtons();
     syncToolbarPins();
   }
 
   function onStorageChange(ev) {
-    if (AgyTweaks.destroyed || !ev) return;
+    if (Hakiaura.destroyed || !ev) return;
     if (ev.key === PINNED_STORAGE_KEY) {
       pinnedPlugins = loadPinnedPlugins();
       syncAll();
@@ -1207,15 +1211,15 @@
   }
 
   function onRouteChange() {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
     hostDiscoveryCache.at = 0;
-    AgyTweaks.scheduleSync();
+    Hakiaura.scheduleSync();
   }
 
   pinnedPlugins = loadPinnedPlugins();
   loadCachedIcons();
 
-  AgyTweaks.subscribeSync(syncAll);
+  Hakiaura.subscribeSync(syncAll);
 
   const observeTarget = document.body || document.documentElement;
   if (observeTarget && typeof MutationObserver === 'function') {
@@ -1232,7 +1236,7 @@
   window.addEventListener('storage', onStorageChange);
   window.addEventListener('popstate', onRouteChange);
 
-  AgyTweaks.registerCleanup(() => {
+  Hakiaura.registerCleanup(() => {
     clearTrackedTimers();
     if (activeRefreshRaf) {
       cancelAnimationFrame(activeRefreshRaf);

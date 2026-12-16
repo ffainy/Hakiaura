@@ -37,16 +37,16 @@
 [data-testid="title-menu-bar"]:has([aria-expanded="true"]) [data-testid="title-menu-bar-item"] {
   opacity: 1 !important;
   transition:
-    opacity 160ms var(--agy-ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) 0ms,
+    opacity 160ms var(--hakiaura-ease-spring) 0ms,
     color 150ms ease,
     background-color 150ms ease !important;
 }
 
 /* 2.40 Top-Left Application Logo Menu Trigger */
-html[data-agy-ui-tweaks] body [data-testid="app-logo-menu-trigger"] {
+html[data-hakiaura] body [data-testid="app-logo-menu-trigger"] {
   border: 1px solid transparent !important;
-  border-radius: var(--agy-radius-sm, 8px) !important;
-  color: var(--agy-control-ink, #91aa95) !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  color: var(--hakiaura-control-ink) !important;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -54,46 +54,46 @@ html[data-agy-ui-tweaks] body [data-testid="app-logo-menu-trigger"] {
     box-shadow 150ms ease !important;
 }
 
-html[data-agy-ui-tweaks] body [data-testid="app-logo-menu-trigger"]:is(:hover, :focus-visible, [data-popup-open]) {
-  background: var(--agy-control-hover-bg, rgba(180, 224, 190, 0.10)) !important;
-  border-color: var(--agy-control-hover-border, rgba(180, 224, 190, 0.22)) !important;
-  color: var(--agy-control-hover-ink, #dcead7) !important;
-  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08) !important;
+html[data-hakiaura] body [data-testid="app-logo-menu-trigger"]:is(:hover, :focus-visible, [data-popup-open]) {
+  background: var(--hakiaura-control-hover-bg) !important;
+  border-color: var(--hakiaura-control-hover-border) !important;
+  color: var(--hakiaura-control-hover-ink) !important;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
 /* ============================================================================
    Auto-peek collapsed left sidebar (floating frosted overlay drawer)
-   Active ONLY when html[data-agy-sidebar-peek] is set by 10-sidebar-peek.js.
+   Active ONLY when html[data-hakiaura-sidebar-peek] is set by 10-sidebar-peek.js.
    ============================================================================ */
-html[data-agy-sidebar-peek] [data-testid="sidebar-split"] > div:first-child {
+html[data-hakiaura-sidebar-peek] [data-testid="sidebar-split"] > div:first-child {
   overflow: visible !important;
   visibility: visible !important;
   z-index: 40 !important;
 }
 
-html[data-agy-sidebar-peek] [data-testid="sidebar-split"] > div:first-child > div {
+html[data-hakiaura-sidebar-peek] [data-testid="sidebar-split"] > div:first-child > div {
   left: 0 !important;
   right: auto !important;
   width: min(
-    var(--agy-sidebar-peek-width-override, var(--agy-sidebar-peek-width, 320px)),
+    var(--hakiaura-sidebar-peek-width-override, var(--hakiaura-sidebar-peek-width, 320px)),
     calc(100vw - 120px)
   ) !important;
-  border-radius: 0 var(--agy-radius-md) var(--agy-radius-md) 0 !important;
+  border-radius: 0 var(--hakiaura-radius-overlay-lg) var(--hakiaura-radius-overlay-lg) 0 !important;
   overflow: hidden !important;
-  background: var(--agy-glass-modal-bg, color-mix(in srgb, var(--agy-sidebar-bg, #101611) var(--agy-sidebar-peek-opacity, 88%), transparent)) !important;
-  border-right: 1px solid var(--agy-glass-modal-border, var(--agy-border-strong)) !important;
+  background: var(--hakiaura-glass-modal-surface) !important;
+  border-right: 1px solid var(--hakiaura-glass-modal-border) !important;
   will-change: transform, opacity;
 }
 
-html[data-agy-sidebar-peek] [data-testid="sidebar-split"] > div:first-child > div .bg-sidebar:not(:has(> [data-testid="section-header"])) {
+html[data-hakiaura-sidebar-peek] [data-testid="sidebar-split"] > div:first-child > div .bg-sidebar:not(:has(> [data-testid="section-header"])) {
   background: transparent !important;
 }
 
-html[data-agy-sidebar-peek] [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) {
-  background: color-mix(in srgb, var(--agy-sidebar-bg, #101611) 78%, transparent) !important;
+html[data-hakiaura-sidebar-peek] [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) {
+  background: color-mix(in srgb, var(--hakiaura-sidebar-bg) 78%, transparent) !important;
 }
 
-html[data-agy-sidebar-peek="closed"] [data-testid="sidebar-split"] > div:first-child > div {
+html[data-hakiaura-sidebar-peek="closed"] [data-testid="sidebar-split"] > div:first-child > div {
   transform: translateX(calc(-100% - 24px)) !important;
   opacity: 0 !important;
   visibility: hidden !important;
@@ -108,30 +108,30 @@ html[data-agy-sidebar-peek="closed"] [data-testid="sidebar-split"] > div:first-c
     visibility 0s linear 190ms !important;
 }
 
-html[data-agy-sidebar-peek="open"] [data-testid="sidebar-split"] > div:first-child > div {
+html[data-hakiaura-sidebar-peek="open"] [data-testid="sidebar-split"] > div:first-child > div {
   transform: translateX(0) !important;
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
-  backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5)) !important;
-  -webkit-backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5)) !important;
+  backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
   box-shadow:
-    inset -1px 0 0 rgba(180, 224, 190, 0.08),
-    12px 0 36px rgba(4, 10, 6, 0.46),
-    2px 0 10px rgba(4, 10, 6, 0.24) !important;
+    inset -1px 0 0 rgba(var(--hakiaura-tint-rgb), 0.08),
+    12px 0 36px rgba(var(--hakiaura-shadow-rgb), 0.32),
+    2px 0 10px rgba(var(--hakiaura-shadow-rgb), 0.16) !important;
   transition:
-    transform 220ms var(--agy-ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    transform 220ms var(--hakiaura-ease-spring),
     opacity 160ms ease-out,
     box-shadow 220ms ease-out,
     visibility 0s linear 0s !important;
 }
 
-html[data-agy-sidebar-peek-instant="true"] [data-testid="sidebar-split"] > div:first-child > div {
+html[data-hakiaura-sidebar-peek-instant="true"] [data-testid="sidebar-split"] > div:first-child > div {
   transition: none !important;
 }
 
 /* Right-edge resize handle for peek drawer */
-[data-agy-peek-resizer] {
+[data-hakiaura-peek-resizer] {
   display: none;
   position: absolute;
   top: 0;
@@ -145,7 +145,7 @@ html[data-agy-sidebar-peek-instant="true"] [data-testid="sidebar-split"] > div:f
   background: transparent;
 }
 
-[data-agy-peek-resizer]::after {
+[data-hakiaura-peek-resizer]::after {
   content: "";
   position: absolute;
   top: 0;
@@ -156,23 +156,23 @@ html[data-agy-sidebar-peek-instant="true"] [data-testid="sidebar-split"] > div:f
   transition: background-color 150ms ease;
 }
 
-html[data-agy-sidebar-peek="open"] [data-agy-peek-resizer] {
+html[data-hakiaura-sidebar-peek="open"] [data-hakiaura-peek-resizer] {
   display: block;
 }
 
-html[data-agy-sidebar-peek="open"] [data-agy-peek-resizer]:hover::after,
-html[data-agy-sidebar-peek-resizing="true"] [data-agy-peek-resizer]::after {
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 80%, transparent);
+html[data-hakiaura-sidebar-peek="open"] [data-hakiaura-peek-resizer]:hover::after,
+html[data-hakiaura-sidebar-peek-resizing="true"] [data-hakiaura-peek-resizer]::after {
+  background: color-mix(in srgb, var(--hakiaura-accent) 80%, transparent);
 }
 
-html[data-agy-sidebar-peek-resizing="true"],
-html[data-agy-sidebar-peek-resizing="true"] * {
+html[data-hakiaura-sidebar-peek-resizing="true"],
+html[data-hakiaura-sidebar-peek-resizing="true"] * {
   cursor: col-resize !important;
   user-select: none !important;
   -webkit-user-select: none !important;
 }
 
-html[data-agy-sidebar-peek-resizing="true"] [data-testid="sidebar-split"] > div:first-child > div {
+html[data-hakiaura-sidebar-peek-resizing="true"] [data-testid="sidebar-split"] > div:first-child > div {
   transition: none !important;
 }
 
@@ -187,17 +187,17 @@ html[data-agy-sidebar-peek-resizing="true"] [data-testid="sidebar-split"] > div:
   display: none !important;
 }
 
-div[data-agy-nav-empty="1"],
-div[data-agy-nav-empty="1"] + div.h-px {
+div[data-hakiaura-nav-empty="1"],
+div[data-hakiaura-nav-empty="1"] + div.h-px {
   display: none !important;
 }
 
-div[data-agy-nav-empty="1"] + div.h-px + div {
+div[data-hakiaura-nav-empty="1"] + div.h-px + div {
   padding-top: 6px !important;
 }
 
-div:has(> [data-testid="sidebar-navigation-items"]):not([data-agy-nav-empty="1"]) + div.h-px {
-  background: var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
+div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) + div.h-px {
+  background: var(--hakiaura-border-subtle) !important;
 }
 
 div:has(> [data-testid="settings-button"]) {
@@ -207,7 +207,7 @@ div:has(> [data-testid="settings-button"]) {
   justify-content: center !important;
   gap: 4px !important;
   padding: 6px 8px 2px !important;
-  border-top: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
+  border-top: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
 [data-testid="settings-button"] > span:not(:has(svg)) {
@@ -215,7 +215,7 @@ div:has(> [data-testid="settings-button"]) {
 }
 
 [data-testid="settings-button"],
-button[data-agy-footer-proxy] {
+button[data-hakiaura-footer-proxy] {
   flex: 1 1 0 !important;
   min-width: 0 !important;
   width: auto !important;
@@ -227,9 +227,9 @@ button[data-agy-footer-proxy] {
   align-items: center !important;
   justify-content: center !important;
   border: none !important;
-  border-radius: 8px !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
   background: transparent !important;
-  color: var(--muted-foreground, #7d9681) !important;
+  color: var(--muted-foreground) !important;
   cursor: pointer !important;
   user-select: none !important;
   outline: none !important;
@@ -240,40 +240,40 @@ button[data-agy-footer-proxy] {
 
 [data-testid="settings-button"]:hover,
 [data-testid="settings-button"]:focus-visible,
-button[data-agy-footer-proxy]:hover,
-button[data-agy-footer-proxy]:focus-visible {
-  background: var(--agy-hover-wash, rgba(180, 224, 190, 0.08)) !important;
-  color: var(--foreground, #dcead7) !important;
+button[data-hakiaura-footer-proxy]:hover,
+button[data-hakiaura-footer-proxy]:focus-visible {
+  background: var(--hakiaura-hover-wash) !important;
+  color: var(--foreground) !important;
 }
 
-[data-testid="settings-button"][data-agy-active="true"],
-button[data-agy-footer-proxy][data-agy-active="true"] {
-  background: var(--sidebar-secondary, #212e23) !important;
-  color: var(--agy-accent-bright, #72d19e) !important;
+[data-testid="settings-button"][data-hakiaura-active="true"],
+button[data-hakiaura-footer-proxy][data-hakiaura-active="true"] {
+  background: var(--sidebar-secondary) !important;
+  color: var(--hakiaura-selected-accent) !important;
 }
 
-button[data-agy-footer-proxy] svg,
+button[data-hakiaura-footer-proxy] svg,
 [data-testid="settings-button"] svg {
   width: 16px !important;
   height: 16px !important;
   display: block !important;
-  transition: transform 180ms var(--agy-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+  transition: transform 180ms var(--hakiaura-ease-smooth) !important;
 }
 
 [data-testid="settings-button"]:hover svg,
-button[data-agy-footer-proxy]:hover svg {
+button[data-hakiaura-footer-proxy]:hover svg {
   transform: scale(1.1) !important;
 }
 
 [data-testid="settings-button"]:active svg,
-button[data-agy-footer-proxy]:active svg {
+button[data-hakiaura-footer-proxy]:active svg {
   transform: scale(0.92) !important;
 }
 
 /* ============================================================================
    Left sidebar holistic visual & micro-interaction polish
    ============================================================================ */
-@keyframes agyThinkingBarPulse {
+@keyframes hakiauraThinkingBarPulse {
   0%, 100% {
     opacity: 1;
   }
@@ -293,10 +293,10 @@ button[data-agy-footer-proxy]:active svg {
 
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) {
   padding: 2px 0 6px !important;
-  background: color-mix(in srgb, var(--agy-sidebar-bg, #101611) 88%, transparent) !important;
+  background: color-mix(in srgb, var(--hakiaura-sidebar-bg) 88%, transparent) !important;
   backdrop-filter: blur(10px) !important;
   -webkit-backdrop-filter: blur(10px) !important;
-  border-bottom: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
+  border-bottom: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
 [data-testid="section-header"] > div {
@@ -307,7 +307,7 @@ button[data-agy-footer-proxy]:active svg {
 
 html body [data-testid="section-header"] h2 {
   opacity: 1 !important;
-  color: var(--agy-section-title-color) !important;
+  color: var(--hakiaura-section-title-color) !important;
 }
 
 [data-testid="section-header"] h2 button {
@@ -321,8 +321,8 @@ html body [data-testid="section-header"] h2 {
   height: 14px;
   border-radius: 999px;
   flex-shrink: 0;
-  background: linear-gradient(180deg, var(--agy-accent-bright, #72d19e), var(--agy-gold, #ebc975));
-  box-shadow: 0 0 8px color-mix(in srgb, var(--agy-accent, #57b885) 45%, transparent);
+  background: linear-gradient(180deg, var(--hakiaura-accent-bright), var(--hakiaura-gold));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-accent) 45%, transparent);
 }
 
 [data-testid="section-header"] button.agy-button-icon-sm {
@@ -336,7 +336,7 @@ html body [data-testid="section-header"] h2 {
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="project-header-container"]) {
   padding-top: 5px !important;
   padding-bottom: 1px !important;
-  border-top: 1px solid rgba(180, 224, 190, 0.07) !important;
+  border-top: 1px solid rgba(var(--hakiaura-tint-rgb), 0.08) !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) + div:has(> [data-testid="project-header-container"]) {
@@ -349,20 +349,20 @@ html body button[data-testid="project-header"] {
   height: 27px !important;
   min-height: 27px !important;
   padding: 2px 8px !important;
-  border-radius: 8px !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
   background: transparent !important;
-  color: var(--agy-ws-header-color) !important;
+  color: var(--hakiaura-ws-header-color) !important;
   transition: background-color 160ms ease, color 160ms ease !important;
 }
 
 html body button[data-testid="project-header"]:hover {
-  color: color-mix(in srgb, var(--agy-ws-header-color) 84%, var(--foreground, #dcead7)) !important;
-  background: var(--agy-hover-wash, rgba(180, 224, 190, 0.08)) !important;
+  color: color-mix(in srgb, var(--hakiaura-ws-header-color) 84%, var(--foreground)) !important;
+  background: var(--hakiaura-hover-wash) !important;
 }
 
 html body button[data-testid="project-header"] [data-testid="project-header-icon"] {
-  color: var(--agy-ws-header-icon-color) !important;
-  transition: transform 180ms var(--agy-ease-smooth), color 160ms ease !important;
+  color: var(--hakiaura-ws-header-icon-color) !important;
+  transition: transform 180ms var(--hakiaura-ease-smooth), color 160ms ease !important;
 }
 
 html body button[data-testid="project-header"]:hover [data-testid="project-header-icon"] {
@@ -376,28 +376,28 @@ html body button[data-testid="project-header"]:hover [data-testid="project-heade
   top: 0;
   bottom: 0;
   width: 1px;
-  background: var(--agy-tree-guide-color);
+  background: var(--hakiaura-tree-guide-color);
   pointer-events: none;
   transition: background-color 180ms ease;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div.pl-5:hover::before,
 [data-testid="conversation-list-sidebar"] > div > div.pl-5:has([data-selected="true"])::before {
-  background: var(--agy-tree-guide-active-color);
+  background: var(--hakiaura-tree-guide-active-color);
 }
 
 [data-testid="conversation-list-sidebar"] > div > div.pl-5:has([data-testid="status-loading-spinner"])::before {
-  background: color-mix(in srgb, var(--agy-thinking-row-color) 55%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-thinking-row-color) 55%, transparent);
 }
 
 html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) {
   position: relative !important;
   padding-top: 5px !important;
   padding-bottom: 5px !important;
-  border-radius: var(--agy-radius-sm, 8px) !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
   box-shadow: none !important;
   transition:
-    background-color 180ms var(--agy-ease-smooth),
+    background-color 180ms var(--hakiaura-ease-smooth),
     box-shadow 180ms ease !important;
 }
 
@@ -415,98 +415,98 @@ html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversati
   transform: translateY(-50%) scaleY(0.35);
   transition:
     opacity 180ms ease,
-    transform 200ms var(--agy-ease-smooth),
+    transform 200ms var(--hakiaura-ease-smooth),
     background-color 180ms ease;
 }
 
 [data-testid="conversation-row-sidebar"] > div.pointer-events-none span.truncate {
-  transition: transform 180ms var(--agy-ease-smooth), color 160ms ease !important;
+  transition: transform 180ms var(--hakiaura-ease-smooth), color 160ms ease !important;
 }
 
 html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]):hover {
-  background: rgba(180, 224, 190, 0.065) !important;
-  --row-bg: color-mix(in srgb, #b4e0be 6.5%, var(--agy-sidebar-bg, #101611)) !important;
-  box-shadow: inset 0 0 0 1px rgba(180, 224, 190, 0.07) !important;
+  background: var(--hakiaura-item-hover-bg) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-tint) 6.5%, var(--hakiaura-sidebar-bg)) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--hakiaura-tint-rgb), 0.08) !important;
 }
 
 html body [data-testid="conversation-row-history"]:hover {
-  --row-bg: color-mix(in srgb, #b4e0be 6.5%, var(--agy-canvas, #131a14)) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-tint) 6.5%, var(--hakiaura-canvas)) !important;
 }
 
 html body [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):hover > div.pointer-events-none span.truncate {
   transform: translateX(3px) !important;
-  color: var(--foreground, #dcead7) !important;
+  color: var(--foreground) !important;
 }
 
 :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]):not([data-selected="true"]):hover::before {
   opacity: 0.4;
   transform: translateY(-50%) scaleY(0.7);
-  background: var(--foreground, #dcead7);
+  background: var(--foreground);
 }
 
 html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"] {
-  background: var(--agy-item-active-bg) !important;
-  --row-bg: color-mix(in srgb, var(--agy-selected-accent) 9%, var(--agy-sidebar-bg, #101611)) !important;
-  box-shadow: var(--agy-item-active-ring) !important;
+  background: var(--hakiaura-item-active-bg) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-selected-accent) 9%, var(--hakiaura-sidebar-bg)) !important;
+  box-shadow: var(--hakiaura-item-active-ring) !important;
 }
 
 html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"]:hover {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--agy-selected-accent) 21%, transparent) 0%,
-    rgba(180, 224, 190, 0.09) 55%,
-    rgba(180, 224, 190, 0.045) 100%
+    color-mix(in srgb, var(--hakiaura-selected-accent) 21%, transparent) 0%,
+    rgba(var(--hakiaura-tint-rgb), 0.09) 55%,
+    rgba(var(--hakiaura-tint-rgb), 0.045) 100%
   ) !important;
 }
 
 :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"]::before {
   opacity: 1;
   transform: translateY(-50%) scaleY(1);
-  background: var(--agy-selected-accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--agy-selected-accent) 50%, transparent);
+  background: var(--hakiaura-selected-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-selected-accent) 50%, transparent);
 }
 
 html body [data-testid="conversation-row-sidebar"][data-selected="true"] span.truncate {
-  color: var(--foreground, #dcead7) !important;
+  color: var(--foreground) !important;
   font-weight: 500 !important;
 }
 
 html body [data-testid="conversation-row-sidebar"]:has([data-testid="status-loading-spinner"]) {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--agy-thinking-row-color) 16%, transparent) 0%,
-    color-mix(in srgb, var(--agy-thinking-row-color) 4%, transparent) 100%
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 16%, transparent) 0%,
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 4%, transparent) 100%
   ) !important;
-  --row-bg: color-mix(in srgb, var(--agy-thinking-row-color) 10%, var(--agy-sidebar-bg, #101611)) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--agy-thinking-row-color) 28%, transparent) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-thinking-row-color) 10%, var(--hakiaura-sidebar-bg)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hakiaura-thinking-row-color) 28%, transparent) !important;
 }
 
 html body [data-testid="conversation-row-sidebar"][data-selected="true"]:has([data-testid="status-loading-spinner"]),
 html body [data-testid="conversation-row-sidebar"]:hover:has([data-testid="status-loading-spinner"]) {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--agy-thinking-row-color) 22%, transparent) 0%,
-    color-mix(in srgb, var(--agy-thinking-row-color) 7%, transparent) 100%
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 22%, transparent) 0%,
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 7%, transparent) 100%
   ) !important;
-  --row-bg: color-mix(in srgb, var(--agy-thinking-row-color) 14%, var(--agy-sidebar-bg, #101611)) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--agy-thinking-row-color) 38%, transparent) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-thinking-row-color) 14%, var(--hakiaura-sidebar-bg)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hakiaura-thinking-row-color) 38%, transparent) !important;
 }
 
 [data-testid="conversation-row-sidebar"]:has([data-testid="status-loading-spinner"])::before {
   opacity: 1;
   transform: translateY(-50%) scaleY(1);
-  background: var(--agy-thinking-row-color);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--agy-thinking-row-color) 60%, transparent);
-  animation: agyThinkingBarPulse 2.2s ease-in-out infinite;
+  background: var(--hakiaura-thinking-row-color);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--hakiaura-thinking-row-color) 60%, transparent);
+  animation: hakiauraThinkingBarPulse 2.2s ease-in-out infinite;
 }
 
 html body [data-testid="conversation-row-sidebar"]:has([data-testid="status-loading-spinner"]) span.truncate {
-  color: var(--agy-thinking-row-color) !important;
+  color: var(--hakiaura-thinking-row-color) !important;
   font-weight: 500 !important;
 }
 
 html body [data-testid="conversation-row-sidebar"] [data-testid="status-loading-spinner"] {
-  color: var(--agy-thinking-row-color) !important;
+  color: var(--hakiaura-thinking-row-color) !important;
   opacity: 1 !important;
 }
 
@@ -517,30 +517,30 @@ html body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-scr
 
 [data-testid="conversation-list-sidebar"] div.pl-5 button:not([data-testid]) {
   font-size: 12px !important;
-  border-radius: 8px !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
   opacity: 0.65 !important;
   transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease !important;
 }
 
 [data-testid="conversation-list-sidebar"] div.pl-5 button:not([data-testid]):hover {
   opacity: 1 !important;
-  color: var(--foreground, #dcead7) !important;
+  color: var(--foreground) !important;
 }
 
 /* ============================================================================
    FastPick Command & Search Palette (Ctrl+Shift+P / Ctrl+K)
    ============================================================================ */
-@keyframes agyFastpickBackdropIn {
+@keyframes hakiauraFastpickBackdropIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes agyFastpickBackdropOut {
+@keyframes hakiauraFastpickBackdropOut {
   from { opacity: 1; }
   to { opacity: 0; }
 }
 
-@keyframes agyFastpickShellIn {
+@keyframes hakiauraFastpickShellIn {
   from {
     opacity: 0;
     transform: translateY(-10px) scale(0.965);
@@ -551,7 +551,7 @@ html body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-scr
   }
 }
 
-@keyframes agyFastpickShellOut {
+@keyframes hakiauraFastpickShellOut {
   from {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -564,99 +564,123 @@ html body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-scr
 
 html body [data-testid="fast-pick-viewport"] {
   padding-top: 15vh !important;
-  background: var(--agy-backdrop-scrim, rgba(5, 10, 6, 0.52)) !important;
-  backdrop-filter: blur(5px) !important;
-  -webkit-backdrop-filter: blur(5px) !important;
+  background: var(--hakiaura-backdrop-scrim) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html body [data-testid="fast-pick-viewport"][data-open] {
-  animation: agyFastpickBackdropIn 180ms var(--agy-ease-spring) forwards !important;
+  animation: hakiauraFastpickBackdropIn 160ms ease-out !important;
 }
 
 html body [data-testid="fast-pick-viewport"][data-closed] {
-  animation: agyFastpickBackdropOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+  animation: hakiauraFastpickBackdropOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
   transition: none !important;
   pointer-events: none !important;
 }
 
+/* Do NOT retain forwards/will-change on modal-shell, otherwise Chromium creates a backdrop-root that blocks .agy-fastpick blur */
 html body [data-testid="fast-pick-viewport"] [data-modal-shell][data-open] {
-  animation: agyFastpickShellIn 200ms var(--agy-ease-spring) forwards !important;
-  will-change: transform, opacity;
+  animation: hakiauraFastpickShellIn 180ms var(--hakiaura-ease-spring) !important;
 }
 
 html body [data-testid="fast-pick-viewport"] [data-modal-shell][data-closed] {
-  animation: agyFastpickShellOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+  animation: hakiauraFastpickShellOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
   transition: none !important;
   pointer-events: none !important;
 }
 
-html body [data-testid="fastpick"].agy-fastpick {
+html[data-hakiaura] body [data-testid="fastpick"].agy-fastpick,
+html[data-hakiaura] body .agy-fastpick.surface-glass,
+html[data-hakiaura] body .quick-input-widget.surface-glass {
   width: min(44rem, calc(100vw - 32px)) !important;
   max-width: min(44rem, calc(100vw - 32px)) !important;
-  border-radius: var(--agy-radius-lg, 16px) !important;
-  background: var(--agy-glass-modal-bg, rgba(19, 29, 22, 0.88)) !important;
-  backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5)) !important;
-  -webkit-backdrop-filter: var(--agy-glass-modal-blur, blur(24px) saturate(1.5)) !important;
-  border: 1px solid var(--agy-glass-modal-border, rgba(192, 234, 204, 0.22)) !important;
-  box-shadow: var(--agy-glass-modal-shadow) !important;
+  border-radius: var(--hakiaura-radius-overlay-lg) !important;
+  background: var(--hakiaura-glass-modal-surface) !important;
+  backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
+  border: 1px solid var(--hakiaura-glass-modal-border) !important;
+  box-shadow: var(--hakiaura-glass-modal-shadow) !important;
+}
+
+html[data-hakiaura] body :is([data-testid="fastpick"], .quick-input-widget) :is(.bg-muted, .bg-card, .bg-popover):not(kbd):not(button):not([role="option"]) {
+  background: transparent !important;
+}
+
+/* Spotlight / Raycast-style seamless top command bar */
+[data-testid="fastpick"] > .box-border {
+  background: var(--hakiaura-glass-sidebar-bg) !important;
+  border-top-left-radius: var(--hakiaura-radius-overlay-lg) !important;
+  border-top-right-radius: var(--hakiaura-radius-overlay-lg) !important;
 }
 
 [data-testid="fastpick"] > .box-border > div {
   height: auto !important;
-  min-height: 52px !important;
-  padding: 8px 12px !important;
-  gap: 8px !important;
+  min-height: 3.35rem !important;
+  padding: 0.625rem 0.875rem !important;
+  gap: 0.625rem !important;
 }
 
 [data-testid="fastpick"] [data-testid="fastpick-prefix-trigger"] {
-  height: 32px !important;
-  padding: 0 11px !important;
-  border-radius: 9px !important;
-  font-size: 13.5px !important;
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 14%, var(--secondary, #212e23)) !important;
-  border: 1px solid color-mix(in srgb, var(--agy-accent, #57b885) 28%, transparent) !important;
-  color: var(--foreground, #dcead7) !important;
+  height: 1.9rem !important;
+  padding: 0 0.6875rem !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+  background: var(--hakiaura-glass-control-bg) !important;
+  border: 1px solid var(--hakiaura-border-subtle) !important;
+  color: var(--foreground) !important;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
   transition: background-color 150ms ease, border-color 150ms ease !important;
 }
 
 [data-testid="fastpick"] [data-testid="fastpick-prefix-trigger"]:hover {
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 22%, var(--secondary, #212e23)) !important;
-  border-color: color-mix(in srgb, var(--agy-accent, #57b885) 45%, transparent) !important;
+  background: color-mix(in srgb, var(--hakiaura-accent) 14%, var(--hakiaura-glass-control-bg)) !important;
+  border-color: color-mix(in srgb, var(--hakiaura-accent) 34%, var(--hakiaura-border-subtle)) !important;
 }
 
-[data-testid="fastpick"] [data-testid="fastpick-input"] {
-  font-size: 15px !important;
-  line-height: 1.4 !important;
-  padding: 4px 6px !important;
+html[data-hakiaura] body [data-testid="fastpick"] [data-testid="fastpick-input"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.45 !important;
+  padding: 0.25rem 0.375rem !important;
+  color: var(--foreground) !important;
+}
+
+html[data-hakiaura] body [data-testid="fastpick"] [data-testid="fastpick-input"]::placeholder {
+  color: var(--placeholder) !important;
 }
 
 [data-testid="fastpick"] [data-testid="conversations-palette-filter-trigger"] {
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 8px !important;
+  width: 1.85rem !important;
+  height: 1.85rem !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
 }
 
 [data-testid="fastpick"] > .border-t {
-  border-top-color: var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
-  border-bottom-left-radius: 16px !important;
-  border-bottom-right-radius: 16px !important;
+  border-top-color: var(--hakiaura-border-subtle) !important;
+  border-bottom-left-radius: var(--hakiaura-radius-overlay-lg) !important;
+  border-bottom-right-radius: var(--hakiaura-radius-overlay-lg) !important;
 }
 
 [data-testid="fastpick"] [role="listbox"] {
-  padding: 8px 10px 16px !important;
-  gap: 6px !important;
+  padding: 0.5rem 0.625rem 0.875rem !important;
+  gap: 0.375rem !important;
 }
 
 [data-testid="fastpick"] [role="group"] {
-  gap: 3px !important;
+  gap: 0.1875rem !important;
 }
 
 [data-testid="fastpick"] [role="option"] {
   position: relative !important;
-  min-height: 40px !important;
-  padding: 8px 12px !important;
+  min-height: 2.5rem !important;
+  padding: 0.5rem 0.75rem !important;
   border-radius: 10px !important;
-  font-size: 14px !important;
+  font-size: 0.875rem !important;
   transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease !important;
 }
 
@@ -680,84 +704,84 @@ html body [data-testid="fastpick"].agy-fastpick {
   pointer-events: none;
   opacity: 0;
   transform: translateY(-50%) scaleY(0.4);
-  background: var(--agy-accent-bright, #72d19e);
-  transition: opacity 150ms ease, transform 180ms var(--agy-ease-smooth) !important;
+  background: var(--hakiaura-selected-accent);
+  transition: opacity 150ms ease, transform 180ms var(--hakiaura-ease-smooth) !important;
 }
 
 [data-testid="fastpick"] [role="option"][data-highlighted] {
-  background: var(--agy-item-active-bg) !important;
-  box-shadow: inset 0 0 0 1px rgba(180, 224, 190, 0.12) !important;
+  background: var(--hakiaura-item-active-bg) !important;
+  box-shadow: inset 0 0 0 1px var(--hakiaura-border-subtle) !important;
 }
 
 [data-testid="fastpick"] [role="option"][data-highlighted]::before {
   opacity: 1;
   transform: translateY(-50%) scaleY(1);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--agy-accent-bright, #72d19e) 50%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-selected-accent) 50%, transparent);
 }
 
 [data-testid="fastpick"] [role="option"][data-highlighted] > div:first-child > svg {
-  color: var(--agy-accent-bright, #72d19e) !important;
+  color: var(--hakiaura-selected-accent) !important;
   opacity: 1 !important;
 }
 
 [data-testid="fastpick"] [role="option"][data-highlighted] > div:first-child > div > div > span:first-child {
   font-weight: 500 !important;
-  color: var(--foreground, #dcead7) !important;
+  color: var(--foreground) !important;
 }
 
 [data-testid="fastpick"] [role="option"] span:has(> span > [data-project-glyph="folder"]),
 [data-testid="fastpick"] [role="option"] span:has(> [data-project-glyph="folder"]) {
-  color: color-mix(in srgb, var(--agy-ws-header-color, #ebc975) 80%, transparent) !important;
+  color: color-mix(in srgb, var(--hakiaura-ws-header-color) 85%, transparent) !important;
   font-size: 12.5px !important;
 }
 
 [data-testid="fastpick"] [role="option"]:has([data-testid="status-loading-spinner"]) {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--agy-thinking-row-color, #72d19e) 16%, transparent) 0%,
-    color-mix(in srgb, var(--agy-thinking-row-color, #72d19e) 4%, transparent) 100%
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 16%, transparent) 0%,
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 4%, transparent) 100%
   ) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--agy-thinking-row-color, #72d19e) 28%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hakiaura-thinking-row-color) 28%, transparent) !important;
 }
 
 [data-testid="fastpick"] [role="option"][data-highlighted]:has([data-testid="status-loading-spinner"]) {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--agy-thinking-row-color, #72d19e) 24%, transparent) 0%,
-    color-mix(in srgb, var(--agy-thinking-row-color, #72d19e) 9%, transparent) 100%
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 24%, transparent) 0%,
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 9%, transparent) 100%
   ) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--agy-thinking-row-color, #72d19e) 40%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hakiaura-thinking-row-color) 40%, transparent) !important;
 }
 
 [data-testid="fastpick"] [role="option"]:has([data-testid="status-loading-spinner"])::before {
   opacity: 1 !important;
   transform: translateY(-50%) scaleY(1) !important;
-  background: var(--agy-thinking-row-color, #72d19e) !important;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--agy-thinking-row-color, #72d19e) 60%, transparent) !important;
-  animation: agyThinkingBarPulse 2.2s ease-in-out infinite !important;
+  background: var(--hakiaura-thinking-row-color) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--hakiaura-thinking-row-color) 60%, transparent) !important;
+  animation: hakiauraThinkingBarPulse 2.2s ease-in-out infinite !important;
 }
 
 [data-testid="fastpick"] [role="option"]:has([data-testid="status-loading-spinner"]) > div:first-child > svg,
 [data-testid="fastpick"] [role="option"]:has([data-testid="status-loading-spinner"]) > div:first-child > div > div > span:first-child {
-  color: var(--agy-thinking-row-color, #72d19e) !important;
+  color: var(--hakiaura-thinking-row-color) !important;
   opacity: 1 !important;
   font-weight: 500 !important;
 }
 
 [data-testid="fastpick"] [role="option"] [data-testid="status-loading-spinner"] {
-  color: var(--agy-thinking-row-color, #72d19e) !important;
+  color: var(--hakiaura-thinking-row-color) !important;
   opacity: 1 !important;
 }
 
 [data-testid="fastpick"] kbd {
   font-size: 11.5px !important;
   padding: 2px 6px !important;
-  border-radius: 6px !important;
-  border: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.14)) !important;
-  background: rgba(180, 224, 190, 0.07) !important;
+  border-radius: var(--hakiaura-radius-xs) !important;
+  border: 1px solid var(--hakiaura-border-subtle) !important;
+  background: var(--hakiaura-item-hover-bg) !important;
 }
 
-@keyframes agyFastpickMenuIn {
+@keyframes hakiauraFastpickMenuIn {
   from {
     opacity: 0;
     transform: translateY(-4px) scale(0.97);
@@ -769,13 +793,13 @@ html body [data-testid="fastpick"].agy-fastpick {
 }
 
 html body [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) {
-  border-radius: var(--agy-radius-md, 12px) !important;
-  background: var(--agy-glass-float-bg) !important;
-  backdrop-filter: var(--agy-glass-float-blur) !important;
-  -webkit-backdrop-filter: var(--agy-glass-float-blur) !important;
-  border: 1px solid var(--agy-glass-float-border) !important;
-  box-shadow: var(--agy-glass-float-shadow) !important;
-  animation: agyFastpickMenuIn 150ms var(--agy-ease-spring) forwards !important;
+  border-radius: var(--hakiaura-radius-overlay-md) !important;
+  background: var(--hakiaura-glass-float-surface) !important;
+  backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  border: 1px solid var(--hakiaura-glass-float-border) !important;
+  box-shadow: var(--hakiaura-glass-float-shadow) !important;
+  animation: hakiauraFastpickMenuIn 150ms var(--hakiaura-ease-spring) forwards !important;
 }
 
 [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) [role="listbox"] {
@@ -786,7 +810,7 @@ html body [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) {
 [data-select-popup] [data-testid^="fastpick-prefix-option-"] {
   min-height: 32px !important;
   padding: 6px 10px !important;
-  border-radius: 8px !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
   font-size: 13.5px !important;
   transition: background-color 140ms ease, color 140ms ease !important;
 }
@@ -795,26 +819,26 @@ html body [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) {
 [data-select-popup] [data-testid^="fastpick-prefix-option-"][data-highlighted] {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--agy-accent, #57b885) 16%, transparent) 0%,
-    rgba(180, 224, 190, 0.07) 100%
+    color-mix(in srgb, var(--hakiaura-accent) 16%, transparent) 0%,
+    var(--hakiaura-item-hover-bg) 100%
   ) !important;
-  color: var(--foreground, #dcead7) !important;
+  color: var(--foreground) !important;
 }
 
 [data-select-popup] [data-testid^="fastpick-prefix-option-"][data-selected] {
-  color: var(--foreground, #dcead7) !important;
+  color: var(--foreground) !important;
   font-weight: 500 !important;
 }
 
 [data-select-popup] [data-testid^="fastpick-prefix-option-"][data-selected] svg {
-  color: var(--agy-accent-bright, #72d19e) !important;
+  color: var(--hakiaura-selected-accent) !important;
 }
 
 /* ============================================================================
    Right Aux Pane, Tab Strip & Code Viewer Chrome
    ============================================================================ */
 html body [data-testid="aux-pane-split"] > div:has([data-testid="side-panel-sash"]) + div {
-  border-left: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
+  border-left: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
 html body [data-testid="side-panel-sash"] {
@@ -823,12 +847,12 @@ html body [data-testid="side-panel-sash"] {
 
 html body [data-testid="side-panel-sash"]:hover,
 html body [data-testid="side-panel-sash"]:active {
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 75%, transparent) !important;
+  background: color-mix(in srgb, var(--hakiaura-accent) 75%, transparent) !important;
 }
 
 html body [data-side-panel-strip="true"] {
-  background: color-mix(in srgb, var(--agy-sidebar-bg, #101611) 62%, var(--background, #131a14)) !important;
-  border-bottom: 1px solid var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
+  background: color-mix(in srgb, var(--hakiaura-sidebar-bg) 62%, var(--background)) !important;
+  border-bottom: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
 html body [data-side-panel-strip="true"] > div:first-child {
@@ -847,24 +871,24 @@ html body [data-side-panel-strip="true"] .agy-aux-tab {
 }
 
 html body [data-side-panel-strip="true"] .agy-aux-tab:not(.bg-secondary) {
-  color: color-mix(in srgb, var(--secondary-foreground, #a7bea9) 78%, transparent) !important;
+  color: color-mix(in srgb, var(--secondary-foreground) 78%, transparent) !important;
 }
 
 html body [data-side-panel-strip="true"] .agy-aux-tab:not(.bg-secondary):hover {
-  background: rgba(180, 224, 190, 0.065) !important;
-  color: var(--foreground, #dcead7) !important;
+  background: var(--hakiaura-item-hover-bg) !important;
+  color: var(--foreground) !important;
 }
 
 html body [data-side-panel-strip="true"] .agy-aux-tab.bg-secondary {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--agy-accent, #57b885) 16%, var(--secondary, #212e23)) 0%,
-    rgba(180, 224, 190, 0.06) 100%
+    color-mix(in srgb, var(--hakiaura-accent) 16%, var(--secondary)) 0%,
+    rgba(var(--hakiaura-tint-rgb), 0.06) 100%
   ) !important;
   box-shadow:
-    inset 0 0 0 1px rgba(180, 224, 190, 0.13),
-    0 2px 8px rgba(4, 10, 6, 0.24) !important;
-  color: var(--foreground, #dcead7) !important;
+    inset 0 0 0 1px var(--hakiaura-border-subtle),
+    0 2px 8px rgba(var(--hakiaura-shadow-rgb), 0.16) !important;
+  color: var(--foreground) !important;
 }
 
 html body [data-side-panel-strip="true"] .agy-aux-tab.bg-secondary button[data-tab-id] {
@@ -881,8 +905,8 @@ html body [data-side-panel-strip="true"] .agy-aux-tab.bg-secondary::after {
   transform: translateX(-50%);
   border-radius: 999px;
   pointer-events: none;
-  background: var(--agy-accent-bright, #72d19e);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--agy-accent-bright, #72d19e) 60%, transparent);
+  background: var(--hakiaura-selected-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-selected-accent) 60%, transparent);
 }
 
 html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id]),
@@ -893,23 +917,23 @@ html body [data-side-panel-strip="true"] [data-testid="side-panel-new-tab-button
 
 html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id]):hover,
 html body [data-side-panel-strip="true"] [data-testid="side-panel-new-tab-button"]:hover {
-  background: rgba(180, 224, 190, 0.10) !important;
-  color: var(--foreground, #dcead7) !important;
+  background: var(--hakiaura-control-hover-bg) !important;
+  color: var(--foreground) !important;
 }
 
 html body [data-side-panel-body="true"] .group\/file-row {
-  background: color-mix(in srgb, var(--agy-sidebar-bg, #101611) 46%, transparent) !important;
-  border-bottom-color: var(--agy-border-subtle, rgba(180, 224, 190, 0.10)) !important;
+  background: color-mix(in srgb, var(--hakiaura-sidebar-bg) 46%, transparent) !important;
+  border-bottom-color: var(--hakiaura-border-subtle) !important;
   padding: 6px 12px !important;
 }
 
 html body [data-side-panel-body="true"] .group\/file-row button {
-  border-radius: 6px !important;
+  border-radius: var(--hakiaura-radius-xs) !important;
   transition: background-color 140ms ease, color 140ms ease !important;
 }
 
 html body [data-side-panel-body="true"] .group\/file-row button:hover {
-  background: rgba(180, 224, 190, 0.08) !important;
+  background: var(--hakiaura-hover-wash) !important;
 }
 
 html body [data-side-panel-body="true"] .file-viewer-root .code-line {
@@ -918,11 +942,11 @@ html body [data-side-panel-body="true"] .file-viewer-root .code-line {
 }
 
 html body [data-side-panel-body="true"] .file-viewer-root .code-line:hover {
-  background: rgba(180, 224, 190, 0.04) !important;
+  background: rgba(var(--hakiaura-tint-rgb), 0.04) !important;
 }
 
 html body [data-side-panel-body="true"] .file-viewer-root .line-number {
-  font-family: var(--agy-typo-font-rightPane, "Maple Mono NF CN", monospace) !important;
+  font-family: var(--hakiaura-typo-font-rightPane, "Maple Mono NF CN", monospace) !important;
   font-size: 13px !important;
   line-height: 24px !important;
   opacity: 0.52 !important;
@@ -937,14 +961,14 @@ html body [data-side-panel-body="true"] .file-viewer-root .line-content {
 /* ============================================================================
    Hide New Conversation starter suggestions above the composer
    ============================================================================ */
-html[data-agy-ui-tweaks] [data-testid="suggested-actions-section"] {
+html[data-hakiaura] [data-testid="suggested-actions-section"] {
   display: none !important;
 }
 
 /* ============================================================================
-   Toolbar Pinned Plugins & Plugins Submenu Pin Toggle
+   Toolbar Pinned Plugins, Settings Trigger & Plugins Submenu Pin Toggle
    ============================================================================ */
-.agy-toolbar-pin-group {
+.hakiaura-toolbar-pin-group {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -954,14 +978,15 @@ html[data-agy-ui-tweaks] [data-testid="suggested-actions-section"] {
   app-region: no-drag;
 }
 
-.agy-toolbar-pin-btn {
+.hakiaura-toolbar-pin-btn,
+.hakiaura-settings-trigger {
   width: 28px;
   height: 28px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--agy-radius-pill, 9999px);
+  border-radius: var(--hakiaura-radius-pill);
   background: transparent;
-  color: var(--agy-control-ink, #91aa95);
+  color: var(--hakiaura-control-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -977,33 +1002,38 @@ html[data-agy-ui-tweaks] [data-testid="suggested-actions-section"] {
     transform 120ms ease;
 }
 
-.agy-toolbar-pin-btn:hover,
-.agy-toolbar-pin-btn:focus-visible {
-  background: var(--agy-control-hover-bg, rgba(180, 224, 190, 0.10));
-  border-color: var(--agy-control-hover-border, rgba(180, 224, 190, 0.22));
-  color: var(--agy-control-hover-ink, #dcead7);
-  box-shadow: inset 0 1px 0 rgba(235, 252, 239, 0.08);
+.hakiaura-toolbar-pin-btn:hover,
+.hakiaura-toolbar-pin-btn:focus-visible,
+.hakiaura-settings-trigger:hover,
+.hakiaura-settings-trigger:focus-visible {
+  background: var(--hakiaura-control-hover-bg);
+  border-color: var(--hakiaura-control-hover-border);
+  color: var(--hakiaura-control-hover-ink);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   outline: none;
 }
 
-.agy-toolbar-pin-btn.is-active {
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 18%, transparent);
-  border-color: color-mix(in srgb, var(--agy-accent-bright, #72d19e) 38%, transparent);
-  color: var(--agy-accent-bright, #72d19e);
+.hakiaura-toolbar-pin-btn.is-active,
+.hakiaura-settings-trigger.is-active {
+  background: color-mix(in srgb, var(--hakiaura-accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 38%, transparent);
+  color: var(--hakiaura-selected-accent);
   box-shadow:
-    inset 0 1px 0 rgba(235, 252, 239, 0.10),
-    0 0 10px color-mix(in srgb, var(--agy-accent, #57b885) 22%, transparent);
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    0 0 10px color-mix(in srgb, var(--hakiaura-accent) 22%, transparent);
 }
 
-.agy-toolbar-pin-btn.is-active:hover {
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 26%, transparent);
+.hakiaura-toolbar-pin-btn.is-active:hover,
+.hakiaura-settings-trigger.is-active:hover {
+  background: color-mix(in srgb, var(--hakiaura-accent) 26%, transparent);
 }
 
-.agy-toolbar-pin-btn:active {
+.hakiaura-toolbar-pin-btn:active,
+.hakiaura-settings-trigger:active {
   transform: scale(0.94);
 }
 
-.agy-toolbar-pin-icon {
+.hakiaura-toolbar-pin-icon {
   width: 16px;
   height: 16px;
   border-radius: 3px;
@@ -1012,27 +1042,28 @@ html[data-agy-ui-tweaks] [data-testid="suggested-actions-section"] {
   pointer-events: none;
 }
 
-.agy-toolbar-pin-btn svg {
+.hakiaura-toolbar-pin-btn svg,
+.hakiaura-settings-trigger svg {
   width: 18px;
   height: 18px;
   display: block;
   pointer-events: none;
 }
 
-html[data-agy-ui-tweaks] [role="menuitem"][data-agy-has-pin="1"] {
+html[data-hakiaura] [role="menuitem"][data-hakiaura-has-pin="1"] {
   gap: 8px;
   padding-right: 4px !important;
 }
 
-.agy-menu-pin-btn {
+.hakiaura-menu-pin-btn {
   margin-left: auto;
   width: 22px;
   height: 22px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--hakiaura-radius-xs);
   background: transparent;
-  color: var(--muted-foreground, #7d9681);
+  color: var(--muted-foreground);
   opacity: 0.48;
   display: inline-flex;
   align-items: center;
@@ -1047,34 +1078,34 @@ html[data-agy-ui-tweaks] [role="menuitem"][data-agy-has-pin="1"] {
     transform 120ms ease;
 }
 
-[role="menuitem"]:hover > .agy-menu-pin-btn,
-.agy-menu-pin-btn:hover,
-.agy-menu-pin-btn:focus-visible {
+[role="menuitem"]:hover > .hakiaura-menu-pin-btn,
+.hakiaura-menu-pin-btn:hover,
+.hakiaura-menu-pin-btn:focus-visible {
   opacity: 0.95;
   outline: none;
 }
 
-.agy-menu-pin-btn:hover {
-  background: var(--agy-control-hover-bg, rgba(180, 224, 190, 0.12));
-  color: var(--foreground, #dcead7);
+.hakiaura-menu-pin-btn:hover {
+  background: var(--hakiaura-control-hover-bg);
+  color: var(--foreground);
 }
 
-.agy-menu-pin-btn.is-pinned {
+.hakiaura-menu-pin-btn.is-pinned {
   opacity: 1;
-  color: var(--agy-accent-bright, #72d19e);
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 16%, transparent);
-  border-color: color-mix(in srgb, var(--agy-accent-bright, #72d19e) 32%, transparent);
+  color: var(--hakiaura-selected-accent);
+  background: color-mix(in srgb, var(--hakiaura-accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 32%, transparent);
 }
 
-.agy-menu-pin-btn.is-pinned:hover {
-  background: color-mix(in srgb, var(--agy-accent, #57b885) 24%, transparent);
+.hakiaura-menu-pin-btn.is-pinned:hover {
+  background: color-mix(in srgb, var(--hakiaura-accent) 24%, transparent);
 }
 
-.agy-menu-pin-btn:active {
+.hakiaura-menu-pin-btn:active {
   transform: scale(0.92);
 }
 
-.agy-menu-pin-btn svg {
+.hakiaura-menu-pin-btn svg {
   width: 13px;
   height: 13px;
   display: block;

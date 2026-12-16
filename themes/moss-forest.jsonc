@@ -1,0 +1,112 @@
+{
+  // ============================================================================
+  // Hakiaura Theme Preset — Mossy Deep Forest (Default Dark Theme)
+  // 苔藓深林绿暗色主题：深林画布 + 翡翠主色 + 暖金点缀
+  // ============================================================================
+  "id": "moss-forest",
+  "name": "Mossy Deep Forest",
+  "label": "苔藓深林",
+  "description": "深林暗绿画布配翡翠与暖金点缀，静谧护眼。",
+  "scheme": "dark",
+  "preview": ["#131a14", "#57b885", "#ebc975", "#dcead7"],
+
+  "palette": {
+    "canvas": "#131a14",
+    "sidebar": "#101611",
+    "recessed": "#0e140f",
+    "surface": "#18221a",
+    "surfaceRaised": "#1e2a20",
+    "surfaceGlass": "#162018",
+    "secondarySurface": "#212e23",
+    "mutedSurface": "#18211a",
+    "composer": "#101711",
+    "userBubble": "#1d2a20",
+
+    "fg": "#dcead7",
+    "fgSecondary": "#a7bea9",
+    "fgMuted": "#7d9681",
+    "fgPlaceholder": "#5b7360",
+    "fgControl": "#91aa95",
+    "fgOnAccent": "#0c150e",
+    "fgOnPrimaryBtn": "#eefbf2",
+
+    "accent": "#57b885",
+    "accentBright": "#72d19e",
+    "accentDeep": "#2f724e",
+    "secondary": "#ebc975",
+    "link": "#5cb086",
+
+    "tint": "#b4e0be",
+    "highlight": "#ebfce9",
+    "shadow": "#040a06",
+    "borderSolid": "#243226",
+    "cardBorderSolid": "#2c3d2f"
+  },
+
+  "semantic": {
+    "success": "#5ccb8a",
+    "warning": "#ebc975",
+    "danger": "#e87a7a",
+    "info": "#70c7d4",
+    "important": "#c2a7e6"
+  },
+
+  "syntax": {
+    "comment": "#6d8572",
+    "punctuation": "#9cb4a1",
+    "property": "#e58e88",
+    "deleted": "#e87a7a",
+    "inserted": "#72d19e",
+    "tag": "#e58e88",
+    "constant": "#e5b878",
+    "number": "#e5b878",
+    "string": "#98d696",
+    "attrName": "#e5b878",
+    "builtin": "#ebc975",
+    "operator": "#72d1b8",
+    "variable": "#e5988e",
+    "attrValue": "#98d696",
+    "keyword": "#c2a7e6",
+    "function": "#78c4d4",
+    "className": "#ebc975",
+    "regex": "#72d1b8",
+    "defaultFg": "#dcead7"
+  },
+
+  "charts": {
+    "c1": "#72d19e",
+    "c2": "#ebc975",
+    "c3": "#60ccd8",
+    "c4": "#b7a8e6",
+    "c5": "#e88a8a",
+    "c6": "#98d88a",
+    "blue": "#60ccd8",
+    "green": "#5ccb8a",
+    "purple": "#b7a8e6",
+    "yellow": "#ebc975",
+    "orange": "#e5a56e",
+    "red": "#e87a7a"
+  },
+
+  "home": {
+    "rippleInk": "#385442",
+    "rippleWave": "#72d19e",
+    "rippleCrest": "#ebc975",
+    "hakimiInk": "#5ea37c",
+    "hakimiDot": "#549672",
+    "hakimiHi": "#9ed9b8",
+    "hakimiWarm": "#d9bd78",
+    "hakimiGoldBright": "#e8d49c",
+    "hakimiDeep": "#2f5c44",
+    "heroStarStart": "#74d49e",
+    "heroStarEnd": "#f2b25c",
+    "heroEyebrow": "rgba(244, 174, 82, 0.88)",
+    "heroQuoteTop": "rgba(182, 232, 168, 0.90)",
+    "heroQuoteMid": "rgba(132, 204, 134, 0.78)",
+    "heroQuoteBot": "rgba(94, 168, 114, 0.58)",
+    "heroAuthor": "rgba(154, 198, 152, 0.72)"
+  },
+
+  // 可选：如确需打破全局 themes/_models.jsonc 配色，可在此写局部 models / periodicTiles / overrides
+  "overrides": {}
+}

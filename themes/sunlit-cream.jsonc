@@ -1,0 +1,112 @@
+{
+  // ============================================================================
+  // Hakiaura Theme Preset — Sunlit Cream (Light Reading Theme)
+  // 午后暖奶浅色主题：温润奶白书页 + 焦糖琥珀点缀，午后窗边晒太阳阅读氛围
+  // ============================================================================
+  "id": "sunlit-cream",
+  "name": "Sunlit Cream",
+  "label": "午后暖奶",
+  "description": "温润奶白纸页配烤焦糖点缀，午后窗边晒太阳阅读的松弛氛围。",
+  "scheme": "light",
+  "preview": ["#faf6ef", "#b86b35", "#d4943a", "#2d2219"],
+
+  "palette": {
+    "canvas": "#faf6ef",
+    "sidebar": "#f2ebe0",
+    "recessed": "#efe7da",
+    "surface": "#fffcf7",
+    "surfaceRaised": "#f6efe3",
+    "surfaceGlass": "#fcf8f1",
+    "secondarySurface": "#ece3d5",
+    "mutedSurface": "#f4ede2",
+    "composer": "#fffdf9",
+    "userBubble": "#f5eadb",
+
+    "fg": "#2d2219",
+    "fgSecondary": "#5f4d3d",
+    "fgMuted": "#85715d",
+    "fgPlaceholder": "#a89480",
+    "fgControl": "#776351",
+    "fgOnAccent": "#fffaf3",
+    "fgOnPrimaryBtn": "#fffaf3",
+
+    "accent": "#b86b35",
+    "accentBright": "#cf7e42",
+    "accentDeep": "#935022",
+    "secondary": "#d4943a",
+    "link": "#a45a28",
+
+    "tint": "#6e4e34",
+    "highlight": "#ffffff",
+    "shadow": "#4c341d",
+    "borderSolid": "#e4d9c9",
+    "cardBorderSolid": "#dacbb7"
+  },
+
+  "semantic": {
+    "success": "#368058",
+    "warning": "#b97a20",
+    "danger": "#c44d4d",
+    "info": "#2e7b8c",
+    "important": "#7e55a8"
+  },
+
+  "syntax": {
+    "comment": "#9a8775",
+    "punctuation": "#7c6857",
+    "property": "#b44d3c",
+    "deleted": "#c44d4d",
+    "inserted": "#2f7d54",
+    "tag": "#b44d3c",
+    "constant": "#b56826",
+    "number": "#b56826",
+    "string": "#4b7b44",
+    "attrName": "#a86428",
+    "builtin": "#9d6220",
+    "operator": "#2d7c74",
+    "variable": "#9d4e3d",
+    "attrValue": "#4b7b44",
+    "keyword": "#7e519e",
+    "function": "#2b6f86",
+    "className": "#a4661f",
+    "regex": "#2d7c74",
+    "defaultFg": "#2d2219"
+  },
+
+  "charts": {
+    "c1": "#b86b35",
+    "c2": "#d4943a",
+    "c3": "#3b8a9c",
+    "c4": "#825ba8",
+    "c5": "#c45757",
+    "c6": "#4b8c5a",
+    "blue": "#3b8a9c",
+    "green": "#368058",
+    "purple": "#825ba8",
+    "yellow": "#c7892b",
+    "orange": "#c46d33",
+    "red": "#c44d4d"
+  },
+
+  "home": {
+    "rippleInk": "#c6b29a",
+    "rippleWave": "#c27238",
+    "rippleCrest": "#d9983a",
+    "hakimiInk": "#b36b38",
+    "hakimiDot": "#a86231",
+    "hakimiHi": "#d48544",
+    "hakimiWarm": "#c98b34",
+    "hakimiGoldBright": "#dfa547",
+    "hakimiDeep": "#7d4a26",
+    "heroStarStart": "#c46f35",
+    "heroStarEnd": "#dfa042",
+    "heroEyebrow": "rgba(176, 98, 42, 0.88)",
+    "heroQuoteTop": "rgba(92, 56, 30, 0.94)",
+    "heroQuoteMid": "rgba(138, 82, 42, 0.86)",
+    "heroQuoteBot": "rgba(176, 108, 52, 0.72)",
+    "heroAuthor": "rgba(130, 96, 68, 0.82)"
+  },
+
+  // 可选：如确需打破全局 themes/_models.jsonc 配色，可在此写局部 models / periodicTiles / overrides
+  "overrides": {}
+}

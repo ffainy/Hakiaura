@@ -9,17 +9,36 @@ import {
   ZONE_DEFINITIONS,
 } from './typography.mjs';
 
+import {
+  buildThemeManifest,
+  compileTheme,
+  DEFAULT_MODEL_COLOR_MODE,
+  DEFAULT_THEME_ID,
+  discoverThemes,
+  resolveActiveTheme,
+  resolveModelColorMode,
+  USER_CONFIG_DIR,
+  USER_MODELS_FILE,
+  USER_STATE_FILE,
+  USER_THEMES_DIR,
+  writePersistedState,
+} from './theme-engine.mjs';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const STYLE_ID = 'agy-ui-tweaks-css';
-const TYPOGRAPHY_STYLE_ID = 'agy-ui-tweaks-typography';
-const SWARM_STYLE_ID = 'agy-ui-tweaks-swarm';
+const THEME_STYLE_ID = 'hakiaura-theme';
+const STYLE_ID = 'hakiaura-css';
+const TYPOGRAPHY_STYLE_ID = 'hakiaura-typography';
+const SWARM_STYLE_ID = 'hakiaura-swarm';
+const LEGACY_STYLE_IDS = ['agy-ui-tweaks-css', 'agy-ui-tweaks-typography', 'agy-ui-tweaks-swarm'];
+const CDP_BRIDGE_NAME = '__hakiauraBridge';
 const PLUGIN_NAME = 'hakiaura';
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
 const STYLES_DIR = join(PLUGIN_ROOT, 'styles');
 const SCRIPTS_DIR = join(PLUGIN_ROOT, 'scripts');
+const THEMES_DIR = join(PLUGIN_ROOT, 'themes');
 const TOOLBAR_ICON_OVERRIDES_DIR = join(PLUGIN_ROOT, 'assets', 'toolbar-icons');
 const AVATARS_DIR = join(PLUGIN_ROOT, 'assets', 'avatars');
-const USER_AVATARS_DIR = join(homedir(), '.gemini', 'config', 'hakiaura', 'avatars');
+const USER_AVATARS_DIR = join(USER_CONFIG_DIR, 'avatars');
 const LEGACY_CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
 const LEGACY_JS_FILE = join(PLUGIN_ROOT, 'custom.js');
 const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
@@ -152,37 +171,45 @@ function isSwarmIframeTarget(t) {
   return /^plugin:\/\/swarm--/i.test(url);
 }
 
-const SWARM_THEME_BRIDGE_CSS = `/* Hakiaura Swarm Iframe Theme Bridge */
-:root, :host {
-  color-scheme: dark;
-  --background: #131a14;
-  --card: #18221a;
-  --secondary: #212e23;
-  --muted: #162018;
-  --foreground: #dcead7;
-  --secondary-foreground: #a7bea9;
-  --muted-foreground: #7d9681;
-  --placeholder: #5b7360;
-  --border: rgba(180, 224, 190, 0.10);
-  --card-border: rgba(180, 224, 190, 0.16);
-  --primary: #57b885;
-  --primary-foreground: #0c150e;
-  --error: #e87a7a;
-  --sw-success: #5ccb8a;
-  --sw-warning: #ebc975;
-  --font-family: "HarmonyOS Sans SC", "Poppins", system-ui, sans-serif;
-  --editor-font-family: "Maple Mono NF CN", "Microsoft YaHei UI", monospace;
+function loadCompiledThemeBundle(preferredId = '', preferredModelMode = '') {
+  const discovery = discoverThemes(THEMES_DIR, USER_THEMES_DIR);
+  for (const err of discovery.errors) {
+    console.warn(`[${PLUGIN_NAME}] Theme load error (${err.filePath}): ${err.error}`);
+  }
+  const active = resolveActiveTheme(discovery, preferredId);
+  const modelColorMode = resolveModelColorMode(discovery.modelSpec, preferredModelMode);
+  if (!active) {
+    return {
+      discovery,
+      active: null,
+      modelColorMode,
+      hostCss: '',
+      swarmCss: '',
+      manifest: {
+        activeId: DEFAULT_THEME_ID,
+        activeScheme: 'dark',
+        modelColorMode,
+        userThemesDir: USER_THEMES_DIR,
+        userModelsFile: USER_MODELS_FILE,
+        themes: [],
+      },
+      warnings: [],
+    };
+  }
+  const compiled = compileTheme(active, {
+    modelSpec: discovery.modelSpec,
+    modelColorMode,
+  });
+  return {
+    discovery,
+    active,
+    modelColorMode,
+    hostCss: compiled.hostCss,
+    swarmCss: compiled.swarmCss,
+    manifest: buildThemeManifest(discovery, active, modelColorMode),
+    warnings: compiled.warnings,
+  };
 }
-html, body {
-  background-color: var(--background) !important;
-  color: var(--foreground) !important;
-  font-family: var(--font-family) !important;
-}
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(132, 186, 148, 0.24); border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(114, 209, 158, 0.44); }
-`;
 
 function isPluginEnabled() {
   try {
@@ -244,14 +271,14 @@ function readJs() {
         const content = readFileSync(join(SCRIPTS_DIR, name), 'utf8').trim();
         if (content) {
           chunks.push(
-            `// === ${name} ===\ntry {\n${content}\n} catch (err) { console.warn('[agy-ui-tweaks] module ${name} error:', err); }`,
+            `// === ${name} ===\ntry {\n${content}\n} catch (err) { console.warn('[hakiaura] module ${name} error:', err); }`,
           );
         }
       } catch {}
     }
     if (chunks.length > 0) {
       chunks.push(
-        `try { globalThis.__agyUiTweaks?.start?.(); } catch (err) { console.warn('[agy-ui-tweaks] start error:', err); }`,
+        `try { globalThis.__hakiaura?.start?.(); } catch (err) { console.warn('[hakiaura] start error:', err); }`,
       );
     }
     return chunks.join('\n\n');
@@ -685,16 +712,15 @@ class CdpSession {
   }
 }
 
-function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = null) {
+function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pluginAssets = null) {
   const jsHash = computeHash(js);
+  const themeCss = themeBundle?.hostCss || '';
+  const themeManifest = themeBundle?.manifest || { activeId: DEFAULT_THEME_ID, activeScheme: 'dark', themes: [] };
   const logoIcons = pluginAssets?.logoIcons && typeof pluginAssets.logoIcons === 'object' ? pluginAssets.logoIcons : {};
   const toolbarSvgs = pluginAssets?.toolbarSvgs && typeof pluginAssets.toolbarSvgs === 'object' ? pluginAssets.toolbarSvgs : {};
   const avatars = pluginAssets?.avatars && typeof pluginAssets.avatars === 'object' ? pluginAssets.avatars : { user: '', hakimi: '' };
-  const pluginIconsJson = JSON.stringify(logoIcons);
-  const toolbarSvgsJson = JSON.stringify(toolbarSvgs);
-  const avatarsJson = JSON.stringify(avatars);
   const runtimeBlock = js.trim()
-    ? `try {\n${js}\n} catch (err) { console.warn('[agy-ui-tweaks] runtime error:', err); }`
+    ? `try {\n${js}\n} catch (err) { console.warn('[hakiaura] runtime error:', err); }`
     : '';
   return `(() => {
     try {
@@ -702,20 +728,38 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
     } catch {
       return { status: 'skipped-subframe' };
     }
+    const themeStyleId = ${JSON.stringify(THEME_STYLE_ID)};
     const styleId = ${JSON.stringify(STYLE_ID)};
     const typographyStyleId = ${JSON.stringify(TYPOGRAPHY_STYLE_ID)};
+    const legacyStyleIds = ${JSON.stringify(LEGACY_STYLE_IDS)};
+    const themeCss = ${JSON.stringify(themeCss)};
+    const themeManifest = ${JSON.stringify(themeManifest)};
     const css = ${JSON.stringify(css)};
     const typographyCss = ${JSON.stringify(typographyCss)};
     const jsHash = ${JSON.stringify(jsHash)};
-    const pluginIcons = ${pluginIconsJson};
-    const toolbarSvgs = ${toolbarSvgsJson};
-    const avatars = ${avatarsJson};
+    const pluginIcons = ${JSON.stringify(logoIcons)};
+    const toolbarSvgs = ${JSON.stringify(toolbarSvgs)};
+    const avatars = ${JSON.stringify(avatars)};
     const hasHostMarker = () => Boolean(
       window.electronNative ||
       window.nativeStorage ||
       window.__APP_CONFIG__ ||
       document.querySelector('[data-testid="app-logo-menu-trigger"], [data-testid="title-menu-bar"], [data-testid="sidebar-split"], .agy-home, link[href*="jetbox.css"]')
     );
+    const cleanupLegacy = () => {
+      if (globalThis.__agyUiTweaksHeadObserver) {
+        try { globalThis.__agyUiTweaksHeadObserver.disconnect(); } catch {}
+        delete globalThis.__agyUiTweaksHeadObserver;
+      }
+      if (typeof globalThis.__agyUiTweaksCleanup === 'function') {
+        try { globalThis.__agyUiTweaksCleanup(); } catch {}
+      }
+      document.documentElement?.removeAttribute?.('data-agy-ui-tweaks');
+      for (const lid of legacyStyleIds) {
+        const oldEl = document.getElementById(lid);
+        if (oldEl) oldEl.remove();
+      }
+    };
     const upsertStyle = (targetParent, id, text) => {
       let style = document.getElementById(id);
       if (!style) {
@@ -723,41 +767,46 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
         style.id = id;
       }
       if (style.textContent !== text) style.textContent = text;
-      if (style.parentNode !== targetParent || targetParent.lastElementChild !== style) {
+      if (style.parentNode !== targetParent) {
         targetParent.appendChild(style);
       }
     };
     const ensureStyleOrder = (targetParent) => {
-      const baseStyle = document.getElementById(styleId);
-      const typoStyle = document.getElementById(typographyStyleId);
-      if (baseStyle && targetParent.lastElementChild !== baseStyle && !typoStyle) {
-        targetParent.appendChild(baseStyle);
-      } else if (baseStyle && typoStyle) {
-        if (baseStyle.nextElementSibling !== typoStyle || targetParent.lastElementChild !== typoStyle) {
-          targetParent.appendChild(baseStyle);
-          targetParent.appendChild(typoStyle);
+      const ordered = [
+        document.getElementById(themeStyleId),
+        document.getElementById(styleId),
+        document.getElementById(typographyStyleId),
+      ].filter(Boolean);
+      if (ordered.length === 0) return;
+      let alreadyInOrder = targetParent.lastElementChild === ordered[ordered.length - 1];
+      if (alreadyInOrder) {
+        for (let i = 0; i < ordered.length - 1; i += 1) {
+          if (ordered[i].nextElementSibling !== ordered[i + 1]) {
+            alreadyInOrder = false;
+            break;
+          }
         }
-      } else if (typoStyle && targetParent.lastElementChild !== typoStyle) {
-        targetParent.appendChild(typoStyle);
+      }
+      if (!alreadyInOrder) {
+        for (const el of ordered) targetParent.appendChild(el);
       }
     };
     const installHeadObserver = () => {
-      if (globalThis.__agyUiTweaksHeadObserver) {
-        try { globalThis.__agyUiTweaksHeadObserver.disconnect(); } catch {}
-        globalThis.__agyUiTweaksHeadObserver = null;
+      if (globalThis.__hakiauraHeadObserver) {
+        try { globalThis.__hakiauraHeadObserver.disconnect(); } catch {}
+        globalThis.__hakiauraHeadObserver = null;
       }
       const head = document.head;
       if (!head || typeof MutationObserver !== 'function') return;
       let reorders = 0;
+      const managedIds = new Set([themeStyleId, styleId, typographyStyleId]);
       const obs = new MutationObserver((mutations) => {
-        if (reorders >= 8) return;
-        const baseStyle = document.getElementById(styleId);
-        const typoStyle = document.getElementById(typographyStyleId);
+        if (reorders >= 10) return;
         let touched = false;
         for (const m of mutations) {
           for (const node of m.addedNodes) {
             if (!node || node.nodeType !== 1) continue;
-            if (node.id === styleId || node.id === typographyStyleId) continue;
+            if (managedIds.has(node.id)) continue;
             if (node.tagName === 'STYLE' || (node.tagName === 'LINK' && node.rel === 'stylesheet')) {
               touched = true;
               break;
@@ -766,19 +815,27 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
           if (touched) break;
         }
         if (!touched) return;
-        const needBase = baseStyle && (typoStyle ? baseStyle.nextElementSibling !== typoStyle : head.lastElementChild !== baseStyle);
-        const needTypo = typoStyle && head.lastElementChild !== typoStyle;
-        if (needBase || needTypo) {
-          reorders += 1;
-          ensureStyleOrder(head);
-        }
+        reorders += 1;
+        ensureStyleOrder(head);
       });
       obs.observe(head, { childList: true });
-      globalThis.__agyUiTweaksHeadObserver = obs;
+      globalThis.__hakiauraHeadObserver = obs;
+    };
+    const applyThemeAttrs = () => {
+      const root = document.documentElement;
+      if (!root) return;
+      root.setAttribute('data-hakiaura', '1');
+      if (themeManifest?.activeId) root.setAttribute('data-hakiaura-theme', themeManifest.activeId);
+      if (themeManifest?.activeScheme) root.setAttribute('data-hakiaura-scheme', themeManifest.activeScheme);
+      globalThis.__hakiauraThemeState = themeManifest;
     };
     const applyStyle = () => {
       const targetParent = document.head || document.documentElement;
       if (!targetParent) return false;
+      cleanupLegacy();
+      if (themeCss && themeCss.trim()) {
+        upsertStyle(targetParent, themeStyleId, themeCss);
+      }
       upsertStyle(targetParent, styleId, css);
       if (typographyCss && typographyCss.trim()) {
         upsertStyle(targetParent, typographyStyleId, typographyCss);
@@ -786,23 +843,27 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
         const existingTypo = document.getElementById(typographyStyleId);
         if (existingTypo) existingTypo.remove();
       }
+      applyThemeAttrs();
       ensureStyleOrder(targetParent);
       installHeadObserver();
       return true;
     };
     const applyRuntime = () => {
-      if (globalThis.__agyUiTweaksRuntimeHash === jsHash) {
-        globalThis.__agyUiTweaksPluginIcons = pluginIcons;
-        globalThis.__agyUiTweaksToolbarSvgs = toolbarSvgs;
-        globalThis.__agyUiTweaksAvatars = avatars;
-        try { globalThis.__agyUiTweaks?.scheduleSync?.(); } catch {}
+      if (globalThis.__hakiauraRuntimeHash === jsHash) {
+        globalThis.__hakiauraPluginIcons = pluginIcons;
+        globalThis.__hakiauraToolbarSvgs = toolbarSvgs;
+        globalThis.__hakiauraAvatars = avatars;
+        globalThis.__hakiauraThemeState = themeManifest;
+        try { globalThis.__hakiaura?.notifyThemeUpdated?.(themeManifest); } catch {}
+        try { globalThis.__hakiaura?.scheduleSync?.(); } catch {}
         return;
       }
-      try { globalThis.__agyUiTweaksCleanup?.(); } catch {}
-      globalThis.__agyUiTweaksPluginIcons = pluginIcons;
-      globalThis.__agyUiTweaksToolbarSvgs = toolbarSvgs;
-      globalThis.__agyUiTweaksAvatars = avatars;
-      globalThis.__agyUiTweaksRuntimeHash = jsHash;
+      try { globalThis.__hakiauraCleanup?.(); } catch {}
+      globalThis.__hakiauraPluginIcons = pluginIcons;
+      globalThis.__hakiauraToolbarSvgs = toolbarSvgs;
+      globalThis.__hakiauraAvatars = avatars;
+      globalThis.__hakiauraThemeState = themeManifest;
+      globalThis.__hakiauraRuntimeHash = jsHash;
       ${runtimeBlock}
     };
     const applyAll = () => {
@@ -811,10 +872,10 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
     };
     if (!hasHostMarker()) {
       if (document.readyState === 'loading') {
-        if (!globalThis.__agyUiTweaksPendingReady) {
-          globalThis.__agyUiTweaksPendingReady = true;
+        if (!globalThis.__hakiauraPendingReady) {
+          globalThis.__hakiauraPendingReady = true;
           document.addEventListener('DOMContentLoaded', () => {
-            globalThis.__agyUiTweaksPendingReady = false;
+            globalThis.__hakiauraPendingReady = false;
             if (hasHostMarker()) applyAll();
           }, { once: true });
         }
@@ -831,52 +892,122 @@ function buildInjectExpression(css, js = '', typographyCss = '', pluginAssets = 
   })()`;
 }
 
+function buildThemeOnlyExpression(themeBundle) {
+  const themeCss = themeBundle?.hostCss || '';
+  const themeManifest = themeBundle?.manifest || { activeId: DEFAULT_THEME_ID, activeScheme: 'dark', themes: [] };
+  return `(() => {
+    try {
+      if (window.top !== window) return { status: 'skipped-subframe' };
+    } catch {
+      return { status: 'skipped-subframe' };
+    }
+    const targetParent = document.head || document.documentElement;
+    if (!targetParent) return { status: 'no-head' };
+    const themeStyleId = ${JSON.stringify(THEME_STYLE_ID)};
+    const styleId = ${JSON.stringify(STYLE_ID)};
+    const typographyStyleId = ${JSON.stringify(TYPOGRAPHY_STYLE_ID)};
+    const themeCss = ${JSON.stringify(themeCss)};
+    const themeManifest = ${JSON.stringify(themeManifest)};
+    let style = document.getElementById(themeStyleId);
+    if (!style) {
+      style = document.createElement('style');
+      style.id = themeStyleId;
+      const baseStyle = document.getElementById(styleId);
+      if (baseStyle && baseStyle.parentNode === targetParent) {
+        targetParent.insertBefore(style, baseStyle);
+      } else {
+        targetParent.appendChild(style);
+      }
+    }
+    if (style.textContent !== themeCss) style.textContent = themeCss;
+    const root = document.documentElement;
+    if (root) {
+      root.setAttribute('data-hakiaura', '1');
+      if (themeManifest?.activeId) root.setAttribute('data-hakiaura-theme', themeManifest.activeId);
+      if (themeManifest?.activeScheme) root.setAttribute('data-hakiaura-scheme', themeManifest.activeScheme);
+    }
+    globalThis.__hakiauraThemeState = themeManifest;
+    const ordered = [
+      document.getElementById(themeStyleId),
+      document.getElementById(styleId),
+      document.getElementById(typographyStyleId),
+    ].filter(Boolean);
+    if (ordered.length > 0 && targetParent.lastElementChild !== ordered[ordered.length - 1]) {
+      for (const el of ordered) targetParent.appendChild(el);
+    }
+    try { globalThis.__hakiaura?.notifyThemeUpdated?.(themeManifest); } catch {}
+    return { status: 'ok', theme: themeManifest.activeId };
+  })()`;
+}
+
 const REMOVE_EXPRESSION = `(() => {
   let hadRuntime = false;
+  if (globalThis.__hakiauraHeadObserver) {
+    hadRuntime = true;
+    try { globalThis.__hakiauraHeadObserver.disconnect(); } catch {}
+    delete globalThis.__hakiauraHeadObserver;
+  }
   if (globalThis.__agyUiTweaksHeadObserver) {
     hadRuntime = true;
     try { globalThis.__agyUiTweaksHeadObserver.disconnect(); } catch {}
     delete globalThis.__agyUiTweaksHeadObserver;
   }
+  if (typeof globalThis.__hakiauraCleanup === 'function') {
+    hadRuntime = true;
+    try { globalThis.__hakiauraCleanup(); } catch {}
+  }
   if (typeof globalThis.__agyUiTweaksCleanup === 'function') {
     hadRuntime = true;
     try { globalThis.__agyUiTweaksCleanup(); } catch {}
   }
-  if (document.documentElement?.hasAttribute?.('data-agy-ui-tweaks')) {
-    hadRuntime = true;
-    document.documentElement.removeAttribute('data-agy-ui-tweaks');
+  for (const attr of ['data-hakiaura', 'data-hakiaura-theme', 'data-hakiaura-scheme', 'data-agy-ui-tweaks']) {
+    if (document.documentElement?.hasAttribute?.(attr)) {
+      hadRuntime = true;
+      document.documentElement.removeAttribute(attr);
+    }
   }
-  if ('__agyUiTweaksRuntimeHash' in globalThis) {
-    hadRuntime = true;
-    delete globalThis.__agyUiTweaksRuntimeHash;
+  for (const key of [
+    '__hakiauraRuntimeHash',
+    '__hakiauraPluginIcons',
+    '__hakiauraToolbarSvgs',
+    '__hakiauraAvatars',
+    '__hakiauraThemeState',
+    '__agyUiTweaksRuntimeHash',
+    '__agyUiTweaksPluginIcons',
+    '__agyUiTweaksToolbarSvgs',
+    '__agyUiTweaksAvatars',
+  ]) {
+    if (key in globalThis) {
+      hadRuntime = true;
+      delete globalThis[key];
+    }
   }
-  if ('__agyUiTweaksPluginIcons' in globalThis) {
-    hadRuntime = true;
-    delete globalThis.__agyUiTweaksPluginIcons;
+  const styleIds = [${JSON.stringify(THEME_STYLE_ID)}, ${JSON.stringify(STYLE_ID)}, ${JSON.stringify(TYPOGRAPHY_STYLE_ID)}, ...${JSON.stringify(LEGACY_STYLE_IDS)}];
+  let hadStyle = false;
+  for (const id of styleIds) {
+    const el = document.getElementById(id);
+    if (el) {
+      hadStyle = true;
+      el.remove();
+    }
   }
-  if ('__agyUiTweaksToolbarSvgs' in globalThis) {
-    hadRuntime = true;
-    delete globalThis.__agyUiTweaksToolbarSvgs;
-  }
-  if ('__agyUiTweaksAvatars' in globalThis) {
-    hadRuntime = true;
-    delete globalThis.__agyUiTweaksAvatars;
-  }
-  const el = document.getElementById(${JSON.stringify(STYLE_ID)});
-  const typoEl = document.getElementById(${JSON.stringify(TYPOGRAPHY_STYLE_ID)});
-  const hadStyle = Boolean(el || typoEl);
-  if (el) el.remove();
-  if (typoEl) typoEl.remove();
   return { removed: Boolean(hadStyle || hadRuntime) };
 })()`;
 
-function buildIframeStyleInjectExpression(cssText = '', styleId = TYPOGRAPHY_STYLE_ID) {
+function buildIframeStyleInjectExpression(cssText = '', styleId = TYPOGRAPHY_STYLE_ID, legacyIds = []) {
   return `(() => {
     const styleId = ${JSON.stringify(styleId)};
+    const legacyIds = ${JSON.stringify(legacyIds)};
     const cssText = ${JSON.stringify(cssText)};
     const apply = () => {
       const targetParent = document.head || document.documentElement;
       if (!targetParent) return false;
+      for (const lid of legacyIds) {
+        if (lid !== styleId) {
+          const oldEl = document.getElementById(lid);
+          if (oldEl) oldEl.remove();
+        }
+      }
       const existing = document.getElementById(styleId);
       if (!cssText || !cssText.trim()) {
         if (existing) existing.remove();
@@ -899,11 +1030,16 @@ function buildIframeStyleInjectExpression(cssText = '', styleId = TYPOGRAPHY_STY
   })()`;
 }
 
-function buildIframeStyleRemoveExpression(styleId = TYPOGRAPHY_STYLE_ID) {
+function buildIframeStyleRemoveExpression(styleId = TYPOGRAPHY_STYLE_ID, legacyIds = []) {
   return `(() => {
-    const el = document.getElementById(${JSON.stringify(styleId)});
-    const hadStyle = Boolean(el);
-    if (el) el.remove();
+    let hadStyle = false;
+    for (const id of [${JSON.stringify(styleId)}, ...${JSON.stringify(legacyIds)}]) {
+      const el = document.getElementById(id);
+      if (el) {
+        hadStyle = true;
+        el.remove();
+      }
+    }
     return { removed: hadStyle };
   })()`;
 }
@@ -991,9 +1127,132 @@ function runPrintCssCli() {
   process.exit(0);
 }
 
-async function runCli(mode) {
+function runListThemesCli() {
+  const bundle = loadCompiledThemeBundle();
+  console.log(`Active theme: ${bundle.manifest.activeId} (${bundle.manifest.activeScheme})`);
+  console.log(`User themes dir: ${USER_THEMES_DIR}`);
+  for (const t of bundle.discovery.themes) {
+    const mark = t.id === bundle.manifest.activeId ? '*' : ' ';
+    console.log(`${mark} ${t.id.padEnd(18)} [${t.scheme.padEnd(5)}] (${t.source.padEnd(7)}) ${t.label} — ${t.name}`);
+  }
+  if (bundle.discovery.errors.length > 0) {
+    console.error('\nLoad errors:');
+    for (const e of bundle.discovery.errors) {
+      console.error(`  - ${e.filePath}: ${e.error}`);
+    }
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+function runPrintThemeCli() {
+  const idx = process.argv.indexOf('--print-theme');
+  const requestedId = idx >= 0 && process.argv[idx + 1] && !process.argv[idx + 1].startsWith('-')
+    ? process.argv[idx + 1]
+    : '';
+  const bundle = loadCompiledThemeBundle(requestedId);
+  if (!bundle.active) {
+    console.error(`[${PLUGIN_NAME}] No themes found in ${THEMES_DIR}`);
+    process.exit(1);
+  }
+  process.stdout.write(bundle.hostCss);
+  process.stdout.write('\n/* === Swarm Iframe Bridge === */\n');
+  process.stdout.write(bundle.swarmCss);
+  process.exit(0);
+}
+
+function runCheckThemeCli() {
+  const bundle = loadCompiledThemeBundle();
+  let issues = 0;
+
+  if (bundle.discovery.errors.length > 0) {
+    for (const e of bundle.discovery.errors) {
+      console.error(`[error] theme parse failed (${e.filePath}): ${e.error}`);
+      issues += 1;
+    }
+  }
+
+  for (const theme of bundle.discovery.themes) {
+    for (const mode of ['harmonized', 'vivid']) {
+      const compiled = compileTheme(theme, { modelSpec: bundle.discovery.modelSpec, modelColorMode: mode });
+      if (mode === 'harmonized') {
+        console.log(`[ok] theme "${theme.id}" (${theme.scheme}) compiled (${compiled.hostCss.length} bytes host, ${compiled.swarmCss.length} bytes swarm)`);
+        for (const w of compiled.warnings) {
+          console.warn(`[warn] contrast: ${w}`);
+        }
+      }
+    }
+  }
+
+  // Static audit: styles/*.css should have zero theme-hardcoded hex/rgba colors
+  // (allowed: pure black/white mask-image stops, var(--hakiaura-*) fallbacks are also flagged so styles stay clean)
+  const cssFiles = readSortedDirFiles(STYLES_DIR, '.css');
+  for (const name of cssFiles) {
+    const full = join(STYLES_DIR, name);
+    const lines = readFileSync(full, 'utf8').split(/\r?\n/);
+    let inComment = false;
+    for (let i = 0; i < lines.length; i += 1) {
+      let line = lines[i];
+      if (inComment) {
+        const end = line.indexOf('*/');
+        if (end === -1) continue;
+        line = line.slice(end + 2);
+        inComment = false;
+      }
+      while (true) {
+        const start = line.indexOf('/*');
+        if (start === -1) break;
+        const end = line.indexOf('*/', start + 2);
+        if (end === -1) {
+          line = line.slice(0, start);
+          inComment = true;
+          break;
+        }
+        line = line.slice(0, start) + line.slice(end + 2);
+      }
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      // Ignore pure alpha-mask gradients using black (rgba(0, 0, 0, ...)) inside mask-image
+      const stripped = trimmed
+        .replace(/rgba?\(\s*var\(--hakiaura-[a-z0-9_-]+\)(?:\s*,\s*[\d.]+)?\s*\)/gi, '')
+        .replace(/rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*[\d.]+\s*\)/gi, '')
+        .replace(/rgba?\(\s*255\s*,\s*255\s*,\s*255\s*,\s*0(?:\.0+)?\s*\)/gi, '');
+      const hexMatch = stripped.match(/#[0-9a-fA-F]{3,8}\b/);
+      const rgbMatch = stripped.match(/rgba?\s*\(\s*\d/);
+      if (hexMatch || rgbMatch) {
+        console.error(`[hardcoded-color] styles/${name}:${i + 1}: ${trimmed}`);
+        issues += 1;
+      }
+    }
+  }
+
+  if (issues > 0) {
+    console.error(`\n[check-theme] Found ${issues} issue(s).`);
+    process.exit(1);
+  }
+  console.log('\n[check-theme] All themes & styles passed cleanly!');
+  process.exit(0);
+}
+
+async function runCli(mode, extraArg = '') {
+  if (mode === 'set-theme') {
+    const discovery = discoverThemes(THEMES_DIR, USER_THEMES_DIR);
+    const targetId = String(extraArg || '').trim().toLowerCase();
+    if (!targetId || !discovery.byId.has(targetId)) {
+      console.error(`[${PLUGIN_NAME}] Unknown theme "${targetId}". Available: ${discovery.themes.map((t) => t.id).join(', ')}`);
+      process.exit(1);
+    }
+    const saved = writePersistedState({ activeTheme: targetId });
+    if (!saved.ok) {
+      console.error(`[${PLUGIN_NAME}] Failed to persist theme: ${saved.error}`);
+      process.exit(1);
+    }
+    console.log(`[${PLUGIN_NAME}] Saved activeTheme="${targetId}" to ${USER_STATE_FILE}`);
+  }
+
   const port = readActivePort();
   if (!port) {
+    if (mode === 'set-theme') process.exit(0);
     console.error(`[${PLUGIN_NAME}] DevToolsActivePort not found at ${PORT_FILE}`);
     process.exit(1);
   }
@@ -1001,17 +1260,20 @@ async function runCli(mode) {
   try {
     managed = await listManagedTargets(port);
   } catch (err) {
+    if (mode === 'set-theme') process.exit(0);
     console.error(`[${PLUGIN_NAME}] Failed to query CDP on port ${port}: ${err?.message || err}`);
     process.exit(1);
   }
   const { hostTargets, gitTreeTargets, swarmTargets } = managed;
   if (hostTargets.length === 0 && gitTreeTargets.length === 0 && swarmTargets.length === 0) {
+    if (mode === 'set-theme') process.exit(0);
     console.error(`[${PLUGIN_NAME}] No Antigravity host pages or plugin frames found on port ${port}`);
     process.exit(1);
   }
 
   const allTypo = mode === 'once' ? readAllTypographyCss() : { hostCss: '', gitTreeCss: '' };
   const pluginAssets = mode === 'once' ? collectPluginToolbarAssets() : null;
+  const themeBundle = mode === 'once' || mode === 'set-theme' ? loadCompiledThemeBundle(mode === 'set-theme' ? extraArg : '') : null;
   const tasks = [];
 
   for (const target of hostTargets) {
@@ -1019,22 +1281,25 @@ async function runCli(mode) {
       ? REMOVE_EXPRESSION
       : mode === 'inspect-fonts'
         ? buildInspectFontsExpression(ZONE_DEFINITIONS)
-        : buildInjectExpression(readCss(), readJs(), allTypo.hostCss, pluginAssets);
+        : mode === 'set-theme'
+          ? buildThemeOnlyExpression(themeBundle)
+          : buildInjectExpression(themeBundle, readCss(), readJs(), allTypo.hostCss, pluginAssets);
     tasks.push({ target, kind: 'host', expr });
   }
   for (const target of gitTreeTargets) {
+    if (mode === 'set-theme') continue;
     const expr = mode === 'remove'
-      ? buildIframeStyleRemoveExpression(TYPOGRAPHY_STYLE_ID)
+      ? buildIframeStyleRemoveExpression(TYPOGRAPHY_STYLE_ID, LEGACY_STYLE_IDS)
       : mode === 'inspect-fonts'
         ? buildInspectFontsExpression(GIT_TREE_ZONE_DEFINITIONS)
-        : buildIframeStyleInjectExpression(allTypo.gitTreeCss, TYPOGRAPHY_STYLE_ID);
+        : buildIframeStyleInjectExpression(allTypo.gitTreeCss, TYPOGRAPHY_STYLE_ID, LEGACY_STYLE_IDS);
     tasks.push({ target, kind: 'git-tree', expr });
   }
   for (const target of swarmTargets) {
     if (mode === 'inspect-fonts') continue;
     const expr = mode === 'remove'
-      ? buildIframeStyleRemoveExpression(SWARM_STYLE_ID)
-      : buildIframeStyleInjectExpression(SWARM_THEME_BRIDGE_CSS, SWARM_STYLE_ID);
+      ? buildIframeStyleRemoveExpression(SWARM_STYLE_ID, LEGACY_STYLE_IDS)
+      : buildIframeStyleInjectExpression(themeBundle?.swarmCss || '', SWARM_STYLE_ID, LEGACY_STYLE_IDS);
     tasks.push({ target, kind: 'swarm', expr });
   }
 
@@ -1051,7 +1316,7 @@ async function runCli(mode) {
       } else if (mode === 'inspect-fonts') {
         console.log(`=== [${kind}] ${label} ===`);
         const interesting = (res?.styleOrder || []).filter((s) =>
-          s.id === STYLE_ID || s.id === TYPOGRAPHY_STYLE_ID || /compiled_tailwind|jetbox|styles\.css/i.test(s.href || ''),
+          s.id === THEME_STYLE_ID || s.id === STYLE_ID || s.id === TYPOGRAPHY_STYLE_ID || /compiled_tailwind|jetbox|styles\.css/i.test(s.href || ''),
         );
         console.log('Style order:', JSON.stringify(interesting));
         for (const r of res?.results || []) {
@@ -1090,6 +1355,10 @@ function parseLsAddress(raw) {
 
 function startDaemon() {
   let stopping = false;
+  let currentThemeBundle = loadCompiledThemeBundle();
+  let currentThemeSig = computeHash(
+    currentThemeBundle.hostCss + '\n---\n' + currentThemeBundle.swarmCss + '\n---\n' + JSON.stringify(currentThemeBundle.manifest),
+  );
   let currentCss = readCss();
   let currentJs = readJs();
   let currentTypo = readAllTypographyCss();
@@ -1103,16 +1372,66 @@ function startDaemon() {
   let healthFailures = 0;
   let polling = false;
 
-  const injectEntry = async (entry) => {
+  const injectEntry = async (entry, themeOnly = false) => {
     if (stopping || !entry || entry.session.closed) return;
     const expr = entry.kind === 'git-tree'
-      ? buildIframeStyleInjectExpression(currentTypo.gitTreeCss, TYPOGRAPHY_STYLE_ID)
+      ? buildIframeStyleInjectExpression(currentTypo.gitTreeCss, TYPOGRAPHY_STYLE_ID, LEGACY_STYLE_IDS)
       : entry.kind === 'swarm'
-        ? buildIframeStyleInjectExpression(SWARM_THEME_BRIDGE_CSS, SWARM_STYLE_ID)
-        : buildInjectExpression(currentCss, currentJs, currentTypo.hostCss, currentPluginAssets);
+        ? buildIframeStyleInjectExpression(currentThemeBundle.swarmCss, SWARM_STYLE_ID, LEGACY_STYLE_IDS)
+        : themeOnly
+          ? buildThemeOnlyExpression(currentThemeBundle)
+          : buildInjectExpression(currentThemeBundle, currentCss, currentJs, currentTypo.hostCss, currentPluginAssets);
     try {
       await entry.session.evaluate(expr);
     } catch {}
+  };
+
+  const applyThemeSelection = async (themeId = '', modelColorMode = '') => {
+    const nextBundle = loadCompiledThemeBundle(themeId, modelColorMode);
+    if (!nextBundle.active) return;
+    const statePatch = {};
+    if (themeId) statePatch.activeTheme = nextBundle.active.id;
+    if (modelColorMode === 'harmonized' || modelColorMode === 'vivid') {
+      statePatch.modelColorMode = modelColorMode;
+    }
+    if (Object.keys(statePatch).length > 0) {
+      writePersistedState(statePatch);
+    }
+    const nextSig = computeHash(
+      nextBundle.hostCss + '\n---\n' + nextBundle.swarmCss + '\n---\n' + JSON.stringify(nextBundle.manifest),
+    );
+    currentThemeBundle = nextBundle;
+    currentThemeSig = nextSig;
+    const tasks = [];
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host') {
+        tasks.push(injectEntry(entry, true));
+      } else if (entry.kind === 'swarm') {
+        tasks.push(injectEntry(entry, false));
+      }
+    }
+    if (tasks.length > 0) await Promise.allSettled(tasks);
+  };
+
+  const handleBridgePayload = (payloadStr) => {
+    let msg;
+    try {
+      msg = JSON.parse(String(payloadStr || ''));
+    } catch {
+      return;
+    }
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.action === 'setTheme' && typeof msg.themeId === 'string') {
+      const targetId = msg.themeId.trim().toLowerCase();
+      if (targetId) void applyThemeSelection(targetId, '');
+    } else if (msg.action === 'setModelColorMode' && typeof msg.mode === 'string') {
+      const mode = msg.mode.trim().toLowerCase();
+      if (mode === 'harmonized' || mode === 'vivid') {
+        void applyThemeSelection('', mode);
+      }
+    } else if (msg.action === 'reloadThemes') {
+      void applyThemeSelection('', '');
+    }
   };
 
   const removeFromAllSessions = async () => {
@@ -1120,9 +1439,9 @@ function startDaemon() {
     for (const entry of sessions.values()) {
       if (entry.session.closed) continue;
       const expr = entry.kind === 'git-tree'
-        ? buildIframeStyleRemoveExpression(TYPOGRAPHY_STYLE_ID)
+        ? buildIframeStyleRemoveExpression(TYPOGRAPHY_STYLE_ID, LEGACY_STYLE_IDS)
         : entry.kind === 'swarm'
-          ? buildIframeStyleRemoveExpression(SWARM_STYLE_ID)
+          ? buildIframeStyleRemoveExpression(SWARM_STYLE_ID, LEGACY_STYLE_IDS)
           : REMOVE_EXPRESSION;
       tasks.push(entry.session.evaluate(expr).catch(() => {}));
     }
@@ -1156,6 +1475,15 @@ function startDaemon() {
         }
       };
       await session.send('Page.enable').catch(() => {});
+      if (kind === 'host') {
+        await session.send('Runtime.enable').catch(() => {});
+        await session.send('Runtime.addBinding', { name: CDP_BRIDGE_NAME }).catch(() => {});
+        session.on('Runtime.bindingCalled', (params) => {
+          if (params?.name === CDP_BRIDGE_NAME) {
+            handleBridgePayload(params.payload);
+          }
+        });
+      }
       await injectEntry(entry);
       session.on('Page.domContentEventFired', () => {
         void injectEntry(entry);
@@ -1222,26 +1550,40 @@ function startDaemon() {
     reloadDebounce = setTimeout(() => {
       reloadDebounce = null;
       if (stopping || !isPluginEnabled()) return;
+      const nextThemeBundle = loadCompiledThemeBundle();
+      const nextThemeSig = computeHash(
+        nextThemeBundle.hostCss + '\n---\n' + nextThemeBundle.swarmCss + '\n---\n' + JSON.stringify(nextThemeBundle.manifest),
+      );
       const nextCss = readCss();
       const nextJs = readJs();
       const nextTypo = readAllTypographyCss(currentTypo);
       const nextPluginAssets = collectPluginToolbarAssets();
       const nextPluginAssetsHash = computeHash(JSON.stringify(nextPluginAssets));
-      const hostChanged =
+
+      const themeChanged = nextThemeSig !== currentThemeSig;
+      const hostFullChanged =
         nextCss !== currentCss ||
         nextJs !== currentJs ||
         nextTypo.hostCss !== currentTypo.hostCss ||
         nextPluginAssetsHash !== currentPluginAssetsHash;
       const gitTreeChanged = nextTypo.gitTreeCss !== currentTypo.gitTreeCss;
-      if (hostChanged || gitTreeChanged) {
+
+      if (themeChanged || hostFullChanged || gitTreeChanged) {
+        currentThemeBundle = nextThemeBundle;
+        currentThemeSig = nextThemeSig;
         currentCss = nextCss;
         currentJs = nextJs;
         currentTypo = nextTypo;
         currentPluginAssets = nextPluginAssets;
         currentPluginAssetsHash = nextPluginAssetsHash;
+
         for (const entry of sessions.values()) {
-          if ((entry.kind === 'git-tree' && gitTreeChanged) || (entry.kind === 'host' && hostChanged)) {
+          if (entry.kind === 'git-tree' && gitTreeChanged) {
             void injectEntry(entry);
+          } else if (entry.kind === 'swarm' && themeChanged) {
+            void injectEntry(entry);
+          } else if (entry.kind === 'host' && (hostFullChanged || themeChanged)) {
+            void injectEntry(entry, !hostFullChanged && themeChanged);
           }
         }
       }
@@ -1271,6 +1613,14 @@ function startDaemon() {
 
   addDirWatcher(STYLES_DIR, (name) => name.toLowerCase().endsWith('.css'));
   addDirWatcher(SCRIPTS_DIR, (name) => name.toLowerCase().endsWith('.js'));
+  addDirWatcher(THEMES_DIR, (name) => /\.(jsonc|json)$/i.test(name));
+  addDirWatcher(USER_THEMES_DIR, (name) => /\.(jsonc|json)$/i.test(name));
+  const userConfigWatchFiles = new Set([
+    basename(USER_STATE_FILE).toLowerCase(),
+    basename(USER_MODELS_FILE).toLowerCase(),
+    'models.json',
+  ]);
+  addDirWatcher(USER_CONFIG_DIR, (name) => userConfigWatchFiles.has(name.toLowerCase()));
   addDirWatcher(TOOLBAR_ICON_OVERRIDES_DIR, (name) => name.toLowerCase().endsWith('.svg'));
   const isAvatarFile = (name) => AVATAR_EXTS.some((ext) => name.toLowerCase().endsWith(ext));
   addDirWatcher(AVATARS_DIR, isAvatarFile);
@@ -1343,6 +1693,15 @@ function startDaemon() {
 
 if (process.argv.includes('--print-css')) {
   runPrintCssCli();
+} else if (process.argv.includes('--list-themes')) {
+  runListThemesCli();
+} else if (process.argv.includes('--print-theme')) {
+  runPrintThemeCli();
+} else if (process.argv.includes('--check-theme')) {
+  runCheckThemeCli();
+} else if (process.argv.includes('--set-theme')) {
+  const idx = process.argv.indexOf('--set-theme');
+  void runCli('set-theme', process.argv[idx + 1] || '');
 } else if (process.argv.includes('--inspect-fonts')) {
   void runCli('inspect-fonts');
 } else if (process.argv.includes('--remove')) {

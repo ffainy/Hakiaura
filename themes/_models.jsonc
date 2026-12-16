@@ -1,0 +1,62 @@
+{
+  // ============================================================================
+  // Hakiaura Standalone Model Color Registry (Single Source of Truth)
+  // 独立模型身份色表：所有主题共享同一套模型色相基因，由 theme-engine 自动按
+  // dark / light 极性与当前画布环境光调和，也可通过用户目录覆写：
+  //   ~/.gemini/config/hakiaura/models.jsonc
+  // ============================================================================
+
+  // 默认模式："harmonized"（随主题调和，主力模型跟随主题主强调色）| "vivid"（鲜明固定模型色）
+  "defaultMode": "harmonized",
+
+  // 环境光融合比例（harmonized 模式下将模型色向当前主题画布/染色基调轻轻靠拢，避免色相打架）
+  "harmonize": {
+    "darkBlend": 0.12,
+    "lightBlend": 0.10
+  },
+
+  "models": {
+    "neon": {
+      "label": "Neon",
+      "followAccent": true,
+      "dark":  { "ink": "#7de8b2", "dot": "#5ce09e", "aura": "#57b885" },
+      "light": { "ink": "#1f7a53", "dot": "#2f9e6d", "aura": "#3cb07d" }
+    },
+    "carbon": {
+      "label": "Carbon",
+      "dark":  { "ink": "#f0d27f", "dot": "#ebc975", "aura": "#ebc975" },
+      "light": { "ink": "#996519", "dot": "#c4882b", "aura": "#d4943a" }
+    },
+    "hydrogen": {
+      "label": "Hydrogen",
+      "dark":  { "ink": "#7cdbe3", "dot": "#60ccd8", "aura": "#60ccd8" },
+      "light": { "ink": "#256e7d", "dot": "#35899b", "aura": "#4899ab" }
+    },
+    "argon": {
+      "label": "Argon",
+      "dark":  { "ink": "#8ef0c7", "dot": "#64dfa9", "aura": "#64dfa9" },
+      "light": { "ink": "#2a7558", "dot": "#3a9472", "aura": "#4ca382" }
+    },
+    "opus": {
+      "label": "Opus",
+      "dark":  { "ink": "#f0ad84", "dot": "#e89668", "aura": "#e89668" },
+      "light": { "ink": "#a84a2a", "dot": "#cc643f", "aura": "#d1714d" }
+    },
+    "sonnet": {
+      "label": "Sonnet",
+      "dark":  { "ink": "#e5c592", "dot": "#d9b277", "aura": "#d9b277" },
+      "light": { "ink": "#945f26", "dot": "#ba7e3a", "aura": "#c78b46" }
+    },
+    "haiku": {
+      "label": "Haiku",
+      "dark":  { "ink": "#c7bce9", "dot": "#b1a2e2", "aura": "#b1a2e2" },
+      "light": { "ink": "#6d4c96", "dot": "#8b66b8", "aura": "#9672c2" }
+    },
+    "gemini": {
+      "label": "Gemini",
+      "followAccent": true,
+      "dark":  { "ink": "#98dcb4", "dot": "#72d19e", "aura": "#72d19e" },
+      "light": { "ink": "#2b7a57", "dot": "#3c9a70", "aura": "#47ab7e" }
+    }
+  }
+}

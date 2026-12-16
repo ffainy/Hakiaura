@@ -1,6 +1,6 @@
 (() => {
-  const AgyTweaks = globalThis.__agyUiTweaks;
-  if (!AgyTweaks) return;
+  const Hakiaura = globalThis.__hakiaura;
+  if (!Hakiaura) return;
 
   const VIEW_SEL = '[data-testid="conversation-view"]';
   const VIEWPORT_SEL = '[data-testid="autoscroll-viewport"]';
@@ -9,9 +9,9 @@
   const AGENT_RESP_SEL = '[data-testid="agent-response"]';
   const MODEL_TRIGGER_SEL = '[data-testid="model-selector-trigger"]';
 
-  const BACKDROP_CLASS = 'agy-conv-backdrop';
-  const AVATAR_CLASS = 'agy-msg-avatar';
-  const RAIL_CLASS = 'agy-msg-avatar-rail';
+  const BACKDROP_CLASS = 'hakiaura-conv-backdrop';
+  const AVATAR_CLASS = 'hakiaura-msg-avatar';
+  const RAIL_CLASS = 'hakiaura-msg-avatar-rail';
 
   const INLINE_ENTER_GUTTER = 58;
   const OUTER_RETURN_GUTTER = 70;
@@ -29,7 +29,7 @@
     <circle cx="25.5" cy="36.5" r="3.4" fill="#ef6ca8"/>
     <circle cx="38.5" cy="36.5" r="3.4" fill="#ebc975"/>
     <path d="M29 44.5C30.8 46.2 33.2 46.2 35 44.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
-    <path d="M48 16L49.2 19.3L52.5 20.5L49.2 21.7L48 25L46.8 21.7L43.5 20.5L46.8 19.3L48 16Z" fill="#ebc975"/>
+    <path d="M48 16L49.2 19.3L52.5 20.5L49.2 21.7L48 25L46.8 21.7L43.5 20.5L46.8 19.3L48 16Z" fill="var(--hakiaura-gold, #ebc975)"/>
   </svg>`;
 
   const classifyTone = (text) => {
@@ -54,7 +54,7 @@
 
   const resolveToneFromTrigger = (trigger) => {
     if (!trigger) return 'default';
-    const styledTone = trigger.getAttribute('data-agy-model-tone');
+    const styledTone = trigger.getAttribute('data-hakiaura-model-tone');
     if (styledTone && styledTone.trim()) return styledTone.trim();
     const label = trigger.getAttribute('data-model-label') || trigger.textContent || '';
     return classifyTone(label);
@@ -63,12 +63,12 @@
   const ensureTriggerObserved = (trigger) => {
     if (!trigger || triggerObservers.has(trigger) || typeof MutationObserver !== 'function') return;
     const obs = new MutationObserver(() => {
-      if (AgyTweaks.destroyed) return;
-      AgyTweaks.scheduleSync();
+      if (Hakiaura.destroyed) return;
+      Hakiaura.scheduleSync();
     });
     obs.observe(trigger, {
       attributes: true,
-      attributeFilter: ['data-agy-model-tone', 'data-model-label'],
+      attributeFilter: ['data-hakiaura-model-tone', 'data-model-label'],
     });
     triggerObservers.set(trigger, obs);
   };
@@ -82,11 +82,11 @@
     backdrop.setAttribute('aria-hidden', 'true');
 
     const glow = document.createElement('div');
-    glow.className = 'agy-conv-backdrop-glow';
+    glow.className = 'hakiaura-conv-backdrop-glow';
     const grid = document.createElement('div');
-    grid.className = 'agy-conv-backdrop-grid';
+    grid.className = 'hakiaura-conv-backdrop-grid';
     const vignette = document.createElement('div');
-    vignette.className = 'agy-conv-backdrop-vignette';
+    vignette.className = 'hakiaura-conv-backdrop-vignette';
 
     backdrop.append(glow, grid, vignette);
     view.appendChild(backdrop);
@@ -105,7 +105,7 @@
     const colWidth = sampleTurn ? sampleTurn.getBoundingClientRect().width : Math.min(vpRect.width - 32, 960);
     const gutter = (vpRect.width - colWidth) / 2;
 
-    const current = view.getAttribute('data-agy-avatar-layout') || 'outer';
+    const current = view.getAttribute('data-hakiaura-avatar-layout') || 'outer';
     let next = current;
     if (current === 'inline') {
       if (gutter >= OUTER_RETURN_GUTTER) next = 'outer';
@@ -113,9 +113,9 @@
       next = 'inline';
     }
     if (next !== current) {
-      view.setAttribute('data-agy-avatar-layout', next);
-    } else if (!view.hasAttribute('data-agy-avatar-layout')) {
-      view.setAttribute('data-agy-avatar-layout', next);
+      view.setAttribute('data-hakiaura-avatar-layout', next);
+    } else if (!view.hasAttribute('data-hakiaura-avatar-layout')) {
+      view.setAttribute('data-hakiaura-avatar-layout', next);
     }
   };
 
@@ -123,7 +123,7 @@
     const viewport = view.querySelector(VIEWPORT_SEL) || view;
     if (!viewport || resizeObservers.has(view) || typeof ResizeObserver !== 'function') return;
     const ro = new ResizeObserver(() => {
-      if (AgyTweaks.destroyed) return;
+      if (Hakiaura.destroyed) return;
       measureViewLayout(view);
     });
     ro.observe(viewport);
@@ -131,7 +131,7 @@
   };
 
   const getAvatarAssets = () => {
-    const raw = globalThis.__agyUiTweaksAvatars;
+    const raw = globalThis.__hakiauraAvatars;
     if (!raw || typeof raw !== 'object') return {};
     const out = {};
     for (const [k, v] of Object.entries(raw)) {
@@ -153,12 +153,12 @@
 
   const renderAvatarContent = (avatarEl, kind, src) => {
     const sig = src ? `img:${src.length}:${src.slice(0, 32)}:${src.slice(-24)}` : `placeholder:${kind}`;
-    if (avatarEl.dataset.agyAvatarSig === sig) return;
+    if (avatarEl.dataset.hakiauraAvatarSig === sig) return;
 
-    let inner = avatarEl.querySelector(':scope > .agy-msg-avatar-inner');
+    let inner = avatarEl.querySelector(':scope > .hakiaura-msg-avatar-inner');
     if (!inner) {
       inner = document.createElement('div');
-      inner.className = 'agy-msg-avatar-inner';
+      inner.className = 'hakiaura-msg-avatar-inner';
       avatarEl.appendChild(inner);
     }
 
@@ -176,12 +176,12 @@
       }
     } else {
       const holder = document.createElement('span');
-      holder.className = 'agy-msg-avatar-placeholder';
+      holder.className = 'hakiaura-msg-avatar-placeholder';
       holder.innerHTML = kind === 'user' ? USER_PLACEHOLDER_SVG : HAKIMI_PLACEHOLDER_SVG;
       inner.replaceChildren(holder);
     }
 
-    avatarEl.dataset.agyAvatarSig = sig;
+    avatarEl.dataset.hakiauraAvatarSig = sig;
   };
 
   const hasVisibleAgentContent = (el) => {
@@ -217,18 +217,18 @@
     const trigger = resolveModelTriggerForView(view);
     if (trigger) ensureTriggerObserved(trigger);
     const tone = resolveToneFromTrigger(trigger);
-    if (view.getAttribute('data-agy-aura-tone') !== tone) {
-      view.setAttribute('data-agy-aura-tone', tone);
+    if (view.getAttribute('data-hakiaura-aura-tone') !== tone) {
+      view.setAttribute('data-hakiaura-aura-tone', tone);
     }
 
     // 2. Sync Running / Thinking state
     const running = isViewRunning(view);
     if (running) {
-      if (view.getAttribute('data-agy-conv-thinking') !== '1') {
-        view.setAttribute('data-agy-conv-thinking', '1');
+      if (view.getAttribute('data-hakiaura-conv-thinking') !== '1') {
+        view.setAttribute('data-hakiaura-conv-thinking', '1');
       }
-    } else if (view.hasAttribute('data-agy-conv-thinking')) {
-      view.removeAttribute('data-agy-conv-thinking');
+    } else if (view.hasAttribute('data-hakiaura-conv-thinking')) {
+      view.removeAttribute('data-hakiaura-conv-thinking');
     }
 
     // 3. Sync User Bubble Outer Top-Right Avatars
@@ -262,9 +262,9 @@
       const isLastAndRunning = running && i === agentResponses.length - 1;
       if (!hasVisibleAgentContent(resp) && !isLastAndRunning) {
         if (existingRail) existingRail.remove();
-        resp.removeAttribute('data-agy-has-avatar');
-        resp.removeAttribute('data-agy-agent-thinking');
-        resp.removeAttribute('data-agy-agent-error');
+        resp.removeAttribute('data-hakiaura-has-avatar');
+        resp.removeAttribute('data-hakiaura-agent-thinking');
+        resp.removeAttribute('data-hakiaura-agent-error');
         continue;
       }
       activeResponses.push(resp);
@@ -283,8 +283,8 @@
         avatar.className = `${AVATAR_CLASS} is-agent`;
         rail.appendChild(avatar);
       }
-      if (resp.getAttribute('data-agy-has-avatar') !== '1') {
-        resp.setAttribute('data-agy-has-avatar', '1');
+      if (resp.getAttribute('data-hakiaura-has-avatar') !== '1') {
+        resp.setAttribute('data-hakiaura-has-avatar', '1');
       }
     }
 
@@ -296,19 +296,19 @@
       const isError = hasErrorMarker(resp) || (isLatest && viewHasError);
 
       if (isThinking) {
-        if (resp.getAttribute('data-agy-agent-thinking') !== '1') {
-          resp.setAttribute('data-agy-agent-thinking', '1');
+        if (resp.getAttribute('data-hakiaura-agent-thinking') !== '1') {
+          resp.setAttribute('data-hakiaura-agent-thinking', '1');
         }
-      } else if (resp.hasAttribute('data-agy-agent-thinking')) {
-        resp.removeAttribute('data-agy-agent-thinking');
+      } else if (resp.hasAttribute('data-hakiaura-agent-thinking')) {
+        resp.removeAttribute('data-hakiaura-agent-thinking');
       }
 
       if (isError) {
-        if (resp.getAttribute('data-agy-agent-error') !== '1') {
-          resp.setAttribute('data-agy-agent-error', '1');
+        if (resp.getAttribute('data-hakiaura-agent-error') !== '1') {
+          resp.setAttribute('data-hakiaura-agent-error', '1');
         }
-      } else if (resp.hasAttribute('data-agy-agent-error')) {
-        resp.removeAttribute('data-agy-agent-error');
+      } else if (resp.hasAttribute('data-hakiaura-agent-error')) {
+        resp.removeAttribute('data-hakiaura-agent-error');
       }
 
       const avatar = resp.querySelector(`:scope > .${RAIL_CLASS} > .${AVATAR_CLASS}.is-agent`);
@@ -320,7 +320,7 @@
   };
 
   const syncAll = () => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
 
     for (const [trigger, obs] of triggerObservers.entries()) {
       if (!trigger.isConnected) {
@@ -342,9 +342,9 @@
     }
   };
 
-  AgyTweaks.subscribeSync(syncAll);
+  Hakiaura.subscribeSync(syncAll);
 
-  AgyTweaks.registerCleanup(() => {
+  Hakiaura.registerCleanup(() => {
     for (const obs of triggerObservers.values()) {
       try { obs.disconnect(); } catch {}
     }
@@ -359,14 +359,14 @@
       try { el.remove(); } catch {}
     });
     document.querySelectorAll(VIEW_SEL).forEach((view) => {
-      view.removeAttribute('data-agy-aura-tone');
-      view.removeAttribute('data-agy-conv-thinking');
-      view.removeAttribute('data-agy-avatar-layout');
+      view.removeAttribute('data-hakiaura-aura-tone');
+      view.removeAttribute('data-hakiaura-conv-thinking');
+      view.removeAttribute('data-hakiaura-avatar-layout');
     });
     document.querySelectorAll(AGENT_RESP_SEL).forEach((resp) => {
-      resp.removeAttribute('data-agy-has-avatar');
-      resp.removeAttribute('data-agy-agent-thinking');
-      resp.removeAttribute('data-agy-agent-error');
+      resp.removeAttribute('data-hakiaura-has-avatar');
+      resp.removeAttribute('data-hakiaura-agent-thinking');
+      resp.removeAttribute('data-hakiaura-agent-error');
     });
   });
 

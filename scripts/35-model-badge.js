@@ -1,9 +1,9 @@
 (() => {
-  const AgyTweaks = globalThis.__agyUiTweaks;
-  if (!AgyTweaks) return;
+  const Hakiaura = globalThis.__hakiaura;
+  if (!Hakiaura) return;
 
   const TRIGGER_SELECTOR = '[data-testid="model-selector-trigger"]';
-  const DISPLAY_CLASS = 'agy-model-display';
+  const DISPLAY_CLASS = 'hakiaura-model-display';
   const observers = new Map();
 
   const GEMINI4_ELEMENT_NAMES = {
@@ -135,10 +135,10 @@
 
     if (parsed.isOrchestrator) {
       const orchPill = document.createElement('span');
-      orchPill.className = 'agy-model-orch-pill';
+      orchPill.className = 'hakiaura-model-orch-pill';
 
       const orchIcon = document.createElement('span');
-      orchIcon.className = 'agy-model-orch-icon';
+      orchIcon.className = 'hakiaura-model-orch-icon';
       orchPill.appendChild(orchIcon);
 
       const orchText = document.createElement('span');
@@ -150,14 +150,14 @@
 
     if (parsed.modelName) {
       const nameEl = document.createElement('span');
-      nameEl.className = 'agy-model-name';
+      nameEl.className = 'hakiaura-model-name';
 
       const dotEl = document.createElement('span');
-      dotEl.className = 'agy-model-dot';
+      dotEl.className = 'hakiaura-model-dot';
       nameEl.appendChild(dotEl);
 
       const textEl = document.createElement('span');
-      textEl.className = 'agy-model-text';
+      textEl.className = 'hakiaura-model-text';
       textEl.textContent = parsed.modelName;
       nameEl.appendChild(textEl);
 
@@ -166,7 +166,7 @@
 
     if (parsed.effortDisplay) {
       const effortEl = document.createElement('span');
-      effortEl.className = 'agy-model-effort';
+      effortEl.className = 'hakiaura-model-effort';
       if (parsed.effortTier) {
         effortEl.setAttribute('data-effort-tier', parsed.effortTier);
       }
@@ -176,7 +176,7 @@
 
     if (parsed.contextLabel) {
       const ctxEl = document.createElement('span');
-      ctxEl.className = 'agy-model-ctx';
+      ctxEl.className = 'hakiaura-model-ctx';
       ctxEl.textContent = parsed.contextLabel;
       frag.appendChild(ctxEl);
     }
@@ -190,7 +190,7 @@
     if (!raw) return;
 
     const existing = btn.querySelector(`:scope > .${DISPLAY_CLASS}`);
-    if (btn.dataset.agyModelSig === raw && existing) return;
+    if (btn.dataset.hakiauraModelSig === raw && existing) return;
 
     const parsed = parseModelTriggerLabel(raw);
     const display = existing || document.createElement('span');
@@ -207,20 +207,20 @@
       btn.appendChild(display);
     }
 
-    btn.setAttribute('data-agy-model-styled', '1');
-    btn.setAttribute('data-agy-model-tone', parsed.tone);
-    btn.setAttribute('data-agy-model-sig', raw);
+    btn.setAttribute('data-hakiaura-model-styled', '1');
+    btn.setAttribute('data-hakiaura-model-tone', parsed.tone);
+    btn.setAttribute('data-hakiaura-model-sig', raw);
     if (parsed.isOrchestrator) {
-      btn.setAttribute('data-agy-orchestrator', '1');
+      btn.setAttribute('data-hakiaura-orchestrator', '1');
     } else {
-      btn.removeAttribute('data-agy-orchestrator');
+      btn.removeAttribute('data-hakiaura-orchestrator');
     }
   };
 
   const ensureObserved = (btn) => {
     if (!btn || observers.has(btn) || typeof MutationObserver !== 'function') return;
     const obs = new MutationObserver(() => {
-      if (AgyTweaks.destroyed) return;
+      if (Hakiaura.destroyed) return;
       renderTrigger(btn);
     });
     obs.observe(btn, { attributes: true, attributeFilter: ['data-model-label'] });
@@ -228,7 +228,7 @@
   };
 
   const syncAll = () => {
-    if (AgyTweaks.destroyed) return;
+    if (Hakiaura.destroyed) return;
 
     for (const [btn, obs] of observers.entries()) {
       if (!btn.isConnected) {
@@ -245,8 +245,8 @@
     }
   };
 
-  AgyTweaks.subscribeSync(syncAll);
-  AgyTweaks.registerCleanup(() => {
+  Hakiaura.subscribeSync(syncAll);
+  Hakiaura.registerCleanup(() => {
     for (const obs of observers.values()) {
       try { obs.disconnect(); } catch {}
     }
@@ -256,10 +256,10 @@
       try { el.remove(); } catch {}
     });
     document.querySelectorAll(TRIGGER_SELECTOR).forEach((btn) => {
-      btn.removeAttribute('data-agy-model-styled');
-      btn.removeAttribute('data-agy-model-tone');
-      btn.removeAttribute('data-agy-model-sig');
-      btn.removeAttribute('data-agy-orchestrator');
+      btn.removeAttribute('data-hakiaura-model-styled');
+      btn.removeAttribute('data-hakiaura-model-tone');
+      btn.removeAttribute('data-hakiaura-model-sig');
+      btn.removeAttribute('data-hakiaura-orchestrator');
     });
   });
 
