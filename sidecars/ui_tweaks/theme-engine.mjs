@@ -910,6 +910,32 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-primary-btn-shadow': primaryBtnShadow,
     '--hakiaura-primary-btn-hover-shadow': primaryBtnHoverShadow,
 
+    // Brand 4-point Hakimi star (warm gold core with subtle moss-green edge tint in dark forest; caramel-amber in light)
+    '--hakiaura-brand-star-core': isLight ? mixHex(p.accentBright, p.secondary, 0.38) : mixHex(p.secondary, '#fff6d8', 0.28),
+    '--hakiaura-brand-star-mid': isLight ? p.accent : p.secondary,
+    '--hakiaura-brand-star-edge': isLight ? p.accentDeep : mixHex(p.accentBright, p.secondary, 0.24),
+    '--hakiaura-brand-star-glow': rgba(isLight ? accentRgb : secondaryRgb, isLight ? 0.30 : 0.42),
+    '--hakiaura-brand-star-fill': `radial-gradient(circle at 48% 45%, ${isLight ? mixHex(p.accentBright, p.secondary, 0.38) : mixHex(p.secondary, '#fff6d8', 0.28)} 0%, ${isLight ? p.accent : p.secondary} 56%, ${isLight ? p.accentDeep : mixHex(p.accentBright, p.secondary, 0.24)} 96%)`,
+
+    // Composer thinking/streaming cancel button orbiting halo
+    '--hakiaura-stop-orbit-bg': isLight
+      ? `conic-gradient(from 0deg, ${p.accent} 0deg, ${p.secondary} 110deg, ${p.accentBright} 210deg, ${p.accentDeep} 300deg, ${p.accent} 360deg)`
+      : `conic-gradient(from 0deg, ${p.accentBright} 0deg, ${p.secondary} 95deg, ${p.accent} 195deg, ${mixHex(p.accentDeep, p.canvas, 0.28)} 285deg, ${p.accentBright} 360deg)`,
+    '--hakiaura-stop-cap-bg': isLight
+      ? `radial-gradient(120% 120% at 50% 0%, ${p.surface}, ${p.secondarySurface})`
+      : `radial-gradient(120% 120% at 50% 0%, ${p.surfaceRaised}, ${p.recessed})`,
+    '--hakiaura-stop-square-bg': isLight ? p.accentDeep : mixHex(p.fg, p.secondary, 0.24),
+    '--hakiaura-stop-square-hover-bg': isLight ? sem.danger : '#ffffff',
+    '--hakiaura-stop-shadow': `0 0 14px -2px ${rgba(accentRgb, isLight ? 0.34 : 0.46)}, 0 2px 6px ${rgba(shadowRgb, isLight ? 0.16 : 0.42)}`,
+
+    // Global settings & edge-case uniformity helpers
+    '--hakiaura-row-hover-bg': rgba(tintRgb, isLight ? 0.045 : 0.04),
+    '--hakiaura-divider-fade': `linear-gradient(90deg, transparent 0%, ${rgba(tintRgb, isLight ? 0.14 : 0.11)} 10%, ${rgba(tintRgb, isLight ? 0.14 : 0.11)} 90%, transparent 100%)`,
+    '--hakiaura-select-option-bg': p.surface,
+    '--hakiaura-select-option-fg': p.fg,
+    '--hakiaura-range-track': rgba(tintRgb, isLight ? 0.20 : 0.16),
+    '--hakiaura-range-thumb': isLight ? p.accent : p.accentBright,
+
     '--hakiaura-field-bg': fieldBg,
     '--hakiaura-field-hover-bg': fieldHoverBg,
     '--hakiaura-field-inset-shadow': `inset 0 1px 2px ${rgba(shadowRgb, isLight ? 0.08 : 0.28)}`,

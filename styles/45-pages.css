@@ -4,9 +4,12 @@
    ============================================================================ */
 
 /* ----------------------------------------------------------------------------
-   1. Settings Modal & Standalone Settings View (macOS-style Two-Pane Frosted Glass)
+   1. Settings Modal, Generic Settings Dialogs & Full-Page Settings View
    ---------------------------------------------------------------------------- */
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) {
+html[data-hakiaura] body :is(
+  .settings-modal-container:not([class*="rounded-none"]),
+  [data-hakiaura-settings-host="1"]:not([data-hakiaura-settings-fullpage="1"])
+) {
   background: var(--hakiaura-glass-modal-surface) !important;
   backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
@@ -15,43 +18,49 @@ html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) 
   box-shadow: var(--hakiaura-glass-modal-shadow) !important;
 }
 
+/* Full-Page Settings Container */
+html[data-hakiaura] body [data-hakiaura-settings-fullpage="1"],
+html[data-hakiaura] body [data-testid="settings-main-scroller"] {
+  background: var(--hakiaura-canvas) !important;
+}
+
 /* Left Rail: Frosted Translucent Navigation Sidebar */
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) [data-testid="settings-sidebar"] {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"]) [data-testid="settings-sidebar"] {
   background: var(--hakiaura-glass-sidebar-bg) !important;
   border-right: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
 /* Eliminate opaque sticky search header patch at top of settings sidebar */
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) [data-testid="settings-sidebar"] .bg-sidebar {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"]) [data-testid="settings-sidebar"] .bg-sidebar {
   background: transparent !important;
 }
 
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) [data-testid="settings-sidebar"] .agy-field {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"]) [data-testid="settings-sidebar"] .agy-field {
   background: var(--hakiaura-glass-control-bg) !important;
   border: 1px solid var(--hakiaura-border-subtle) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   box-shadow: var(--hakiaura-field-inset-shadow) !important;
 }
 
-html[data-hakiaura] body .settings-modal-container [data-testid="settings-search-input"] {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"]) [data-testid="settings-search-input"] {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   border-radius: var(--hakiaura-radius-sm) !important;
 }
 
-/* Right Pane: Clean Luminous Reading Surface (distinct from frosted left rail) */
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) [data-testid="settings-sidebar"] + div,
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) div:has(> [data-testid="settings-sidebar"]) + div {
+/* Right Pane: Clean Luminous Reading Surface */
+html[data-hakiaura] body :is(.settings-modal-container:not([class*="rounded-none"]), [data-hakiaura-settings-host="1"]:not([data-hakiaura-settings-fullpage="1"])) [data-testid="settings-sidebar"] + div,
+html[data-hakiaura] body :is(.settings-modal-container:not([class*="rounded-none"]), [data-hakiaura-settings-host="1"]:not([data-hakiaura-settings-fullpage="1"])) div:has(> [data-testid="settings-sidebar"]) + div {
   background: var(--hakiaura-glass-content-bg) !important;
 }
 
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) :is(.bg-background, .bg-content, .bg-shell):not(button):not(input):not(textarea):not([role="switch"]) {
+html[data-hakiaura] body :is(.settings-modal-container:not([class*="rounded-none"]), [data-hakiaura-settings-host="1"]:not([data-hakiaura-settings-fullpage="1"])) :is(.bg-background, .bg-content, .bg-shell):not(button):not(input):not(textarea):not([role="switch"]) {
   background-color: transparent !important;
 }
 
-/* Right Pane Setting Group Cards: Cleanly elevated above the reading surface */
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) :is(
+/* Right Pane Setting Group Cards (both Modal & Full-Page) */
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) :is(
   .agy-card,
   .bg-card,
   div.divide-y.rounded-xl,
@@ -64,8 +73,30 @@ html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) 
     var(--hakiaura-card-shadow-sm) !important;
 }
 
+/* Inset 14px faded hairline dividers + subtle row hover inside .divide-y settings cards */
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"], [role="dialog"]:not(.agy-overlay)) :is(.agy-card, .bg-card, .rounded-xl, .rounded-lg).divide-y > * {
+  position: relative;
+  border-top-color: transparent !important;
+  transition: background-color 140ms ease;
+}
+
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"], [role="dialog"]:not(.agy-overlay)) :is(.agy-card, .bg-card, .rounded-xl, .rounded-lg).divide-y > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: var(--hakiaura-divider-fade);
+  pointer-events: none;
+}
+
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"], [role="dialog"]:not(.agy-overlay)) :is(.agy-card, .bg-card, .rounded-xl, .rounded-lg).divide-y > *:hover {
+  background: var(--hakiaura-row-hover-bg);
+}
+
 /* Clickable option cards (e.g. Interface Layout choices) */
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) button:is(.rounded-xl, .rounded-lg).border:not(.agy-button):not(.agy-select-trigger):not([data-testid^="settings-nav-item-"]) {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) button:is(.rounded-xl, .rounded-lg).border:not(.agy-button):not(.agy-select-trigger):not([data-testid^="settings-nav-item-"]) {
   background: var(--hakiaura-glass-inner-bg) !important;
   box-shadow:
     inset 0 1px 0 var(--hakiaura-card-highlight),
@@ -73,33 +104,33 @@ html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) 
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
 }
 
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) button:is(.rounded-xl, .rounded-lg).border:not(.agy-button):not(.agy-select-trigger):not([data-testid^="settings-nav-item-"]):hover {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) button:is(.rounded-xl, .rounded-lg).border:not(.agy-button):not(.agy-select-trigger):not([data-testid^="settings-nav-item-"]):hover {
   background: var(--hakiaura-glass-inner-hover-bg) !important;
 }
 
-/* Embedded controls inside Settings cards: recessed harmoniously instead of stark white */
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) :is(.agy-select-trigger, [data-slot="toggle-group"]) {
+/* Embedded controls inside Settings cards */
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) :is(.agy-select-trigger, [data-slot="toggle-group"]) {
   background: var(--hakiaura-glass-control-bg) !important;
   border-color: var(--hakiaura-border-subtle) !important;
 }
 
-html[data-hakiaura] body .settings-modal-container:not([class*="rounded-none"]) .agy-select-trigger:hover {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) .agy-select-trigger:hover {
   background: var(--hakiaura-glass-inner-hover-bg) !important;
   border-color: var(--hakiaura-border-strong) !important;
 }
 
-html[data-hakiaura] body .settings-modal-container .border-border {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) .border-border {
   border-color: var(--hakiaura-border-subtle) !important;
 }
 
 /* Sidebar Navigation Buttons (matching main sidebar active indicator) */
-html[data-hakiaura] body .settings-modal-container :is([data-testid="settings-sidebar"], aside, nav) button:is([data-testid^="settings-nav-item-"], [aria-selected], [aria-current]) {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"]) :is([data-testid="settings-sidebar"], aside, nav) button:is([data-testid^="settings-nav-item-"], [aria-selected], [aria-current]) {
   position: relative !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease !important;
 }
 
-html[data-hakiaura] body .settings-modal-container :is([data-testid="settings-sidebar"], aside, nav) button:is(.bg-sidebar-secondary, .bg-secondary, [aria-selected="true"], [aria-current="page"]) {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"]) :is([data-testid="settings-sidebar"], aside, nav) button:is(.bg-sidebar-secondary, .bg-secondary, [aria-selected="true"], [aria-current="page"]) {
   background: var(--hakiaura-item-active-bg) !important;
   box-shadow: var(--hakiaura-item-active-ring) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
@@ -107,7 +138,7 @@ html[data-hakiaura] body .settings-modal-container :is([data-testid="settings-si
   font-weight: 550 !important;
 }
 
-html[data-hakiaura] body .settings-modal-container [data-testid="settings-sidebar"] button:is(.bg-sidebar-secondary, [aria-selected="true"], [aria-current="page"])::before {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"]) [data-testid="settings-sidebar"] button:is(.bg-sidebar-secondary, [aria-selected="true"], [aria-current="page"])::before {
   content: "";
   position: absolute;
   left: 3px;
@@ -120,7 +151,7 @@ html[data-hakiaura] body .settings-modal-container [data-testid="settings-sideba
   box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-selected-accent) 48%, transparent);
 }
 
-html[data-hakiaura] body .settings-modal-container :is([data-testid="settings-sidebar"], aside, nav) button:not(.bg-sidebar-secondary):not(.bg-secondary):not([aria-selected="true"]):not([aria-current="page"]):hover {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"]) :is([data-testid="settings-sidebar"], aside, nav) button:not(.bg-sidebar-secondary):not(.bg-secondary):not([aria-selected="true"]):not([aria-current="page"]):hover {
   background: var(--hakiaura-item-hover-bg) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   color: var(--foreground) !important;

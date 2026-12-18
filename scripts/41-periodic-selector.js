@@ -29,9 +29,38 @@
     hoveredTile = null;
   };
 
-  const selectOptionAndClose = (option) => {
+  const EFFORT_MEM_KEY = 'hakiaura-effort-memory-v1';
+
+  const readEffortMemory = () => {
+    try {
+      const raw = localStorage.getItem(EFFORT_MEM_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const rememberFamilyEffort = (famId, effortId) => {
+    if (!famId || !effortId) return;
+    try {
+      const mem = readEffortMemory();
+      mem[famId] = effortId;
+      localStorage.setItem(EFFORT_MEM_KEY, JSON.stringify(mem));
+    } catch {}
+  };
+
+  const getPreferredEffortForFamily = (fam, fallbackEffortId) => {
+    if (!fam?.id) return fallbackEffortId;
+    const mem = readEffortMemory();
+    return mem[fam.id] || fallbackEffortId;
+  };
+
+  const selectOptionAndClose = (option, famId = '') => {
     const fp = Hakiaura.getModelFiberProps(activeModelBtn);
     if (!fp || typeof fp.setSelectedModel !== 'function' || !option) return;
+    const parsed = Core.parseOptionEffort(option.label || option.modelId || '');
+    if (famId && parsed?.effortId) rememberFamilyEffort(famId, parsed.effortId);
     try {
       fp.setSelectedModel(option);
     } catch (err) {
@@ -66,7 +95,7 @@
     const variants = Array.isArray(fam?.variants) ? fam.variants : [];
     const activeVariant = fam?.selectedOption
       ? variants.find((v) => Core.isSameOption(v.option, fam.selectedOption))
-      : Core.pickPreferredVariant(fam, currentEffortId);
+      : Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
 
     const effortHtml =
       variants.length > 1
@@ -101,7 +130,7 @@
         ev.stopPropagation();
         const idx = Number(btn.getAttribute('data-effort-idx'));
         const v = variants[idx];
-        if (v?.option) selectOptionAndClose(v.option);
+        if (v?.option) selectOptionAndClose(v.option, fam?.id || '');
       });
     });
   };
@@ -252,8 +281,8 @@
         });
         btn.addEventListener('click', () => {
           if (!tile.family || tile.isPreviewOnly) return;
-          const variant = Core.pickPreferredVariant(tile.family, currentEffortId);
-          if (variant?.option) selectOptionAndClose(variant.option);
+          const variant = Core.pickPreferredVariant(tile.family, getPreferredEffortForFamily(tile.family, currentEffortId));
+          if (variant?.option) selectOptionAndClose(variant.option, tile.family.id);
         });
       });
     }
@@ -267,12 +296,12 @@
           ev.stopPropagation();
           const vIdx = Number(effBtn.getAttribute('data-list-var'));
           const variant = fam.variants[vIdx];
-          if (variant?.option) selectOptionAndClose(variant.option);
+          if (variant?.option) selectOptionAndClose(variant.option, fam.id);
         });
       });
       card.addEventListener('click', () => {
-        const variant = Core.pickPreferredVariant(fam, currentEffortId);
-        if (variant?.option) selectOptionAndClose(variant.option);
+        const variant = Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
+        if (variant?.option) selectOptionAndClose(variant.option, fam.id);
       });
     });
   };

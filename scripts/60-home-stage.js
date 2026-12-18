@@ -693,6 +693,23 @@ void main() {
       wake();
     };
 
+    const releaseBackingStore = () => {
+      if (canvas.width !== 0 || canvas.height !== 0) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    };
+
+    const restoreBackingStore = () => {
+      if (webglDead || columns <= 0 || rows <= 0) return;
+      const targetW = Math.round(columns * RIPPLE.cellWidth * dpr);
+      const targetH = Math.round(rows * RIPPLE.cellHeight * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    };
+
     const setHidden = (hidden) => {
       if (hidden) {
         if (sleepTimer) {
@@ -703,7 +720,9 @@ void main() {
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
+        releaseBackingStore();
       } else {
+        restoreBackingStore();
         previous = performance.now();
         stale = true;
         wake();
@@ -1297,8 +1316,15 @@ void main() {
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
-      } else if (startedAt >= 0 && !rafId) {
-        rafId = requestAnimationFrame(tick);
+        if (startedAt < 0 && (canvas.width !== 0 || canvas.height !== 0)) {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+      } else {
+        if (canvas.width === 0 || canvas.height === 0) layout();
+        if (startedAt >= 0 && !rafId) {
+          rafId = requestAnimationFrame(tick);
+        }
       }
     };
 
@@ -1466,6 +1492,7 @@ void main() {
       if (playing) {
         stageActive = true;
         eggActive = Boolean(meta?.goldenBoost);
+        homeRoot.setAttribute('data-hakiaura-stage-active', '1');
         if (heroEl) {
           heroEl.setAttribute('data-stage-active', '1');
           heroEl.setAttribute('data-egg-active', eggActive ? '1' : '0');
@@ -1484,6 +1511,7 @@ void main() {
         if (disposed) return;
         stageActive = false;
         eggActive = false;
+        homeRoot.removeAttribute('data-hakiaura-stage-active');
         if (heroEl) {
           heroEl.setAttribute('data-stage-active', '0');
           heroEl.setAttribute('data-egg-active', '0');
@@ -1515,7 +1543,7 @@ void main() {
     const t = ev.target;
     if (!t || typeof t.closest !== 'function') return true;
     return !t.closest(
-      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-ps-drawer, .hakiaura-mini-hud, .hakiaura-ps-backdrop',
+      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-ps-drawer, .hakiaura-mini-hud, .hakiaura-ps-backdrop, .hakiaura-home-status',
     );
   };
 
@@ -1615,10 +1643,10 @@ void main() {
     }
   };
 
-  const onVisibilityChange = () => {
+  const onSleepChange = (sleeping) => {
     if (!mounted) return;
-    mounted.ripple.setHidden(document.hidden);
-    mounted.hakimi.setHidden(document.hidden);
+    mounted.ripple.setHidden(sleeping);
+    mounted.hakimi.setHidden(sleeping);
   };
 
   globalThis.__hakiauraHomeStage = {
@@ -1697,11 +1725,11 @@ void main() {
     mounted.hakimi.refreshTheme();
   });
 
-  document.addEventListener('visibilitychange', onVisibilityChange);
+  const unsubscribeSleep = Hakiaura.onSleepChange(onSleepChange);
   Hakiaura.subscribeSync(syncHomeStage);
   Hakiaura.registerCleanup(() => {
     unsubscribeTheme();
-    document.removeEventListener('visibilitychange', onVisibilityChange);
+    unsubscribeSleep();
     unmountHomeStage();
     delete globalThis.__hakiauraHomeStage;
   });

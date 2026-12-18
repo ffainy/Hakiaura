@@ -1922,9 +1922,9 @@
   /* ============================================================================
      Global Activity, Composer Typing, Cancel Detection & Visibility Hooks
      ============================================================================ */
-  const onVisibilityChange = () => {
+  const onSleepChange = (sleeping) => {
     try {
-      if (document.hidden) {
+      if (sleeping) {
         closeSkinMenu();
         state.stage.press = null;
         clearBlinkSeq();
@@ -2028,7 +2028,7 @@
   document.addEventListener('pointerdown', onGlobalPointerDown, { passive: true, capture: true });
   document.addEventListener('keydown', onGlobalKeyDown, { passive: true });
   document.addEventListener('input', onComposerInput, { passive: true, capture: true });
-  document.addEventListener('visibilitychange', onVisibilityChange);
+  const unsubscribeSleep = Hakiaura.onSleepChange(onSleepChange);
   window.addEventListener('blur', closeSkinMenu);
   Hakiaura.subscribeSync(syncMascot);
   Hakiaura.registerCleanup(() => {
@@ -2036,7 +2036,7 @@
     document.removeEventListener('pointerdown', onGlobalPointerDown, true);
     document.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('input', onComposerInput, true);
-    document.removeEventListener('visibilitychange', onVisibilityChange);
+    unsubscribeSleep();
     window.removeEventListener('blur', closeSkinMenu);
     document.querySelectorAll('[data-hakiaura-mascot-tucked]').forEach((el) => el.removeAttribute('data-hakiaura-mascot-tucked'));
     unmountMascot();

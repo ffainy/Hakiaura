@@ -1,8 +1,14 @@
 (() => {
   const ROOT_ATTR = 'data-hakiaura';
+  const SLEEP_ATTR = 'data-hakiaura-sleeping';
+  const PREF_PREFIX = 'hakiaura-pref-';
+  const BLUR_SLEEP_DELAY_MS = 1200;
+
   const cleanups = [];
   const syncSubscribers = [];
   const themeListeners = [];
+  const sleepListeners = [];
+  const prefListeners = new Map();
 
   let started = false;
   let destroyed = false;
@@ -11,12 +17,118 @@
   let lastSyncAt = 0;
   let bodyObserver = null;
 
+  // FastDOM two-phase batcher (measure -> mutate in single rAF)
+  let fastDomRaf = 0;
+  const measureQueue = [];
+  const mutateQueue = [];
+
+  // Shared ResizeObserver & IntersectionObserver pools
+  let sharedRO = null;
+  const roCallbacks = new WeakMap();
+  const ioPools = new Map();
+
+  // Editor-mutation WeakMap cache for muting noisy Lexical keystroke bursts
+  const editorAncestorCache = new WeakMap();
+
+  // Window sleep state (document.hidden or sustained window.blur)
+  let winBlurred = false;
+  let blurSleepTimer = null;
+  let isSleeping = Boolean(document.hidden);
+
   let cachedReduxStore = null;
   let cachedReduxRootEl = null;
   let cachedReduxPath = null;
   let settingsController = null;
 
   document.documentElement.setAttribute(ROOT_ATTR, '1');
+  if (isSleeping) document.documentElement.setAttribute(SLEEP_ATTR, '1');
+
+  // Resilient 3-tier host selector registry (primary -> fallback -> structural)
+  const HOST_SELECTORS = Object.freeze({
+    composer: [
+      '[data-testid="agent-input-box"]',
+      '.surface-composer-card',
+      'form:has([contenteditable="true"])',
+    ],
+    editor: [
+      '[data-testid="agent-input-box"] [contenteditable="true"]',
+      '[data-lexical-editor="true"]',
+      '.surface-composer-card [contenteditable="true"]',
+    ],
+    composerFooter: [
+      '.agy-composer-footer',
+      '[data-testid="input-box-bottom-toolbar"]',
+    ],
+    sendButton: [
+      '[data-testid="send-button"]',
+      'button[aria-label*="Send" i]',
+    ],
+    cancelButton: [
+      '[data-testid="input-cancel-button"]',
+      'button[aria-label*="Stop" i], button[aria-label*="Cancel" i]',
+    ],
+    modelTrigger: [
+      '[data-testid="model-selector-trigger"]',
+      '.agy-composer-footer button[aria-haspopup="menu"]',
+    ],
+    homeRoot: [
+      '.agy-home',
+    ],
+    conversationScroll: [
+      '[data-testid="conversation-scroll-container"]',
+      '[data-main-content-body] .overflow-y-auto',
+      'main .overflow-y-auto',
+    ],
+    agentResponse: [
+      '[data-testid="agent-response"]',
+      '[data-message-author-role="assistant"]',
+    ],
+    userMessage: [
+      '[data-testid="user-message"]',
+      '[data-message-author-role="user"]',
+    ],
+    settingsScroller: [
+      '[data-testid="settings-main-scroller"]',
+      '.settings-modal-container',
+    ],
+    logoTrigger: [
+      '[data-testid="app-logo-menu-trigger"]',
+    ],
+    newConvIcon: [
+      '[data-testid="app-icon-new-conversation-button"]',
+    ],
+    takeoverCard: [
+      '[data-testid="interaction-takeover-card"]',
+      '.agy-takeover-card',
+    ],
+    sideQuestionPanel: [
+      '[data-testid="side-question-panel"]',
+    ],
+  });
+
+  const queryHost = (key, root = document) => {
+    const list = HOST_SELECTORS[key];
+    if (!list || !root || typeof root.querySelector !== 'function') return null;
+    for (let i = 0; i < list.length; i += 1) {
+      try {
+        const hit = root.querySelector(list[i]);
+        if (hit) return hit;
+      } catch {}
+    }
+    return null;
+  };
+
+  const queryHostAll = (key, root = document) => {
+    const list = HOST_SELECTORS[key];
+    if (!list || !root || typeof root.querySelectorAll !== 'function') return [];
+    for (let i = 0; i < list.length; i += 1) {
+      try {
+        const hits = root.querySelectorAll(list[i]);
+        if (hits && hits.length > 0) return Array.from(hits);
+      } catch {}
+    }
+    return [];
+  };
 
   const migrateStorage = (newKey, legacyKey) => {
     try {
@@ -31,6 +143,257 @@
       }
     } catch {}
     return null;
+  };
+
+  // Feature preference store (localStorage-backed with live listeners)
+  const getPref = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(PREF_PREFIX + key);
+      if (raw === null) return fallback;
+      if (typeof fallback === 'boolean') return raw === '1' || raw === 'true';
+      if (typeof fallback === 'number') {
+        const num = Number(raw);
+        return Number.isFinite(num) ? num : fallback;
+      }
+      return raw;
+    } catch {
+      return fallback;
+    }
+  };
+
+  const setPref = (key, value) => {
+    try {
+      const serialized = typeof value === 'boolean' ? (value ? '1' : '0') : String(value);
+      localStorage.setItem(PREF_PREFIX + key, serialized);
+    } catch {}
+    const listeners = prefListeners.get(key);
+    if (listeners) {
+      for (const cb of Array.from(listeners)) {
+        try {
+          cb(value, key);
+        } catch (err) {
+          console.warn('[hakiaura] pref listener error:', err);
+        }
+      }
+    }
+    return value;
+  };
+
+  const onPrefChange = (key, cb) => {
+    if (!key || typeof cb !== 'function') return () => {};
+    let set = prefListeners.get(key);
+    if (!set) {
+      set = new Set();
+      prefListeners.set(key, set);
+    }
+    set.add(cb);
+    return () => {
+      set.delete(cb);
+      if (set.size === 0) prefListeners.delete(key);
+    };
+  };
+
+  // FastDOM measure -> mutate scheduler
+  const flushFastDom = () => {
+    fastDomRaf = 0;
+    if (destroyed) {
+      measureQueue.length = 0;
+      mutateQueue.length = 0;
+      return;
+    }
+    while (measureQueue.length > 0) {
+      const fn = measureQueue.shift();
+      try {
+        fn();
+      } catch (err) {
+        console.warn('[hakiaura] measure error:', err);
+      }
+    }
+    while (mutateQueue.length > 0) {
+      const fn = mutateQueue.shift();
+      try {
+        fn();
+      } catch (err) {
+        console.warn('[hakiaura] mutate error:', err);
+      }
+    }
+    if (measureQueue.length > 0 || mutateQueue.length > 0) {
+      scheduleFastDom();
+    }
+  };
+
+  const scheduleFastDom = () => {
+    if (destroyed || fastDomRaf) return;
+    fastDomRaf = requestAnimationFrame(flushFastDom);
+  };
+
+  const measure = (fn) => {
+    if (destroyed || typeof fn !== 'function') return;
+    measureQueue.push(fn);
+    scheduleFastDom();
+  };
+
+  const mutate = (fn) => {
+    if (destroyed || typeof fn !== 'function') return;
+    mutateQueue.push(fn);
+    scheduleFastDom();
+  };
+
+  // Shared ResizeObserver pool
+  const observeResize = (el, cb) => {
+    if (!el || typeof cb !== 'function' || typeof ResizeObserver !== 'function') return () => {};
+    if (!sharedRO) {
+      sharedRO = new ResizeObserver((entries) => {
+        if (destroyed) return;
+        for (let i = 0; i < entries.length; i += 1) {
+          const entry = entries[i];
+          const set = roCallbacks.get(entry.target);
+          if (!set) continue;
+          for (const fn of Array.from(set)) {
+            try {
+              fn(entry);
+            } catch (err) {
+              console.warn('[hakiaura] resize callback error:', err);
+            }
+          }
+        }
+      });
+    }
+    let set = roCallbacks.get(el);
+    if (!set) {
+      set = new Set();
+      roCallbacks.set(el, set);
+      try { sharedRO.observe(el); } catch {}
+    }
+    set.add(cb);
+    return () => {
+      const cur = roCallbacks.get(el);
+      if (!cur) return;
+      cur.delete(cb);
+      if (cur.size === 0) {
+        roCallbacks.delete(el);
+        try { sharedRO?.unobserve(el); } catch {}
+      }
+    };
+  };
+
+  // Shared IntersectionObserver pool keyed by rootMargin + threshold
+  const observeIntersection = (el, cb, options = {}) => {
+    if (!el || typeof cb !== 'function' || typeof IntersectionObserver !== 'function') return () => {};
+    const rootMargin = String(options.rootMargin || '0px');
+    const threshold = Array.isArray(options.threshold)
+      ? options.threshold.join(',')
+      : String(options.threshold ?? 0);
+    const key = `${rootMargin}|${threshold}`;
+    let pool = ioPools.get(key);
+    if (!pool) {
+      const callbacks = new WeakMap();
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (destroyed) return;
+          for (let i = 0; i < entries.length; i += 1) {
+            const entry = entries[i];
+            const set = callbacks.get(entry.target);
+            if (!set) continue;
+            for (const fn of Array.from(set)) {
+              try {
+                fn(entry);
+              } catch (err) {
+                console.warn('[hakiaura] intersection callback error:', err);
+              }
+            }
+          }
+        },
+        {
+          rootMargin,
+          threshold: options.threshold ?? 0,
+        },
+      );
+      pool = { io, callbacks };
+      ioPools.set(key, pool);
+    }
+    let set = pool.callbacks.get(el);
+    if (!set) {
+      set = new Set();
+      pool.callbacks.set(el, set);
+      try { pool.io.observe(el); } catch {}
+    }
+    set.add(cb);
+    return () => {
+      const cur = pool.callbacks.get(el);
+      if (!cur) return;
+      cur.delete(cb);
+      if (cur.size === 0) {
+        pool.callbacks.delete(el);
+        try { pool.io.unobserve(el); } catch {}
+      }
+    };
+  };
+
+  // Window sleep state management (hidden OR blurred > 1200ms)
+  const updateSleepState = (next) => {
+    const val = Boolean(next);
+    if (val === isSleeping) return;
+    isSleeping = val;
+    if (val) {
+      document.documentElement?.setAttribute?.(SLEEP_ATTR, '1');
+    } else {
+      document.documentElement?.removeAttribute?.(SLEEP_ATTR);
+    }
+    for (let i = 0; i < sleepListeners.length; i += 1) {
+      try {
+        sleepListeners[i](val);
+      } catch (err) {
+        console.warn('[hakiaura] sleep listener error:', err);
+      }
+    }
+  };
+
+  const onVisibilityChange = () => {
+    if (destroyed) return;
+    if (document.hidden) {
+      if (blurSleepTimer !== null) {
+        clearTimeout(blurSleepTimer);
+        blurSleepTimer = null;
+      }
+      updateSleepState(true);
+    } else if (!winBlurred) {
+      updateSleepState(false);
+    }
+  };
+
+  const onWindowBlur = () => {
+    if (destroyed) return;
+    winBlurred = true;
+    if (document.hidden || isSleeping) return;
+    if (blurSleepTimer !== null) clearTimeout(blurSleepTimer);
+    blurSleepTimer = setTimeout(() => {
+      blurSleepTimer = null;
+      if (!destroyed && (winBlurred || document.hidden)) {
+        updateSleepState(true);
+      }
+    }, BLUR_SLEEP_DELAY_MS);
+  };
+
+  const onWindowFocus = () => {
+    if (destroyed) return;
+    winBlurred = false;
+    if (blurSleepTimer !== null) {
+      clearTimeout(blurSleepTimer);
+      blurSleepTimer = null;
+    }
+    if (!document.hidden) {
+      updateSleepState(false);
+    }
+  };
+
+  const onSleepChange = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    sleepListeners.push(cb);
+    return () => {
+      const idx = sleepListeners.indexOf(cb);
+      if (idx >= 0) sleepListeners.splice(idx, 1);
+    };
   };
 
   const resolveCachedFiberByPath = (rootFiber, path) => {
@@ -112,13 +475,52 @@
     return null;
   };
 
+  const OWN_NODE_SEL =
+    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-mini-hud, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-ripple-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-hero, .hakiaura-home-status, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-edge-aura, .hakiaura-conv-particles, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-ctx-menu, .hakiaura-outline-panel, .hakiaura-reading-pill, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
+
   const isOwnNode = (target) => {
-    if (!target || typeof target.closest !== 'function') return false;
-    return Boolean(
-      target.closest(
-        '.hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-mini-hud, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-ripple-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-hero, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]',
-      ),
-    );
+    if (!target) return false;
+    const el = target.nodeType === 1 ? target : target.parentElement;
+    if (!el || typeof el.closest !== 'function') return false;
+    return Boolean(el.closest(OWN_NODE_SEL));
+  };
+
+  const isInsideEditor = (target) => {
+    if (!target) return false;
+    const el = target.nodeType === 1 ? target : target.parentElement;
+    if (!el) return false;
+    const cached = editorAncestorCache.get(el);
+    if (cached !== undefined) return cached;
+    let cur = el;
+    let hit = false;
+    for (let depth = 0; cur && depth < 9; depth += 1) {
+      if (
+        cur.getAttribute?.('data-lexical-editor') === 'true' ||
+        cur.getAttribute?.('contenteditable') === 'true'
+      ) {
+        hit = true;
+        break;
+      }
+      if (cur.tagName === 'BODY' || cur.tagName === 'HTML') break;
+      cur = cur.parentElement;
+    }
+    editorAncestorCache.set(el, hit);
+    return hit;
+  };
+
+  const mutationHasControl = (m) => {
+    const lists = [m.addedNodes, m.removedNodes];
+    for (let li = 0; li < lists.length; li += 1) {
+      const nodes = lists[li];
+      if (!nodes || nodes.length === 0) continue;
+      for (let i = 0; i < nodes.length; i += 1) {
+        const n = nodes[i];
+        if (!n || n.nodeType !== 1) continue;
+        if (n.tagName === 'BUTTON' || n.getAttribute?.('role') === 'button') return true;
+        if (n.querySelector?.('button, [role="button"]')) return true;
+      }
+    }
+    return false;
   };
 
   const getThemeState = () => {
@@ -252,6 +654,9 @@
   const start = () => {
     if (destroyed || started) return;
     started = true;
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('focus', onWindowFocus);
     const target = document.body || document.documentElement;
     if (target && typeof MutationObserver === 'function') {
       bodyObserver = new MutationObserver((mutations) => {
@@ -259,6 +664,7 @@
         for (let i = 0; i < mutations.length; i += 1) {
           const m = mutations[i];
           if (m.target && isOwnNode(m.target)) continue;
+          if (m.target && isInsideEditor(m.target) && !mutationHasControl(m)) continue;
           scheduleSync();
           break;
         }
@@ -272,7 +678,19 @@
     get destroyed() {
       return destroyed;
     },
+    HOST_SELECTORS,
+    queryHost,
+    queryHostAll,
     migrateStorage,
+    getPref,
+    setPref,
+    onPrefChange,
+    measure,
+    mutate,
+    observeResize,
+    observeIntersection,
+    isWindowSleeping: () => isSleeping,
+    onSleepChange,
     registerCleanup,
     subscribeSync,
     scheduleSync,
@@ -280,6 +698,7 @@
     getModelFiberProps,
     findHostReduxStore,
     isOwnNode,
+    isInsideEditor,
     getThemeState,
     getTheme,
     listThemes,
@@ -304,12 +723,31 @@
       cancelAnimationFrame(syncRaf);
       syncRaf = 0;
     }
+    if (fastDomRaf) {
+      cancelAnimationFrame(fastDomRaf);
+      fastDomRaf = 0;
+    }
+    measureQueue.length = 0;
+    mutateQueue.length = 0;
     if (syncTimer !== null) {
       clearTimeout(syncTimer);
       syncTimer = null;
     }
+    if (blurSleepTimer !== null) {
+      clearTimeout(blurSleepTimer);
+      blurSleepTimer = null;
+    }
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('blur', onWindowBlur);
+    window.removeEventListener('focus', onWindowFocus);
     try { bodyObserver?.disconnect(); } catch {}
     bodyObserver = null;
+    try { sharedRO?.disconnect(); } catch {}
+    sharedRO = null;
+    for (const pool of ioPools.values()) {
+      try { pool.io.disconnect(); } catch {}
+    }
+    ioPools.clear();
     for (let i = cleanups.length - 1; i >= 0; i -= 1) {
       try {
         cleanups[i]();
@@ -320,11 +758,14 @@
     cleanups.length = 0;
     syncSubscribers.length = 0;
     themeListeners.length = 0;
+    sleepListeners.length = 0;
+    prefListeners.clear();
     settingsController = null;
     cachedReduxStore = null;
     cachedReduxRootEl = null;
     cachedReduxPath = null;
     document.documentElement?.removeAttribute?.(ROOT_ATTR);
+    document.documentElement?.removeAttribute?.(SLEEP_ATTR);
     delete globalThis.__hakiaura;
     delete globalThis.__hakiauraPeriodicCore;
     delete globalThis.__hakiauraMascotSkins;

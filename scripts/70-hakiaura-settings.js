@@ -401,7 +401,111 @@
       body.appendChild(mascotSec);
     }
 
-    // Section 3: Workspace Quick Utilities
+    // Section 3: Experience & Enhancements (Phase 0–4 modular switches)
+    const expSec = document.createElement('section');
+    expSec.className = 'hakiaura-settings-section';
+    const expHead = document.createElement('div');
+    expHead.className = 'hakiaura-settings-section-head';
+    const expTitle = document.createElement('div');
+    expTitle.className = 'hakiaura-settings-section-title';
+    expTitle.textContent = '阅读、氛围与效率增强';
+    expHead.appendChild(expTitle);
+    expSec.appendChild(expHead);
+
+    const expCard = document.createElement('div');
+    expCard.className = 'hakiaura-settings-card';
+
+    const appendPrefSwitchRow = (parentCard, prefKey, defaultVal, titleText, descText) => {
+      const row = document.createElement('div');
+      row.className = 'hakiaura-settings-row';
+      const txt = document.createElement('div');
+      txt.className = 'hakiaura-settings-row-text';
+      const t = document.createElement('div');
+      t.className = 'hakiaura-settings-row-title';
+      t.textContent = titleText;
+      const d = document.createElement('div');
+      d.className = 'hakiaura-settings-row-desc';
+      d.textContent = descText;
+      txt.append(t, d);
+      const curVal = Boolean(Hakiaura.getPref(prefKey, defaultVal));
+      row.append(
+        txt,
+        createSwitch(curVal, titleText, (nextVal) => {
+          Hakiaura.setPref(prefKey, nextVal);
+          renderDrawerContent();
+        }),
+      );
+      parentCard.appendChild(row);
+    };
+
+    appendPrefSwitchRow(expCard, 'streamInk', true, '流式文字水墨淡入', '基于浏览器原生 CSS.highlights 分阶淡入，零 DOM 包裹、零回流。');
+    appendPrefSwitchRow(expCard, 'readingLock', true, '上滚阅读锁与新输出胶囊', 'AI 长输出时上滚查看前文不被强行拽回底部，并提供排队消息撤回编辑。');
+    appendPrefSwitchRow(expCard, 'codeBlockFold', true, '长代码块防跳折叠', '已完成输出的 ≥48 行长代码块支持吸顶一键折叠并补偿滚动视口。');
+    appendPrefSwitchRow(expCard, 'singleTildeGuard', true, '单波浪线 (~) 误删修复', '自动视觉还原被误判为删除线的 ~100ms 范围与 ~/路径。');
+    appendPrefSwitchRow(expCard, 'composerDrafts', true, '未发送草稿跨会话持久化', '按会话隔离保存输入框草稿，配编辑意图门禁防切换误清空。');
+    appendPrefSwitchRow(expCard, 'edgeAura', true, '首页与对话底边语义光晕', '纯 CSS 合成层底光，按运行 / 待审批 / 报错 / 完成自动变色。');
+
+    // Segmented selector for conversation background particles
+    const rowParticles = document.createElement('div');
+    rowParticles.className = 'hakiaura-settings-row';
+    const rowPartTxt = document.createElement('div');
+    rowPartTxt.className = 'hakiaura-settings-row-text';
+    rowPartTxt.innerHTML =
+      '<div class="hakiaura-settings-row-title">对话页背景轻粒子</div>' +
+      '<div class="hakiaura-settings-row-desc">柔和林冠微尘漂浮，流式生成与窗口失焦时自动停帧并释放显存。</div>';
+    const curPartMode = String(Hakiaura.getPref('convParticles', 'light'));
+    const partSeg = document.createElement('div');
+    partSeg.className = 'hakiaura-settings-seg';
+    for (const [pKey, pLabel] of [
+      ['off', '关闭'],
+      ['light', '极轻'],
+      ['normal', '标准'],
+    ]) {
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.className = `hakiaura-settings-seg-btn${curPartMode === pKey ? ' is-active' : ''}`;
+      pBtn.textContent = pLabel;
+      pBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        Hakiaura.setPref('convParticles', pKey);
+        renderDrawerContent();
+      });
+      partSeg.appendChild(pBtn);
+    }
+    rowParticles.append(rowPartTxt, partSeg);
+    expCard.appendChild(rowParticles);
+
+    appendPrefSwitchRow(expCard, 'composerTelemetry', true, '输入框底部实时监控', '扩展配额胶囊，按需展示 Context 占比环、Cache 命中、速率与路由漂移。');
+    appendPrefSwitchRow(expCard, 'homeStatusStrip', true, '首页极简状态总览条', '在首页展示会话与配额总览胶囊，触发立绘舞台时自动淡出让位。');
+    appendPrefSwitchRow(expCard, 'contextMenu', true, '四区右键增强菜单', '提供复制 / 引用 / 侧边 /btw 追问与 Lexical 兼容操作（Shift+右键呼出原生）。');
+    appendPrefSwitchRow(expCard, 'outlineNav', true, '提问大纲与 Alt+↑/↓ 跳轮次', '顶栏按需扫描当前对话提问目录，支持快捷跳转与一键折叠历史步骤。');
+
+    expSec.appendChild(expCard);
+    body.appendChild(expSec);
+
+    // Section 4: Performance & Host Compatibility
+    const perfSec = document.createElement('section');
+    perfSec.className = 'hakiaura-settings-section';
+    const perfHead = document.createElement('div');
+    perfHead.className = 'hakiaura-settings-section-head';
+    const perfTitle = document.createElement('div');
+    perfTitle.className = 'hakiaura-settings-section-title';
+    perfTitle.textContent = '性能治理与宿主兼容';
+    perfHead.appendChild(perfTitle);
+    perfSec.appendChild(perfHead);
+
+    const perfCard = document.createElement('div');
+    perfCard.className = 'hakiaura-settings-card';
+    appendPrefSwitchRow(perfCard, 'perfTailwindReindex', true, 'Tailwind 样式重索引加速', '运行时优化宿主 .group 通配选择器，显著降低界面 hover 掉帧。');
+    appendPrefSwitchRow(perfCard, 'perfOffscreenFreeze', true, '离屏历史动效冻结', '暂停滚出视口的历史轮次动画空转（始终保留最近 2 轮活跃区）。');
+    appendPrefSwitchRow(perfCard, 'middleAutoscroll', true, '中键顺滑滚屏', '修复 Windows Chromium 下偶发卡顿的中键自由滚屏体验。');
+    appendPrefSwitchRow(perfCard, 'sidebarFlip', true, '侧栏开合 FLIP 平滑过渡', 'Ctrl+B 切换侧栏时对正文区做合成层平移动画，告别瞬间硬跳。');
+    appendPrefSwitchRow(perfCard, 'iframeThemeBridge', true, '右侧插件 iframe 主题同步', '向 plugin:// 侧栏插件广播当前 Hakiaura 主题变量。');
+    appendPrefSwitchRow(perfCard, 'strictFocusGuard', false, '划词防抢焦守卫', '在正文划词复制期间拦截宿主静默把焦点强行拉回输入框。');
+    perfSec.appendChild(perfCard);
+    body.appendChild(perfSec);
+
+    // Section 5: Workspace Quick Utilities
     const wsSec = document.createElement('section');
     wsSec.className = 'hakiaura-settings-section';
     const wsHead = document.createElement('div');

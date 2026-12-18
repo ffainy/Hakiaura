@@ -194,14 +194,47 @@
     });
   };
 
+  const snapDevicePx = (v) => {
+    const dpr = window.devicePixelRatio || 1;
+    return Math.round(v * dpr) / dpr;
+  };
+
   const syncSmoothCaret = (isTypingEvent = false) => {
     if (Hakiaura.destroyed) return;
     const editors = document.querySelectorAll('[data-testid="agent-input-box"] [contenteditable="true"]');
     const activeEl = document.activeElement;
+    const measurements = [];
 
+    // Phase 1: Pure DOM reads (measure)
     for (const ed of editors) {
       const host = ed.parentElement;
       if (!host) continue;
+      const isFocused = activeEl === ed || (activeEl && ed.contains?.(activeEl));
+      if (!isFocused) {
+        measurements.push({ ed, host, focused: false });
+        continue;
+      }
+      const measured = measureEditorCaretBox(ed);
+      if (!measured || !measured.collapsed) {
+        measurements.push({ ed, host, focused: true, visible: false });
+        continue;
+      }
+      const hostRect = host.getBoundingClientRect();
+      const x = snapDevicePx(measured.left - hostRect.left - (host.clientLeft || 0) + (host.scrollLeft || 0));
+      const y = snapDevicePx(measured.top - hostRect.top - (host.clientTop || 0) + (host.scrollTop || 0));
+      const h = Math.max(15, snapDevicePx(measured.height || 18));
+      const cleanText = (ed.textContent || '').replace(/\u200b/g, '');
+      const isNowEmpty =
+        cleanText.length === 0 &&
+        ed.querySelectorAll('p, div').length <= 1 &&
+        !ed.querySelector(DECORATOR_SEL);
+      measurements.push({ ed, host, focused: true, visible: true, x, y, h, isNowEmpty });
+    }
+
+    // Phase 2: Pure DOM writes (mutate) — zero forced synchronous reflow
+    for (let i = 0; i < measurements.length; i += 1) {
+      const item = measurements[i];
+      const { ed, host } = item;
       if (host.getAttribute(CARET_HOST_ATTR) !== '1') {
         host.setAttribute(CARET_HOST_ATTR, '1');
       }
@@ -213,30 +246,14 @@
         host.appendChild(caret);
       }
 
-      const isFocused = activeEl === ed || (activeEl && ed.contains?.(activeEl));
-      if (!isFocused) {
+      if (!item.focused || !item.visible) {
         caret.removeAttribute(CARET_VISIBLE_ATTR);
         ed.removeAttribute(CARET_EDITOR_ATTR);
         continue;
       }
 
-      const measured = measureEditorCaretBox(ed);
-      if (!measured || !measured.collapsed) {
-        caret.removeAttribute(CARET_VISIBLE_ATTR);
-        ed.removeAttribute(CARET_EDITOR_ATTR);
-        continue;
-      }
-
-      const hostRect = host.getBoundingClientRect();
-      const x = Math.round(measured.left - hostRect.left - (host.clientLeft || 0) + (host.scrollLeft || 0));
-      const y = Math.round(measured.top - hostRect.top - (host.clientTop || 0) + (host.scrollTop || 0));
-      const h = Math.max(15, Math.round(measured.height || 18));
+      const { x, y, h, isNowEmpty } = item;
       const wasVisible = caret.getAttribute(CARET_VISIBLE_ATTR) === '1';
-      const cleanText = (ed.textContent || '').replace(/\u200b/g, '');
-      const isNowEmpty =
-        cleanText.length === 0 &&
-        ed.querySelectorAll('p, div').length <= 1 &&
-        !ed.querySelector(DECORATOR_SEL);
       const prev = caretPrevState.get(caret);
       const clearedToEmpty = Boolean(prev && prev.empty === false && isNowEmpty);
 
@@ -244,8 +261,10 @@
         caret.style.transition = 'none';
         caret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         caret.style.height = `${h}px`;
-        void caret.offsetWidth;
-        caret.style.transition = '';
+        const targetCaret = caret;
+        Hakiaura.mutate(() => {
+          if (targetCaret.isConnected) targetCaret.style.transition = '';
+        });
       } else if (!prev || prev.x !== x || prev.y !== y || prev.h !== h) {
         caret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         caret.style.height = `${h}px`;

@@ -1,0 +1,221 @@
+(() => {
+  const Hakiaura = globalThis.__hakiaura;
+  if (!Hakiaura) return;
+
+  const PREF_KEY = 'streamInk';
+  const BUCKET_NAMES = [
+    'hakiaura-ink-0',
+    'hakiaura-ink-1',
+    'hakiaura-ink-2',
+    'hakiaura-ink-3',
+    'hakiaura-ink-4',
+  ];
+  const STEP_MS = 60;
+  const MAX_ACTIVE_RANGES = 48;
+
+  const hasApi = () =>
+    typeof CSS !== 'undefined' &&
+    CSS.highlights &&
+    typeof Highlight === 'function' &&
+    typeof Range === 'function';
+
+  const motionReduced = () =>
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let enabled = Hakiaura.getPref(PREF_KEY, true);
+  let active = false;
+  let streamObserver = null;
+  let observedRoot = null;
+  let tickTimer = null;
+  let buckets = BUCKET_NAMES.map(() => []);
+  const textLens = new WeakMap();
+
+  const clearHighlights = () => {
+    buckets = BUCKET_NAMES.map(() => []);
+    if (tickTimer !== null) {
+      clearInterval(tickTimer);
+      tickTimer = null;
+    }
+    if (!hasApi()) return;
+    for (let i = 0; i < BUCKET_NAMES.length; i += 1) {
+      try {
+        CSS.highlights.delete(BUCKET_NAMES[i]);
+      } catch {}
+    }
+  };
+
+  const flushHighlightsToCss = () => {
+    if (!hasApi()) return;
+    let total = 0;
+    for (let i = 0; i < BUCKET_NAMES.length; i += 1) {
+      const list = buckets[i];
+      if (list.length === 0) {
+        try { CSS.highlights.delete(BUCKET_NAMES[i]); } catch {}
+      } else {
+        total += list.length;
+        try {
+          CSS.highlights.set(BUCKET_NAMES[i], new Highlight(...list));
+        } catch {}
+      }
+    }
+    if (total === 0 && tickTimer !== null) {
+      clearInterval(tickTimer);
+      tickTimer = null;
+    }
+  };
+
+  const advanceBuckets = () => {
+    if (Hakiaura.destroyed || !enabled || Hakiaura.isWindowSleeping()) {
+      clearHighlights();
+      return;
+    }
+    // Shift: bucket 4 drops off (fully opaque), 3 -> 4, ..., 0 -> 1, fresh [] at 0
+    for (let i = BUCKET_NAMES.length - 1; i >= 1; i -= 1) {
+      buckets[i] = buckets[i - 1].filter((r) => r.startContainer?.isConnected);
+    }
+    buckets[0] = [];
+    flushHighlightsToCss();
+  };
+
+  const ensureTicker = () => {
+    if (tickTimer !== null) return;
+    tickTimer = setInterval(advanceBuckets, STEP_MS);
+  };
+
+  const countActiveRanges = () => {
+    let n = 0;
+    for (let i = 0; i < buckets.length; i += 1) n += buckets[i].length;
+    return n;
+  };
+
+  const isEligibleTextNode = (node) => {
+    if (!node || node.nodeType !== 3 || !node.isConnected) return false;
+    const parent = node.parentElement;
+    if (!parent || Hakiaura.isOwnNode(parent)) return false;
+    if (parent.closest('pre, code, button, style, script, textarea, input, [contenteditable="true"]')) {
+      return false;
+    }
+    return Boolean(parent.closest('[data-testid="agent-response"]'));
+  };
+
+  const pushTextDelta = (textNode) => {
+    if (!isEligibleTextNode(textNode)) return;
+    const len = textNode.nodeValue ? textNode.nodeValue.length : 0;
+    if (len <= 0) return;
+    const prev = textLens.get(textNode);
+    textLens.set(textNode, len);
+    const start = typeof prev === 'number' ? prev : 0;
+    if (len <= start) return;
+    if (countActiveRanges() >= MAX_ACTIVE_RANGES) {
+      // Drop oldest from the tail bucket to stay within budget
+      for (let i = buckets.length - 1; i >= 0; i -= 1) {
+        if (buckets[i].length > 0) {
+          buckets[i].shift();
+          break;
+        }
+      }
+    }
+    try {
+      const range = document.createRange();
+      range.setStart(textNode, start);
+      range.setEnd(textNode, len);
+      buckets[0].push(range);
+      ensureTicker();
+      flushHighlightsToCss();
+    } catch {}
+  };
+
+  const seedExistingTextLengths = (root) => {
+    if (!root) return;
+    const responses = root.querySelectorAll('[data-testid="agent-response"]');
+    for (let i = 0; i < responses.length; i += 1) {
+      const walker = document.createTreeWalker(responses[i], NodeFilter.SHOW_TEXT);
+      let cur;
+      while ((cur = walker.nextNode())) {
+        textLens.set(cur, cur.nodeValue ? cur.nodeValue.length : 0);
+      }
+    }
+  };
+
+  const stopStreamObserver = () => {
+    if (streamObserver) {
+      try { streamObserver.disconnect(); } catch {}
+      streamObserver = null;
+    }
+    observedRoot = null;
+    active = false;
+  };
+
+  const startStreamObserver = (root) => {
+    if (!root || (active && observedRoot === root)) return;
+    stopStreamObserver();
+    seedExistingTextLengths(root);
+    observedRoot = root;
+    active = true;
+    streamObserver = new MutationObserver((mutations) => {
+      if (Hakiaura.destroyed || !enabled || motionReduced() || Hakiaura.isWindowSleeping()) return;
+      for (let i = 0; i < mutations.length; i += 1) {
+        const m = mutations[i];
+        if (m.type === 'characterData') {
+          pushTextDelta(m.target);
+        } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+          for (let j = 0; j < m.addedNodes.length; j += 1) {
+            const added = m.addedNodes[j];
+            if (added.nodeType === 3) {
+              pushTextDelta(added);
+            } else if (added.nodeType === 1 && !Hakiaura.isOwnNode(added)) {
+              const walker = document.createTreeWalker(added, NodeFilter.SHOW_TEXT);
+              let cur;
+              while ((cur = walker.nextNode())) {
+                pushTextDelta(cur);
+              }
+            }
+          }
+        }
+      }
+    });
+    streamObserver.observe(root, { childList: true, characterData: true, subtree: true });
+  };
+
+  const syncStreamInk = () => {
+    if (Hakiaura.destroyed) return;
+    if (!enabled || !hasApi() || motionReduced() || Hakiaura.isWindowSleeping()) {
+      stopStreamObserver();
+      clearHighlights();
+      return;
+    }
+    const isRunning = Boolean(Hakiaura.queryHost('cancelButton'));
+    if (!isRunning) {
+      stopStreamObserver();
+      return;
+    }
+    const root =
+      Hakiaura.queryHost('conversationScroll') ||
+      document.querySelector('[data-main-content-body]') ||
+      document.body;
+    if (root) startStreamObserver(root);
+  };
+
+  const unsubPref = Hakiaura.onPrefChange(PREF_KEY, (val) => {
+    enabled = Boolean(val);
+    syncStreamInk();
+  });
+
+  const unsubSleep = Hakiaura.onSleepChange((sleeping) => {
+    if (sleeping) {
+      stopStreamObserver();
+      clearHighlights();
+    } else {
+      syncStreamInk();
+    }
+  });
+
+  Hakiaura.subscribeSync(syncStreamInk);
+  Hakiaura.registerCleanup(() => {
+    unsubPref();
+    unsubSleep();
+    stopStreamObserver();
+    clearHighlights();
+  });
+})();

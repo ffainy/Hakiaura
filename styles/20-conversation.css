@@ -114,7 +114,19 @@ html body [data-testid="conversation-navigator-card"] > span:nth-child(3) > span
   pointer-events: none;
   user-select: none;
   overflow: hidden;
-  contain: strict;
+  contain: layout style;
+}
+
+/* Freeze animations inside offscreen historical turns & when window sleeps */
+html[data-hakiaura] [data-hakiaura-offscreen="1"],
+html[data-hakiaura] [data-hakiaura-offscreen="1"] *,
+html[data-hakiaura] [data-hakiaura-offscreen="1"]::before,
+html[data-hakiaura] [data-hakiaura-offscreen="1"]::after,
+html[data-hakiaura][data-hakiaura-sleeping="1"] .shimmer-active,
+html[data-hakiaura][data-hakiaura-sleeping="1"] .animate-pulse,
+html[data-hakiaura][data-hakiaura-sleeping="1"] .animate-spin,
+html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-conv-backdrop::before {
+  animation-play-state: paused !important;
 }
 
 /* Top 1px glass specular rim */
@@ -629,27 +641,61 @@ html body [data-side-panel-body="true"] .md-divider-spacing hr {
 }
 
 html body [data-testid="agent-response"] :is(.agy-md-table, .md-table-frame),
-html body [data-side-panel-body="true"] .md-divider-spacing :is(.agy-md-table, .md-table-frame) {
+html body [data-side-panel-body="true"] :is(.agy-md-table, .md-table-frame),
+html body [data-testid="side-question-panel"] :is(.agy-md-table, .md-table-frame) {
   border-color: var(--hakiaura-border-subtle) !important;
   border-radius: var(--hakiaura-radius-md) !important;
   background: var(--hakiaura-table-bg) !important;
 }
 
-html body [data-testid="agent-response"] table,
-html body [data-side-panel-body="true"] .md-divider-spacing table {
+html body :is([data-testid="agent-response"], [data-side-panel-body="true"], [data-testid="side-question-panel"]) table {
   border-collapse: collapse !important;
-}
-
-html body [data-testid="agent-response"] th,
-html body [data-testid="agent-response"] td,
-html body [data-side-panel-body="true"] .md-divider-spacing th,
-html body [data-side-panel-body="true"] .md-divider-spacing td {
   border-color: var(--hakiaura-border-subtle) !important;
 }
 
-html body [data-testid="agent-response"] th,
-html body [data-side-panel-body="true"] .md-divider-spacing th {
+html body :is([data-testid="agent-response"], [data-side-panel-body="true"], [data-testid="side-question-panel"]) :is(th, td) {
+  border-color: var(--hakiaura-border-subtle) !important;
+}
+
+html body :is([data-testid="agent-response"], [data-side-panel-body="true"], [data-testid="side-question-panel"]) th {
   background: var(--hakiaura-table-header-bg) !important;
+}
+
+/* Markdown Task List Checkboxes */
+html[data-hakiaura] body .task-list-item input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 7px 0 0 !important;
+  vertical-align: -2px !important;
+  border-radius: 4px !important;
+  border: 1.25px solid var(--hakiaura-border-strong) !important;
+  background: var(--hakiaura-field-bg) !important;
+  position: relative !important;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
+}
+
+html[data-hakiaura] body .task-list-item input[type="checkbox"]:checked {
+  background: var(--hakiaura-accent) !important;
+  border-color: var(--hakiaura-accent-bright) !important;
+  box-shadow: 0 0 6px rgba(var(--hakiaura-accent-rgb), 0.35) !important;
+}
+
+html[data-hakiaura] body .task-list-item input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1.5px;
+  width: 4px;
+  height: 7.5px;
+  border: solid var(--hakiaura-fg-on-primary-btn);
+  border-width: 0 1.7px 1.7px 0;
+  transform: rotate(42deg);
+}
+
+html[data-hakiaura] body .task-list-item:has(> input[type="checkbox"]:checked) {
+  color: var(--muted-foreground);
 }
 
 html body [data-testid="agent-response"] tbody tr:hover td,
@@ -805,4 +851,244 @@ html body [data-testid="changed-files-card"] > div.relative.w-full {
 html body [data-testid="changed-files-card"] > div.relative.w-full > div.rounded-b-xl {
   border: none !important;
   border-radius: 0 !important;
+}
+
+/* ============================================================================
+   Phase 2: CSS.highlights Ink Streaming, Reading Lock Pill, Long Code Fold,
+   Queued Message Recall & Single-Tilde Guard
+   ============================================================================ */
+::highlight(hakiaura-ink-0) {
+  color: rgba(var(--hakiaura-fg-rgb), 0.24);
+}
+::highlight(hakiaura-ink-1) {
+  color: rgba(var(--hakiaura-fg-rgb), 0.46);
+}
+::highlight(hakiaura-ink-2) {
+  color: rgba(var(--hakiaura-fg-rgb), 0.68);
+}
+::highlight(hakiaura-ink-3) {
+  color: rgba(var(--hakiaura-fg-rgb), 0.85);
+}
+::highlight(hakiaura-ink-4) {
+  color: rgba(var(--hakiaura-fg-rgb), 0.94);
+}
+
+/* Floating "New Output" Reading Lock Capsule */
+.hakiaura-reading-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 120px;
+  transform: translate(-50%, 8px);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  box-shadow: var(--hakiaura-glass-float-shadow);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 200ms var(--hakiaura-ease-spring), border-color 150ms ease;
+}
+
+.hakiaura-reading-pill[data-visible="1"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.hakiaura-reading-pill:hover {
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.45);
+}
+
+.hakiaura-reading-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--hakiaura-accent-bright);
+  box-shadow: 0 0 8px rgba(var(--hakiaura-accent-bright-rgb), 0.65);
+}
+
+/* Queued Message Recall-to-Edit Button */
+.hakiaura-queued-recall-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--hakiaura-radius-xs);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.hakiaura-queued-recall-btn:hover {
+  background: var(--hakiaura-control-hover-bg);
+  border-color: var(--hakiaura-control-hover-border);
+  color: var(--foreground);
+}
+
+/* Long Code Block Sticky Collapse Bar */
+.hakiaura-code-fold-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 4px 10px;
+  background: color-mix(in srgb, var(--hakiaura-code-block-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--hakiaura-border-subtle);
+}
+
+.hakiaura-code-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid var(--hakiaura-control-border);
+  background: var(--hakiaura-control-bg);
+  color: var(--secondary-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.hakiaura-code-fold-btn:hover {
+  background: var(--hakiaura-control-hover-bg);
+  border-color: var(--hakiaura-control-hover-border);
+  color: var(--foreground);
+}
+
+html[data-hakiaura] pre[data-hakiaura-code-collapsed="1"] {
+  max-height: 156px !important;
+  overflow: hidden !important;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 52%, rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 52%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* Single-Tilde (~) Mis-strikethrough Visual Restoration */
+html[data-hakiaura] del[data-hakiaura-tilde-fix="1"] {
+  text-decoration: none !important;
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+html[data-hakiaura] del[data-hakiaura-tilde-fix="1"]::before,
+html[data-hakiaura] del[data-hakiaura-tilde-fix="1"]::after {
+  content: "~";
+}
+
+/* ============================================================================
+   Phase 3: Bottom Edge Semantic Aura (Home & Conversation) & Conv Particles
+   ============================================================================ */
+.hakiaura-conv-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hakiaura-edge-aura {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+  min-height: 140px;
+  max-height: 280px;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  contain: layout style;
+  opacity: 0.42;
+  background: radial-gradient(
+    72% 100% at 50% 105%,
+    rgba(var(--hakiaura-aura-primary-rgb), 0.16) 0%,
+    rgba(var(--hakiaura-aura-secondary-rgb), 0.07) 48%,
+    transparent 82%
+  );
+  transition: opacity 420ms ease, transform 420ms ease;
+}
+
+.hakiaura-edge-aura[data-phase="running"] {
+  opacity: 0.88;
+  background: radial-gradient(
+    76% 108% at 50% 104%,
+    rgba(var(--hakiaura-aura-primary-rgb), 0.24) 0%,
+    rgba(var(--hakiaura-aura-secondary-rgb), 0.13) 45%,
+    transparent 82%
+  );
+  animation: hakiauraEdgeAuraBreathe 3.6s ease-in-out infinite;
+}
+
+.hakiaura-edge-aura[data-phase="awaiting"] {
+  opacity: 0.92;
+  background: radial-gradient(
+    74% 106% at 50% 104%,
+    rgba(var(--hakiaura-gold-rgb), 0.26) 0%,
+    rgba(var(--hakiaura-warning-rgb), 0.12) 48%,
+    transparent 82%
+  );
+  animation: hakiauraEdgeAuraBreathe 3.0s ease-in-out infinite;
+}
+
+.hakiaura-edge-aura[data-phase="error"] {
+  opacity: 0.95;
+  background: radial-gradient(
+    76% 106% at 50% 104%,
+    rgba(var(--hakiaura-danger-rgb), 0.28) 0%,
+    rgba(var(--hakiaura-danger-rgb), 0.10) 50%,
+    transparent 82%
+  );
+}
+
+.hakiaura-edge-aura[data-phase="complete"] {
+  opacity: 0.85;
+  background: radial-gradient(
+    74% 106% at 50% 104%,
+    rgba(var(--hakiaura-success-rgb), 0.24) 0%,
+    rgba(var(--hakiaura-aura-secondary-rgb), 0.10) 50%,
+    transparent 82%
+  );
+}
+
+@keyframes hakiauraEdgeAuraBreathe {
+  0%, 100% {
+    opacity: 0.68;
+    transform: translateY(4px) scaleX(0.98);
+  }
+  50% {
+    opacity: 0.96;
+    transform: translateY(0) scaleX(1.02);
+  }
+}
+
+html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-edge-aura {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hakiaura-edge-aura {
+    animation: none !important;
+  }
 }

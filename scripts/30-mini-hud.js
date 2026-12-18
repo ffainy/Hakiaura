@@ -3,10 +3,29 @@
   if (!Hakiaura) return;
 
   const HUD_CLASS = 'hakiaura-mini-hud';
+  const PREF_TELEMETRY = 'composerTelemetry';
   const MIN_UPDATE_INTERVAL_MS = 2000;
+  const TRAJ_ACTIVE_MS = 2800;
+  const TRAJ_IDLE_MS = 6500;
+  const LS_CACHE_MS = 15000;
+
+  let telemetryEnabled = Hakiaura.getPref(PREF_TELEMETRY, true);
   let lastEvalAt = 0;
   let lastActiveLabel = '';
   let lastQuota = null;
+
+  // On-demand LS Fiber probe cache (zero background daemon!)
+  let cachedLsClientRef = null;
+  let cachedLsAt = 0;
+  let lastTrajAt = 0;
+  let lastTrajCid = '';
+  let trajInFlight = false;
+  let lastTrajMetrics = null; // { ctxPct, usedTokens, maxTokens, cachePct, ttftSec, tps, routedModel, mismatch }
+
+  // Hysteresis ResizeObserver for progressive compacting
+  let observedFooter = null;
+  let unsubFooterResize = null;
+  let currentTier = 0; // 0: full, 1: medium, 2: compact
 
   const normalizeName = (s) =>
     String(s || '')
@@ -15,6 +34,14 @@
       .replace(/\b(low|med(?:ium)?|high|max|xhigh|extra\s*high|default)\b/g, '')
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
+
+  const formatCompactTokens = (n) => {
+    const num = Number(n || 0);
+    if (!Number.isFinite(num) || num <= 0) return '0';
+    if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
+    if (num >= 1000) return `${Math.round(num / 1000)}k`;
+    return String(Math.round(num));
+  };
 
   const formatResetHint = (resetTime) => {
     if (!resetTime) return '';
@@ -56,9 +83,179 @@
     return 'low';
   };
 
+  const toneForCtxPct = (pct) => {
+    if (pct >= 85) return 'low';
+    if (pct >= 70) return 'warn';
+    if (pct >= 50) return 'mid';
+    return 'high';
+  };
+
   const getActiveLabel = (modelBtn) => {
     const fp = Hakiaura.getModelFiberProps(modelBtn);
     return String(fp?.selectedModel?.label || modelBtn?.getAttribute?.('data-model-label') || '').trim();
+  };
+
+  const resolveActiveCascadeId = () => {
+    try {
+      const store = Hakiaura.findHostReduxStore();
+      const st = store?.getState?.();
+      const cid =
+        st?.multiConvoLayout?.focusedPaneId ||
+        st?.conversation?.activeCascadeId ||
+        st?.cascade?.activeCascadeId ||
+        '';
+      if (cid) return String(cid);
+    } catch {}
+    const fromDom = document.querySelector('[data-cascade-id]')?.getAttribute('data-cascade-id');
+    if (fromDom) return fromDom;
+    const urlMatch = String(location.pathname || '').match(/\/c\/([a-zA-Z0-9_-]{8,})/);
+    return urlMatch ? urlMatch[1] : '';
+  };
+
+  // Discover host LS client via React Fiber Context (WeakRef + 15s cache, zero daemon needed)
+  const findHostLsClient = () => {
+    const now = Date.now();
+    const cached = cachedLsClientRef?.deref?.();
+    if (cached && now - cachedLsAt < LS_CACHE_MS) return cached;
+    try {
+      const rootEl = document.getElementById('root') || document.body?.firstElementChild;
+      if (!rootEl) return null;
+      const fk = Object.keys(rootEl).find((k) => k.startsWith('__reactContainer') || k.startsWith('__reactFiber'));
+      const start = fk ? rootEl[fk]?.current || rootEl[fk] : null;
+      if (!start) return null;
+
+      const queue = [start];
+      let visited = 0;
+      while (queue.length && visited < 8000) {
+        const f = queue.shift();
+        visited += 1;
+        const val = f?.memoizedProps?.value;
+        if (val && typeof val === 'object') {
+          const candidates = [val, val.client, val.lsClient, val.languageServerClient];
+          for (let i = 0; i < candidates.length; i += 1) {
+            const c = candidates[i];
+            if (c && typeof c.getCascadeTrajectory === 'function') {
+              cachedLsClientRef = typeof WeakRef === 'function' ? new WeakRef(c) : { deref: () => c };
+              cachedLsAt = now;
+              return c;
+            }
+          }
+        }
+        if (f?.child) queue.push(f.child);
+        if (f?.sibling) queue.push(f.sibling);
+      }
+    } catch {}
+    cachedLsAt = now;
+    return null;
+  };
+
+  const parseTrajectoryMetrics = (resp, activeLabel) => {
+    const traj = resp?.trajectory || resp;
+    const metas = Array.isArray(traj?.generatorMetadata) ? traj.generatorMetadata : [];
+    if (metas.length === 0) return null;
+
+    let latestUsage = null;
+    let totalPrompt = 0;
+    let totalCacheRead = 0;
+    let routedModel = '';
+    let latestTps = 0;
+    let latestTtft = 0;
+
+    for (let i = 0; i < metas.length; i += 1) {
+      const m = metas[i];
+      const chat = m?.chatModel || m;
+      const usage = chat?.usage || m?.usage;
+      if (usage) {
+        latestUsage = usage;
+        const inp = Number(usage.inputTokens || usage.promptTokens || 0);
+        const cache = Number(usage.cacheReadTokens || usage.cachedInputTokens || 0);
+        if (inp > 0) {
+          totalPrompt += inp;
+          totalCacheRead += cache;
+        }
+      }
+      if (chat?.model || m?.model) {
+        routedModel = String(chat?.model || m?.model);
+      }
+      const ttft = Number(chat?.timeToFirstTokenSeconds || m?.timeToFirstTokenSeconds || 0);
+      const dur = Number(chat?.durationSeconds || m?.durationSeconds || 0);
+      const outTok = Number(usage?.outputTokens || usage?.completionTokens || 0);
+      if (ttft > 0) latestTtft = ttft;
+      if (outTok > 10 && dur > 0.2) {
+        const genDur = Math.max(0.15, dur - ttft);
+        latestTps = Math.round(outTok / genDur);
+      }
+    }
+
+    const usedTokens = Number(
+      latestUsage?.contextTokens ||
+        latestUsage?.totalTokens ||
+        (Number(latestUsage?.inputTokens || 0) + Number(latestUsage?.outputTokens || 0)) ||
+        0,
+    );
+    const maxTokens = Number(latestUsage?.maxContextTokens || traj?.maxContextTokens || 0);
+    const ctxPct =
+      maxTokens > 0 && usedTokens > 0
+        ? Math.min(100, Math.max(1, Math.round((usedTokens / maxTokens) * 100)))
+        : null;
+    const cachePct = totalPrompt > 500 ? Math.min(100, Math.round((totalCacheRead / totalPrompt) * 100)) : null;
+
+    let mismatch = false;
+    if (routedModel && activeLabel) {
+      const normSelected = normalizeName(activeLabel);
+      const normRouted = normalizeName(routedModel);
+      const families = ['neon', 'carbon', 'hydrogen', 'argon', 'opus', 'sonnet', 'haiku', 'gemini', 'gpt'];
+      const selFam = families.find((f) => normSelected.includes(f));
+      const rtdFam = families.find((f) => normRouted.includes(f));
+      if (selFam && rtdFam && selFam !== rtdFam) mismatch = true;
+    }
+
+    if (ctxPct === null && cachePct === null && latestTps <= 0 && !mismatch) return null;
+    return {
+      ctxPct,
+      usedTokens,
+      maxTokens,
+      cachePct,
+      ttftSec: latestTtft > 0 ? Number(latestTtft.toFixed(1)) : null,
+      tps: latestTps > 0 ? latestTps : null,
+      routedModel,
+      mismatch,
+    };
+  };
+
+  const maybeProbeTrajectory = (activeLabel) => {
+    if (!telemetryEnabled || trajInFlight || Hakiaura.isWindowSleeping() || Hakiaura.destroyed) return;
+    const cid = resolveActiveCascadeId();
+    if (!cid) {
+      lastTrajCid = '';
+      lastTrajMetrics = null;
+      return;
+    }
+    const now = Date.now();
+    const isRunning = Boolean(Hakiaura.queryHost('cancelButton'));
+    const minWait = isRunning ? TRAJ_ACTIVE_MS : TRAJ_IDLE_MS;
+    if (cid === lastTrajCid && now - lastTrajAt < minWait) return;
+
+    const client = findHostLsClient();
+    if (!client) return;
+
+    trajInFlight = true;
+    lastTrajCid = cid;
+    lastTrajAt = now;
+    Promise.resolve()
+      .then(() => client.getCascadeTrajectory({ cascadeId: cid }))
+      .then((resp) => {
+        if (Hakiaura.destroyed || cid !== lastTrajCid) return;
+        const parsed = parseTrajectoryMetrics(resp, activeLabel);
+        if (parsed) {
+          lastTrajMetrics = parsed;
+          Hakiaura.scheduleSync();
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        trajInFlight = false;
+      });
   };
 
   const matchQuotaGroup = (groups, activeNorm) => {
@@ -95,7 +292,6 @@
     const activeLabel = activeLabelOverride ?? getActiveLabel(modelBtn);
     const activeNorm = normalizeName(activeLabel);
 
-    // 1. Prefer RTK Query `modelQuotaApi.queries`
     const queries = st.modelQuotaApi?.queries;
     if (queries && typeof queries === 'object') {
       let bestEntry = null;
@@ -137,13 +333,14 @@
           return {
             pct5h,
             pctWeek,
+            reset5h,
+            groups: bestEntry,
             tooltip: parts.join(' · '),
           };
         }
       }
     }
 
-    // 2. Fallback: passive `userStatus.cascadeModelConfigData.clientModelConfigs`
     const userStatus = st.userStatus?.userStatus || st.userStatus;
     const configs = userStatus?.cascadeModelConfigData?.clientModelConfigs;
     if (Array.isArray(configs) && configs.length > 0) {
@@ -157,6 +354,8 @@
         return {
           pct5h: pct,
           pctWeek: null,
+          reset5h: reset,
+          groups: null,
           tooltip: reset ? `${title} · 5h: ${pct}% left (${reset})` : `${title} · 5h: ${pct}% left`,
         };
       }
@@ -183,30 +382,105 @@
     const wrap = modelBtn.closest('.no-focus-agent-input');
     const parent = wrap?.parentElement || modelBtn.parentElement;
     const slot = wrap || modelBtn;
-    return parent ? { parent, slot, modelBtn } : null;
+    const footer = card.querySelector('.agy-composer-footer, [data-testid="input-box-bottom-toolbar"]') || card;
+    return parent ? { parent, slot, modelBtn, footer } : null;
   };
 
-  const buildSegment = (winKey, labelText, pct) => {
+  // Hysteresis width tier calculator (12px deadband prevents jitter near breakpoints)
+  const computeNextTier = (width, prev) => {
+    if (prev === 0) {
+      if (width < 384) return 2;
+      if (width < 514) return 1;
+      return 0;
+    }
+    if (prev === 1) {
+      if (width >= 526) return 0;
+      if (width < 384) return 2;
+      return 1;
+    }
+    if (width >= 526) return 0;
+    if (width >= 396) return 1;
+    return 2;
+  };
+
+  const bindFooterResize = (footer, pill) => {
+    if (observedFooter === footer) {
+      if (pill) pill.setAttribute('data-tier', String(currentTier));
+      return;
+    }
+    if (unsubFooterResize) {
+      unsubFooterResize();
+      unsubFooterResize = null;
+    }
+    observedFooter = footer;
+    if (!footer) return;
+    const applyWidth = (w) => {
+      const next = computeNextTier(w, currentTier);
+      if (next !== currentTier) {
+        currentTier = next;
+        document.querySelectorAll(`.${HUD_CLASS}`).forEach((el) => el.setAttribute('data-tier', String(currentTier)));
+      }
+    };
+    applyWidth(footer.getBoundingClientRect().width || 600);
+    if (pill) pill.setAttribute('data-tier', String(currentTier));
+    unsubFooterResize = Hakiaura.observeResize(footer, (entry) => {
+      applyWidth(entry.contentRect?.width || footer.getBoundingClientRect().width || 600);
+    });
+  };
+
+  const buildSep = (extraClass = '') => {
+    const sep = document.createElement('span');
+    sep.className = extraClass ? `hakiaura-mini-hud-sep ${extraClass}` : 'hakiaura-mini-hud-sep';
+    sep.setAttribute('aria-hidden', 'true');
+    return sep;
+  };
+
+  const buildSegment = (winKey, labelText, valText, tone, extraClass = '') => {
     const seg = document.createElement('span');
-    seg.className = 'hakiaura-mini-hud-seg';
+    seg.className = extraClass ? `hakiaura-mini-hud-seg ${extraClass}` : 'hakiaura-mini-hud-seg';
     seg.setAttribute('data-window', winKey);
-    seg.setAttribute('data-tone', toneForPct(pct));
+    seg.setAttribute('data-tone', tone);
 
     const dot = document.createElement('span');
     dot.className = 'hakiaura-mini-hud-dot';
     dot.setAttribute('aria-hidden', 'true');
     seg.appendChild(dot);
 
-    const lbl = document.createElement('span');
-    lbl.className = 'hakiaura-mini-hud-lbl';
-    lbl.textContent = labelText;
-    seg.appendChild(lbl);
+    if (labelText) {
+      const lbl = document.createElement('span');
+      lbl.className = 'hakiaura-mini-hud-lbl';
+      lbl.textContent = labelText;
+      seg.appendChild(lbl);
+    }
 
     const val = document.createElement('span');
     val.className = 'hakiaura-mini-hud-val';
-    val.textContent = `${pct}%`;
+    val.textContent = valText;
     seg.appendChild(val);
 
+    return seg;
+  };
+
+  const buildContextRingSeg = (ctxPct) => {
+    const seg = document.createElement('span');
+    seg.className = 'hakiaura-mini-hud-seg hakiaura-hud-ctx';
+    seg.setAttribute('data-tone', toneForCtxPct(ctxPct));
+
+    const r = 4.6;
+    const c = 2 * Math.PI * r;
+    const offset = c * (1 - ctxPct / 100);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '13');
+    svg.setAttribute('height', '13');
+    svg.setAttribute('viewBox', '0 0 14 14');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('hakiaura-hud-ring');
+    svg.innerHTML = `<circle cx="7" cy="7" r="${r}" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.8"/><circle cx="7" cy="7" r="${r}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" transform="rotate(-90 7 7)"/>`;
+
+    const val = document.createElement('span');
+    val.className = 'hakiaura-mini-hud-val';
+    val.textContent = `${ctxPct}%`;
+    seg.append(svg, val);
     return seg;
   };
 
@@ -224,17 +498,18 @@
       lastActiveLabel = activeLabel;
       lastEvalAt = now;
       const quota = readPassiveQuota(target.modelBtn, activeLabel);
-      if (quota) {
-        lastQuota = quota;
-      }
+      if (quota) lastQuota = quota;
     }
 
-    if (lastQuota === null) {
+    if (telemetryEnabled) {
+      maybeProbeTrajectory(activeLabel);
+    }
+
+    if (lastQuota === null && !lastTrajMetrics) {
       document.querySelectorAll(`.${HUD_CLASS}`).forEach((el) => el.remove());
       return;
     }
 
-    // Remove stray pills from other containers
     document.querySelectorAll(`.${HUD_CLASS}`).forEach((el) => {
       if (el.parentElement !== target.parent) el.remove();
     });
@@ -243,35 +518,112 @@
     if (!pill) {
       pill = document.createElement('span');
       pill.className = HUD_CLASS;
+      pill.setAttribute('data-hakiaura-own', '1');
       if (target.slot.nextSibling) target.parent.insertBefore(pill, target.slot.nextSibling);
       else target.parent.appendChild(pill);
     }
 
-    const sig = `${lastQuota.pct5h}|${lastQuota.pctWeek}|${lastQuota.tooltip}`;
+    bindFooterResize(target.footer, pill);
+
+    const m = telemetryEnabled ? lastTrajMetrics : null;
+    const tooltipParts = [];
+    if (m?.ctxPct != null) {
+      tooltipParts.push(`Context: ${m.ctxPct}% (${formatCompactTokens(m.usedTokens)} / ${formatCompactTokens(m.maxTokens)})`);
+    }
+    if (m?.cachePct != null) tooltipParts.push(`Cache: ${m.cachePct}%`);
+    if (m?.ttftSec != null || m?.tps != null) {
+      const sp = [m.ttftSec ? `TTFT ${m.ttftSec}s` : '', m.tps ? `${m.tps} tok/s` : ''].filter(Boolean).join(' · ');
+      if (sp) tooltipParts.push(sp);
+    }
+    if (m?.mismatch) tooltipParts.push(`Routed: ${m.routedModel}`);
+    if (lastQuota?.tooltip) tooltipParts.push(lastQuota.tooltip);
+    const fullTooltip = tooltipParts.join(' | ');
+
+    const sig = `${lastQuota?.pct5h}|${lastQuota?.pctWeek}|${m?.ctxPct}|${m?.cachePct}|${m?.tps}|${m?.ttftSec}|${m?.mismatch}|${fullTooltip}`;
     if (pill.getAttribute('data-hakiaura-hud-sig') === sig) return;
 
-    const minPct = lastQuota.pctWeek !== null ? Math.min(lastQuota.pct5h, lastQuota.pctWeek) : lastQuota.pct5h;
+    const minPct = lastQuota
+      ? lastQuota.pctWeek !== null
+        ? Math.min(lastQuota.pct5h, lastQuota.pctWeek)
+        : lastQuota.pct5h
+      : 100;
     Hakiaura.latestQuotaPct = minPct;
-    const outerTone = toneForPct(minPct);
+    const outerTone =
+      m?.ctxPct != null && m.ctxPct >= 85
+        ? 'low'
+        : m?.ctxPct != null && m.ctxPct >= 70 && minPct >= 35
+          ? 'warn'
+          : toneForPct(minPct);
 
     pill.setAttribute('data-tone', outerTone);
-    pill.setAttribute('title', lastQuota.tooltip);
+    pill.setAttribute('title', fullTooltip);
     pill.setAttribute('data-hakiaura-hud-sig', sig);
 
     const frag = document.createDocumentFragment();
-    frag.appendChild(buildSegment('5h', '5h', lastQuota.pct5h));
-    if (lastQuota.pctWeek !== null) {
-      const sep = document.createElement('span');
-      sep.className = 'hakiaura-mini-hud-sep';
-      sep.setAttribute('aria-hidden', 'true');
-      frag.appendChild(sep);
-      frag.appendChild(buildSegment('week', 'W', lastQuota.pctWeek));
+    let hasPrev = false;
+
+    if (m?.ctxPct != null) {
+      frag.appendChild(buildContextRingSeg(m.ctxPct));
+      hasPrev = true;
     }
+
+    if (lastQuota) {
+      if (hasPrev) frag.appendChild(buildSep());
+      frag.appendChild(buildSegment('5h', '5h', `${lastQuota.pct5h}%`, toneForPct(lastQuota.pct5h)));
+      hasPrev = true;
+      if (lastQuota.pctWeek !== null) {
+        frag.appendChild(buildSep('hakiaura-hud-tier-1'));
+        frag.appendChild(buildSegment('week', 'W', `${lastQuota.pctWeek}%`, toneForPct(lastQuota.pctWeek), 'hakiaura-hud-tier-1'));
+      }
+    }
+
+    if (m?.cachePct != null) {
+      if (hasPrev) frag.appendChild(buildSep('hakiaura-hud-tier-0'));
+      frag.appendChild(
+        buildSegment('cache', 'C', `${m.cachePct}%`, m.cachePct >= 50 ? 'high' : 'mid', 'hakiaura-hud-tier-0'),
+      );
+      hasPrev = true;
+    }
+
+    if (m?.tps != null) {
+      if (hasPrev) frag.appendChild(buildSep('hakiaura-hud-tier-0'));
+      const speedText = m.ttftSec ? `${m.ttftSec}s·${m.tps}t/s` : `${m.tps}t/s`;
+      frag.appendChild(buildSegment('speed', '', speedText, 'high', 'hakiaura-hud-tier-0 hakiaura-hud-speed'));
+      hasPrev = true;
+    }
+
+    if (m?.mismatch) {
+      if (hasPrev) frag.appendChild(buildSep());
+      const badge = document.createElement('span');
+      badge.className = 'hakiaura-hud-mismatch';
+      badge.textContent = '⚡';
+      badge.title = `实际路由模型：${m.routedModel}`;
+      frag.appendChild(badge);
+    }
+
     pill.replaceChildren(frag);
   };
 
+  Hakiaura.getTelemetrySnapshot = () => ({
+    quota: lastQuota,
+    trajectory: lastTrajMetrics,
+    activeLabel: lastActiveLabel,
+  });
+
+  const unsubPref = Hakiaura.onPrefChange(PREF_TELEMETRY, (v) => {
+    telemetryEnabled = Boolean(v);
+    syncMiniHud();
+  });
+
   Hakiaura.subscribeSync(syncMiniHud);
   Hakiaura.registerCleanup(() => {
+    unsubPref();
+    if (unsubFooterResize) {
+      unsubFooterResize();
+      unsubFooterResize = null;
+    }
+    observedFooter = null;
+    delete Hakiaura.getTelemetrySnapshot;
     document.querySelectorAll(`.${HUD_CLASS}`).forEach((el) => el.remove());
   });
 })();

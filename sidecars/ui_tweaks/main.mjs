@@ -42,7 +42,10 @@ const USER_AVATARS_DIR = join(USER_CONFIG_DIR, 'avatars');
 const LEGACY_CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
 const LEGACY_JS_FILE = join(PLUGIN_ROOT, 'custom.js');
 const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
-const POLL_MS = 3000;
+const POLL_MS_ACTIVE = 3000;
+const POLL_MS_STEADY = 6000;
+const MAX_DEFERRED_PER_DOC = 3;
+const TARGET_COOLDOWN_MS = 12_000;
 const HEALTH_POLL_MS = 30_000;
 const HEALTH_MAX_FAILURES = 4;
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
@@ -1365,6 +1368,7 @@ function startDaemon() {
   let currentPluginAssets = collectPluginToolbarAssets();
   let currentPluginAssetsHash = computeHash(JSON.stringify(currentPluginAssets));
   const sessions = new Map();
+  const targetStates = new Map(); // id -> { state, url, deferredCount, cooldownUntil }
   let pollTimer = null;
   let watchdogTimer = null;
   const watchers = [];
@@ -1372,8 +1376,15 @@ function startDaemon() {
   let healthFailures = 0;
   let polling = false;
 
+  const setTargetState = (id, patch) => {
+    const prev = targetStates.get(id) || { state: 'DISCOVERED', url: '', deferredCount: 0, cooldownUntil: 0 };
+    const next = { ...prev, ...patch };
+    targetStates.set(id, next);
+    return next;
+  };
+
   const injectEntry = async (entry, themeOnly = false) => {
-    if (stopping || !entry || entry.session.closed) return;
+    if (stopping || !entry || entry.session.closed) return null;
     const expr = entry.kind === 'git-tree'
       ? buildIframeStyleInjectExpression(currentTypo.gitTreeCss, TYPOGRAPHY_STYLE_ID, LEGACY_STYLE_IDS)
       : entry.kind === 'swarm'
@@ -1382,8 +1393,33 @@ function startDaemon() {
           ? buildThemeOnlyExpression(currentThemeBundle)
           : buildInjectExpression(currentThemeBundle, currentCss, currentJs, currentTypo.hostCss, currentPluginAssets);
     try {
-      await entry.session.evaluate(expr);
-    } catch {}
+      const res = await entry.session.evaluate(expr);
+      const status = res?.status || '';
+      if (entry.id) {
+        const cur = targetStates.get(entry.id) || { state: 'AWAITING_DOM', url: entry.target?.url || '', deferredCount: 0, cooldownUntil: 0 };
+        if (status === 'ok') {
+          setTargetState(entry.id, { state: 'INJECTED', deferredCount: 0, cooldownUntil: 0 });
+        } else if (status === 'skipped-non-host' || status === 'skipped-subframe') {
+          setTargetState(entry.id, { state: 'IGNORED', deferredCount: 0, cooldownUntil: 0 });
+          entry.session.close();
+          if (sessions.get(entry.id)?.session === entry.session) sessions.delete(entry.id);
+        } else if (status === 'deferred') {
+          const nextCount = cur.deferredCount + 1;
+          if (nextCount >= MAX_DEFERRED_PER_DOC) {
+            setTargetState(entry.id, {
+              state: 'COOLDOWN',
+              deferredCount: nextCount,
+              cooldownUntil: Date.now() + TARGET_COOLDOWN_MS,
+            });
+          } else {
+            setTargetState(entry.id, { state: 'AWAITING_DOM', deferredCount: nextCount });
+          }
+        }
+      }
+      return res;
+    } catch {
+      return null;
+    }
   };
 
   const applyThemeSelection = async (themeId = '', modelColorMode = '') => {
@@ -1460,6 +1496,12 @@ function startDaemon() {
   const attachTarget = async (target, kind) => {
     const id = target.id || target.webSocketDebuggerUrl;
     if (sessions.has(id) || stopping) return;
+    const st = targetStates.get(id);
+    if (st && st.url === target.url) {
+      if (st.state === 'IGNORED') return;
+      if (st.state === 'COOLDOWN' && Date.now() < st.cooldownUntil) return;
+    }
+    setTargetState(id, { state: 'AWAITING_DOM', url: target.url || '', deferredCount: 0, cooldownUntil: 0 });
     let session = null;
     try {
       session = await CdpSession.connect(target.webSocketDebuggerUrl);
@@ -1467,7 +1509,7 @@ function startDaemon() {
         session.close();
         return;
       }
-      const entry = { session, target, kind };
+      const entry = { id, session, target, kind };
       sessions.set(id, entry);
       session.onClose = () => {
         if (sessions.get(id)?.session === session) {
@@ -1485,17 +1527,23 @@ function startDaemon() {
         });
       }
       await injectEntry(entry);
+      if (entry.session.closed) return;
       session.on('Page.domContentEventFired', () => {
+        setTargetState(id, { state: 'AWAITING_DOM', deferredCount: 0, cooldownUntil: 0 });
         void injectEntry(entry);
       });
       session.on('Page.loadEventFired', () => {
-        void injectEntry(entry);
+        const cur = targetStates.get(id);
+        if (cur?.state !== 'IGNORED') {
+          void injectEntry(entry);
+        }
       });
     } catch {
       session?.close();
       if (sessions.get(id)?.session === session) {
         sessions.delete(id);
       }
+      setTargetState(id, { state: 'COOLDOWN', cooldownUntil: Date.now() + TARGET_COOLDOWN_MS });
     }
   };
 
@@ -1532,6 +1580,9 @@ function startDaemon() {
           entry.session.close();
           sessions.delete(id);
         }
+      }
+      for (const id of targetStates.keys()) {
+        if (!liveIds.has(id)) targetStates.delete(id);
       }
       for (const { target, kind } of wanted) {
         const id = target.id || target.webSocketDebuggerUrl;
@@ -1632,10 +1683,26 @@ function startDaemon() {
     ),
   );
 
-  // Keep pollTimer ref'd so the headless process stays alive without an HTTP server.
-  pollTimer = setInterval(() => {
-    void poll();
-  }, POLL_MS);
+  const hasInjectedHost = () => {
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // Adaptive poll timer (stays ref'd so the headless process stays alive without an HTTP server).
+  const scheduleNextPoll = () => {
+    if (stopping) return;
+    if (pollTimer !== null) clearTimeout(pollTimer);
+    const delay = hasInjectedHost() ? POLL_MS_STEADY : POLL_MS_ACTIVE;
+    pollTimer = setTimeout(async () => {
+      pollTimer = null;
+      await poll();
+      scheduleNextPoll();
+    }, delay);
+  };
 
   const ls = parseLsAddress(process.env.ANTIGRAVITY_LS_ADDRESS);
   if (ls) {
@@ -1658,7 +1725,7 @@ function startDaemon() {
     if (stopping) return;
     stopping = true;
     if (pollTimer !== null) {
-      clearInterval(pollTimer);
+      clearTimeout(pollTimer);
       pollTimer = null;
     }
     if (watchdogTimer !== null) {
@@ -1688,7 +1755,7 @@ function startDaemon() {
     });
   }
 
-  void poll();
+  void poll().finally(() => scheduleNextPoll());
 }
 
 if (process.argv.includes('--print-css')) {

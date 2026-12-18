@@ -110,7 +110,9 @@ html[data-hakiaura] body :is(
   div.agy-field,
   textarea.agy-textarea,
   .agy-select-trigger,
-  [data-base-ui-portal] input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], :not([type])):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"])
+  [data-base-ui-portal] input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], :not([type])):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]),
+  [role="dialog"]:not(.agy-overlay) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]):not(.hakiaura-own-input),
+  [data-hakiaura-settings-host="1"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea):not([data-testid="settings-search-input"])
 ) {
   background: var(--hakiaura-field-bg) !important;
   border: 1px solid var(--hakiaura-border-subtle) !important;
@@ -118,6 +120,39 @@ html[data-hakiaura] body :is(
   color: var(--foreground) !important;
   box-shadow: var(--hakiaura-field-inset-shadow) !important;
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease !important;
+}
+
+/* Native <select> option popup theme coherence (fixes Windows Electron white-on-dark popups) */
+html[data-hakiaura] body select {
+  color-scheme: inherit !important;
+}
+
+html[data-hakiaura] body select :is(option, optgroup) {
+  background-color: var(--hakiaura-select-option-bg) !important;
+  color: var(--hakiaura-select-option-fg) !important;
+}
+
+/* Native Range Sliders */
+html[data-hakiaura] body input[type="range"] {
+  accent-color: var(--hakiaura-range-thumb);
+  background: transparent;
+}
+
+html[data-hakiaura] body :is([role="dialog"], [data-hakiaura-settings-host="1"]) input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--hakiaura-range-track);
+}
+
+html[data-hakiaura] body :is([role="dialog"], [data-hakiaura-settings-host="1"]) input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: var(--hakiaura-range-thumb);
+  border: 2px solid var(--hakiaura-surface);
+  box-shadow: 0 1px 4px rgba(var(--hakiaura-shadow-rgb), 0.35);
 }
 
 html[data-hakiaura] body div.agy-field input {
@@ -165,20 +200,33 @@ html[data-hakiaura] body button[role="switch"] > span {
   box-shadow: 0 1px 3px rgba(var(--hakiaura-shadow-rgb), 0.36) !important;
 }
 
-/* Segmented Toggle Groups (e.g., Local/Remote, Diff Split/Unified) */
-html[data-hakiaura] body [data-slot="toggle-group"] {
+/* Segmented Toggle Groups (e.g., Local/Remote, Diff Split/Unified, [role="group"]) */
+html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings-host="1"] [role="group"]:has(> button + button)) {
   background: var(--hakiaura-recessed-soft-bg) !important;
   border: 1px solid var(--hakiaura-border-subtle) !important;
   border-radius: 10px !important;
   padding: 2px !important;
 }
 
-html[data-hakiaura] body [data-slot="toggle-group"] button {
+html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings-host="1"] [role="group"]:has(> button + button)) button {
+  position: relative !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
 }
 
-html[data-hakiaura] body [data-slot="toggle-group"] button:is([data-pressed], [aria-pressed="true"], [data-selected="true"], [data-state="on"]) {
+/* Hairline vertical separator between adjacent unselected segmented buttons */
+html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings-host="1"] [role="group"]) button:not([data-pressed]):not([aria-pressed="true"]):not([data-selected="true"]):not([data-state="on"]) + button:not([data-pressed]):not([aria-pressed="true"]):not([data-selected="true"]):not([data-state="on"])::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 24%;
+  height: 52%;
+  width: 1px;
+  background: var(--hakiaura-border-subtle);
+  pointer-events: none;
+}
+
+html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings-host="1"] [role="group"]) button:is([data-pressed], [aria-pressed="true"], [data-selected="true"], [data-state="on"]) {
   background: rgba(var(--hakiaura-accent-rgb), 0.18) !important;
   color: var(--foreground) !important;
   box-shadow:
@@ -361,4 +409,106 @@ html[data-hakiaura] body .agy-shortcut-keycap {
   background-color: var(--hakiaura-accent-bright) !important;
   color: var(--hakiaura-fg-on-accent) !important;
   box-shadow: 0 2px 8px rgba(var(--hakiaura-accent-rgb), 0.34) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   6. Edge-Case Host Components (Toasts, React Tooltips, Xterm, Action Rows)
+   ---------------------------------------------------------------------------- */
+html[data-hakiaura] body .toast-root {
+  position: relative !important;
+  background: var(--hakiaura-glass-float-surface) !important;
+  backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  border: 1px solid var(--hakiaura-glass-float-border) !important;
+  border-left: 3px solid var(--hakiaura-accent-bright) !important;
+  border-radius: var(--hakiaura-radius-overlay-md) !important;
+  box-shadow: var(--hakiaura-glass-float-shadow) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-hakiaura] body .reactTooltipComponenttooltip {
+  background: var(--hakiaura-tooltip-bg) !important;
+  backdrop-filter: blur(20px) saturate(1.6) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.6) !important;
+  border: 1px solid var(--hakiaura-glass-float-border) !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  color: var(--foreground) !important;
+  box-shadow: var(--hakiaura-tooltip-shadow) !important;
+}
+
+html[data-hakiaura] body .proceed-button {
+  background: var(--hakiaura-primary-btn-bg) !important;
+  border: 1px solid var(--hakiaura-primary-btn-border) !important;
+  color: var(--hakiaura-fg-on-primary-btn) !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  box-shadow: var(--hakiaura-primary-btn-shadow) !important;
+  transition: background 150ms ease, box-shadow 150ms ease, transform 120ms ease !important;
+}
+
+html[data-hakiaura] body .proceed-button:hover {
+  background: var(--hakiaura-primary-btn-hover-bg) !important;
+  border-color: var(--hakiaura-primary-btn-hover-border) !important;
+  box-shadow: var(--hakiaura-primary-btn-hover-shadow) !important;
+}
+
+html[data-hakiaura] body [data-testid="ask-question-option"] [data-testid$="-shortcut-badge"] {
+  background: var(--hakiaura-recessed-soft-bg) !important;
+  border: 1px solid var(--hakiaura-border-subtle) !important;
+  border-radius: var(--hakiaura-radius-xs) !important;
+  color: var(--secondary-foreground) !important;
+}
+
+html[data-hakiaura] body [data-testid="step-plan-chip"] {
+  background: var(--hakiaura-step-plan-bg) !important;
+  border: 1px solid var(--hakiaura-border-subtle) !important;
+  border-radius: var(--hakiaura-radius-pill) !important;
+  color: var(--secondary-foreground) !important;
+}
+
+html[data-hakiaura] body :is(
+  [data-testid="overview-decorator-row"],
+  [data-testid="system-message-row"]
+) {
+  border-color: var(--hakiaura-border-subtle) !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
+}
+
+html[data-hakiaura] body :is(
+  [data-testid="load-older-messages-button"],
+  [data-testid="empty-file-open-button"]
+) {
+  background: var(--hakiaura-control-bg) !important;
+  border: 1px solid var(--hakiaura-control-border) !important;
+  border-radius: var(--hakiaura-radius-pill) !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease !important;
+}
+
+html[data-hakiaura] body :is(
+  [data-testid="load-older-messages-button"],
+  [data-testid="empty-file-open-button"]
+):hover {
+  background: var(--hakiaura-control-hover-bg) !important;
+  border-color: var(--hakiaura-control-hover-border) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-hakiaura] body :is([data-peek-surface], .floating-comment-card) {
+  background: var(--hakiaura-glass-float-surface) !important;
+  backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  border: 1px solid var(--hakiaura-glass-float-border) !important;
+  border-radius: var(--hakiaura-radius-overlay-md) !important;
+  box-shadow: var(--hakiaura-glass-float-shadow) !important;
+}
+
+/* Integrated Xterm Terminal Surface & Viewport Blending */
+html[data-hakiaura] body .xterm,
+html[data-hakiaura] body .xterm-viewport {
+  background-color: var(--hakiaura-canvas) !important;
+}
+
+html[data-hakiaura] body .xterm-viewport::-webkit-scrollbar-thumb {
+  background: var(--hakiaura-scrollbar-thumb) !important;
+  border-radius: 999px !important;
 }

@@ -1081,3 +1081,289 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   position: relative !important;
   z-index: 12 !important;
 }
+
+/* ============================================================================
+   Phase 4: Enhanced Context Menu, On-Demand Outline Popover & Autoscroll Dot
+   ============================================================================ */
+.hakiaura-ctx-menu {
+  position: fixed;
+  z-index: 9993;
+  min-width: 214px;
+  max-width: 280px;
+  padding: 5px;
+  border-radius: var(--hakiaura-radius-overlay-md);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  box-shadow: var(--hakiaura-glass-float-shadow);
+  color: var(--foreground);
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: top left;
+  transition: opacity 120ms ease, transform 140ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-ctx-menu[data-open="1"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.hakiaura-ctx-rail {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 2px;
+}
+
+.hakiaura-ctx-rail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border-radius: var(--hakiaura-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--hakiaura-control-ink);
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+
+.hakiaura-ctx-rail-btn:not(:disabled):hover {
+  background: var(--hakiaura-item-active-bg);
+  border-color: var(--hakiaura-border-subtle);
+  color: var(--foreground);
+}
+
+.hakiaura-ctx-rail-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.hakiaura-ctx-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--hakiaura-border-subtle);
+}
+
+.hakiaura-ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--hakiaura-radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.hakiaura-ctx-item:not(:disabled):hover {
+  background: var(--hakiaura-item-active-bg);
+  box-shadow: var(--hakiaura-item-active-ring);
+}
+
+.hakiaura-ctx-item:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.hakiaura-ctx-item-hint {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.hakiaura-ctx-foot {
+  padding: 3px 9px 2px;
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+/* Outline Trigger & Popover */
+.hakiaura-outline-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--hakiaura-control-ink);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.hakiaura-outline-trigger:hover,
+.hakiaura-outline-trigger.is-active {
+  background: var(--hakiaura-control-hover-bg);
+  border-color: var(--hakiaura-control-hover-border);
+  color: var(--hakiaura-selected-accent);
+}
+
+.hakiaura-outline-panel {
+  position: fixed;
+  top: 54px;
+  right: 18px;
+  z-index: 9992;
+  width: 310px;
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border-radius: var(--hakiaura-radius-overlay-md);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  box-shadow: var(--hakiaura-glass-float-shadow);
+  color: var(--foreground);
+}
+
+.hakiaura-outline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.hakiaura-outline-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hakiaura-section-title-color);
+}
+
+.hakiaura-outline-action {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid var(--hakiaura-control-border);
+  background: var(--hakiaura-control-bg);
+  color: var(--secondary-foreground);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.hakiaura-outline-action:hover {
+  background: var(--hakiaura-control-hover-bg);
+  color: var(--foreground);
+}
+
+.hakiaura-outline-search {
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  margin-bottom: 8px;
+  border-radius: var(--hakiaura-radius-sm);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-field-bg);
+  color: var(--foreground);
+  font-size: 12px;
+  outline: none;
+}
+
+.hakiaura-outline-search:focus {
+  border-color: color-mix(in srgb, var(--hakiaura-accent) 58%, transparent);
+}
+
+.hakiaura-outline-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hakiaura-outline-item {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--hakiaura-radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.hakiaura-outline-item:hover {
+  background: var(--hakiaura-item-active-bg);
+}
+
+.hakiaura-outline-num {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--hakiaura-selected-accent);
+  min-width: 18px;
+}
+
+.hakiaura-outline-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hakiaura-outline-empty {
+  padding: 16px 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* One-shot Sonar Pulse on Turn Jump */
+@keyframes hakiauraTurnPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(var(--hakiaura-accent-bright-rgb), 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(var(--hakiaura-accent-bright-rgb), 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--hakiaura-accent-bright-rgb), 0);
+  }
+}
+
+.hakiaura-turn-pulse {
+  border-radius: var(--hakiaura-radius-md);
+  animation: hakiauraTurnPulse 720ms ease-out;
+}
+
+/* Middle-Click Autoscroll Origin Indicator */
+.hakiaura-autoscroll-dot {
+  position: fixed;
+  z-index: 9995;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  border: 1.5px solid var(--hakiaura-accent-bright);
+  background: var(--hakiaura-glass-float-surface);
+  box-shadow: var(--hakiaura-card-shadow-sm);
+  pointer-events: none;
+}
+
+.hakiaura-autoscroll-dot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--hakiaura-accent-bright);
+}

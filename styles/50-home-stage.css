@@ -12,7 +12,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] {
   overflow: hidden;
   pointer-events: none;
   user-select: none;
-  contain: strict;
+  contain: layout style;
 }
 
 .hakiaura-home-ripple-canvas {
@@ -202,7 +202,143 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
     animation: none !important;
   }
   .hakiaura-home-hero-main,
-  .hakiaura-home-hero-egg-badge {
+  .hakiaura-home-hero-egg-badge,
+  .hakiaura-home-status {
     transition: none !important;
   }
+}
+
+/* ============================================================================
+   Home Minimal Frosted Status Strip (Yields to Hakimi/SSR Stage When Active)
+   ============================================================================ */
+.hakiaura-home-status {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+  transition: opacity 260ms ease, transform 260ms ease;
+}
+
+.agy-home[data-hakiaura-stage-active="1"] .hakiaura-home-status {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+
+.hakiaura-home-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  box-shadow: var(--hakiaura-card-shadow-sm);
+  color: var(--secondary-foreground);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-home-status-pill:hover {
+  border-color: var(--hakiaura-border-strong);
+  transform: translateY(-0.5px);
+}
+
+.hakiaura-home-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hakiaura-home-status-dot {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 999px;
+  background: var(--hakiaura-hud-high-dot);
+}
+
+.hakiaura-home-status-dot[data-tone="mid"] { background: var(--hakiaura-hud-mid-dot); }
+.hakiaura-home-status-dot[data-tone="warn"] { background: var(--hakiaura-hud-warn-dot); }
+.hakiaura-home-status-dot[data-tone="low"] { background: var(--hakiaura-hud-low-dot); }
+
+.hakiaura-home-status-lbl {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.hakiaura-home-status-val {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.hakiaura-home-status-sep {
+  width: 1px;
+  height: 11px;
+  background: var(--hakiaura-border-subtle);
+}
+
+.hakiaura-home-status-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translate(-50%, -4px);
+  min-width: 248px;
+  padding: 10px 12px;
+  border-radius: var(--hakiaura-radius-overlay-md);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  box-shadow: var(--hakiaura-glass-float-shadow);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 30;
+  transition: opacity 160ms ease, transform 180ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-home-status-popover[data-open="1"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.hakiaura-home-status-pop-head {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hakiaura-section-title-color);
+  margin-bottom: 6px;
+}
+
+.hakiaura-home-status-pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--hakiaura-border-subtle);
+}
+
+.hakiaura-home-status-pop-name {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.hakiaura-home-status-pop-vals {
+  color: var(--secondary-foreground);
+}
+
+.hakiaura-home-status-pop-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hakiaura-border-subtle);
+  font-size: 11px;
+  color: var(--muted-foreground);
 }
