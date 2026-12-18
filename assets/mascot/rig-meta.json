@@ -1,0 +1,31 @@
+{
+  "logicalWidth": 72, "logicalHeight": 68,
+  "parts": {
+    "earL_normal": { "w": 14, "h": 18, "rx": 10, "ry": 14 },
+    "earR_normal": { "w": 14, "h": 17, "rx": 4, "ry": 14 },
+    "tail_idle": { "w": 18, "h": 24, "rx": 3, "ry": 20 },
+    "earL_droop": { "w": 16, "h": 12, "rx": 12, "ry": 8 },
+    "earR_droop": { "w": 16, "h": 12, "rx": 4, "ry": 8 },
+    "tail_swish": { "w": 19, "h": 23, "rx": 3, "ry": 18 },
+    "earL_perk": { "w": 14, "h": 18, "rx": 10, "ry": 15 },
+    "earR_perk": { "w": 13, "h": 18, "rx": 4, "ry": 15 },
+    "tail_droop": { "w": 13, "h": 18, "rx": 2, "ry": 12 },
+    "earL_flat": { "w": 18, "h": 11, "rx": 14, "ry": 7 },
+    "earR_flat": { "w": 18, "h": 12, "rx": 4, "ry": 7 },
+    "tail_bristle": { "w": 19, "h": 25, "rx": 3, "ry": 21 }
+  },
+  "anchors": {
+    "idle": { "earL": [22, 27], "earR": [46, 27], "tail": [55, 61] },
+    "listening": { "earL": [22, 29], "earR": [42, 27], "tail": [52, 61] },
+    "thinking": { "earL": [20, 25], "earR": [41, 26], "tail": [52, 61] },
+    "typing": { "earL": [26, 27], "earR": [46, 27], "tail": [54, 61] },
+    "working": { "earL": [22, 29], "earR": [46, 29], "tail": [54, 61] },
+    "happy": { "earL": [22, 30], "earR": [46, 30], "tail": [55, 61] },
+    "shy": { "earL": [24, 28], "earR": [44, 28], "tail": [52, 58] },
+    "sleeping": { "earL": [20, 34], "earR": [39, 31], "tail": [49, 58] },
+    "error": { "earL": [22, 28], "earR": [42, 28], "tail": [53, 61] },
+    "hiss": { "earL": [23, 29], "earR": [43, 29], "tail": [53, 61] },
+    "drag": { "earL": [23, 20], "earR": [38, 18], "tail": [40, 46] },
+    "eating": { "earL": [22, 27], "earR": [46, 27], "tail": [55, 61] }
+  }
+}

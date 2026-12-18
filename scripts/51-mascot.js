@@ -1,9 +1,10 @@
 /*
- * Hakiaura Core Desktop Mascot Engine — Hakimi V3 (AGY Desktop Exclusive)
- * - Dual Hakimi skins (default: hakimi-pixel 69x66, optional: hakimi chibi 276x264)
- * - Layered character rig: behind-head independent cat ears + foreground body/eyes
+ * Hakiaura Core Desktop Mascot Engine — Hakimi V4 Modular Rig (AGY Desktop Exclusive)
+ * - Dual Hakimi skins (default: hakimi-pixel 72x68 native grid-locked pixel art, optional: hakimi 288x272 HD chibi)
+ * - Full modular layered character rig: behind-body dynamic 4-state tail + independent 4-state cat ears + earless/tailless body
  * - Natural random blinking (half/full + double-blink + idle glance) decoupled from CSS motion
- * - Independent cat-ear micro-motion (spring physics for chibi, 3-frame hard-alpha sprites for pixel)
+ * - 4-state cat ears (normal/droop/perk/flat) & 4-state cat tail (idle/swish/droop/bristle):
+ *   native hard-alpha frame swaps on pixel skin, layered sprite swaps + spring physics on chibi skin
  * - Dual-pipeline head FX (19 hand-crafted 2x pixel sprite matrices vs smooth vector FX) + soft rounded bubble
  * - 12 real AGY desktop states x 3-5 variants + headpat rub, click, 4x tickle/hiss, collar drag, feed, quiet mode
  */
@@ -385,6 +386,12 @@
     if (skin.bodies) {
       for (const u of Object.values(skin.bodies)) if (u) urls.push(u);
     }
+    if (skin.parts) {
+      for (const group of Object.values(skin.parts)) {
+        if (!group) continue;
+        for (const u of Object.values(group)) if (u) urls.push(u);
+      }
+    }
     if (skin.ears) {
       for (const pair of Object.values(skin.ears)) {
         if (!pair) continue;
@@ -416,9 +423,11 @@
     lastVariantByKey: Object.create(null),
     lastClickIdx: -1,
     eyeFrame: '',
-    pxEarL: 0,
-    pxEarR: 0,
+    earStateL: 'normal',
+    earStateR: 'normal',
+    tailState: 'idle',
     earMood: 'normal',
+    tailMood: 'idle',
     timer: null,
     variantTimer: null,
     fxTimer: null,
@@ -428,6 +437,8 @@
     earAutoTimer: null,
     earSeqTimers: [],
     earAnims: [],
+    tailSeqTimers: [],
+    tailAnims: [],
     reactionClearTimer: null,
     bubbleTimer: null,
     clicks: [],
@@ -441,6 +452,7 @@
   const state = {
     root: null,
     rig: null,
+    tailImg: null,
     earL: null,
     earR: null,
     bodyImg: null,
@@ -457,7 +469,7 @@
   };
 
   /* ============================================================================
-     Layered Body & Ear Rendering
+     Layered Body, 4-State Cat Ears & 4-State Dynamic Tail Rendering
      ============================================================================ */
   const resolveBodySrc = (pose, eyeFrame) => {
     const bodies = skin.bodies || {};
@@ -468,30 +480,54 @@
     return bodies[pose] || bodies.idle || '';
   };
 
+  const placeModularPart = (el, partKey, anchorX, anchorY, src) => {
+    if (!el || !skin.partMeta) return;
+    const m = skin.partMeta[partKey];
+    if (!m) return;
+    const scale = Number.isFinite(skin.scale) ? skin.scale : 2;
+    const leftPx = Math.round((anchorX - m.rx) * scale);
+    const topPx = Math.round((anchorY - m.ry) * scale);
+    const wPx = Math.round(m.w * scale);
+    const hPx = Math.round(m.h * scale);
+    el.style.left = `${leftPx}px`;
+    el.style.top = `${topPx}px`;
+    el.style.width = `${wPx}px`;
+    el.style.height = `${hPx}px`;
+    el.style.transformOrigin = isPixelSkin()
+      ? 'center center'
+      : `${Math.round(m.rx * scale)}px ${Math.round(m.ry * scale)}px`;
+    if (src && el.src !== src) el.src = src;
+  };
+
   const refreshEars = () => {
     if (!state.earL || !state.earR) return;
     const pose = state.stage.pose || 'idle';
-    const pair = skin.ears?.[pose] || skin.ears?.idle;
-    if (!pair) return;
+    const parts = skin.parts;
+    const anchor = skin.anchors?.[pose] || skin.anchors?.idle;
+    if (!parts?.earL || !parts?.earR || !anchor) return;
 
+    const stL = parts.earL[state.stage.earStateL] ? state.stage.earStateL : 'normal';
+    const stR = parts.earR[state.stage.earStateR] ? state.stage.earStateR : 'normal';
     if (isPixelSkin()) {
-      state.earL.style.transformOrigin = 'center center';
-      state.earR.style.transformOrigin = 'center center';
       state.earL.style.transform = '';
       state.earR.style.transform = '';
-      const srcL = Array.isArray(pair.L) ? (pair.L[state.stage.pxEarL] || pair.L[0]) : pair.L;
-      const srcR = Array.isArray(pair.R) ? (pair.R[state.stage.pxEarR] || pair.R[0]) : pair.R;
-      if (srcL && state.earL.src !== srcL) state.earL.src = srcL;
-      if (srcR && state.earR.src !== srcR) state.earR.src = srcR;
-    } else {
-      const piv = skin.earPivots?.[pose] || skin.earPivots?.idle || { L: [44, 34], R: [87, 31] };
-      state.earL.style.transformOrigin = `${piv.L[0]}px ${piv.L[1]}px`;
-      state.earR.style.transformOrigin = `${piv.R[0]}px ${piv.R[1]}px`;
-      const srcL = typeof pair.L === 'string' ? pair.L : pair.L?.[0];
-      const srcR = typeof pair.R === 'string' ? pair.R : pair.R?.[0];
-      if (srcL && state.earL.src !== srcL) state.earL.src = srcL;
-      if (srcR && state.earR.src !== srcR) state.earR.src = srcR;
     }
+    placeModularPart(state.earL, `earL_${stL}`, anchor.earL[0], anchor.earL[1], parts.earL[stL]);
+    placeModularPart(state.earR, `earR_${stR}`, anchor.earR[0], anchor.earR[1], parts.earR[stR]);
+  };
+
+  const refreshTail = () => {
+    if (!state.tailImg) return;
+    const pose = state.stage.pose || 'idle';
+    const parts = skin.parts;
+    const anchor = skin.anchors?.[pose] || skin.anchors?.idle;
+    if (!parts?.tail || !anchor) return;
+
+    const st = parts.tail[state.stage.tailState] ? state.stage.tailState : 'idle';
+    if (isPixelSkin()) {
+      state.tailImg.style.transform = '';
+    }
+    placeModularPart(state.tailImg, `tail_${st}`, anchor.tail[0], anchor.tail[1], parts.tail[st]);
   };
 
   const refreshRigImages = () => {
@@ -499,6 +535,7 @@
     const src = resolveBodySrc(state.stage.pose || 'idle', state.stage.eyeFrame);
     if (src && state.bodyImg.src !== src) state.bodyImg.src = src;
     refreshEars();
+    refreshTail();
   };
 
   /* ============================================================================
@@ -586,7 +623,7 @@
   };
 
   /* ============================================================================
-     Independent Cat-Ear Physics & Pixel Micro-Frame Engine
+     Independent 4-State Cat-Ear & 4-State Dynamic Cat-Tail Engine
      ============================================================================ */
   const clearEarSeq = () => {
     for (const t of state.stage.earSeqTimers) clearTimeout(t);
@@ -597,25 +634,54 @@
     state.stage.earAnims = [];
   };
 
+  const clearTailSeq = () => {
+    for (const t of state.stage.tailSeqTimers) clearTimeout(t);
+    state.stage.tailSeqTimers = [];
+    for (const a of state.stage.tailAnims) {
+      try { a.cancel(); } catch {}
+    }
+    state.stage.tailAnims = [];
+  };
+
   const baseEarMoodFor = (stateKey, pose, variantId) => {
+    if (pose === 'error' || pose === 'hiss' || stateKey === 'cancelled') return 'flat';
     if (pose === 'shy' || pose === 'drag' || pose === 'sleeping' || stateKey === 'low-quota') return 'droop';
-    if (pose === 'error' || pose === 'hiss' || stateKey === 'cancelled') return 'shock';
     if (stateKey === 'listening' || stateKey === 'waiting' || stateKey === 'waking') return 'perk';
     if (stateKey === 'happy' || pose === 'eating' || variantId === 'music') return 'wiggle';
     if (stateKey === 'thinking' || stateKey === 'working') return 'radar';
     return 'normal';
   };
 
-  const runPixelEarLoop = (steps) => {
+  const baseTailMoodFor = (stateKey, pose, variantId) => {
+    if (pose === 'error' || pose === 'hiss' || stateKey === 'cancelled') return 'bristle';
+    if (pose === 'shy' || pose === 'drag' || pose === 'sleeping' || stateKey === 'low-quota') return 'droop';
+    if (stateKey === 'happy' || pose === 'eating' || variantId === 'music' || stateKey === 'waking') return 'swish';
+    return 'idle';
+  };
+
+  const runEarFrameLoop = (steps) => {
     let idx = 0;
     const tick = () => {
-      if (Hakiaura.destroyed || !isPixelSkin() || document.hidden || motionReduced()) return;
+      if (Hakiaura.destroyed || document.hidden || motionReduced()) return;
       const [l, r, ms] = steps[idx % steps.length];
-      state.stage.pxEarL = l;
-      state.stage.pxEarR = r;
+      state.stage.earStateL = l;
+      state.stage.earStateR = r;
       refreshEars();
       idx += 1;
       state.stage.earSeqTimers.push(setTimeout(tick, ms));
+    };
+    tick();
+  };
+
+  const runTailFrameLoop = (steps) => {
+    let idx = 0;
+    const tick = () => {
+      if (Hakiaura.destroyed || document.hidden || motionReduced()) return;
+      const [st, ms] = steps[idx % steps.length];
+      state.stage.tailState = st;
+      refreshTail();
+      idx += 1;
+      state.stage.tailSeqTimers.push(setTimeout(tick, ms));
     };
     tick();
   };
@@ -625,55 +691,122 @@
     state.stage.earMood = mood;
     if (!state.earL || !state.earR) return;
 
-    if (motionReduced()) {
-      state.stage.pxEarL = 0;
-      state.stage.pxEarR = 0;
-      state.earL.style.transform = '';
-      state.earR.style.transform = '';
-      refreshEars();
+    const staticSprite = mood === 'flat' ? 'flat'
+      : mood === 'droop' ? 'droop'
+      : mood === 'perk' || mood === 'wiggle' ? 'perk'
+      : 'normal';
+
+    state.stage.earStateL = staticSprite;
+    state.stage.earStateR = staticSprite;
+    state.earL.style.transform = '';
+    state.earR.style.transform = '';
+    refreshEars();
+
+    if (motionReduced() || document.hidden) return;
+
+    if (isPixelSkin()) {
+      if (mood === 'wiggle') runEarFrameLoop([['perk', 'normal', 260], ['normal', 'perk', 260]]);
+      else if (mood === 'radar') runEarFrameLoop([['perk', 'normal', 540], ['normal', 'perk', 540], ['droop', 'perk', 420], ['normal', 'normal', 760]]);
+      else if (mood === 'flat') runEarFrameLoop([['flat', 'flat', 140], ['droop', 'flat', 100], ['flat', 'droop', 100]]);
       return;
     }
 
+    // Chibi: combine native 4-state ear art with silky spring micro-motion around exact root pivot
+    try {
+      if (mood === 'wiggle') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(-7deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-7deg)' }], { duration: 720, iterations: Infinity, easing: 'ease-in-out' }),
+          state.earR.animate([{ transform: 'rotate(5deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(5deg)' }], { duration: 720, iterations: Infinity, easing: 'ease-in-out' }),
+        );
+      } else if (mood === 'radar') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(0deg)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }),
+          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(0deg)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out', delay: 340 }),
+        );
+      } else if (mood === 'flat') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(2deg)' }], { duration: 240, iterations: Infinity }),
+          state.earR.animate([{ transform: 'rotate(4deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-2deg)' }], { duration: 240, iterations: Infinity }),
+        );
+      } else if (mood === 'perk') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(3deg) translateY(-1px)' }, { transform: 'rotate(0deg)' }], { duration: 1900, iterations: Infinity, easing: 'ease-in-out' }),
+          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-3deg) translateY(-1px)' }, { transform: 'rotate(0deg)' }], { duration: 1900, iterations: Infinity, easing: 'ease-in-out' }),
+        );
+      } else if (mood === 'droop') {
+        state.stage.earAnims.push(
+          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(0deg)' }], { duration: 2800, iterations: Infinity, easing: 'ease-in-out' }),
+          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0deg)' }], { duration: 2800, iterations: Infinity, easing: 'ease-in-out' }),
+        );
+      }
+    } catch {}
+  };
+
+  const applyBaseTailPosture = (mood) => {
+    clearTailSeq();
+    state.stage.tailMood = mood;
+    if (!state.tailImg) return;
+
+    state.stage.tailState = mood;
+    state.tailImg.style.transform = '';
+    refreshTail();
+
+    if (motionReduced() || document.hidden) return;
+
     if (isPixelSkin()) {
-      if (mood === 'perk') { state.stage.pxEarL = 2; state.stage.pxEarR = 2; }
-      else if (mood === 'droop') { state.stage.pxEarL = 1; state.stage.pxEarR = 1; }
-      else { state.stage.pxEarL = 0; state.stage.pxEarR = 0; }
-      refreshEars();
-      if (!document.hidden) {
-        if (mood === 'wiggle') runPixelEarLoop([[1, 2, 260], [2, 1, 260]]);
-        else if (mood === 'radar') runPixelEarLoop([[2, 0, 520], [0, 2, 520], [1, 2, 420], [0, 0, 700]]);
-        else if (mood === 'shock') runPixelEarLoop([[2, 1, 95], [1, 2, 95], [2, 2, 95], [1, 1, 95]]);
+      if (mood === 'swish') {
+        runTailFrameLoop([['swish', 300], ['idle', 260]]);
+      } else if (mood === 'idle') {
+        runTailFrameLoop([['idle', 1650], ['swish', 520]]);
+      } else if (mood === 'bristle') {
+        try {
+          state.stage.tailAnims.push(
+            state.tailImg.animate([
+              { transform: 'translate(0px, 0px)' },
+              { transform: 'translate(2px, -2px)' },
+              { transform: 'translate(0px, 0px)' },
+              { transform: 'translate(-2px, 0px)' },
+            ], { duration: 280, iterations: Infinity, easing: 'steps(1)' }),
+          );
+        } catch {}
       }
       return;
     }
 
-    state.earL.style.transform = mood === 'perk'
-      ? 'rotate(6deg) translateY(-1px)'
-      : mood === 'droop'
-        ? 'rotate(-10deg) translateY(1.5px)'
-        : 'rotate(0deg)';
-    state.earR.style.transform = mood === 'perk'
-      ? 'rotate(-6deg) translateY(-1px)'
-      : mood === 'droop'
-        ? 'rotate(10deg) translateY(1.5px)'
-        : 'rotate(0deg)';
-
-    if (document.hidden) return;
+    // Chibi: smooth springy tail sway around tail root pivot
     try {
-      if (mood === 'wiggle') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(-8deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-8deg)' }], { duration: 760, iterations: Infinity, easing: 'ease-in-out' }),
-          state.earR.animate([{ transform: 'rotate(5deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(5deg)' }], { duration: 760, iterations: Infinity, easing: 'ease-in-out' }),
+      if (mood === 'swish') {
+        state.stage.tailAnims.push(
+          state.tailImg.animate([
+            { transform: 'rotate(-8deg)' },
+            { transform: 'rotate(10deg)' },
+            { transform: 'rotate(-8deg)' },
+          ], { duration: 760, iterations: Infinity, easing: 'ease-in-out' }),
         );
-      } else if (mood === 'radar') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(0deg)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }),
-          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0deg)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out', delay: 320 }),
+      } else if (mood === 'bristle') {
+        state.stage.tailAnims.push(
+          state.tailImg.animate([
+            { transform: 'rotate(-4deg) scale(1.03)' },
+            { transform: 'rotate(5deg) scale(1.05)' },
+            { transform: 'rotate(-5deg) scale(1.02)' },
+            { transform: 'rotate(3deg) scale(1.04)' },
+          ], { duration: 220, iterations: Infinity }),
         );
-      } else if (mood === 'shock') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(-6deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(4deg)' }], { duration: 240, iterations: Infinity }),
-          state.earR.animate([{ transform: 'rotate(6deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-4deg)' }], { duration: 240, iterations: Infinity }),
+      } else if (mood === 'droop') {
+        state.stage.tailAnims.push(
+          state.tailImg.animate([
+            { transform: 'rotate(-2deg)' },
+            { transform: 'rotate(3deg)' },
+            { transform: 'rotate(-2deg)' },
+          ], { duration: 3200, iterations: Infinity, easing: 'ease-in-out' }),
+        );
+      } else {
+        state.stage.tailAnims.push(
+          state.tailImg.animate([
+            { transform: 'rotate(-5deg)' },
+            { transform: 'rotate(6deg)' },
+            { transform: 'rotate(-5deg)' },
+          ], { duration: 2300, iterations: Infinity, easing: 'ease-in-out' }),
         );
       }
     } catch {}
@@ -688,16 +821,16 @@
 
     if (isPixelSkin()) {
       let seq = [];
-      if (action === 'twitchL') seq = [[1, 0, 85], [0, 0, 65], [1, 0, 80], [0, 0, 40]];
-      else if (action === 'twitchR') seq = [[0, 1, 85], [0, 0, 65], [0, 1, 80], [0, 0, 40]];
-      else if (action === 'perk') seq = [[2, 2, 340], [0, 0, 40]];
-      else if (action === 'radar') seq = [[2, 0, 320], [0, 2, 320], [1, 2, 280], [2, 1, 280], [0, 0, 40]];
+      if (action === 'twitchL') seq = [['droop', 'normal', 95], ['normal', 'normal', 70], ['droop', 'normal', 85], ['normal', 'normal', 40]];
+      else if (action === 'twitchR') seq = [['normal', 'droop', 95], ['normal', 'normal', 70], ['normal', 'droop', 85], ['normal', 'normal', 40]];
+      else if (action === 'perk') seq = [['perk', 'perk', 360], ['normal', 'normal', 40]];
+      else if (action === 'radar') seq = [['perk', 'normal', 320], ['normal', 'perk', 320], ['droop', 'perk', 280], ['perk', 'droop', 280], ['normal', 'normal', 40]];
       let acc = 0;
       for (const [l, r, ms] of seq) {
         state.stage.earSeqTimers.push(setTimeout(() => {
           if (Hakiaura.destroyed) return;
-          state.stage.pxEarL = l;
-          state.stage.pxEarR = r;
+          state.stage.earStateL = l;
+          state.stage.earStateR = r;
           refreshEars();
         }, acc));
         acc += ms;
@@ -728,15 +861,18 @@
         ], { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }));
         state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 420));
       } else if (action === 'perk') {
+        state.stage.earStateL = 'perk';
+        state.stage.earStateR = 'perk';
+        refreshEars();
         state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(9deg) translateY(-1.5px)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'ease-out' }),
-          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg) translateY(-1.5px)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'ease-out' }),
+          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(8deg) translateY(-1.5px)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'ease-out' }),
+          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-8deg) translateY(-1.5px)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'ease-out' }),
         );
         state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 540));
       } else if (action === 'radar') {
         state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-11deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' }),
-          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(9deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' }),
+          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' }),
+          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' }),
         );
         state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 1140));
       } else {
@@ -1218,6 +1354,7 @@
     }
     refreshRigImages();
     applyBaseEarPosture(baseEarMoodFor(stateKey, state.stage.pose, variant?.id));
+    applyBaseTailPosture(baseTailMoodFor(stateKey, state.stage.pose, variant?.id));
     startFx(variant?.fx || null);
     if (variant?.glance) triggerGlance();
   };
@@ -1590,6 +1727,11 @@
     rig.className = 'hakiaura-mascot-rig';
     rig.dataset.anim = 'breathe';
 
+    const tailImg = document.createElement('img');
+    tailImg.className = 'hakiaura-mascot-tail';
+    tailImg.alt = '';
+    tailImg.draggable = false;
+
     const earL = document.createElement('img');
     earL.className = 'hakiaura-mascot-ear hakiaura-mascot-ear-l';
     earL.alt = '';
@@ -1605,6 +1747,7 @@
     bodyImg.alt = '';
     bodyImg.draggable = false;
 
+    rig.appendChild(tailImg);
     rig.appendChild(earL);
     rig.appendChild(earR);
     rig.appendChild(bodyImg);
@@ -1725,7 +1868,7 @@
     hit.addEventListener('click', (ev) => ev.stopPropagation());
     root.appendChild(hit);
 
-    return { root, rig, earL, earR, bodyImg, fxLayer, bubble };
+    return { root, rig, tailImg, earL, earR, bodyImg, fxLayer, bubble };
   };
 
   const mountToAnchor = (card) => {
@@ -1733,6 +1876,7 @@
     const built = buildNode();
     state.root = built.root;
     state.rig = built.rig;
+    state.tailImg = built.tailImg;
     state.earL = built.earL;
     state.earR = built.earR;
     state.bodyImg = built.bodyImg;
@@ -1755,6 +1899,7 @@
     if (state.stage.earAutoTimer) clearTimeout(state.stage.earAutoTimer);
     clearBlinkSeq();
     clearEarSeq();
+    clearTailSeq();
     stopFx();
     state.root?.remove();
     if (state.anchor) {
@@ -1763,6 +1908,7 @@
     }
     state.root = null;
     state.rig = null;
+    state.tailImg = null;
     state.earL = null;
     state.earR = null;
     state.bodyImg = null;
@@ -1929,6 +2075,7 @@
         state.stage.press = null;
         clearBlinkSeq();
         clearEarSeq();
+        clearTailSeq();
         if (state.stage.fxTimer) {
           clearInterval(state.stage.fxTimer);
           state.stage.fxTimer = null;
@@ -1938,6 +2085,7 @@
         if (state.stage.fxKind) startFx(state.stage.fxKind);
         const curKey = state.stage.current?.key || 'idle';
         applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
+        applyBaseTailPosture(baseTailMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
         scheduleNextBlink();
         scheduleNextEarTwitch();
         if (!Hakiaura.destroyed) Hakiaura.scheduleSync();
