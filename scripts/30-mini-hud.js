@@ -13,6 +13,7 @@
   let lastEvalAt = 0;
   let lastActiveLabel = '';
   let lastQuota = null;
+  let prevQuotaTrack = null; // { groupKey, pct, mood, resetSoon }
 
   // On-demand LS Fiber probe cache (zero background daemon!)
   let cachedLsClientRef = null;
@@ -95,22 +96,26 @@
     return String(fp?.selectedModel?.label || modelBtn?.getAttribute?.('data-model-label') || '').trim();
   };
 
-  const resolveActiveCascadeId = () => {
+  const parseResetMs = (resetTime) => {
+    if (!resetTime) return null;
     try {
-      const store = Hakiaura.findHostReduxStore();
-      const st = store?.getState?.();
-      const cid =
-        st?.multiConvoLayout?.focusedPaneId ||
-        st?.conversation?.activeCascadeId ||
-        st?.cascade?.activeCascadeId ||
-        '';
-      if (cid) return String(cid);
-    } catch {}
-    const fromDom = document.querySelector('[data-cascade-id]')?.getAttribute('data-cascade-id');
-    if (fromDom) return fromDom;
-    const urlMatch = String(location.pathname || '').match(/\/c\/([a-zA-Z0-9_-]{8,})/);
-    return urlMatch ? urlMatch[1] : '';
+      const ts = typeof resetTime === 'string' ? Date.parse(resetTime) : Number(resetTime?.seconds || 0) * 1000;
+      if (!Number.isFinite(ts) || ts <= Date.now()) return null;
+      return Math.max(0, ts - Date.now());
+    } catch {
+      return null;
+    }
   };
+
+  const quotaMoodForPct = (pct) => {
+    if (pct == null) return 'ok';
+    if (pct <= 0) return 'empty';
+    if (pct <= 10) return 'critical';
+    if (pct <= 25) return 'low';
+    return 'ok';
+  };
+
+  const resolveActiveCascadeId = () => Hakiaura.resolveActiveCascadeId?.() || '';
 
   // Discover host LS client via React Fiber Context (WeakRef + 15s cache, zero daemon needed)
   const findHostLsClient = () => {
@@ -149,82 +154,137 @@
     return null;
   };
 
+  const detectModelMismatch = (routedModel, activeLabel) => {
+    if (!routedModel || !activeLabel) return false;
+    const normSelected = normalizeName(activeLabel);
+    const normRouted = normalizeName(routedModel);
+    const families = ['neon', 'carbon', 'hydrogen', 'argon', 'opus', 'sonnet', 'haiku', 'gemini', 'gpt'];
+    const selFam = families.find((f) => normSelected.includes(f));
+    const rtdFam = families.find((f) => normRouted.includes(f));
+    return Boolean(selFam && rtdFam && selFam !== rtdFam);
+  };
+
+  const parseDurationSec = (val) => {
+    if (typeof val === 'number') return Number.isFinite(val) && val > 0 ? val : 0;
+    const n = Number.parseFloat(String(val ?? ''));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+
   const parseTrajectoryMetrics = (resp, activeLabel) => {
     const traj = resp?.trajectory || resp;
     const metas = Array.isArray(traj?.generatorMetadata) ? traj.generatorMetadata : [];
     if (metas.length === 0) return null;
 
     let latestUsage = null;
+    let latestCtxWin = null;
     let totalPrompt = 0;
     let totalCacheRead = 0;
     let routedModel = '';
-    let latestTps = 0;
-    let latestTtft = 0;
+    const recentTtfts = [];
+    let recentStream = 0;
+    let recentOut = 0;
+    const recentStart = Math.max(0, metas.length - 6);
 
     for (let i = 0; i < metas.length; i += 1) {
       const m = metas[i];
       const chat = m?.chatModel || m;
       const usage = chat?.usage || m?.usage;
+      const ctxWin = chat?.chatStartMetadata?.contextWindowMetadata || null;
+      if (ctxWin?.maxContextTokens) latestCtxWin = ctxWin;
       if (usage) {
         latestUsage = usage;
         const inp = Number(usage.inputTokens || usage.promptTokens || 0);
         const cache = Number(usage.cacheReadTokens || usage.cachedInputTokens || 0);
-        if (inp > 0) {
-          totalPrompt += inp;
+        const tot = inp + cache;
+        if (tot > 0) {
+          totalPrompt += tot;
           totalCacheRead += cache;
         }
       }
-      if (chat?.model || m?.model) {
-        routedModel = String(chat?.model || m?.model);
+      if (chat?.modelDisplayName || chat?.model || m?.model) {
+        routedModel = String(chat?.modelDisplayName || chat?.model || m?.model);
       }
-      const ttft = Number(chat?.timeToFirstTokenSeconds || m?.timeToFirstTokenSeconds || 0);
-      const dur = Number(chat?.durationSeconds || m?.durationSeconds || 0);
-      const outTok = Number(usage?.outputTokens || usage?.completionTokens || 0);
-      if (ttft > 0) latestTtft = ttft;
-      if (outTok > 10 && dur > 0.2) {
-        const genDur = Math.max(0.15, dur - ttft);
-        latestTps = Math.round(outTok / genDur);
+      if (i >= recentStart) {
+        const ttft = parseDurationSec(chat?.timeToFirstToken ?? chat?.timeToFirstTokenSeconds ?? m?.timeToFirstTokenSeconds);
+        const stream = parseDurationSec(chat?.streamingDuration ?? chat?.durationSeconds ?? m?.durationSeconds);
+        const outTok = Number(usage?.outputTokens || usage?.completionTokens || 0);
+        if (ttft > 0) recentTtfts.push(ttft);
+        if (outTok > 0 && stream >= 0.4) {
+          recentStream += stream;
+          recentOut += outTok;
+        }
       }
     }
 
     const usedTokens = Number(
-      latestUsage?.contextTokens ||
+      latestCtxWin?.estimatedTokensUsed ||
+        latestUsage?.contextTokens ||
         latestUsage?.totalTokens ||
-        (Number(latestUsage?.inputTokens || 0) + Number(latestUsage?.outputTokens || 0)) ||
+        (Number(latestUsage?.inputTokens || 0) + Number(latestUsage?.cacheReadTokens || 0)) ||
         0,
     );
-    const maxTokens = Number(latestUsage?.maxContextTokens || traj?.maxContextTokens || 0);
+    const maxTokens = Number(latestCtxWin?.maxContextTokens || latestUsage?.maxContextTokens || traj?.maxContextTokens || 0);
     const ctxPct =
       maxTokens > 0 && usedTokens > 0
         ? Math.min(100, Math.max(1, Math.round((usedTokens / maxTokens) * 100)))
         : null;
     const cachePct = totalPrompt > 500 ? Math.min(100, Math.round((totalCacheRead / totalPrompt) * 100)) : null;
 
-    let mismatch = false;
-    if (routedModel && activeLabel) {
-      const normSelected = normalizeName(activeLabel);
-      const normRouted = normalizeName(routedModel);
-      const families = ['neon', 'carbon', 'hydrogen', 'argon', 'opus', 'sonnet', 'haiku', 'gemini', 'gpt'];
-      const selFam = families.find((f) => normSelected.includes(f));
-      const rtdFam = families.find((f) => normRouted.includes(f));
-      if (selFam && rtdFam && selFam !== rtdFam) mismatch = true;
+    let medianTtft = null;
+    if (recentTtfts.length > 0) {
+      recentTtfts.sort((a, b) => a - b);
+      const mid = recentTtfts.length >> 1;
+      const raw = recentTtfts.length % 2 ? recentTtfts[mid] : (recentTtfts[mid - 1] + recentTtfts[mid]) / 2;
+      medianTtft = Number(raw.toFixed(1));
     }
+    const avgTps = recentStream > 0 ? Math.round(recentOut / recentStream) : null;
+    const mismatch = detectModelMismatch(routedModel, activeLabel);
 
-    if (ctxPct === null && cachePct === null && latestTps <= 0 && !mismatch) return null;
+    if (ctxPct === null && cachePct === null && !avgTps && !mismatch) return null;
     return {
       ctxPct,
       usedTokens,
       maxTokens,
+      contextEstimated: false,
       cachePct,
-      ttftSec: latestTtft > 0 ? Number(latestTtft.toFixed(1)) : null,
-      tps: latestTps > 0 ? latestTps : null,
+      ttftSec: medianTtft,
+      tps: avgTps,
       routedModel,
       mismatch,
     };
   };
 
+  const resolveMetricsFromSidecarLs = (activeLabel) => {
+    const ls = Hakiaura.getLsState?.();
+    const s = ls?.connected ? ls.stats : null;
+    if (!s) return null;
+    const cid = resolveActiveCascadeId();
+    if (cid && s.cascadeId && s.cascadeId !== cid) return null;
+    const routed = s.model || s.routedModel || '';
+    const mismatch = detectModelMismatch(routed, activeLabel);
+    if (s.ctxPct == null && s.cachePct == null && !s.tps && !mismatch) return null;
+    return {
+      ctxPct: s.ctxPct ?? null,
+      usedTokens: s.usedTokens || 0,
+      maxTokens: s.maxTokens || 0,
+      contextEstimated: Boolean(s.contextEstimated),
+      cachePct: s.cachePct ?? null,
+      ttftSec: s.ttftSec ?? null,
+      tps: s.tps ?? null,
+      routedModel: routed,
+      mismatch,
+    };
+  };
+
   const maybeProbeTrajectory = (activeLabel) => {
-    if (!telemetryEnabled || trajInFlight || Hakiaura.isWindowSleeping() || Hakiaura.destroyed) return;
+    if (!telemetryEnabled || Hakiaura.destroyed) return;
+    // Prefer sidecar incremental LS stats (pure memory read, includes post-compaction estimation & median TTFT)
+    const fromLs = resolveMetricsFromSidecarLs(activeLabel);
+    if (fromLs) {
+      lastTrajMetrics = fromLs;
+      return;
+    }
+    if (trajInFlight || Hakiaura.isWindowSleeping()) return;
     const cid = resolveActiveCascadeId();
     if (!cid) {
       lastTrajCid = '';
@@ -261,12 +321,19 @@
   const matchQuotaGroup = (groups, activeNorm) => {
     if (!Array.isArray(groups) || groups.length === 0) return null;
     if (activeNorm) {
-      if (/\b(claude|opus|sonnet|haiku|gpt|openai)\b/.test(activeNorm)) {
-        const hit = groups.find((g) => /\b(claude|gpt)\b/.test(normalizeName(g.displayName || g.name)));
+      if (/\b(claude|opus|sonnet|haiku|gpt|openai|anthropic)\b/.test(activeNorm)) {
+        const hit = groups.find((g) => /\b(claude|gpt|third)\b/.test(normalizeName(g.displayName || g.name)));
         if (hit) return hit;
       }
-      if (/\b(gemini|orchestrator|neon|carbon|hydrogen|argon)\b/.test(activeNorm)) {
-        const hit = groups.find((g) => /\bgemini\b/.test(normalizeName(g.displayName || g.name)));
+      if (/\bargon\b/.test(activeNorm)) {
+        const hit = groups.find((g) => /\bargon\b/.test(normalizeName(g.displayName || g.name)));
+        if (hit) return hit;
+      }
+      if (/\b(gemini|orchestrator|neon|carbon|hydrogen)\b/.test(activeNorm)) {
+        const hit = groups.find((g) => {
+          const n = normalizeName(g.displayName || g.name);
+          return /\bgemini\b/.test(n) && !/\bargon\b/.test(n);
+        });
         if (hit) return hit;
       }
       const subHit = groups.find((g) => {
@@ -330,10 +397,16 @@
             const resetWeek = formatResetHint(bWeek?.resetTime);
             parts.push(resetWeek ? `Weekly: ${pctWeek}% left (${resetWeek})` : `Weekly: ${pctWeek}% left`);
           }
+          const reset5hMs = parseResetMs(b5h?.resetTime);
+          const resetWeekMs = bWeek && bWeek !== b5h ? parseResetMs(bWeek?.resetTime) : null;
+          const limitingResetMs =
+            pctWeek !== null && pctWeek < pct5h ? resetWeekMs : reset5hMs;
           return {
+            groupKey: gTitle,
             pct5h,
             pctWeek,
             reset5h,
+            limitingResetMs,
             groups: bestEntry,
             tooltip: parts.join(' · '),
           };
@@ -352,9 +425,11 @@
         const reset = formatResetHint(hit.quotaInfo.resetTime);
         const title = hit.label || 'Model';
         return {
+          groupKey: title,
           pct5h: pct,
           pctWeek: null,
           reset5h: reset,
+          limitingResetMs: parseResetMs(hit.quotaInfo.resetTime),
           groups: null,
           tooltip: reset ? `${title} · 5h: ${pct}% left (${reset})` : `${title} · 5h: ${pct}% left`,
         };
@@ -461,7 +536,7 @@
     return seg;
   };
 
-  const buildContextRingSeg = (ctxPct) => {
+  const buildContextRingSeg = (ctxPct, estimated = false) => {
     const seg = document.createElement('span');
     seg.className = 'hakiaura-mini-hud-seg hakiaura-hud-ctx';
     seg.setAttribute('data-tone', toneForCtxPct(ctxPct));
@@ -479,7 +554,7 @@
 
     const val = document.createElement('span');
     val.className = 'hakiaura-mini-hud-val';
-    val.textContent = `${ctxPct}%`;
+    val.textContent = estimated ? `~${ctxPct}%` : `${ctxPct}%`;
     seg.append(svg, val);
     return seg;
   };
@@ -528,7 +603,8 @@
     const m = telemetryEnabled ? lastTrajMetrics : null;
     const tooltipParts = [];
     if (m?.ctxPct != null) {
-      tooltipParts.push(`Context: ${m.ctxPct}% (${formatCompactTokens(m.usedTokens)} / ${formatCompactTokens(m.maxTokens)})`);
+      const estTag = m.contextEstimated ? ' est. post-compact' : '';
+      tooltipParts.push(`Context: ${m.contextEstimated ? '~' : ''}${m.ctxPct}% (${formatCompactTokens(m.usedTokens)} / ${formatCompactTokens(m.maxTokens)}${estTag})`);
     }
     if (m?.cachePct != null) tooltipParts.push(`Cache: ${m.cachePct}%`);
     if (m?.ttftSec != null || m?.tps != null) {
@@ -539,7 +615,7 @@
     if (lastQuota?.tooltip) tooltipParts.push(lastQuota.tooltip);
     const fullTooltip = tooltipParts.join(' | ');
 
-    const sig = `${lastQuota?.pct5h}|${lastQuota?.pctWeek}|${m?.ctxPct}|${m?.cachePct}|${m?.tps}|${m?.ttftSec}|${m?.mismatch}|${fullTooltip}`;
+    const sig = `${lastQuota?.pct5h}|${lastQuota?.pctWeek}|${m?.ctxPct}|${m?.contextEstimated ? 1 : 0}|${m?.cachePct}|${m?.tps}|${m?.ttftSec}|${m?.mismatch}|${fullTooltip}`;
     if (pill.getAttribute('data-hakiaura-hud-sig') === sig) return;
 
     const minPct = lastQuota
@@ -547,7 +623,29 @@
         ? Math.min(lastQuota.pct5h, lastQuota.pctWeek)
         : lastQuota.pct5h
       : 100;
+    const nextMood = lastQuota ? quotaMoodForPct(minPct) : 'ok';
     Hakiaura.latestQuotaPct = minPct;
+    Hakiaura.latestQuotaMood = nextMood;
+
+    if (lastQuota) {
+      const groupKey = lastQuota.groupKey || 'default';
+      const resetSoon =
+        lastQuota.limitingResetMs != null &&
+        lastQuota.limitingResetMs <= 20 * 60 * 1000 &&
+        minPct <= 50;
+      if (prevQuotaTrack && prevQuotaTrack.groupKey === groupKey) {
+        if (minPct - prevQuotaTrack.pct >= 12) {
+          Hakiaura.emitQuotaEvent?.({ type: 'quota_refilled', pct: minPct, prevPct: prevQuotaTrack.pct });
+        }
+        if (resetSoon && !prevQuotaTrack.resetSoon) {
+          Hakiaura.emitQuotaEvent?.({ type: 'reset_soon', pct: minPct, resetInMs: lastQuota.limitingResetMs });
+        }
+        if (nextMood !== prevQuotaTrack.mood) {
+          Hakiaura.emitQuotaEvent?.({ type: 'quota_mood_changed', mood: nextMood, pct: minPct });
+        }
+      }
+      prevQuotaTrack = { groupKey, pct: minPct, mood: nextMood, resetSoon };
+    }
     const outerTone =
       m?.ctxPct != null && m.ctxPct >= 85
         ? 'low'
@@ -563,7 +661,7 @@
     let hasPrev = false;
 
     if (m?.ctxPct != null) {
-      frag.appendChild(buildContextRingSeg(m.ctxPct));
+      frag.appendChild(buildContextRingSeg(m.ctxPct, Boolean(m.contextEstimated)));
       hasPrev = true;
     }
 
@@ -615,9 +713,12 @@
     syncMiniHud();
   });
 
+  const unsubLsUpdate = Hakiaura.onLsUpdate ? Hakiaura.onLsUpdate(() => syncMiniHud()) : () => {};
+
   Hakiaura.subscribeSync(syncMiniHud);
   Hakiaura.registerCleanup(() => {
     unsubPref();
+    unsubLsUpdate();
     if (unsubFooterResize) {
       unsubFooterResize();
       unsubFooterResize = null;

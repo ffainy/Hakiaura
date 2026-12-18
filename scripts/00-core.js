@@ -8,7 +8,13 @@
   const syncSubscribers = [];
   const themeListeners = [];
   const sleepListeners = [];
+  const lsListeners = [];
+  const lsEventListeners = [];
+  const quotaEventListeners = [];
   const prefListeners = new Map();
+
+  let lsState = null;
+  let lastPresenceSig = '';
 
   let started = false;
   let destroyed = false;
@@ -347,6 +353,7 @@
         console.warn('[hakiaura] sleep listener error:', err);
       }
     }
+    reportPresence();
   };
 
   const onVisibilityChange = () => {
@@ -576,6 +583,99 @@
 
   const reloadThemes = () => sendBridge({ action: 'reloadThemes' });
 
+  const resolveActiveCascadeId = () => {
+    try {
+      const store = findHostReduxStore();
+      const st = store?.getState?.();
+      const cid =
+        st?.multiConvoLayout?.focusedPaneId ||
+        st?.conversation?.activeCascadeId ||
+        st?.cascade?.activeCascadeId ||
+        '';
+      if (cid) return String(cid);
+    } catch {}
+    const fromDom = document.querySelector('[data-cascade-id]')?.getAttribute('data-cascade-id');
+    if (fromDom) return fromDom;
+    const urlMatch = String(location.pathname || '').match(/\/c\/([a-zA-Z0-9_-]{8,})/);
+    return urlMatch ? urlMatch[1] : '';
+  };
+
+  const reportPresence = () => {
+    if (destroyed) return;
+    const cascadeId = resolveActiveCascadeId();
+    const sig = `${isSleeping ? 1 : 0}|${cascadeId}`;
+    if (sig === lastPresenceSig) return;
+    if (sendBridge({ action: 'presence', sleeping: isSleeping, cascadeId })) {
+      lastPresenceSig = sig;
+    }
+  };
+
+  const getLsState = () => lsState;
+
+  const onLsUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    lsListeners.push(cb);
+    return () => {
+      const idx = lsListeners.indexOf(cb);
+      if (idx >= 0) lsListeners.splice(idx, 1);
+    };
+  };
+
+  const onLsEvent = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    lsEventListeners.push(cb);
+    return () => {
+      const idx = lsEventListeners.indexOf(cb);
+      if (idx >= 0) lsEventListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveLsSnapshot = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    const events = Array.isArray(payload.events) ? payload.events : [];
+    lsState = payload;
+    for (let i = 0; i < lsListeners.length; i += 1) {
+      try {
+        lsListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] ls listener error:', err);
+      }
+    }
+    if (events.length > 0) {
+      for (let e = 0; e < events.length; e += 1) {
+        const ev = events[e];
+        for (let i = 0; i < lsEventListeners.length; i += 1) {
+          try {
+            lsEventListeners[i](ev, payload);
+          } catch (err) {
+            console.warn('[hakiaura] ls event listener error:', err);
+          }
+        }
+      }
+    }
+    scheduleSync();
+  };
+
+  const onQuotaEvent = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    quotaEventListeners.push(cb);
+    return () => {
+      const idx = quotaEventListeners.indexOf(cb);
+      if (idx >= 0) quotaEventListeners.splice(idx, 1);
+    };
+  };
+
+  const emitQuotaEvent = (ev) => {
+    if (destroyed || !ev || typeof ev !== 'object') return;
+    for (let i = 0; i < quotaEventListeners.length; i += 1) {
+      try {
+        quotaEventListeners[i](ev);
+      } catch (err) {
+        console.warn('[hakiaura] quota event listener error:', err);
+      }
+    }
+  };
+
   const onThemeChange = (cb) => {
     if (typeof cb !== 'function') return () => {};
     themeListeners.push(cb);
@@ -604,6 +704,7 @@
   const runSync = () => {
     if (destroyed) return;
     lastSyncAt = Date.now();
+    reportPresence();
     for (let i = 0; i < syncSubscribers.length; i += 1) {
       try {
         syncSubscribers[i]();
@@ -697,6 +798,13 @@
     start,
     getModelFiberProps,
     findHostReduxStore,
+    resolveActiveCascadeId,
+    getLsState,
+    onLsUpdate,
+    onLsEvent,
+    receiveLsSnapshot,
+    onQuotaEvent,
+    emitQuotaEvent,
     isOwnNode,
     isInsideEditor,
     getThemeState,
@@ -759,6 +867,11 @@
     syncSubscribers.length = 0;
     themeListeners.length = 0;
     sleepListeners.length = 0;
+    lsListeners.length = 0;
+    lsEventListeners.length = 0;
+    quotaEventListeners.length = 0;
+    lsState = null;
+    lastPresenceSig = '';
     prefListeners.clear();
     settingsController = null;
     cachedReduxStore = null;

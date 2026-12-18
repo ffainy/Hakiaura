@@ -23,6 +23,7 @@ import {
   USER_THEMES_DIR,
   writePersistedState,
 } from './theme-engine.mjs';
+import { HakiauraLsMonitor } from './ls-monitor.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const THEME_STYLE_ID = 'hakiaura-theme';
@@ -1369,12 +1370,51 @@ function startDaemon() {
   let currentPluginAssetsHash = computeHash(JSON.stringify(currentPluginAssets));
   const sessions = new Map();
   const targetStates = new Map(); // id -> { state, url, deferredCount, cooldownUntil }
+  const sessionPresence = new Map(); // id -> { sleeping, cascadeId }
   let pollTimer = null;
   let watchdogTimer = null;
   const watchers = [];
   let reloadDebounce = null;
   let healthFailures = 0;
   let polling = false;
+
+  const broadcastLsSnapshot = (snapshot, onlyEntry = null) => {
+    if (!snapshot || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receiveLsSnapshot?.(${JSON.stringify(snapshot)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
+  const lsMonitor = new HakiauraLsMonitor({
+    onSnapshot: (snap) => broadcastLsSnapshot(snap),
+  });
+
+  const syncLsMonitorActive = () => {
+    if (stopping || !isPluginEnabled()) {
+      lsMonitor.setActive(false);
+      return;
+    }
+    let hasAwakeHost = false;
+    for (const entry of sessions.values()) {
+      if (entry.kind !== 'host' || entry.session.closed) continue;
+      if (targetStates.get(entry.id)?.state !== 'INJECTED') continue;
+      const pres = sessionPresence.get(entry.id);
+      if (!pres || !pres.sleeping) {
+        hasAwakeHost = true;
+        break;
+      }
+    }
+    lsMonitor.setActive(hasAwakeHost);
+  };
 
   const setTargetState = (id, patch) => {
     const prev = targetStates.get(id) || { state: 'DISCOVERED', url: '', deferredCount: 0, cooldownUntil: 0 };
@@ -1399,6 +1439,9 @@ function startDaemon() {
         const cur = targetStates.get(entry.id) || { state: 'AWAITING_DOM', url: entry.target?.url || '', deferredCount: 0, cooldownUntil: 0 };
         if (status === 'ok') {
           setTargetState(entry.id, { state: 'INJECTED', deferredCount: 0, cooldownUntil: 0 });
+          syncLsMonitorActive();
+          const latestLs = lsMonitor.getLatestSnapshot();
+          if (latestLs) broadcastLsSnapshot(latestLs, entry);
         } else if (status === 'skipped-non-host' || status === 'skipped-subframe') {
           setTargetState(entry.id, { state: 'IGNORED', deferredCount: 0, cooldownUntil: 0 });
           entry.session.close();
@@ -1449,7 +1492,7 @@ function startDaemon() {
     if (tasks.length > 0) await Promise.allSettled(tasks);
   };
 
-  const handleBridgePayload = (payloadStr) => {
+  const handleBridgePayload = (payloadStr, sessionId = '') => {
     let msg;
     try {
       msg = JSON.parse(String(payloadStr || ''));
@@ -1467,6 +1510,17 @@ function startDaemon() {
       }
     } else if (msg.action === 'reloadThemes') {
       void applyThemeSelection('', '');
+    } else if (msg.action === 'presence') {
+      if (sessionId) {
+        sessionPresence.set(sessionId, {
+          sleeping: Boolean(msg.sleeping),
+          cascadeId: typeof msg.cascadeId === 'string' ? msg.cascadeId.trim() : '',
+        });
+      }
+      if (typeof msg.cascadeId === 'string' && msg.cascadeId.trim()) {
+        lsMonitor.setFocusedCascade(msg.cascadeId.trim());
+      }
+      syncLsMonitorActive();
     }
   };
 
@@ -1490,7 +1544,9 @@ function startDaemon() {
     for (const [id, entry] of sessions.entries()) {
       entry.session.close();
       sessions.delete(id);
+      sessionPresence.delete(id);
     }
+    syncLsMonitorActive();
   };
 
   const attachTarget = async (target, kind) => {
@@ -1514,6 +1570,8 @@ function startDaemon() {
       session.onClose = () => {
         if (sessions.get(id)?.session === session) {
           sessions.delete(id);
+          sessionPresence.delete(id);
+          syncLsMonitorActive();
         }
       };
       await session.send('Page.enable').catch(() => {});
@@ -1522,7 +1580,7 @@ function startDaemon() {
         await session.send('Runtime.addBinding', { name: CDP_BRIDGE_NAME }).catch(() => {});
         session.on('Runtime.bindingCalled', (params) => {
           if (params?.name === CDP_BRIDGE_NAME) {
-            handleBridgePayload(params.payload);
+            handleBridgePayload(params.payload, id);
           }
         });
       }
@@ -1736,6 +1794,8 @@ function startDaemon() {
       clearTimeout(reloadDebounce);
       reloadDebounce = null;
     }
+    lsMonitor.stop();
+    sessionPresence.clear();
     for (const w of watchers) {
       try { w.close(); } catch {}
     }

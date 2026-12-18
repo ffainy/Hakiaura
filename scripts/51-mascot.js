@@ -18,6 +18,7 @@
   const QUIET_STORAGE_KEY = 'hakiaura:mascot-quiet';
   const LEGACY_QUIET_STORAGE_KEY = 'agy-ui-tweaks:mascot-quiet';
   const HIDE_STORAGE_KEY = 'hakiaura:mascot-hidden';
+  const SCALE_STORAGE_KEY = 'hakiaura:mascot-scale';
   const DEFAULT_SKIN = 'hakimi-pixel';
 
   const MIN_SHOW_MS = 900;
@@ -25,12 +26,59 @@
   const LISTENING_HOLD_MS = 2600;
   const LONG_TASK_MS = 25000;
   const REACTION_PRIORITY = 10;
+  const MAX_CLONES = 5;
+  const RIVAL_COOLDOWN_MS = 180 * 60 * 1000;
+  const BACK_COOLDOWN_MS = 60 * 60 * 1000;
+  const SUBAGENT_BUBBLE_COOLDOWN_MS = 4 * 60 * 1000;
 
   const MOMENTS = {
-    error:     { state: 'error',     priority: 8, holdMs: 4800 },
-    cancelled: { state: 'cancelled', priority: 7, holdMs: 3600 },
-    happy:     { state: 'happy',     priority: 5, holdMs: 4400 },
+    error:      { state: 'error',      priority: 8, holdMs: 4800 },
+    cancelled:  { state: 'cancelled',  priority: 7, holdMs: 3600 },
+    compacting: { state: 'compacting', priority: 7, holdMs: 5200 },
+    happy:      { state: 'happy',      priority: 5, holdMs: 4400 },
   };
+
+  // Built-in variants for LS fine-grained & special states (skin.variants[key] takes precedence if present)
+  const EXTRA_VARIANTS = {
+    delegating: [
+      { id: 'swarm-lead', name: '分身总指挥', pose: 'happy', anim: 'cheer', fx: 'swarm-stars' },
+      { id: 'swarm-watch', name: '监工小分身', pose: 'listening', anim: 'sway', fx: 'swarm-stars' },
+    ],
+    drawing: [
+      { id: 'paint-brush', name: '挥毫画画中', pose: 'working', anim: 'draw', fx: 'palette' },
+      { id: 'paint-joy', name: '调色灵感爆发', pose: 'happy', anim: 'draw', fx: 'palette' },
+    ],
+    compacting: [
+      { id: 'compact-squish', name: '压实上下文行李箱', pose: 'working', anim: 'squish', fx: 'compact' },
+    ],
+    reading: [
+      { id: 'read-inspect', name: '翻阅源码中', pose: 'thinking', anim: 'tilt', fx: 'magnifier' },
+      { id: 'read-focus', name: '细读上下文', pose: 'working', anim: 'lean', fx: 'magnifier' },
+    ],
+    writing: [
+      { id: 'write-code', name: '奋笔疾书改代码', pose: 'typing', anim: 'type', fx: 'code-rain' },
+      { id: 'write-rush', name: '火力全开敲键盘', pose: 'typing', anim: 'rush', fx: 'token-stream' },
+    ],
+    running: [
+      { id: 'run-cmd', name: '终端执行中', pose: 'working', anim: 'work', fx: 'terminal' },
+      { id: 'run-bolt', name: '跑测试验证中', pose: 'working', anim: 'rush', fx: 'spark-rush' },
+    ],
+    searching: [
+      { id: 'search-radar', name: '雷达全开检索中', pose: 'listening', anim: 'sway', fx: 'radar' },
+      { id: 'search-web', name: '翻资料查情报', pose: 'thinking', anim: 'tilt', fx: 'magnifier' },
+    ],
+    sulk: [
+      { id: 'sulk-pout', name: '生闷气中', pose: 'shy', anim: 'sulk', fx: 'rain-cloud' },
+    ],
+  };
+
+  const CLONE_SLOTS = [
+    { x: -64, y: -12, delay: '0s' },
+    { x: 64,  y: -16, delay: '-0.55s' },
+    { x: -52, y: -56, delay: '-1.05s' },
+    { x: 52,  y: -58, delay: '-1.55s' },
+    { x: 0,   y: -76, delay: '-0.8s' },
+  ];
 
   const GEMINI_COLORS = ['#9ca8ff', '#f376b8', '#f4c85b', '#72d19e'];
   const CODE_TOKENS = ['const', '=>', '{}', '01', 'async', 'await', '<✦/>', 'fn()', '&&'];
@@ -283,6 +331,55 @@
       ],
       pal: { '1': '#2e2230', '2': '#d8b48c', 'W': '#fff6e8' },
     },
+    palette: {
+      grid: [
+        '..11111..',
+        '.122R2Y1.',
+        '12B2222G1',
+        '122211221',
+        '12P21.121',
+        '.1222221.',
+        '..11111..',
+      ],
+      pal: { '1': '#2f2238', '2': '#f2d9b8', 'R': '#ff6b8b', 'Y': '#ffd452', 'G': '#72d19e', 'B': '#74c8ff', 'P': '#c996ff' },
+    },
+    compact: {
+      grid: [
+        '...111...',
+        '..12221..',
+        '.1222221.',
+        '...121...',
+        '111111111',
+        '1BBBBBBB1',
+        '1BWWWWW11',
+        '111111111',
+      ],
+      pal: { '1': '#26243d', '2': '#72d19e', 'B': '#9ca8ff', 'W': '#ffffff' },
+    },
+    steam: {
+      grid: [
+        '..111....',
+        '.1WWW11..',
+        '1WWWWW11.',
+        '1WWWWWWW1',
+        '.11WWWWW1',
+        '...11111.',
+      ],
+      pal: { '1': '#6e5266', 'W': '#fff2f6' },
+    },
+    'swarm-star': {
+      grid: [
+        '...1...',
+        '..121..',
+        '112W211',
+        '..121..',
+        '...1...',
+        '.1...1.',
+        '1B1.1G1',
+        '.1...1.',
+      ],
+      pal: { '1': '#2a2240', '2': '#f4c85b', 'W': '#ffffff', 'B': '#9ca8ff', 'G': '#72d19e' },
+    },
   };
 
   const pixelSpriteCache = new Map();
@@ -358,6 +455,21 @@
   const writeHiddenMode = (val) => {
     try {
       localStorage.setItem(HIDE_STORAGE_KEY, val ? '1' : '0');
+    } catch {}
+  };
+
+  const readUserScale = () => {
+    try {
+      const raw = Number(localStorage.getItem(SCALE_STORAGE_KEY));
+      if (Number.isFinite(raw) && raw >= 0.6 && raw <= 1.5) return Math.round(raw * 20) / 20;
+    } catch {}
+    return 1;
+  };
+
+  const writeUserScale = (val) => {
+    try {
+      if (Math.abs(val - 1) < 0.01) localStorage.removeItem(SCALE_STORAGE_KEY);
+      else localStorage.setItem(SCALE_STORAGE_KEY, String(Math.round(val * 20) / 20));
     } catch {}
   };
 
@@ -441,12 +553,21 @@
     tailAnims: [],
     reactionClearTimer: null,
     bubbleTimer: null,
+    sulkTimer: null,
     clicks: [],
     press: null,
     petAccum: 0,
     lastPetX: null,
     lastPetAt: 0,
+    petStreak: 0,
+    lastPetStreakAt: 0,
+    annoyance: 0,
+    annoyanceAt: now,
+    sulking: false,
     keyTickCount: 0,
+    subagentCount: 0,
+    previewSubagentCount: null,
+    previewState: null,
   });
 
   const state = {
@@ -456,6 +577,7 @@
     earL: null,
     earR: null,
     bodyImg: null,
+    clonesLayer: null,
     fxLayer: null,
     bubble: null,
     menu: null,
@@ -463,6 +585,11 @@
     wasRunning: false,
     runStartedAt: 0,
     lastCancelClickAt: 0,
+    lastModelFamily: '',
+    lastRivalAt: 0,
+    lastBackAt: 0,
+    lastSubagentBubbleAt: 0,
+    userScale: readUserScale(),
     quietMode: readQuietMode(),
     hidden: readHiddenMode(),
     stage: freshStage(Date.now()),
@@ -643,20 +770,82 @@
     state.stage.tailAnims = [];
   };
 
+  const quotaMood = () => {
+    const m = Hakiaura.latestQuotaMood;
+    if (m === 'empty' || m === 'critical' || m === 'low' || m === 'ok') return m;
+    const pct = Hakiaura.latestQuotaPct;
+    if (typeof pct !== 'number' || !Number.isFinite(pct)) return 'ok';
+    if (pct <= 0) return 'empty';
+    if (pct <= 10) return 'critical';
+    if (pct <= 25) return 'low';
+    return 'ok';
+  };
+
   const baseEarMoodFor = (stateKey, pose, variantId) => {
-    if (pose === 'error' || pose === 'hiss' || stateKey === 'cancelled') return 'flat';
-    if (pose === 'shy' || pose === 'drag' || pose === 'sleeping' || stateKey === 'low-quota') return 'droop';
-    if (stateKey === 'listening' || stateKey === 'waiting' || stateKey === 'waking') return 'perk';
-    if (stateKey === 'happy' || pose === 'eating' || variantId === 'music') return 'wiggle';
-    if (stateKey === 'thinking' || stateKey === 'working') return 'radar';
+    if (pose === 'error' || pose === 'hiss' || stateKey === 'cancelled' || variantId === 'puffed' || variantId === 'jealous') return 'flat';
+    if (pose === 'shy' || pose === 'drag' || pose === 'sleeping' || stateKey === 'low-quota' || stateKey === 'sulk') return 'droop';
+    if (stateKey === 'listening' || stateKey === 'waiting' || stateKey === 'waking' || stateKey === 'delegating' || stateKey === 'compacting') return 'perk';
+    if (stateKey === 'happy' || pose === 'eating' || variantId === 'music' || stateKey === 'drawing') return 'wiggle';
+    const qm = quotaMood();
+    if (qm === 'critical' || qm === 'empty') return 'droop';
+    if (qm === 'low' && stateKey === 'idle') return 'droop';
+    if (stateKey === 'thinking' || stateKey === 'working' || stateKey === 'reading' || stateKey === 'searching') return 'radar';
     return 'normal';
   };
 
   const baseTailMoodFor = (stateKey, pose, variantId) => {
-    if (pose === 'error' || pose === 'hiss' || stateKey === 'cancelled') return 'bristle';
-    if (pose === 'shy' || pose === 'drag' || pose === 'sleeping' || stateKey === 'low-quota') return 'droop';
-    if (stateKey === 'happy' || pose === 'eating' || variantId === 'music' || stateKey === 'waking') return 'swish';
+    if (pose === 'error' || pose === 'hiss' || stateKey === 'cancelled' || variantId === 'jealous') return 'bristle';
+    if (pose === 'shy' || pose === 'drag' || pose === 'sleeping' || stateKey === 'low-quota' || stateKey === 'sulk') return 'droop';
+    if (stateKey === 'happy' || pose === 'eating' || variantId === 'music' || stateKey === 'waking' || stateKey === 'delegating' || stateKey === 'drawing') return 'swish';
+    const qm = quotaMood();
+    if (qm === 'critical' || qm === 'empty') return 'droop';
     return 'idle';
+  };
+
+  /* ============================================================================
+     Mini Hakimi Clones (Swarm / Subagent Companions)
+     ============================================================================ */
+  const renderClones = (count) => {
+    const layer = state.clonesLayer;
+    if (!layer) return;
+    const curKey = state.stage.current?.key || 'idle';
+    const suppressed =
+      count <= 0 ||
+      state.quietMode ||
+      document.hidden ||
+      Hakiaura.isWindowSleeping?.() ||
+      curKey === 'sleeping' ||
+      curKey === 'error';
+    const visibleCount = suppressed ? 0 : Math.min(MAX_CLONES, count);
+    const extra = suppressed ? 0 : Math.max(0, count - MAX_CLONES);
+    const sig = `${activeName}|${visibleCount}|${extra}`;
+    if (layer.getAttribute('data-clone-sig') === sig) return;
+    layer.setAttribute('data-clone-sig', sig);
+    layer.replaceChildren();
+    if (visibleCount <= 0) return;
+
+    const src = skin.bodies?.happy || skin.bodies?.idle || '';
+    if (!src) return;
+    for (let i = 0; i < visibleCount; i += 1) {
+      const slot = CLONE_SLOTS[i % CLONE_SLOTS.length];
+      const wrap = document.createElement('span');
+      wrap.className = 'hakiaura-mascot-clone';
+      wrap.style.setProperty('--clone-x', `${slot.x}px`);
+      wrap.style.setProperty('--clone-y', `${slot.y}px`);
+      wrap.style.setProperty('--clone-delay', slot.delay);
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '';
+      img.draggable = false;
+      wrap.appendChild(img);
+      layer.appendChild(wrap);
+    }
+    if (extra > 0) {
+      const badge = document.createElement('span');
+      badge.className = 'hakiaura-mascot-clone-extra';
+      badge.textContent = `+${extra}`;
+      layer.appendChild(badge);
+    }
   };
 
   const runEarFrameLoop = (steps) => {
@@ -1155,6 +1344,26 @@
             : spawnSmooth({ text: pick(['♥', '✦', '★', '♪']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(12, 34), dx: rand(-44, 44), dy: rand(-46, -20), duration: 900, rot: rand(-70, 70) });
         }
         break;
+      case 'palette':
+        isPx
+          ? spawnPixel({ sprite: pick(['palette', 'star-sm']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-32, 32), startY: rand(10, 26), dx: rand(-16, 16), dy: -34, duration: 1120 })
+          : spawnSmooth({ text: pick(['🎨', '✦', '🖌️']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-16, 16), dy: -36, duration: 1150, rot: rand(-20, 20) });
+        break;
+      case 'compact':
+        isPx
+          ? spawnPixel({ sprite: 'compact', startX: rand(-24, 24), startY: rand(10, 24), dx: rand(-8, 8), dy: -28, duration: 960 })
+          : spawnSmooth({ text: pick(['📦 压实中', '⇣ compact', '✦']), cls: 'is-badge', startX: rand(-26, 26), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1020 });
+        break;
+      case 'steam':
+        isPx
+          ? spawnPixel({ sprite: pick(['steam', 'bang']), colorA: '#ff7086', startX: rand(-28, 28), startY: rand(8, 22), dx: rand(-16, 16), dy: -34, duration: 860 })
+          : spawnSmooth({ text: pick(['💢', '💨', '！']), cls: 'is-star', color: '#ff7b89', startX: rand(-28, 28), startY: rand(10, 22), dx: rand(-16, 16), dy: -36, duration: 880, rot: rand(-18, 18) });
+        break;
+      case 'swarm-stars':
+        isPx
+          ? spawnPixel({ sprite: pick(['swarm-star', 'star-sm']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -34, duration: 1080 })
+          : spawnSmooth({ text: pick(['✦ 分身出动', '✧', '★']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(12, 26), dx: rand(-18, 18), dy: -36, duration: 1120, rot: rand(-25, 25) });
+        break;
       default:
         break;
     }
@@ -1284,6 +1493,12 @@
         payload: stage.reaction.payload || null,
       };
     }
+    if (stage.previewState) {
+      return { key: stage.previewState, mode: 'loop', priority: 9 };
+    }
+    if (stage.sulking) {
+      return { key: 'sulk', mode: 'loop', priority: 9 };
+    }
     const held = stage.moment;
     const pick = held !== null && held.priority >= level.priority ? held : level;
     if (pick.state !== 'idle') {
@@ -1309,7 +1524,7 @@
   };
 
   const pickVariantForState = (key, avoidSame = true, meta = null) => {
-    const list = skin.variants?.[key] || skin.variants?.idle || [];
+    const list = skin.variants?.[key] || EXTRA_VARIANTS[key] || skin.variants?.idle || [];
     if (list.length === 0) return { id: key, pose: 'idle', anim: 'breathe', fx: null };
     if (list.length === 1) return list[0];
 
@@ -1356,6 +1571,7 @@
     applyBaseEarPosture(baseEarMoodFor(stateKey, state.stage.pose, variant?.id));
     applyBaseTailPosture(baseTailMoodFor(stateKey, state.stage.pose, variant?.id));
     startFx(variant?.fx || null);
+    renderClones(state.stage.previewSubagentCount ?? state.stage.subagentCount);
     if (variant?.glance) triggerGlance();
   };
 
@@ -1365,7 +1581,7 @@
       state.stage.variantTimer = null;
     }
     if (state.stage.reaction) return;
-    const list = skin.variants?.[key];
+    const list = skin.variants?.[key] || EXTRA_VARIANTS[key];
     if (!Array.isArray(list) || list.length <= 1) return;
 
     // For idle: stay calm most of the time, run a brief 4.5-6.5s skit every 22-40s then return to calm breathe
@@ -1436,6 +1652,10 @@
       showBubble(next.payload.text, next.payload.holdMs || 1950, false, inferBubbleTone(next));
     } else if (next.key === 'cancelled') {
       showBubble('诶？急刹车停住啦~', 1800, false, 'alert');
+    } else if (next.key === 'compacting') {
+      showBubble('嘿咻嘿咻，压实上下文行李箱~', 2600, false, 'gold');
+    } else if (next.key === 'drawing') {
+      showBubble('挥毫泼墨画画中 🎨', 2000, false, 'gold');
     } else if (next.key === 'happy' && next.meta?.longTask) {
       showBubble('大功告成！奖励一碗大米 🍚', 2400, false, 'gold');
     }
@@ -1486,7 +1706,7 @@
       .filter(([, cfg]) => Boolean(cfg && cfg.label))
       .sort((a, b) => (a[1].order ?? 99) - (b[1].order ?? 99));
 
-  const triggerReactionPayload = (payload) => {
+  const triggerReactionPayload = (payload, onDone = null) => {
     if (!payload) return;
     if (state.stage.reactionClearTimer) {
       clearTimeout(state.stage.reactionClearTimer);
@@ -1504,9 +1724,214 @@
       state.stage.reactionClearTimer = null;
       if (state.stage.reaction?.payload === payload) {
         state.stage.reaction = null;
-        stepMascot();
+        if (typeof onDone === 'function') {
+          onDone();
+        } else {
+          stepMascot();
+        }
       }
     }, holdMs);
+  };
+
+  const applyUserScale = (nextScale, persist = true) => {
+    const clamped = Math.max(0.6, Math.min(1.5, Math.round(nextScale * 20) / 20));
+    state.userScale = clamped;
+    if (state.root) {
+      state.root.style.setProperty('--hakiaura-mascot-user-scale', String(clamped));
+    }
+    if (persist) writeUserScale(clamped);
+  };
+
+  /* ============================================================================
+     Progressive Annoyance -> Sulk -> Headpat Coax Chain + Model Jealousy
+     ============================================================================ */
+  const decayAnnoyance = (now) => {
+    const dtSec = Math.max(0, (now - state.stage.annoyanceAt) / 1000);
+    if (dtSec > 0) {
+      state.stage.annoyance = Math.max(0, state.stage.annoyance - dtSec / 18);
+      state.stage.annoyanceAt = now;
+    }
+  };
+
+  const clearSulkTimer = () => {
+    if (state.stage.sulkTimer) {
+      clearTimeout(state.stage.sulkTimer);
+      state.stage.sulkTimer = null;
+    }
+  };
+
+  const handleHeadpat = (fromRub = false) => {
+    const now = Date.now();
+    decayAnnoyance(now);
+    state.stage.quietSince = now;
+
+    // Coax out of sulking immediately with a 2-step coaxed -> forgiven chain!
+    if (state.stage.sulking) {
+      state.stage.sulking = false;
+      state.stage.annoyance = 0;
+      state.stage.petStreak = 0;
+      clearSulkTimer();
+      triggerReactionPayload(
+        { id: 'coaxed', pose: 'shy', anim: 'shy', fx: 'hearts', text: '呜…那、那就勉强原谅一半…', holdMs: 1700 },
+        () => {
+          triggerReactionPayload({
+            id: 'forgiven',
+            pose: 'happy',
+            anim: 'bounce',
+            fx: 'hearts',
+            text: '好啦不气了，最喜欢主人了喵~ ♥',
+            holdMs: 2200,
+          });
+        },
+      );
+      return;
+    }
+
+    state.stage.annoyance = Math.max(0, state.stage.annoyance - 1.5);
+    if (!fromRub) {
+      state.stage.petStreak = now - state.stage.lastPetStreakAt < 4500 ? state.stage.petStreak + 1 : 1;
+      state.stage.lastPetStreakAt = now;
+      if (state.stage.petStreak >= 3) {
+        state.stage.petStreak = 0;
+        triggerReactionPayload({
+          id: 'pet-streak',
+          pose: 'shy',
+          anim: 'shy',
+          fx: 'hearts',
+          text: '呼噜呼噜…主人手好暖，再摸一会儿嘛~ ♥',
+          holdMs: 2500,
+        });
+        return;
+      }
+    }
+
+    const pats = skin.reactions?.headpat || [];
+    if (pats.length > 0) {
+      triggerReactionPayload(pats[Math.floor(Math.random() * pats.length)]);
+    } else {
+      triggerReactionPayload({ id: 'headpat', pose: 'happy', anim: 'shy', fx: 'hearts', text: '诶嘿~ 最喜欢摸摸头了喵~', holdMs: 2000 });
+    }
+  };
+
+  const handleBodyPoke = () => {
+    const now = Date.now();
+    decayAnnoyance(now);
+    state.stage.quietSince = now;
+
+    if (state.stage.sulking) {
+      triggerReactionPayload({
+        id: 'sulk-recoil',
+        pose: 'shy',
+        anim: 'recoil',
+        fx: 'rain-cloud',
+        text: '哼！别碰我…（摸摸头才能哄好）',
+        holdMs: 900,
+      });
+      return;
+    }
+
+    state.stage.annoyance += 1;
+    const lv = state.stage.annoyance;
+    if (lv >= 7) {
+      state.stage.sulking = true;
+      clearSulkTimer();
+      state.stage.reaction = null;
+      stepMascot();
+      showBubble('哼，不理主人了…（摸摸头才能哄好）', 3200, false, 'alert');
+      state.stage.sulkTimer = setTimeout(() => {
+        state.stage.sulkTimer = null;
+        state.stage.sulking = false;
+        state.stage.annoyance = 0;
+        stepMascot();
+      }, 14000);
+      return;
+    }
+    if (lv >= 5.5) {
+      triggerReactionPayload({
+        id: 'redhot',
+        pose: 'hiss',
+        anim: 'hiss',
+        fx: 'steam',
+        text: '哈…！再戳真的要咬手手了哦！',
+        holdMs: 2200,
+      });
+      return;
+    }
+    if (lv >= 4) {
+      triggerReactionPayload({
+        id: 'puffed',
+        pose: 'hiss',
+        anim: 'squish',
+        fx: 'steam',
+        text: '脸都要被主人戳圆啦！',
+        holdMs: 2100,
+      });
+      return;
+    }
+    if (lv >= 2.5) {
+      triggerReactionPayload({
+        id: 'annoyed',
+        pose: 'listening',
+        anim: 'shake',
+        fx: 'paw',
+        text: '唔…别一直戳我嘛 ><',
+        holdMs: 1800,
+      });
+      return;
+    }
+
+    const list = skin.reactions?.click || [];
+    if (list.length > 0) {
+      let idx = Math.floor(Math.random() * list.length);
+      if (list.length > 1 && idx === state.stage.lastClickIdx) {
+        idx = (idx + 1) % list.length;
+      }
+      state.stage.lastClickIdx = idx;
+      triggerReactionPayload(list[idx]);
+    }
+  };
+
+  const classifyModelFamily = (label) => {
+    const low = String(label || '').toLowerCase();
+    if (!low) return '';
+    if (/\b(claude|opus|sonnet|haiku|gpt|openai|anthropic|o1|o3|o4)\b/.test(low)) return 'rival';
+    if (/\b(gemini|neon|carbon|hydrogen|argon|orchestrator)\b/.test(low)) return 'gemini';
+    return '';
+  };
+
+  const checkModelJealousy = (card) => {
+    const btn = card?.querySelector?.('[data-testid="model-selector-trigger"]');
+    const fp = btn ? Hakiaura.getModelFiberProps?.(btn) : null;
+    const label = String(fp?.selectedModel?.label || btn?.getAttribute?.('data-model-label') || '').trim();
+    const fam = classifyModelFamily(label);
+    if (!fam) return;
+    const prev = state.lastModelFamily;
+    state.lastModelFamily = fam;
+    if (!prev || prev === fam || state.stage.reaction || state.stage.sulking) return;
+
+    const now = Date.now();
+    if (prev === 'gemini' && fam === 'rival' && now - state.lastRivalAt >= RIVAL_COOLDOWN_MS) {
+      state.lastRivalAt = now;
+      const rivalName = /claude|opus|sonnet|haiku/i.test(label) ? 'Claude' : 'GPT';
+      triggerReactionPayload({
+        id: 'jealous',
+        pose: 'hiss',
+        anim: 'shake',
+        fx: 'steam',
+        text: `哼…居然偷偷切去用 ${rivalName} 了，哈基米记仇了哦！`,
+        holdMs: 3000,
+      });
+    } else if (prev === 'rival' && fam === 'gemini' && now - state.lastBackAt >= BACK_COOLDOWN_MS) {
+      state.lastBackAt = now;
+      triggerReactionPayload({
+        id: 'model-back',
+        pose: 'happy',
+        anim: 'bounce',
+        fx: 'hearts',
+        text: '还是 Gemini 最好了对不对~ 蹭蹭主人 ✨',
+        holdMs: 2600,
+      });
+    }
   };
 
   const triggerFeed = () => {
@@ -1674,6 +2099,12 @@
     });
     addAction('rice', '投喂一碗大米', false, triggerFeed);
     addAction('quiet', '安静专注模式', state.quietMode, toggleQuietMode);
+    if (Math.abs(state.userScale - 1) >= 0.01) {
+      addAction('dice', `重置大小（当前 ${Math.round(state.userScale * 100)}%）`, false, () => {
+        applyUserScale(1, true);
+        showBubble('恢复标准体型啦~', 1400, true);
+      });
+    }
 
     const sepSettings = document.createElement('div');
     sepSettings.className = 'hakiaura-mascot-menu-sep';
@@ -1714,6 +2145,11 @@
     root.style.setProperty('--hakiaura-mascot-hit-top', `${hitBox.top}px`);
     root.style.setProperty('--hakiaura-mascot-hit-w', `${hitBox.width}px`);
     root.style.setProperty('--hakiaura-mascot-hit-h', `${hitBox.height}px`);
+    root.style.setProperty('--hakiaura-mascot-user-scale', String(state.userScale));
+
+    const clonesLayer = document.createElement('span');
+    clonesLayer.className = 'hakiaura-mascot-clones';
+    root.appendChild(clonesLayer);
 
     const fxLayer = document.createElement('span');
     fxLayer.className = 'hakiaura-mascot-fx';
@@ -1755,7 +2191,7 @@
 
     const hit = document.createElement('span');
     hit.className = 'hakiaura-mascot-hit';
-    hit.title = `${skin.label || activeName}（头顶划动摸头 · 左键戳 · 拖动拎起 · 右键设置）`;
+    hit.title = `${skin.label || activeName}（头顶划动/轻拍摸头 · 戳身子逗猫 · 拖动拎起 · Ctrl+滚轮缩放 · 右键设置）`;
 
     hit.addEventListener('contextmenu', (ev) => {
       ev.preventDefault();
@@ -1809,13 +2245,9 @@
       }
       state.stage.lastPetX = ev.clientX;
       state.stage.lastPetAt = now;
-      if (state.stage.petAccum > 95 && !state.stage.reaction) {
+      if (state.stage.petAccum > 95 && (!state.stage.reaction || state.stage.sulking)) {
         state.stage.petAccum = 0;
-        state.stage.quietSince = now;
-        const pats = skin.reactions?.headpat || [];
-        if (pats.length > 0) {
-          triggerReactionPayload(pats[Math.floor(Math.random() * pats.length)]);
-        }
+        handleHeadpat(true);
       }
     });
 
@@ -1838,29 +2270,23 @@
         return;
       }
       if (!allowPoke) return;
-      const now = Date.now();
-      if (state.stage.clicks.length > 0 && now - state.stage.clicks[state.stage.clicks.length - 1] > 480) {
-        state.stage.clicks = [];
-      }
-      state.stage.clicks.push(now);
-      if (state.stage.clicks.length >= 4) {
-        state.stage.clicks = [];
-        const tickles = skin.reactions?.tickle || [];
-        if (tickles.length > 0) {
-          triggerReactionPayload(tickles[Math.floor(Math.random() * tickles.length)]);
-        }
+      const rect = hit.getBoundingClientRect();
+      const relY = rect.height > 0 ? (p.y - rect.top) / rect.height : 0.6;
+      if (relY <= 0.42) {
+        handleHeadpat(false);
         return;
       }
-      const list = skin.reactions?.click || [];
-      if (list.length > 0) {
-        let idx = Math.floor(Math.random() * list.length);
-        if (list.length > 1 && idx === state.stage.lastClickIdx) {
-          idx = (idx + 1) % list.length;
-        }
-        state.stage.lastClickIdx = idx;
-        triggerReactionPayload(list[idx]);
-      }
+      handleBodyPoke();
     };
+
+    hit.addEventListener('wheel', (ev) => {
+      if (!ev.ctrlKey) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const delta = ev.deltaY < 0 ? 0.05 : -0.05;
+      applyUserScale(state.userScale + delta, true);
+      showBubble(`体型 ${Math.round(state.userScale * 100)}%`, 900, true);
+    }, { passive: false });
 
     hit.addEventListener('pointerup', (ev) => endPress(ev, true));
     hit.addEventListener('pointercancel', (ev) => endPress(ev, false));
@@ -1868,7 +2294,7 @@
     hit.addEventListener('click', (ev) => ev.stopPropagation());
     root.appendChild(hit);
 
-    return { root, rig, tailImg, earL, earR, bodyImg, fxLayer, bubble };
+    return { root, rig, tailImg, earL, earR, bodyImg, clonesLayer, fxLayer, bubble };
   };
 
   const mountToAnchor = (card) => {
@@ -1880,6 +2306,7 @@
     state.earL = built.earL;
     state.earR = built.earR;
     state.bodyImg = built.bodyImg;
+    state.clonesLayer = built.clonesLayer;
     state.fxLayer = built.fxLayer;
     state.bubble = built.bubble;
     card.setAttribute('data-hakiaura-mascot-anchor', 'composer');
@@ -1897,6 +2324,7 @@
     if (state.stage.bubbleTimer) clearTimeout(state.stage.bubbleTimer);
     if (state.stage.blinkTimer) clearTimeout(state.stage.blinkTimer);
     if (state.stage.earAutoTimer) clearTimeout(state.stage.earAutoTimer);
+    clearSulkTimer();
     clearBlinkSeq();
     clearEarSeq();
     clearTailSeq();
@@ -1912,6 +2340,7 @@
     state.earL = null;
     state.earR = null;
     state.bodyImg = null;
+    state.clonesLayer = null;
     state.fxLayer = null;
     state.bubble = null;
     state.anchor = null;
@@ -2025,15 +2454,29 @@
       needsStep = true;
     }
 
-    const info = detectStatusFromDom(card);
+    const domInfo = detectStatusFromDom(card);
+    const ls = Hakiaura.getLsState?.();
+    const lsReady = Boolean(ls && ls.connected);
     const now = Date.now();
 
-    if (!state.wasRunning && info.isRunning) {
+    checkModelJealousy(card);
+
+    const activeSubagents = lsReady ? (ls.focusedSubagents || ls.subagents || 0) : 0;
+    if (activeSubagents !== state.stage.subagentCount) {
+      state.stage.subagentCount = activeSubagents;
+    }
+    renderClones(state.stage.previewSubagentCount ?? state.stage.subagentCount);
+
+    const isRunning = lsReady ? Boolean(ls.focusedRunning || ls.running > 0 || activeSubagents > 0 || domInfo.isRunning) : domInfo.isRunning;
+    const isWaiting = lsReady ? Boolean(ls.focusedWaiting || ls.waiting || domInfo.isWaiting) : domInfo.isWaiting;
+    const hasError = domInfo.hasError;
+
+    if (!state.wasRunning && isRunning) {
       state.runStartedAt = now;
-    } else if (state.wasRunning && !info.isRunning) {
+    } else if (state.wasRunning && !isRunning) {
       const elapsed = state.runStartedAt > 0 ? now - state.runStartedAt : 0;
       const wasCancelled = now - state.lastCancelClickAt < 2600;
-      if (info.hasError) {
+      if (hasError) {
         takeMoment(state.stage, 'error', now);
       } else if (wasCancelled) {
         takeMoment(state.stage, 'cancelled', now);
@@ -2043,19 +2486,37 @@
       state.runStartedAt = 0;
       needsStep = true;
     }
-    state.wasRunning = info.isRunning;
+    state.wasRunning = isRunning;
 
-    const nextLevel = info.hasError
-      ? { state: 'error', priority: 8 }
-      : info.isWaiting
-        ? { state: 'waiting', priority: 7 }
-        : info.isThinking
-          ? { state: 'thinking', priority: 6 }
-          : info.isWorking
-            ? { state: 'working', priority: 6 }
-            : info.isRunning
-              ? { state: 'typing', priority: 5 }
-              : { state: 'idle', priority: 1 };
+    const lsCat = lsReady ? ls.category : null;
+    let nextLevel;
+    if (hasError) {
+      nextLevel = { state: 'error', priority: 8 };
+    } else if (isWaiting || lsCat === 'asking') {
+      nextLevel = { state: 'waiting', priority: 7 };
+    } else if (lsCat === 'compacting') {
+      nextLevel = { state: 'compacting', priority: 7 };
+    } else if (lsCat === 'drawing') {
+      nextLevel = { state: 'drawing', priority: 6 };
+    } else if (lsCat === 'delegating' || activeSubagents > 0) {
+      nextLevel = { state: 'delegating', priority: 6 };
+    } else if (lsCat === 'reading' || lsCat === 'writing' || lsCat === 'running' || lsCat === 'searching') {
+      nextLevel = { state: lsCat, priority: 6 };
+    } else if (domInfo.isThinking) {
+      nextLevel = { state: 'thinking', priority: 6 };
+    } else if (domInfo.isWorking) {
+      nextLevel = { state: 'working', priority: 6 };
+    } else if (isRunning) {
+      nextLevel = { state: 'typing', priority: 5 };
+    } else {
+      nextLevel = { state: 'idle', priority: 1 };
+    }
+
+    if (state.root) {
+      const busyLv = lsReady && ls.running >= 3 ? '2' : lsReady && ls.running >= 2 ? '1' : '';
+      if (busyLv) state.root.setAttribute('data-busy', busyLv);
+      else state.root.removeAttribute('data-busy');
+    }
 
     if (!state.stage.level || state.stage.level.state !== nextLevel.state) {
       state.stage.level = nextLevel;
@@ -2063,6 +2524,52 @@
     }
 
     if (needsStep || !state.stage.current) stepMascot();
+  };
+
+  const handleLsEvent = (ev, snap) => {
+    if (Hakiaura.destroyed || !state.root || !ev) return;
+    const now = Date.now();
+    if (ev.type === 'compact') {
+      takeMoment(state.stage, 'compacting', now);
+      stepMascot();
+    } else if (ev.type === 'subagent_start') {
+      triggerEarAction('perk');
+      if (now - state.lastSubagentBubbleAt >= SUBAGENT_BUBBLE_COOLDOWN_MS) {
+        state.lastSubagentBubbleAt = now;
+        const cnt = snap?.focusedSubagents || snap?.subagents || 1;
+        showBubble(cnt >= 3 ? `分身大军 ×${cnt} 出动啦 ✨` : '召唤迷你哈基米分身帮忙！✨', 2200, false, 'gold');
+      }
+    } else if (ev.type === 'turn_done_big') {
+      takeMoment(state.stage, 'happy', now, { longTask: true });
+      stepMascot();
+    } else if (ev.type === 'turn_error') {
+      takeMoment(state.stage, 'error', now);
+      stepMascot();
+    } else if (ev.type === 'turn_canceled') {
+      takeMoment(state.stage, 'cancelled', now);
+      stepMascot();
+    }
+  };
+
+  const handleQuotaEvent = (ev) => {
+    if (Hakiaura.destroyed || !state.root || !ev) return;
+    if (ev.type === 'quota_refilled') {
+      triggerReactionPayload({
+        id: 'quota-refilled',
+        pose: 'happy',
+        anim: 'cheer',
+        fx: 'rice',
+        text: '哇！大米粮仓补满啦 🍚✨',
+        holdMs: 3000,
+      });
+    } else if (ev.type === 'reset_soon') {
+      triggerEarAction('perk');
+      showBubble('大米快重置啦，再坚持一下喵~ ✨', 2400, false, 'gold');
+    } else if (ev.type === 'quota_mood_changed') {
+      const curKey = state.stage.current?.key || 'idle';
+      applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
+      applyBaseTailPosture(baseTailMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
+    }
   };
 
   /* ============================================================================
@@ -2081,8 +2588,10 @@
           state.stage.fxTimer = null;
         }
         if (state.fxLayer) state.fxLayer.replaceChildren();
+        renderClones(0);
       } else {
         if (state.stage.fxKind) startFx(state.stage.fxKind);
+        renderClones(state.stage.previewSubagentCount ?? state.stage.subagentCount);
         const curKey = state.stage.current?.key || 'idle';
         applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
         applyBaseTailPosture(baseTailMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
@@ -2161,6 +2670,11 @@
       skin: activeName,
       quietMode: state.quietMode,
       hidden: state.hidden,
+      scale: state.userScale,
+      currentState: state.stage.current?.key || 'idle',
+      subagents: state.stage.previewSubagentCount ?? state.stage.subagentCount,
+      sulking: state.stage.sulking,
+      annoyance: Number(state.stage.annoyance.toFixed(1)),
     }),
     listSkins: () => listSwitchableSkins().map(([id, cfg]) => ({
       id,
@@ -2170,13 +2684,23 @@
     setSkin: (id) => switchSkin(id),
     setQuiet: (val) => setQuietMode(val),
     setHidden: (val) => setHiddenMode(val),
+    setScale: (val) => applyUserScale(val, true),
     feed: () => triggerFeed(),
+    previewState: (key, subagents = null) => {
+      state.stage.previewState = key || null;
+      state.stage.previewSubagentCount = typeof subagents === 'number' ? subagents : null;
+      renderClones(state.stage.previewSubagentCount ?? state.stage.subagentCount);
+      stepMascot();
+    },
   };
 
   document.addEventListener('pointerdown', onGlobalPointerDown, { passive: true, capture: true });
   document.addEventListener('keydown', onGlobalKeyDown, { passive: true });
   document.addEventListener('input', onComposerInput, { passive: true, capture: true });
   const unsubscribeSleep = Hakiaura.onSleepChange(onSleepChange);
+  const unsubscribeLsUpdate = Hakiaura.onLsUpdate ? Hakiaura.onLsUpdate(() => syncMascot()) : () => {};
+  const unsubscribeLsEvent = Hakiaura.onLsEvent ? Hakiaura.onLsEvent(handleLsEvent) : () => {};
+  const unsubscribeQuotaEvent = Hakiaura.onQuotaEvent ? Hakiaura.onQuotaEvent(handleQuotaEvent) : () => {};
   window.addEventListener('blur', closeSkinMenu);
   Hakiaura.subscribeSync(syncMascot);
   Hakiaura.registerCleanup(() => {
@@ -2185,6 +2709,9 @@
     document.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('input', onComposerInput, true);
     unsubscribeSleep();
+    unsubscribeLsUpdate();
+    unsubscribeLsEvent();
+    unsubscribeQuotaEvent();
     window.removeEventListener('blur', closeSkinMenu);
     document.querySelectorAll('[data-hakiaura-mascot-tucked]').forEach((el) => el.removeAttribute('data-hakiaura-mascot-tucked'));
     unmountMascot();
