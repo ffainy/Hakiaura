@@ -5,7 +5,7 @@
   <p><a href="./README.md">简体中文</a> · <strong>English</strong></p>
 </div>
 
-When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) brings a declarative dark & light theme compiler to Antigravity: sink rigid high-contrast panels into the `#131a14` **Mossy Deep Forest** dark theme, or switch with one click to **Sunlit Cream**, a warm reading-by-the-window light theme with roasted caramel accents — all managed from the dedicated Hakiaura Settings modal (`Ctrl+Shift+H` or the four-point star trigger). Unified layered frosted glass ties together the peek sidebar, command palette, settings dialogs, and popovers; the conversation stage rests on an architectural grid lit by a model-linked aura, flanked by 34px squircle companion avatars; perched on the composer is Hakiaura's signature cat-eared, pink-and-gold heterochromia **Hakimi** desktop mascot (defaulting to crisp `69×66` pixel art, switchable to high-res Chibi); open a fresh chat and you're greeted by a WebGL2 particle-mist floor that ripples beneath your pointer under a particle-etched hero quote — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
+When you are writing code or thinking through a problem, the interface shouldn't steal the spotlight — yet it shouldn't feel cold and sterile either. **Hakiaura** (`Haki` + `aura`) brings a declarative dark & light theme compiler to Antigravity: sink rigid high-contrast panels into the `#131a14` **Mossy Deep Forest** dark theme, or switch with one click to **Sunlit Cream**, a warm reading-by-the-window light theme with roasted caramel accents — all managed from the dedicated Hakiaura Settings modal (`Ctrl+Shift+H` or the four-point star trigger). Unified layered frosted glass ties together the peek sidebar, command palette, settings dialogs, and popovers; the conversation stage rests on an architectural grid lit by a model-linked aura, flanked by 34px squircle companion avatars; perched on the composer is Hakiaura's signature cat-eared, pink-and-gold heterochromia **Hakimi** desktop mascot (defaulting to crisp `72×68` pixel art, switchable to high-res Chibi) with 18 dedicated work/mood poses, modular ears & tail, and floating Swarm mini clones; open a fresh chat and you're greeted by a WebGL2 particle-mist floor that ripples beneath your pointer under a particle-etched hero quote — click anywhere and Hakimi steps out from the mist to say hello, quietly swapping in a new quote as she fades away.
 
 <p align="center">
   <img src="./docs/showcase/04-conversation.jpg" alt="Hakiaura Conversation Canvas & Dual Companion Avatars" width="100%" />
@@ -77,24 +77,24 @@ Click the model badge in the composer to open a frosted 18-column periodic table
 
 ---
 
-### 4. Hakimi V3 Desktop Mascot (Pixel / High-Res Chibi)
+### 4. Hakimi V4.5 Desktop Mascot (Pixel / High-Res Chibi · 18 Modular Poses)
 
-A layered desktop character engine built specifically for Antigravity: behind-head animated cat ears (3-frame pixel ears in pixel mode, spring physics in Chibi mode), natural random blinking & glancing, and 19 custom 2x pixel head FX sprites across **12 real AGY states (48 variants)** — with headpats, pokes, 4x tickle/hiss, collar drag, rice feeding, and quiet focus mode.
+A modular layered desktop character engine built specifically for Antigravity: dual independent pipelines (`72×68` grid-locked 96-color lossless pixel art & `288×272` HD cel-shaded Chibi) with **4-state independent cat ears + 4-state dynamic cat tail**, 13 natural blink/glance groups, and 23 custom 2× pixel head FX sprites. Backed by incremental Sidecar Language Server sensing, she acts out **18 dedicated poses** (thinking, typing, running terminal commands, reading books, investigating with a magnifying glass, painting with a palette, squishing a starry suitcase during `/compact`, and commanding floating mini Hakimi clones for active Swarm/subagent workers) — complete with headpats, a progressive poke → pout/sulk → headpat-coax chain, rival-model jealousy (Claude/GPT) & Gemini forgiveness, collar drag, rice feeding, `Ctrl+wheel` resizing, and quiet focus mode.
 
 <p align="center">
-  <img src="./docs/showcase/06-mascot-menu.jpg" alt="Hakimi V3 Pixel Mascot and Linear SVG Context Menu" width="84%" />
-  <br /><sub><b>Pixel Mascot & 15px Linear SVG Context Menu</b> · Switch Pixel / Chibi skins, feed rice, or enable quiet mode</sub>
+  <img src="./docs/showcase/06-mascot-menu.jpg" alt="Hakimi Pixel Mascot and Linear SVG Context Menu" width="84%" />
+  <br /><sub><b>Pixel Mascot & 15px Linear SVG Context Menu</b> · Switch Pixel / Chibi skins, feed rice, reset size, or enable quiet mode</sub>
 </p>
 
 <table>
   <tr>
     <td align="center" width="50%">
       <img src="./docs/showcase/anim-mascot-pixel.webp" alt="Live Demo of Pixel Hakimi Interactions" width="100%" />
-      <br /><sub><b>True Pixel (69×66 Default)</b> · Headpat → Poke → 4x Tickle/Hiss → Feed Rice</sub>
+      <br /><sub><b>True Pixel (72×68 Default)</b> · 18 modular poses, mini Swarm clones & headpat/sulk/coax interactions</sub>
     </td>
     <td align="center" width="50%">
       <img src="./docs/showcase/anim-mascot-chibi.webp" alt="Live Demo of High-Res Chibi Hakimi Interactions" width="100%" />
-      <br /><sub><b>High-Res Chibi (Right-Click)</b> · Spring cat ears → Headpat hearts → Poke → Feed Rice</sub>
+      <br /><sub><b>High-Res Chibi (Right-Click)</b> · Spring-physics cat ears/tail, heterochromia blinks & full work/mood suite</sub>
     </td>
   </tr>
 </table>
@@ -106,9 +106,9 @@ A layered desktop character engine built specifically for Antigravity: behind-he
 - **Declarative Dark & Light Theme Engine + Unified Frosted Glass**: Ships with **Mossy Deep Forest (dark)** and **Sunlit Cream (light)** presets compiled from `themes/*.jsonc`, with zero-build hot reload for custom user themes dropped into `~/.gemini/config/hakiaura/themes/`. A unified multi-layer frosted-glass system aligns the peek sidebar, `Ctrl+P` / `Ctrl+K` command palette, two-pane AGY Settings modal, Periodic Table, and popovers, paired with a `2px` smooth-gliding caret.
 - **Dedicated Hakiaura Settings Modal**: Open from the toolbar/sidebar four-point star icon, mascot context menu, or `Ctrl+Shift+H` to preview and switch themes live, filter dark/light schemes, toggle model color modes, and control the Hakimi mascot — styled in relative `rem` units so typography scales automatically with Antigravity's host font-size setting.
 - **Standalone Model Color Registry**: Decouples model identity colors and 18-column periodic-table tile palettes from individual themes via `themes/_models.jsonc` (overridable at `~/.gemini/config/hakiaura/models.jsonc`), automatically harmonizing colors to any dark or light theme with a one-click **Harmonized / Vivid** switch.
-- **Refined Conversation Stage & Outer Companion Avatars**: `36px` architectural grid, top `1px` glass specular rim, seamless alpha-masked scroll-edge feathering, and model-linked dual-tone aura; accent-gold spine user cards paired with `34px` outer squircle avatars (warm-gold star badge for you + sticky Hakimi companion that automatically switches faces for Neon / Carbon / Hydrogen / thinking / error states, tucking inline on narrow widths, with hot-reloadable overrides in `~/.gemini/config/hakiaura/avatars/`).
-- **Unobtrusive Workflow Polish**: Auto-hiding top-left menu and minimal footer dock, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, **universal top-right toolbar plugin pins** (pin/unpin any aux-pane plugin from the `... → Plugins` submenu, pre-pinning `Git Tree` by default for flicker-free one-click toggle with live active state), right-shifted navigation rail with serif preview cards, and automatic thinking-block expansion (without overriding manual collapses).
-- **Glanceable Micro-Widgets**: Zero-polling dual-capsule quota HUD reading passively from host Redux cache, an `18`-column periodic-table model selector, and the dual-skin **Hakimi V3 Desktop Mascot** (`69×66` lossless pixel default / switchable high-res Chibi).
+- **Refined Conversation Stage, Reading Flow & Outer Companion Avatars**: `36px` architectural grid, top `1px` glass specular rim, seamless alpha-masked scroll-edge feathering, 5-state semantic bottom edge aura, and gentle background particles; accent-gold spine user cards paired with `34px` outer squircle avatars (warm-gold star badge for you + sticky Hakimi companion switching faces for Neon / Carbon / Hydrogen / thinking / error states, overridable in `~/.gemini/config/hakiaura/avatars/`). Includes `CSS.highlights` streaming ink fade-in, scroll-up reading lock, jump-free long code-block folding, single-tilde `~` strikethrough recovery, draft persistence, enhanced 4-zone context menu, and prompt outline (`Alt+↑/↓`).
+- **Unobtrusive Workflow Polish**: Auto-hiding top-left theme-gradient four-point star emblem and minimal footer dock, edge-hover draggable sidebar drawer after `Ctrl+B` collapse, **universal top-right toolbar plugin pins** (pin/unpin any aux-pane plugin from the `... → Plugins` submenu, pre-pinning `Git Tree` by default for flicker-free one-click toggle with live active state), flowing conic-gradient ring on the thinking cancel button, and automatic thinking-block expansion (without overriding manual collapses).
+- **Accurate Telemetry HUD & Living Mascot**: Compact composer telemetry bar showing family-matched quota (`5h`/Weekly), context ring with post-`/compact` `tokenBreakdown` fixed-overhead estimation (`~xx%`), cache hit ratio, median TTFT, and stable tok/s, alongside the `18`-column periodic-table model selector and **18-pose Hakimi V4.5 Desktop Mascot** (Swarm mini clones, rival-model jealousy, quota-refill celebration & low-quota ear/tail sag; automatically pauses animations, polling, and GPU backing store when hidden or blurred).
 - **Interactive New-Chat Home Stage**: WebGL2 drifting-mist character ripples (re-tinted live on theme switch) paired with a particle-etched hero quote calibrated for both dark and light schemes (independent of `typography.jsonc`); click anywhere to reveal 3 non-repeating Hakimi portraits from the mist, with a 5% chance to drop the golden **SSR Chibi Shuangyao** Easter egg.
 - **Zoned CJK / Latin Typography Engine**: Fine-tune UI chrome, body text, Markdown headings, code blocks, and the right-hand Git tree independently in `typography.jsonc`, with weight-based font-family mapping, CJK optical scaling, and hot reload.
 
@@ -133,11 +133,12 @@ A layered desktop character engine built specifically for Antigravity: behind-he
 - **Internal Structure** (Node 22+, zero build step, zero external dependencies; injected and hot-reloaded over local CDP under an isolated `hakiaura-` namespace):
   - `themes/`: Declarative JSONC theme presets (`moss-forest.jsonc` dark, `sunlit-cream.jsonc` light) and the standalone model color registry (`_models.jsonc`); extensible with hot reload via `~/.gemini/config/hakiaura/themes/` and `models.jsonc`
   - `styles/00~55-*.css`: Structural tokens, global primitives, shell & command palette, conversation stream, composer, widgets, settings views, and home stage styles (zero hardcoded theme colors)
-  - `scripts/00~70-*.js`: Core lifecycle & theme event bus, edge drawer, toolbar plugin pins, conversation polish & dual avatars, caret/thinking blocks, passive quota HUD, periodic selector, mascot state machine, WebGL2 home stage, and Hakiaura Settings modal
-  - `assets/`: Plugin emblem (`logo.svg`), multi-state companion avatars (`avatars/`), inline toolbar SVGs (`toolbar-icons/`), layered Hakimi mascot sprites (`mascot/`), and home stage portraits (`home/`)
+  - `scripts/00~70-*.js`: Core lifecycle/performance bus, edge drawer, toolbar plugin pins, conversation polish & dual avatars, reading flow / drafts / outline / streaming ink / context menu, telemetry & quota HUD, periodic selector, 18-pose mascot engine, WebGL2 home stage, and Hakiaura Settings modal
+  - `assets/`: Plugin emblem (`logo.svg`), multi-state companion avatars (`avatars/`), inline toolbar SVGs (`toolbar-icons/`), 18-pose modular Hakimi mascot sprites (`mascot/`), and home stage portraits (`home/`)
+  - `tools/mascot-pipeline/`: Reusable V4/V4.5 modular mascot build (`build-mascot-v4.ps1`) and single-file packer (`pack-mascot-v4.mjs`) pipeline
   - `docs/showcase/`: README showcase posters and live animated WebP previews
   - `typography.jsonc`: Zoned CJK / Latin typography rules
-  - `sidecars/ui_tweaks/`: CDP watcher/injector & bridge (`main.mjs`), multi-theme compiler (`theme-engine.mjs`), font CSS compiler (`typography.mjs`), and host-exit watchdog
+  - `sidecars/ui_tweaks/`: CDP watcher/injector & bridge (`main.mjs`), incremental Language Server activity monitor (`ls-monitor.mjs`, zero polling while sleeping), multi-theme compiler (`theme-engine.mjs`), font CSS compiler (`typography.mjs`), and host-exit watchdog
 
 ```bash
 node sidecars/ui_tweaks/main.mjs --once                   # Compile and inject into all windows immediately
@@ -153,9 +154,10 @@ node sidecars/ui_tweaks/main.mjs --inspect-fonts          # Inspect matched elem
 
 ## Credits
 
-**Hakiaura** owes much of its existence to two inspiring open-source predecessors (both under the MIT License):
+**Hakiaura** owes much of its existence and evolution to three inspiring open-source predecessors (all code under the MIT License):
 
 - **[Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)** (`Claude Style` for DSH) — Provided the core aesthetic inspiration for the desktop suite, status mascot interaction patterns, and the WebGL2 drifting-mist character-ripple canvas.
 - **[eosglyph/agy-claude-studio](https://github.com/eosglyph/agy-claude-studio)** (`Claude Studio` for AGY) — Inspired many of the Antigravity desktop UX refinements; the periodic-table model selector layout/data (`40-periodic-core.js`), the React Fiber / Sidecar Bridge pattern behind toolbar plugin pins (`15-toolbar-pins.js`), and the zero-polling passive host Redux cache reader are adapted and derived from this repository.
+- **[KCFindstr/hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy)** — Inspired the incremental Sidecar Language Server activity monitor (`ls-monitor.mjs`), floating Swarm/subagent mini clones, post-`/compact` `tokenBreakdown` context estimation & median TTFT telemetry, as well as the progressive sulk/coax and rival-model jealousy mascot interactions (all Hakiaura mascot artwork is freshly produced via our own dual-pipeline art workflow; none of its CC BY-NC-SA art assets are used).
 
 *Note: All Gemini-chan / Shuangyao fanart variants shown in the home stage Easter egg and desktop mascot are used strictly for personal desktop display and non-commercial tribute.*
