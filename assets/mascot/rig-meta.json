@@ -26,6 +26,12 @@
     "error": { "earL": [22, 28], "earR": [42, 28], "tail": [53, 61] },
     "hiss": { "earL": [23, 29], "earR": [43, 29], "tail": [53, 61] },
     "drag": { "earL": [23, 20], "earR": [38, 18], "tail": [40, 46] },
-    "eating": { "earL": [22, 27], "earR": [46, 27], "tail": [55, 61] }
+    "eating": { "earL": [22, 27], "earR": [46, 27], "tail": [55, 61] },
+    "drawing": { "earL": [23, 23], "earR": [45, 23], "tail": [54, 61] },
+    "compacting": { "earL": [20, 23], "earR": [40, 23], "tail": [49, 61] },
+    "delegating": { "earL": [27, 23], "earR": [49, 23], "tail": [58, 61] },
+    "reading": { "earL": [22, 22], "earR": [44, 22], "tail": [53, 61] },
+    "searching": { "earL": [23, 22], "earR": [45, 22], "tail": [54, 61] },
+    "sulk": { "earL": [24, 23], "earR": [44, 23], "tail": [53, 60] }
   }
 }

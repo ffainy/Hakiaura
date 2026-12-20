@@ -16,10 +16,11 @@
 2. **EarL / EarR (`z-index: 1`)**：4 态独立左右耳（`normal` / `droop` / `perk` / `flat`），埋入头顶轮廓内消除接缝。
 3. **Body (`z-index: 2`)**：12 态无耳无尾前景身体（8 个睁眼态自动生成 `half` / `blink`，`idle` 额外生成 `lookL` / `lookR`）。
 
-### 12 个标准姿势槽位
+### 标准 12 姿势 + 可选 Sheet C 扩展 6 姿势（共 18 态）
 
 - **Sheet A (2×3 网格)**：`idle`（待机趴桌）、`listening`（托腮倾听）、`thinking`（指尖点下巴思考）、`typing`（敲小笔记本）、`working`（举扳手干活）、`happy`（举双手闭眼大笑 `^ ^`）
 - **Sheet B (2×3 网格)**：`shy`（双手捂脸害羞脸红）、`sleeping`（趴臂熟睡）、`error`（受惊慌张）、`hiss`（举小爪炸毛哈气）、`drag`（被拎后颈皮全身垂吊）、`eating`（拿筷子端饭碗嚼嚼）
+- **Sheet C (可选 2×3 网格，V4.5)**：`drawing`（举画笔调色板画画）、`compacting`（双手压星空小行李箱压缩上下文）、`delegating`（挥星光指挥棒统领 Swarm/子代理）、`reading`（捧书细读源码）、`searching`（举放大镜检索）、`sulk`（抱胸鼓腮生闷气/吃醋）
 - **Parts (3×4 网格)**：
   - 第 1 行（4 态左耳）：`normal`、`droop`、`perk`、`flat`
   - 第 2 行（4 态右耳）：`normal`、`droop`、`perk`、`flat`（与左耳镜像）
@@ -73,11 +74,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 ```
 
 常用参数：
-- `-RawDir`：包含 6 张绿幕原图的目录（默认找 `chibi_sheet_a.png` / `chibi_sheet_b.png` / `chibi_parts.png` / `pixel_sheet_a.png` / `pixel_sheet_b.png` / `pixel_parts.png`）
+- `-RawDir`：包含 6 张（或加 Sheet C 共 8 张）绿幕原图的目录（默认找 `chibi_sheet_a.png` / `chibi_sheet_b.png` / `chibi_parts.png` / `pixel_sheet_a.png` / `pixel_sheet_b.png` / `pixel_parts.png`）
+- `-ChibiSheetC` / `-PixelSheetC`：可选传入 Sheet C 绿幕原图（如 `chibi_sheet_c.png` / `pixel_sheet_c.png`）启用 18 态构建
 - `-PixelSheetA`：覆盖 `pixel_sheet_a` 文件名（例如 `pixel_sheet_a_v3.png`）
 - `-OutDir`：输出目录，自动生成 `chibi/`、`pixel/`、`verify/` 与 `rig-meta.json`
 - `-PaletteColors`：像素版共享自适应调色板色数（默认 `96`，低于 256 色可让 `cwebp -lossless` 开启索引压缩，体积压缩约 3 倍）
-- `-FixChibiTypingEye`：仅针对哈基米旧底图左眼偏金的特殊校正开关（新宠物默认关闭）
+- `-FixChibiTypingEye` / `-FixChibiReadingEye`：仅针对哈基米旧底图单眼偏金的特殊校正开关（新宠物默认关闭）
 
 ### 肉眼验收两张大图（必做！）
 脚本执行完毕后会输出：

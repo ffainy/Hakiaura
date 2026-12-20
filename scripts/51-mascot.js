@@ -38,22 +38,25 @@
     happy:      { state: 'happy',      priority: 5, holdMs: 4400 },
   };
 
+  const pickPose = (preferred, fallback = 'idle') =>
+    (skin?.bodies && skin.bodies[preferred]) ? preferred : fallback;
+
   // Built-in variants for LS fine-grained & special states (skin.variants[key] takes precedence if present)
   const EXTRA_VARIANTS = {
     delegating: [
-      { id: 'swarm-lead', name: '分身总指挥', pose: 'happy', anim: 'cheer', fx: 'swarm-stars' },
-      { id: 'swarm-watch', name: '监工小分身', pose: 'listening', anim: 'sway', fx: 'swarm-stars' },
+      { id: 'swarm-lead', name: '分身总指挥', pose: 'delegating', anim: 'cheer', fx: 'swarm-stars' },
+      { id: 'swarm-watch', name: '监工小分身', pose: 'delegating', anim: 'sway', fx: 'swarm-stars' },
     ],
     drawing: [
-      { id: 'paint-brush', name: '挥毫画画中', pose: 'working', anim: 'draw', fx: 'palette' },
-      { id: 'paint-joy', name: '调色灵感爆发', pose: 'happy', anim: 'draw', fx: 'palette' },
+      { id: 'paint-brush', name: '挥毫画画中', pose: 'drawing', anim: 'draw', fx: 'palette' },
+      { id: 'paint-joy', name: '调色灵感爆发', pose: 'drawing', anim: 'cheer', fx: 'palette' },
     ],
     compacting: [
-      { id: 'compact-squish', name: '压实上下文行李箱', pose: 'working', anim: 'squish', fx: 'compact' },
+      { id: 'compact-squish', name: '压实上下文行李箱', pose: 'compacting', anim: 'squish', fx: 'compact' },
     ],
     reading: [
-      { id: 'read-inspect', name: '翻阅源码中', pose: 'thinking', anim: 'tilt', fx: 'magnifier' },
-      { id: 'read-focus', name: '细读上下文', pose: 'working', anim: 'lean', fx: 'magnifier' },
+      { id: 'read-inspect', name: '翻阅源码中', pose: 'reading', anim: 'tilt', fx: 'magnifier' },
+      { id: 'read-focus', name: '细读上下文', pose: 'reading', anim: 'lean', fx: 'stars-soft' },
     ],
     writing: [
       { id: 'write-code', name: '奋笔疾书改代码', pose: 'typing', anim: 'type', fx: 'code-rain' },
@@ -64,11 +67,11 @@
       { id: 'run-bolt', name: '跑测试验证中', pose: 'working', anim: 'rush', fx: 'spark-rush' },
     ],
     searching: [
-      { id: 'search-radar', name: '雷达全开检索中', pose: 'listening', anim: 'sway', fx: 'radar' },
-      { id: 'search-web', name: '翻资料查情报', pose: 'thinking', anim: 'tilt', fx: 'magnifier' },
+      { id: 'search-radar', name: '放大镜查情报', pose: 'searching', anim: 'sway', fx: 'radar' },
+      { id: 'search-web', name: '细查线索中', pose: 'searching', anim: 'tilt', fx: 'magnifier' },
     ],
     sulk: [
-      { id: 'sulk-pout', name: '生闷气中', pose: 'shy', anim: 'sulk', fx: 'rain-cloud' },
+      { id: 'sulk-pout', name: '生闷气中', pose: 'sulk', anim: 'sulk', fx: 'rain-cloud' },
     ],
   };
 
@@ -1821,7 +1824,7 @@
     if (state.stage.sulking) {
       triggerReactionPayload({
         id: 'sulk-recoil',
-        pose: 'shy',
+        pose: pickPose('sulk', 'shy'),
         anim: 'recoil',
         fx: 'rain-cloud',
         text: '哼！别碰我…（摸摸头才能哄好）',
@@ -1860,7 +1863,7 @@
     if (lv >= 4) {
       triggerReactionPayload({
         id: 'puffed',
-        pose: 'hiss',
+        pose: pickPose('sulk', 'hiss'),
         anim: 'squish',
         fx: 'steam',
         text: '脸都要被主人戳圆啦！',
@@ -1915,7 +1918,7 @@
       const rivalName = /claude|opus|sonnet|haiku/i.test(label) ? 'Claude' : 'GPT';
       triggerReactionPayload({
         id: 'jealous',
-        pose: 'hiss',
+        pose: pickPose('sulk', 'hiss'),
         anim: 'shake',
         fx: 'steam',
         text: `哼…居然偷偷切去用 ${rivalName} 了，哈基米记仇了哦！`,

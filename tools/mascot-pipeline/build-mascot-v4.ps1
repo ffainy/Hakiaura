@@ -3,12 +3,15 @@ param(
   [Parameter(Mandatory=$true)][string]$OutDir,
   [string]$ChibiSheetA = 'chibi_sheet_a.png',
   [string]$ChibiSheetB = 'chibi_sheet_b.png',
+  [string]$ChibiSheetC = '',
   [string]$ChibiParts  = 'chibi_parts.png',
   [string]$PixelSheetA = 'pixel_sheet_a.png',
   [string]$PixelSheetB = 'pixel_sheet_b.png',
+  [string]$PixelSheetC = '',
   [string]$PixelParts  = 'pixel_parts.png',
   [int]$PaletteColors  = 96,
-  [switch]$FixChibiTypingEye
+  [switch]$FixChibiTypingEye,
+  [switch]$FixChibiReadingEye
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,12 +38,14 @@ public static class MascotV4Builder {
 
   static readonly string[] POSES_A = { "idle", "listening", "thinking", "typing", "working", "happy" };
   static readonly string[] POSES_B = { "shy", "sleeping", "error", "hiss", "drag", "eating" };
-  static readonly string[] ALL_POSES = {
+  static readonly string[] POSES_C = { "drawing", "compacting", "delegating", "reading", "searching", "sulk" };
+  static readonly string[] BASE_POSES = {
     "idle", "listening", "thinking", "typing", "working", "happy",
     "shy", "sleeping", "error", "hiss", "drag", "eating"
   };
   static readonly HashSet<string> OPEN_EYE = new HashSet<string> {
-    "idle", "listening", "thinking", "typing", "working", "error", "hiss", "drag"
+    "idle", "listening", "thinking", "typing", "working", "error", "hiss", "drag",
+    "drawing", "compacting", "delegating", "reading", "sulk"
   };
   static readonly string[] EAR_STATES = { "normal", "droop", "perk", "flat" };
   static readonly string[] TAIL_STATES = { "idle", "swish", "droop", "bristle" };
@@ -208,20 +213,47 @@ public static class MascotV4Builder {
   static RawImg ChromaKeyHard(RawImg src, int minCompArea) {
     int W = src.W, H = src.H;
     var dst = NewImg(W, H);
+    bool[] isBg = new bool[W * H];
+    var bgQ = new Queue<int>();
+    Func<int, bool> isGreenBg = (idx) => {
+      int o = idx * 4;
+      int r = src.RGBA[o], g = src.RGBA[o + 1], b = src.RGBA[o + 2];
+      return g > 110 && (g - Math.Max(r, b)) > 38;
+    };
+    Action<int> seedBg = (idx) => {
+      if (!isBg[idx] && isGreenBg(idx)) { isBg[idx] = true; bgQ.Enqueue(idx); }
+    };
+    for (int x = 0; x < W; x++) { seedBg(x); seedBg((H - 1) * W + x); }
+    for (int y = 0; y < H; y++) { seedBg(y * W); seedBg(y * W + (W - 1)); }
+    while (bgQ.Count > 0) {
+      int cur = bgQ.Dequeue();
+      int cx = cur % W, cy = cur / W;
+      if (cx > 0) seedBg(cur - 1);
+      if (cx < W - 1) seedBg(cur + 1);
+      if (cy > 0) seedBg(cur - W);
+      if (cy < H - 1) seedBg(cur + W);
+    }
+    // Also remove enclosed pure chroma-key green pockets (e.g. between arms/hair), preserving soft mint glass
+    for (int i = 0; i < W * H; i++) {
+      if (isBg[i]) continue;
+      int o = i * 4;
+      int r = src.RGBA[o], g = src.RGBA[o + 1], b = src.RGBA[o + 2];
+      if (g > 195 && r < 95 && b < 95 && (g - Math.Max(r, b)) > 115) isBg[i] = true;
+    }
+
     bool[] fg = new bool[W * H];
     for (int i = 0; i < W * H; i++) {
+      if (isBg[i]) continue;
       int o = i * 4;
       int r = src.RGBA[o], g = src.RGBA[o + 1], b = src.RGBA[o + 2];
       int maxRB = Math.Max(r, b);
-      bool isGreen = (g > 110 && (g - maxRB) > 38);
-      if (!isGreen) {
-        fg[i] = true;
-        int dg = (g > maxRB + 4) ? Math.Min(g, maxRB + 2) : g;
-        dst.RGBA[o] = (byte)r;
-        dst.RGBA[o + 1] = (byte)dg;
-        dst.RGBA[o + 2] = (byte)b;
-        dst.RGBA[o + 3] = 255;
-      }
+      fg[i] = true;
+      bool nearBg = (i % W > 0 && isBg[i - 1]) || (i % W < W - 1 && isBg[i + 1]) || (i >= W && isBg[i - W]) || (i < (H - 1) * W && isBg[i + W]);
+      int dg = (nearBg && g > maxRB + 6) ? Math.Min(g, maxRB + 2) : g;
+      dst.RGBA[o] = (byte)r;
+      dst.RGBA[o + 1] = (byte)dg;
+      dst.RGBA[o + 2] = (byte)b;
+      dst.RGBA[o + 3] = 255;
     }
     if (minCompArea > 0) {
       bool[] vis = new bool[W * H];
@@ -900,14 +932,44 @@ public static class MascotV4Builder {
       a.EarLX = headCX - 6; a.EarLY = headTopY + 9;
       a.EarRX = headCX + 9; a.EarRY = headTopY + 7;
       a.TailX = headCX + 11; a.TailY = H - 22;
+    } else if (pose == "drawing") {
+      a.EarLX = headCX - 11; a.EarLY = headTopY + 10;
+      a.EarRX = headCX + 11; a.EarRY = headTopY + 10;
+      a.TailX = headCX + 20; a.TailY = H - 7;
+    } else if (pose == "delegating") {
+      // Baton star extends on the left at probeY; anchor relative to actual head crown
+      int crownMinX = W, crownMaxX = 0;
+      int cyProbe = Math.Min(H - 1, headTopY + 5);
+      for (int x = 14; x < W; x++) {
+        if (pixelBody.RGBA[(cyProbe * W + x) * 4 + 3] > 128) {
+          if (x < crownMinX) crownMinX = x;
+          if (x > crownMaxX) crownMaxX = x;
+        }
+      }
+      int realCX = (crownMaxX > crownMinX) ? (crownMinX + crownMaxX) / 2 : (headCX + 4);
+      a.EarLX = realCX - 11; a.EarLY = headTopY + 10;
+      a.EarRX = realCX + 11; a.EarRY = headTopY + 10;
+      a.TailX = realCX + 20; a.TailY = H - 7;
+    } else if (pose == "compacting") {
+      a.EarLX = headCX - 10; a.EarLY = headTopY + 10;
+      a.EarRX = headCX + 10; a.EarRY = headTopY + 10;
+      a.TailX = headCX + 19; a.TailY = H - 7;
+    } else if (pose == "reading" || pose == "searching") {
+      a.EarLX = headCX - 11; a.EarLY = headTopY + 9;
+      a.EarRX = headCX + 11; a.EarRY = headTopY + 9;
+      a.TailX = headCX + 20; a.TailY = H - 7;
+    } else if (pose == "sulk") {
+      a.EarLX = headCX - 10; a.EarLY = headTopY + 10;
+      a.EarRX = headCX + 10; a.EarRY = headTopY + 10;
+      a.TailX = headCX + 19; a.TailY = H - 8;
     }
 
-    a.DefaultEar = (pose == "shy" || pose == "sleeping" || pose == "drag") ? "droop"
+    a.DefaultEar = (pose == "shy" || pose == "sleeping" || pose == "drag" || pose == "sulk") ? "droop"
                  : (pose == "hiss" || pose == "error") ? "flat"
-                 : (pose == "listening" || pose == "happy") ? "perk" : "normal";
-    a.DefaultTail = (pose == "shy" || pose == "sleeping" || pose == "drag") ? "droop"
+                 : (pose == "listening" || pose == "happy" || pose == "delegating" || pose == "compacting") ? "perk" : "normal";
+    a.DefaultTail = (pose == "shy" || pose == "sleeping" || pose == "drag" || pose == "sulk") ? "droop"
                   : (pose == "hiss" || pose == "error") ? "bristle"
-                  : (pose == "happy" || pose == "eating") ? "swish" : "idle";
+                  : (pose == "happy" || pose == "eating" || pose == "drawing" || pose == "delegating") ? "swish" : "idle";
     return a;
   }
 
@@ -1001,9 +1063,9 @@ public static class MascotV4Builder {
 
   public static void Run(
     string rawDir, string outRoot,
-    string chibiSheetAName, string chibiSheetBName, string chibiPartsName,
-    string pixelSheetAName, string pixelSheetBName, string pixelPartsName,
-    int paletteColors, bool fixChibiTypingEye
+    string chibiSheetAName, string chibiSheetBName, string chibiSheetCName, string chibiPartsName,
+    string pixelSheetAName, string pixelSheetBName, string pixelSheetCName, string pixelPartsName,
+    int paletteColors, bool fixChibiTypingEye, bool fixChibiReadingEye
   ) {
     string chibiDir = Path.Combine(outRoot, "chibi");
     string pixelDir = Path.Combine(outRoot, "pixel");
@@ -1012,16 +1074,25 @@ public static class MascotV4Builder {
     Directory.CreateDirectory(pixelDir);
     Directory.CreateDirectory(verifyDir);
 
-    Console.WriteLine("[1/6] Loading and chroma-keying 6 raw sheets...");
+    bool hasSheetC = !string.IsNullOrEmpty(chibiSheetCName) && !string.IsNullOrEmpty(pixelSheetCName)
+      && File.Exists(Path.Combine(rawDir, chibiSheetCName))
+      && File.Exists(Path.Combine(rawDir, pixelSheetCName));
+    var allPosesList = new List<string>(BASE_POSES);
+    if (hasSheetC) allPosesList.AddRange(POSES_C);
+    string[] ALL_POSES = allPosesList.ToArray();
+
+    Console.WriteLine("[1/6] Loading and chroma-keying " + (hasSheetC ? "8" : "6") + " raw sheets...");
     var cSheetA = ChromaKeySmooth(LoadBitmap(Path.Combine(rawDir, chibiSheetAName)));
     var cSheetB = ChromaKeySmooth(LoadBitmap(Path.Combine(rawDir, chibiSheetBName)));
+    var cSheetC = hasSheetC ? ChromaKeySmooth(LoadBitmap(Path.Combine(rawDir, chibiSheetCName))) : new RawImg();
     var cPartsSheet = ChromaKeySmooth(LoadBitmap(Path.Combine(rawDir, chibiPartsName)));
 
     var pSheetA = ChromaKeyHard(LoadBitmap(Path.Combine(rawDir, pixelSheetAName)), 80);
     var pSheetB = ChromaKeyHard(LoadBitmap(Path.Combine(rawDir, pixelSheetBName)), 80);
+    var pSheetC = hasSheetC ? ChromaKeyHard(LoadBitmap(Path.Combine(rawDir, pixelSheetCName)), 80) : new RawImg();
     var pPartsSheet = ChromaKeyHard(LoadBitmap(Path.Combine(rawDir, pixelPartsName)), 120);
 
-    Console.WriteLine("[2/6] Slicing 12 poses & measuring unified scale...");
+    Console.WriteLine("[2/6] Slicing " + ALL_POSES.Length + " poses & measuring unified scale...");
     var rawChibi = new Dictionary<string, RawImg>();
     var rawPixel = new Dictionary<string, RawImg>();
 
@@ -1038,12 +1109,16 @@ public static class MascotV4Builder {
     slice2x3(cSheetB, POSES_B, rawChibi);
     slice2x3(pSheetA, POSES_A, rawPixel);
     slice2x3(pSheetB, POSES_B, rawPixel);
+    if (hasSheetC) {
+      slice2x3(cSheetC, POSES_C, rawChibi);
+      slice2x3(pSheetC, POSES_C, rawPixel);
+    }
 
     double targetLogH = 62.0;
     double targetLogMaxW = 65.0;
 
     int cRefW = 1, cRefH = 1, pRefW = 1, pRefH = 1;
-    foreach (var pose in ALL_POSES) {
+    foreach (var pose in BASE_POSES) {
       if (pose == "sleeping" || pose == "drag") continue;
       if (rawChibi[pose].W > cRefW) cRefW = rawChibi[pose].W;
       if (rawChibi[pose].H > cRefH) cRefH = rawChibi[pose].H;
@@ -1055,7 +1130,7 @@ public static class MascotV4Builder {
     Console.WriteLine(string.Format("  Chibi ref={0}x{1} scale={2:F4} | Pixel ref={3}x{4} scale={5:F4} (invStep={6:F2}px/lpx)",
       cRefW, cRefH, cUniScale, pRefW, pRefH, pUniScale, 1.0 / pUniScale));
 
-    Console.WriteLine("[3/6] Normalizing 12 bodies + precision eye variants...");
+    Console.WriteLine("[3/6] Normalizing " + ALL_POSES.Length + " bodies + precision eye variants...");
     var chibiBodies = new Dictionary<string, RawImg>();
     var pixelBodies = new Dictionary<string, RawImg>();
 
@@ -1071,6 +1146,11 @@ public static class MascotV4Builder {
         cOffY = (CHIBI_H - rc.H * cs) * 0.55;
         pOffY = Math.Round((LOG_H - rp.H * ps) * 0.55);
       } else {
+        // Guard against slightly wider/taller prop poses clipping canvas bounds
+        double maxFitC = Math.Min((69.0 * CHIBI_MULT) / rc.W, (65.0 * CHIBI_MULT) / rc.H);
+        double maxFitP = Math.Min(69.0 / rp.W, 65.0 / rp.H);
+        if (cs > maxFitC) cs = maxFitC;
+        if (ps > maxFitP) ps = maxFitP;
         cOffY = CHIBI_H - rc.H * cs;
         pOffY = LOG_H - Math.Round(rp.H * ps);
       }
@@ -1079,6 +1159,7 @@ public static class MascotV4Builder {
 
       var cBody = ResizeSmooth(rc, CHIBI_W, CHIBI_H, cs, cOffX, cOffY);
       if (fixChibiTypingEye && pose == "typing") FixChibiTypingLeftEye(cBody);
+      if (fixChibiReadingEye && pose == "reading") FixChibiTypingLeftEye(cBody);
       var pBody = ResamplePixelGrid(rp, LOG_W, LOG_H, ps, pOffX, pOffY);
 
       chibiBodies[pose] = cBody;
@@ -1214,14 +1295,16 @@ public static class MascotV4Builder {
     File.WriteAllText(Path.Combine(outRoot, "rig-meta.json"), metaSb.ToString(), new UTF8Encoding(false));
 
     Console.WriteLine("[6/6] Rendering visual verification sheets...");
+    int rowsPerSkin = (ALL_POSES.Length + 5) / 6;
+    int totalRows = rowsPerSkin * 2;
     int pad = 20;
     int cellW = CHIBI_W + 40;
     int cellH = CHIBI_H + 24;
-    var vAll = NewImg(cellW * 6 + pad * 2, cellH * 4 + pad * 2);
+    var vAll = NewImg(cellW * 6 + pad * 2, cellH * totalRows + pad * 2);
     for (int i = 0; i < vAll.W * vAll.H; i++) {
       vAll.RGBA[i * 4 + 0] = 21; vAll.RGBA[i * 4 + 1] = 29; vAll.RGBA[i * 4 + 2] = 24; vAll.RGBA[i * 4 + 3] = 255;
     }
-    for (int r = 0; r < 4; r++) {
+    for (int r = 0; r < totalRows; r++) {
       int floorY = pad + r * cellH + 12 + CHIBI_H;
       if (floorY >= 0 && floorY < vAll.H) {
         for (int x = pad; x < vAll.W - pad; x++) {
@@ -1231,13 +1314,13 @@ public static class MascotV4Builder {
       }
     }
 
-    for (int idx = 0; idx < 12; idx++) {
+    for (int idx = 0; idx < ALL_POSES.Length; idx++) {
       string pose = ALL_POSES[idx];
       var a = anchors[pose];
       int row = idx / 6, col = idx % 6;
       int ox = pad + col * cellW + 8;
       int oyC = pad + row * cellH + 12;
-      int oyP = pad + (row + 2) * cellH + 12;
+      int oyP = pad + (row + rowsPerSkin) * cellH + 12;
 
       var dEL = partDims["earL_" + a.DefaultEar];
       var dER = partDims["earR_" + a.DefaultEar];
@@ -1257,7 +1340,9 @@ public static class MascotV4Builder {
     }
     SavePng(vAll, Path.Combine(verifyDir, "_verify-assembled-v4.png"));
 
-    string[] eyeChecks = { "idle", "idle_half", "idle_blink", "idle_lookL", "idle_lookR", "typing", "listening_blink", "error_blink", "drag_blink" };
+    string[] eyeChecks = hasSheetC
+      ? new[] { "idle", "idle_blink", "drawing", "drawing_blink", "compacting", "compacting_blink", "delegating", "delegating_blink", "reading", "reading_blink", "sulk", "sulk_blink" }
+      : new[] { "idle", "idle_half", "idle_blink", "idle_lookL", "idle_lookR", "typing", "listening_blink", "error_blink", "drag_blink" };
     var vEyes = NewImg(CHIBI_W * eyeChecks.Length + 20, CHIBI_H * 2 + 30);
     for (int i = 0; i < vEyes.W * vEyes.H; i++) {
       vEyes.RGBA[i * 4 + 0] = 21; vEyes.RGBA[i * 4 + 1] = 29; vEyes.RGBA[i * 4 + 2] = 24; vEyes.RGBA[i * 4 + 3] = 255;
@@ -1277,7 +1362,7 @@ public static class MascotV4Builder {
 Add-Type -TypeDefinition $code -ReferencedAssemblies System.Drawing
 [MascotV4Builder]::Run(
   $RawDir, $OutDir,
-  $ChibiSheetA, $ChibiSheetB, $ChibiParts,
-  $PixelSheetA, $PixelSheetB, $PixelParts,
-  $PaletteColors, [bool]$FixChibiTypingEye
+  $ChibiSheetA, $ChibiSheetB, $ChibiSheetC, $ChibiParts,
+  $PixelSheetA, $PixelSheetB, $PixelSheetC, $PixelParts,
+  $PaletteColors, [bool]$FixChibiTypingEye, [bool]$FixChibiReadingEye
 )

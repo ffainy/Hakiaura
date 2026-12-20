@@ -49,16 +49,27 @@ const SRC_CHIBI = join(opts.src, 'chibi');
 const SRC_PIXEL = join(opts.src, 'pixel');
 const RIG_META_PATH = join(opts.src, 'rig-meta.json');
 
-const POSES = [
+const BASE_POSES = [
   'idle', 'listening', 'thinking', 'typing', 'working', 'happy',
   'shy', 'sleeping', 'error', 'hiss', 'drag', 'eating',
 ];
-const OPEN_EYE_POSES = new Set(['idle', 'listening', 'thinking', 'typing', 'working', 'error', 'hiss', 'drag']);
+const EXTRA_POSES = ['drawing', 'compacting', 'delegating', 'reading', 'searching', 'sulk'];
+const ALL_OPEN_EYE_CANDIDATES = new Set([
+  'idle', 'listening', 'thinking', 'typing', 'working', 'error', 'hiss', 'drag',
+  'drawing', 'compacting', 'delegating', 'reading', 'sulk',
+]);
 const EAR_STATES = ['normal', 'droop', 'perk', 'flat'];
 const TAIL_STATES = ['idle', 'swish', 'droop', 'bristle'];
 
 const rigMetaText = readFileSync(RIG_META_PATH, 'utf8').replace(/^\uFEFF/, '');
 const rigMeta = JSON.parse(rigMetaText);
+const POSES = [
+  ...BASE_POSES,
+  ...EXTRA_POSES.filter((p) => existsSync(join(SRC_CHIBI, `${p}_body.png`)) || existsSync(join(SRC_PIXEL, `${p}_body.png`))),
+];
+const OPEN_EYE_POSES = new Set(
+  POSES.filter((p) => ALL_OPEN_EYE_CANDIDATES.has(p) && (existsSync(join(SRC_CHIBI, `${p}_blink_body.png`)) || existsSync(join(SRC_PIXEL, `${p}_blink_body.png`)))),
+);
 
 function syncDir(srcDir, dstDir) {
   rmSync(dstDir, { recursive: true, force: true });
@@ -233,6 +244,36 @@ const DEFAULT_VARIANTS = {
   ],
   drag: [
     { id: 'drag', name: '被拎后颈皮', pose: 'drag', anim: 'dangle', fx: 'shock', text: '呜哇！别拎着猫猫后颈皮呀！' },
+  ],
+  delegating: [
+    { id: 'swarm-lead',  name: '分身总指挥', pose: 'delegating', anim: 'cheer', fx: 'swarm-stars' },
+    { id: 'swarm-watch', name: '监工小分身', pose: 'delegating', anim: 'sway',  fx: 'swarm-stars' },
+  ],
+  drawing: [
+    { id: 'paint-brush', name: '挥毫画画中',   pose: 'drawing', anim: 'draw',  fx: 'palette' },
+    { id: 'paint-joy',   name: '调色灵感爆发', pose: 'drawing', anim: 'cheer', fx: 'palette' },
+  ],
+  compacting: [
+    { id: 'compact-squish', name: '压实上下文行李箱', pose: 'compacting', anim: 'squish', fx: 'compact' },
+  ],
+  reading: [
+    { id: 'read-inspect', name: '翻阅源码中', pose: 'reading', anim: 'tilt', fx: 'magnifier' },
+    { id: 'read-focus',   name: '细读上下文', pose: 'reading', anim: 'lean', fx: 'stars-soft' },
+  ],
+  writing: [
+    { id: 'write-code', name: '奋笔疾书改代码', pose: 'typing', anim: 'type', fx: 'code-rain' },
+    { id: 'write-rush', name: '火力全开敲键盘', pose: 'typing', anim: 'rush', fx: 'token-stream' },
+  ],
+  running: [
+    { id: 'run-cmd',  name: '终端执行中', pose: 'working', anim: 'work', fx: 'terminal' },
+    { id: 'run-bolt', name: '跑测试验证', pose: 'working', anim: 'rush', fx: 'spark-rush' },
+  ],
+  searching: [
+    { id: 'search-radar', name: '放大镜查情报', pose: 'searching', anim: 'sway', fx: 'radar' },
+    { id: 'search-web',   name: '细查线索中',   pose: 'searching', anim: 'tilt', fx: 'magnifier' },
+  ],
+  sulk: [
+    { id: 'sulk-pout', name: '生闷气中', pose: 'sulk', anim: 'sulk', fx: 'rain-cloud' },
   ],
 };
 
