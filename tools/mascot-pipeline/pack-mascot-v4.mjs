@@ -175,7 +175,7 @@ const DEFAULT_VARIANTS = {
     { id: 'peek',     name: '左右偷瞄',     pose: 'idle',   anim: 'breathe', fx: null, glance: true },
     { id: 'music',    name: '哼歌摇摆',     pose: 'idle',   anim: 'sway',    fx: 'music' },
     { id: 'stargaze', name: '双子星尘',     pose: 'idle',   anim: 'breathe', fx: 'stars-soft' },
-    { id: 'snack',    name: '偷炫一口大米', pose: 'eating', anim: 'nom',     fx: 'rice' },
+    { id: 'snack',    name: '偷吃一口小鱼干', pose: 'eating', anim: 'nom',     fx: 'fish' },
   ],
   listening: [
     { id: 'chin',     name: '托腮认真听',   pose: 'listening', anim: 'lean',    fx: null },
@@ -211,7 +211,7 @@ const DEFAULT_VARIANTS = {
   happy: [
     { id: 'confetti', name: '四芒星撒花',   pose: 'happy',  anim: 'bounce', fx: 'confetti' },
     { id: 'hearts',   name: '开心冒爱心',   pose: 'shy',    anim: 'cheer',  fx: 'hearts' },
-    { id: 'rice',     name: '炫大米庆祝',   pose: 'eating', anim: 'nom',    fx: 'rice' },
+    { id: 'fish',     name: '嚼小鱼干庆祝', pose: 'eating', anim: 'nom',    fx: 'fish' },
     { id: 'done',     name: '轻量 OK',      pose: 'idle',   anim: 'jump',   fx: 'done-badge' },
     { id: 'grand',    name: '长任务大捷',   pose: 'happy',  anim: 'bounce', fx: 'tickle-burst' },
   ],
@@ -227,13 +227,13 @@ const DEFAULT_VARIANTS = {
     { id: 'hiss-bug', name: '哈气抗议 Bug', pose: 'hiss',  anim: 'hiss',   fx: 'shock' },
   ],
   'low-quota': [
-    { id: 'hungry',   name: '空碗肚子饿',   pose: 'thinking',  anim: 'doze',  fx: 'empty-bowl' },
-    { id: 'low-bat',  name: '低电量闪红',   pose: 'error',     anim: 'shake', fx: 'battery-low' },
-    { id: 'beg',      name: '眼巴巴省大米', pose: 'listening', anim: 'sway',  fx: 'empty-bowl' },
+    { id: 'hungry',   name: '鱼干见底肚子饿', pose: 'thinking',  anim: 'doze',  fx: 'fishbone' },
+    { id: 'low-bat',  name: '低电量闪红',     pose: 'error',     anim: 'shake', fx: 'battery-low' },
+    { id: 'beg',      name: '眼巴巴省小鱼干', pose: 'listening', anim: 'sway',  fx: 'fishbone' },
   ],
   sleeping: [
     { id: 'doze',       name: '呼呼大睡',     pose: 'sleeping',  anim: 'doze', fx: 'zzz' },
-    { id: 'dream-rice', name: '梦里炫大米',   pose: 'sleeping',  anim: 'doze', fx: 'rice' },
+    { id: 'dream-fish', name: '梦里啃小鱼干', pose: 'sleeping',  anim: 'doze', fx: 'fish' },
     { id: 'ear-twitch', name: '猫耳说梦话',   pose: 'sleeping',  anim: 'shy',  fx: 'zzz' },
     { id: 'late-night', name: '深夜热饮陪夜', pose: 'listening', anim: 'doze', fx: 'coffee' },
   ],
@@ -288,15 +288,15 @@ const DEFAULT_REACTIONS = {
     { id: 'startled', pose: 'error',     anim: 'jump',   fx: 'bang',     text: '呜哇！突然戳我吓一跳！', holdMs: 1750 },
     { id: 'peace',    pose: 'happy',     anim: 'bounce', fx: 'confetti', text: '异瞳双子星光满电中 ✦', holdMs: 1950 },
     { id: 'curious',  pose: 'listening', anim: 'tilt',   fx: 'question', text: '主人戳我干嘛呀？有活派给我吗？', holdMs: 2050 },
-    { id: 'rice',     pose: 'eating',    anim: 'nom',    fx: 'rice',     text: '这碗大米好香呀 🍚', holdMs: 2050 },
+    { id: 'fish',     pose: 'eating',    anim: 'nom',    fx: 'fish',     text: '这条小鱼干好香呀 🐟', holdMs: 2050 },
   ],
   tickle: [
     { id: 'tickle', pose: 'shy',  anim: 'tickle', fx: 'tickle-burst', text: '哈哈哈哈好痒别戳啦 ><', holdMs: 2400 },
     { id: 'hiss',   pose: 'hiss', anim: 'hiss',   fx: 'paw',          text: '哈…！再乱戳猫猫要炸毛了哦！', holdMs: 2200 },
   ],
   feed: [
-    { id: 'feed1', pose: 'eating', anim: 'nom', fx: 'rice',   text: '嗷呜！谢谢主人投喂大米 🍚✨', holdMs: 2600 },
-    { id: 'feed2', pose: 'eating', anim: 'nom', fx: 'hearts', text: '好香好甜！炫完继续帮主人干活~', holdMs: 2600 },
+    { id: 'feed1', pose: 'eating', anim: 'nom', fx: 'fish',   text: '嗷呜！谢谢主人投喂小鱼干 🐟✨', holdMs: 2600 },
+    { id: 'feed2', pose: 'eating', anim: 'nom', fx: 'hearts', text: '咔嚓咔嚓好脆好香！吃完继续帮主人干活~', holdMs: 2600 },
   ],
 };
 

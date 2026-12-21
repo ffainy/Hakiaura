@@ -220,31 +220,29 @@
       ],
       pal: { '1': '#222b4a', '2': '#9ad4ff' },
     },
-    rice: {
+    fish: {
       grid: [
-        '....111....',
-        '..11WWW11..',
-        '.1WWGWWWW1.',
-        '1WWWWWWWGW1',
-        '11111111111',
-        '1BBBBBBBBB1',
-        '.1BBBBBBB1.',
-        '..1222221..',
-        '...11111...',
+        '..11111....',
+        '.1GHHGG1.11',
+        '1G1GGBG11B1',
+        '1GGGGGGGB1.',
+        '1GGBGGG11B1',
+        '.11BBBB1.11',
+        '...1111....',
       ],
-      pal: { '1': '#2e243d', 'W': '#ffffff', 'G': '#d8dce8', 'B': '#f2f5ff', '2': '#7a92cc' },
+      pal: { '1': '#2e243d', 'G': '#f4c85b', 'H': '#fff2c2', 'B': '#d98a3c' },
     },
-    'empty-bowl': {
+    fishbone: {
       grid: [
-        '.111111111.',
-        '13333333331',
-        '11111111111',
-        '1BBBBBBBBB1',
-        '.1BBBBBBB1.',
-        '..1222221..',
-        '...11111...',
+        '.111.1.1.1...',
+        '1WW1.W.W.W.11',
+        '1W1W1W1W1W1S1',
+        '1WWWWWWWWWW1.',
+        '1WSS1S1S1S1S1',
+        '.111.S.S.S.11',
+        '.....1.1.1...',
       ],
-      pal: { '1': '#2e243d', '3': '#4c566e', 'B': '#dce2f0', '2': '#e87a86' },
+      pal: { '1': '#2e243d', 'W': '#e6ecf7', 'S': '#9aa7c4' },
     },
     wrench: {
       grid: [
@@ -384,6 +382,8 @@
       pal: { '1': '#2a2240', '2': '#f4c85b', 'W': '#ffffff', 'B': '#9ca8ff', 'G': '#72d19e' },
     },
   };
+  PIXEL_MATRICES.rice = PIXEL_MATRICES.fish;
+  PIXEL_MATRICES['empty-bowl'] = PIXEL_MATRICES.fishbone;
 
   const pixelSpriteCache = new Map();
   const renderPixelSprite = (name, colorA = '#9ca8ff', colorB = '#f376b8') => {
@@ -1285,20 +1285,22 @@
           ? spawnPixel({ sprite: 'heart', colorA: pick(['#f376b8', '#ff94cc', '#ff649c']), startX: rand(-30, 30), startY: rand(12, 28), dx: rand(-14, 14), dy: -34, duration: 1180 })
           : spawnSmooth({ text: pick(['♥', '♡']), cls: 'is-star', color: pick(['#f376b8', '#ffb3d6', '#ff6b9d']), startX: rand(-32, 32), startY: rand(14, 30), dx: rand(-16, 16), dy: -36, duration: 1200 });
         break;
+      case 'fish':
       case 'rice':
         isPx
-          ? spawnPixel({ sprite: pick(['rice', 'star-sm']), colorA: '#f4c85b', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -32, duration: 1180 })
-          : spawnSmooth({ text: pick(['🍚', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-18, 18), dy: -34, duration: 1180 });
+          ? spawnPixel({ sprite: pick(['fish', 'star-sm']), colorA: '#f4c85b', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -32, duration: 1180 })
+          : spawnSmooth({ text: pick(['🐟', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-18, 18), dy: -34, duration: 1180 });
         break;
+      case 'fishbone':
       case 'empty-bowl':
         isPx
-          ? spawnPixel({ sprite: 'empty-bowl', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 })
-          : spawnSmooth({ text: pick(['🥣 饿了…', '大米告急']), cls: 'is-warn', startX: rand(-22, 22), startY: 14, dx: rand(-8, 8), dy: -30, duration: 1350 });
+          ? spawnPixel({ sprite: 'fishbone', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 })
+          : spawnSmooth({ text: pick(['🦴 饿了…', '鱼干告急']), cls: 'is-warn', startX: rand(-22, 22), startY: 14, dx: rand(-8, 8), dy: -30, duration: 1350 });
         break;
       case 'battery-low':
         isPx
           ? spawnPixel({ sprite: 'battery-low', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1200 })
-          : spawnSmooth({ text: pick(['🪫 LOW', '省点大米']), cls: 'is-err', startX: rand(-24, 24), startY: 14, dx: rand(-8, 8), dy: -28, duration: 1200 });
+          : spawnSmooth({ text: pick(['🪫 LOW', '省点鱼干']), cls: 'is-err', startX: rand(-24, 24), startY: 14, dx: rand(-8, 8), dy: -28, duration: 1200 });
         break;
       case 'done-badge':
         isPx
@@ -1423,7 +1425,7 @@
     if (p) {
       if (p.pose === 'error' || p.pose === 'hiss' || p.pose === 'drag') return 'alert';
       if (p.pose === 'shy' || p.fx === 'hearts' || p.fx === 'tickle-burst') return 'love';
-      if (p.pose === 'eating' || p.fx === 'rice' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
+      if (p.pose === 'eating' || p.fx === 'fish' || p.fx === 'rice' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
     }
     if (key === 'cancelled' || key === 'error') return 'alert';
     if (key === 'happy') return 'gold';
@@ -1533,7 +1535,7 @@
 
     // Special contextual weighting
     if (key === 'happy' && meta?.longTask) {
-      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'rice');
+      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'fish' || v.id === 'rice');
       if (grandPool.length > 0) return grandPool[Math.floor(Math.random() * grandPool.length)];
     }
     if (key === 'sleeping' && isLateNight() && Math.random() < 0.45) {
@@ -1660,7 +1662,7 @@
     } else if (next.key === 'drawing') {
       showBubble('挥毫泼墨画画中 🎨', 2000, false, 'gold');
     } else if (next.key === 'happy' && next.meta?.longTask) {
-      showBubble('大功告成！奖励一碗大米 🍚', 2400, false, 'gold');
+      showBubble('大功告成！奖励一条小鱼干 🐟', 2400, false, 'gold');
     }
     scheduleVariantRoll(next.key);
     if (!state.root.hasAttribute('data-ready')) state.root.setAttribute('data-ready', '');
@@ -2001,12 +2003,11 @@
       ['circle', { cx: '12', cy: '12', r: '1.25', fill: 'currentColor', stroke: 'none' }],
       ['circle', { cx: '15.5', cy: '15.5', r: '1.25', fill: 'currentColor', stroke: 'none' }],
     ],
-    rice: [
-      ['path', { d: 'M3.5 12.5H20.5C20 17.1 16.5 19.5 12 19.5C7.5 19.5 4 17.1 3.5 12.5Z' }],
-      ['path', { d: 'M5.5 12.5C6.2 7.8 8.8 6 12 6C15.2 6 17.8 7.8 18.5 12.5' }],
-      ['path', { d: 'M9 19.5H15' }],
-      ['circle', { cx: '10.2', cy: '9.6', r: '0.95', fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: '13.8', cy: '9.2', r: '0.95', fill: 'currentColor', stroke: 'none' }],
+    fish: [
+      ['path', { d: 'M3.2 12C5.8 7.2 11.2 6.4 16.2 12C11.2 17.6 5.8 16.8 3.2 12Z' }],
+      ['path', { d: 'M16.2 12L20.8 7.8C20.1 10.6 20.1 13.4 20.8 16.2Z' }],
+      ['path', { d: 'M10.8 9.2C10.1 10.8 10.1 13.2 10.8 14.8' }],
+      ['circle', { cx: '7.5', cy: '11.3', r: '1.05', fill: 'currentColor', stroke: 'none' }],
     ],
     quiet: [
       ['path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }],
@@ -2015,6 +2016,7 @@
       ['path', { d: 'M12 3c.6 5.4 3.6 8.4 9 9-5.4.6-8.4 3.6-9 9-.6-5.4-3.6-8.4-9-9 5.4-.6 8.4-3.6 9-9Z' }],
     ],
   };
+  MENU_ICON_SHAPES.rice = MENU_ICON_SHAPES.fish;
 
   const buildMenuIcon = (iconKey) => {
     const slot = document.createElement('span');
@@ -2100,7 +2102,7 @@
       showBubble(nextVar.name, 1400, true);
       scheduleVariantRoll(curKey);
     });
-    addAction('rice', '投喂一碗大米', false, triggerFeed);
+    addAction('fish', '投喂一条小鱼干', false, triggerFeed);
     addAction('quiet', '安静专注模式', state.quietMode, toggleQuietMode);
     if (Math.abs(state.userScale - 1) >= 0.01) {
       addAction('dice', `重置大小（当前 ${Math.round(state.userScale * 100)}%）`, false, () => {
@@ -2561,13 +2563,13 @@
         id: 'quota-refilled',
         pose: 'happy',
         anim: 'cheer',
-        fx: 'rice',
-        text: '哇！大米粮仓补满啦 🍚✨',
+        fx: 'fish',
+        text: '哇！小鱼干囤满啦 🐟✨',
         holdMs: 3000,
       });
     } else if (ev.type === 'reset_soon') {
       triggerEarAction('perk');
-      showBubble('大米快重置啦，再坚持一下喵~ ✨', 2400, false, 'gold');
+      showBubble('小鱼干快补货啦，再坚持一下喵~ ✨', 2400, false, 'gold');
     } else if (ev.type === 'quota_mood_changed') {
       const curKey = state.stage.current?.key || 'idle';
       applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));

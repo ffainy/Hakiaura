@@ -79,11 +79,11 @@ Click the model badge in the composer to open a frosted 18-column periodic table
 
 ### 4. Hakimi V4.5 Desktop Mascot (Pixel / High-Res Chibi · 18 Modular Poses)
 
-A modular layered desktop character engine built specifically for Antigravity: dual independent pipelines (`72×68` grid-locked 96-color lossless pixel art & `288×272` HD cel-shaded Chibi) with **4-state independent cat ears + 4-state dynamic cat tail**, 13 natural blink/glance groups, and 23 custom 2× pixel head FX sprites. Backed by incremental Sidecar Language Server sensing, she acts out **18 dedicated poses** (thinking, typing, running terminal commands, reading books, investigating with a magnifying glass, painting with a palette, squishing a starry suitcase during `/compact`, and commanding floating mini Hakimi clones for active Swarm/subagent workers) — complete with headpats, a progressive poke → pout/sulk → headpat-coax chain, rival-model jealousy (Claude/GPT) & Gemini forgiveness, collar drag, rice feeding, `Ctrl+wheel` resizing, and quiet focus mode.
+A modular layered desktop character engine built specifically for Antigravity: dual independent pipelines (`72×68` grid-locked 96-color lossless pixel art & `288×272` HD cel-shaded Chibi) with **4-state independent cat ears + 4-state dynamic cat tail**, 13 natural blink/glance groups, and 23 custom 2× pixel head FX sprites. Backed by incremental Sidecar Language Server sensing, she acts out **18 dedicated poses** (thinking, typing, running terminal commands, reading books, investigating with a magnifying glass, painting with a palette, squishing a starry suitcase during `/compact`, and commanding floating mini Hakimi clones for active Swarm/subagent workers) — complete with headpats, a progressive poke → pout/sulk → headpat-coax chain, rival-model jealousy (Claude/GPT) & Gemini forgiveness, collar drag, dried-fish feeding, `Ctrl+wheel` resizing, and quiet focus mode.
 
 <p align="center">
   <img src="./docs/showcase/06-mascot-menu.jpg" alt="Hakimi Pixel Mascot and Linear SVG Context Menu" width="84%" />
-  <br /><sub><b>Pixel Mascot & 15px Linear SVG Context Menu</b> · Switch Pixel / Chibi skins, feed rice, reset size, or enable quiet mode</sub>
+  <br /><sub><b>Pixel Mascot & 15px Linear SVG Context Menu</b> · Switch Pixel / Chibi skins, feed dried fish, reset size, or enable quiet mode</sub>
 </p>
 
 <table>
