@@ -928,6 +928,16 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-stop-square-hover-bg': isLight ? sem.danger : '#ffffff',
     '--hakiaura-stop-shadow': `0 0 14px -2px ${rgba(accentRgb, isLight ? 0.34 : 0.46)}, 0 2px 6px ${rgba(shadowRgb, isLight ? 0.16 : 0.42)}`,
 
+    // Locked brand quota tokens (accent-independent across all dark/light themes)
+    '--hakiaura-quota-gemini-ink': isLight ? '#236e49' : '#78e0a8',
+    '--hakiaura-quota-gemini-dot': isLight ? '#33885c' : '#57d192',
+    '--hakiaura-quota-gemini-bar-a': isLight ? '#2f7d54' : '#3ea873',
+    '--hakiaura-quota-gemini-bar-b': isLight ? '#4aa374' : '#6ee0a4',
+    '--hakiaura-quota-claude-ink': isLight ? '#a64d2a' : '#f0b388',
+    '--hakiaura-quota-claude-dot': isLight ? '#c46238' : '#e59564',
+    '--hakiaura-quota-claude-bar-a': isLight ? '#b0532c' : '#cc7b4e',
+    '--hakiaura-quota-claude-bar-b': isLight ? '#d67a4d' : '#f0ab7e',
+
     // Global settings & edge-case uniformity helpers
     '--hakiaura-row-hover-bg': rgba(tintRgb, isLight ? 0.045 : 0.04),
     '--hakiaura-divider-fade': `linear-gradient(90deg, transparent 0%, ${rgba(tintRgb, isLight ? 0.14 : 0.11)} 10%, ${rgba(tintRgb, isLight ? 0.14 : 0.11)} 90%, transparent 100%)`,
@@ -1271,7 +1281,8 @@ export function compileTheme(theme, options = {}) {
         `  --hakiaura-aura-primary-rgb: ${a1};`,
         `  --hakiaura-aura-secondary-rgb: ${a2};`,
         `}`,
-        `html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"][data-hakiaura-model-tone="${tone}"] {`,
+        `html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"][data-hakiaura-model-tone="${tone}"],`,
+        `html[data-hakiaura] .hakiaura-home-stats [data-hakiaura-model-tone="${tone}"] {`,
         `  --hakiaura-model-ink: ${m.ink};`,
         `  --hakiaura-model-dot: ${m.dot};`,
         `  --hakiaura-model-tint: ${rgba(dotRgb, isLight ? 0.11 : 0.115)};`,

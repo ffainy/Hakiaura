@@ -475,8 +475,7 @@
     rowParticles.append(rowPartTxt, partSeg);
     expCard.appendChild(rowParticles);
 
-    appendPrefSwitchRow(expCard, 'composerTelemetry', true, '输入框底部实时监控', '扩展配额胶囊，按需展示 Context 占比环、Cache 命中、速率与路由漂移。');
-    appendPrefSwitchRow(expCard, 'homeStatusStrip', true, '首页极简状态总览条', '在首页展示会话与配额总览胶囊，触发立绘舞台时自动淡出让位。');
+    appendPrefSwitchRow(expCard, 'homeStatsCard', true, '首页星标用量统计卡片', '点击首页四角星原位展开用量概览、模型分布、热力图与配额，点卡片返回或 Esc 收起。');
     appendPrefSwitchRow(expCard, 'contextMenu', true, '四区右键增强菜单', '提供复制 / 引用 / 侧边 /btw 追问与 Lexical 兼容操作（Shift+右键呼出原生）。');
     appendPrefSwitchRow(expCard, 'outlineNav', true, '提问大纲与 Alt+↑/↓ 跳轮次', '顶栏按需扫描当前对话提问目录，支持快捷跳转与一键折叠历史步骤。');
 

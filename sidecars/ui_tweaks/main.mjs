@@ -24,6 +24,7 @@ import {
   writePersistedState,
 } from './theme-engine.mjs';
 import { HakiauraLsMonitor } from './ls-monitor.mjs';
+import { HakiauraUsageRollup } from './usage-rollup.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const THEME_STYLE_ID = 'hakiaura-theme';
@@ -1394,8 +1395,82 @@ function startDaemon() {
     }
   };
 
+  const broadcastUsageStats = (report, onlyEntry = null) => {
+    if (!report || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receiveUsageStats?.(${JSON.stringify(report)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
+  const broadcastQuotaSummary = (payload, onlyEntry = null) => {
+    if (!payload || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receiveQuotaSummary?.(${JSON.stringify(payload)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
+  let quotaCache = null; // { fetchedAt, groups }
+  let quotaRateLimitedUntil = 0;
+  let quotaFetchInFlight = null;
+  const QUOTA_CACHE_TTL_MS = 60_000;
+  const QUOTA_RATELIMIT_COOLDOWN_MS = 15 * 60_000;
+
+  const fetchQuotaSummaryOnDemand = async (force = false) => {
+    const now = Date.now();
+    if (!force && quotaCache && now - quotaCache.fetchedAt < QUOTA_CACHE_TTL_MS) {
+      return quotaCache;
+    }
+    if (now < quotaRateLimitedUntil) {
+      return quotaCache || { fetchedAt: now, groups: [], rateLimited: true };
+    }
+    if (quotaFetchInFlight) return quotaFetchInFlight;
+
+    quotaFetchInFlight = (async () => {
+      try {
+        const res = await lsMonitor.ls.call('RetrieveUserQuotaSummary', {}, 6000);
+        const rawGroups = res?.response?.groups ?? res?.groups;
+        if (Array.isArray(rawGroups) && rawGroups.length > 0) {
+          quotaCache = { fetchedAt: Date.now(), groups: rawGroups };
+          return quotaCache;
+        }
+        return quotaCache || { fetchedAt: Date.now(), groups: [] };
+      } catch (err) {
+        if (err?.status === 403 || err?.status === 429) {
+          quotaRateLimitedUntil = Date.now() + QUOTA_RATELIMIT_COOLDOWN_MS;
+        }
+        return quotaCache || { fetchedAt: Date.now(), groups: [] };
+      } finally {
+        quotaFetchInFlight = null;
+      }
+    })();
+
+    return quotaFetchInFlight;
+  };
+
   const lsMonitor = new HakiauraLsMonitor({
     onSnapshot: (snap) => broadcastLsSnapshot(snap),
+  });
+
+  const usageRollup = new HakiauraUsageRollup({
+    lsClient: lsMonitor.ls,
   });
 
   const syncLsMonitorActive = () => {
@@ -1517,10 +1592,26 @@ function startDaemon() {
           cascadeId: typeof msg.cascadeId === 'string' ? msg.cascadeId.trim() : '',
         });
       }
-      if (typeof msg.cascadeId === 'string' && msg.cascadeId.trim()) {
+      if (typeof msg.cascadeId === 'string') {
         lsMonitor.setFocusedCascade(msg.cascadeId.trim());
       }
       syncLsMonitorActive();
+    } else if (msg.action === 'getUsageStats') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        const report = usageRollup.getReport({
+          force: Boolean(msg.force),
+          onUpdate: (updated) => broadcastUsageStats(updated),
+        });
+        broadcastUsageStats(report, targetEntry);
+      } catch (err) {
+        console.warn(`[${PLUGIN_NAME}] usage rollup error:`, err?.message || err);
+      }
+    } else if (msg.action === 'getQuotaSummary') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      void fetchQuotaSummaryOnDemand(Boolean(msg.force)).then((payload) => {
+        if (payload) broadcastQuotaSummary(payload, targetEntry);
+      });
     }
   };
 

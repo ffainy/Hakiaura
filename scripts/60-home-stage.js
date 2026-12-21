@@ -15,26 +15,35 @@
   const STAGE_ATTR = 'data-hakiaura-home-stage';
   const HERO_ATTR = 'data-hakiaura-hakimi-hero';
 
+  const HERO_HOLD_MS = 60_000;
+  const HERO_PRE_BLINK_MS = 380;
+  const HERO_CLEAR_MS = 240;
+
   const HOME_QUOTES = [
-    { text: 'Step one, solve intelligence; step two, use it to solve everything else.', author: 'Demis Hassabis', category: 'ai' },
-    { text: 'Information is the resolution of uncertainty.', author: 'Claude Shannon', category: 'computing' },
-    { text: 'If a machine is expected to be infallible, it cannot also be intelligent.', author: 'Alan Turing', category: 'ai' },
-    { text: 'We can only see a short distance ahead, but we can see plenty there that needs to be done.', author: 'Alan Turing', category: 'computing' },
-    { text: 'The Analytical Engine weaves algebraic patterns, just as the Jacquard loom weaves flowers and leaves.', author: 'Ada Lovelace', category: 'computing' },
-    { text: 'Any sufficiently advanced technology is indistinguishable from magic.', author: 'Arthur C. Clarke', category: 'future' },
-    { text: 'Whether we are based on carbon or on silicon makes no fundamental difference.', author: 'Arthur C. Clarke', category: 'ai' },
-    { text: 'The best way to predict the future is to invent it.', author: 'Alan Kay', category: 'computing' },
-    { text: 'A change in perspective is worth 80 IQ points.', author: 'Alan Kay', category: 'intelligence' },
-    { text: 'Computer science is no more about computers than astronomy is about telescopes.', author: 'Edsger Dijkstra', category: 'computing' },
-    { text: 'As soon as it works, no one calls it AI anymore.', author: 'John McCarthy', category: 'ai' },
-    { text: 'We understand human mental processes only slightly better than a fish understands swimming.', author: 'John McCarthy', category: 'ai' },
-    { text: 'The better a neural network can predict the next word in text, the more it understands it.', author: 'Ilya Sutskever', category: 'ai' },
-    { text: 'Somewhere, something incredible is waiting to be known.', author: 'Carl Sagan', category: 'cosmos' },
-    { text: 'The cosmos is within us. We are made of star-stuff.', author: 'Carl Sagan', category: 'cosmos' },
-    { text: 'The first principle is that you must not fool yourself — and you are the easiest person to fool.', author: 'Richard Feynman', category: 'science' },
-    { text: 'Two stars, one cosmos, infinite paths ahead.', author: 'Shuangyao · Gemini', category: 'hakimi' },
-    { text: 'Castor and Pollux — two lenses of light, one quiet forest.', author: 'Hakimi · Gemini', category: 'hakimi' },
-    { text: 'Where starlight meets moss, intelligence wakes softly.', author: 'Hakimi · Gemini', category: 'hakimi' },
+    { text: 'Talk is cheap. Show me the code.', author: 'Linus Torvalds', category: 'dev' },
+    { text: '计算机科学里只有两大难题：缓存失效，以及给变量起名。', author: 'Phil Karlton', category: 'dev' },
+    { text: '如果调试是移除 Bug 的过程，那写代码一定就是放进 Bug 的过程。', author: 'Edsger Dijkstra', category: 'dev' },
+    { text: '我喜欢截止日期——尤其是它们呼啸着从耳边飞过去时的声音。', author: 'Douglas Adams', category: 'humor' },
+    { text: '理论上，理论和实践没有区别；实践上，区别大了去了。', author: 'Yogi Berra', category: 'humor' },
+    { text: '代码和笑话一样：一旦需要靠注释解释，通常就不太妙了。', author: 'Cory House', category: 'dev' },
+    { text: '在我电脑上明明能跑啊——那就把你的电脑发给用户吧。', author: 'Docker 精神起源', category: 'dev' },
+    { text: '任何你以为「临时写一下」的代码，最终都会在生产环境活过五年。', author: '程序员第一定律', category: 'dev' },
+    { text: '别担心代码里还有没发现的 Bug，用户总能在上线五分钟内精准踩中。', author: '线上玄学', category: 'dev' },
+    { text: '九成的软件工程都在做同一件事：和昨天的自己对线。', author: 'git blame 受害者', category: 'dev' },
+    { text: '重构前：这坨代码谁写的？重构后：哦，能跑就行。', author: '架构师的顿悟', category: 'dev' },
+    { text: '过早优化是万恶之源——但先把代码跑起来再说。', author: 'Donald Knuth · 摸鱼版', category: 'dev' },
+    { text: '一个无法被复现的 Bug，在量子力学里等于已经修好了。', author: '薛定谔的测试', category: 'dev' },
+    { text: 'AI 不会取代你，但很会干活的赛博猫娘能帮你早点下班。', author: 'Hakimi · 摸鱼指南', category: 'hakimi' },
+    { text: '上下文快满时 /compact，就像出门前用力坐上塞满的行李箱。', author: 'Antigravity 生存法则', category: 'ai' },
+    { text: '如果 AI 突然说「你说的完全正确」，请先检查你的前提有没有写反。', author: '赛博防忽悠手册', category: 'ai' },
+    { text: '缓存命中率 90% 的秘密：人类其实反复在问差不多的问题。', author: 'KV Cache 真相', category: 'ai' },
+    { text: '遇到离谱报错先别慌，深呼吸，把完整堆栈原封不动丢给 AI。', author: '现代排障心法', category: 'ai' },
+    { text: '星光算力满格待命，今天准备用几条小鱼干换几个新功能？', author: 'Hakimi · Gemini', category: 'hakimi' },
+    { text: '代码写得越优雅，哈基米耳朵晃得越开心；写炸了就先小声哈一口气。', author: 'Hakimi · Gemini', category: 'hakimi' },
+    { text: '两颗星，一片苔藓林，以及永远差最后一行就写完的 TODO。', author: 'Shuangyao · Gemini', category: 'hakimi' },
+    { text: '重启解决 90% 的玄学，清缓存解决 9%，剩下 1% 靠多摸两下猫头。', author: '赛博玄学定律', category: 'hakimi' },
+    { text: '别光盯着屏幕发呆啦，好灵感经常藏在喝完半杯水之后的那一秒。', author: 'Hakiaura · 摸鱼提醒', category: 'hakimi' },
+    { text: '世界上最动听的三句话：编译过了，测试全绿，配额刚满。', author: '开发者幸福指南', category: 'dev' },
   ];
 
   let lastQuoteIdx = -1;
@@ -512,6 +521,7 @@ void main() {
     let previous = performance.now();
     let rafId = 0;
     let sleepTimer = 0;
+    let paused = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
     let disposed = false;
     let webglDead = false;
 
@@ -646,7 +656,7 @@ void main() {
     };
 
     const sleep = (now) => {
-      if (disposed || document.hidden || webglDead) return;
+      if (disposed || paused || document.hidden || webglDead) return;
       if (sleepTimer) clearTimeout(sleepTimer);
       const period = 1000 / RIPPLE.changeRate;
       sleepTimer = setTimeout(wake, period - (now % period) + 2);
@@ -654,7 +664,8 @@ void main() {
 
     const frame = (now) => {
       rafId = 0;
-      if (disposed || document.hidden || webglDead) return;
+      if (disposed || paused || document.hidden || webglDead) return;
+      if (canvas.width === 0 || canvas.height === 0) restoreBackingStore();
       const still = motionReduced();
       waves.advance(still ? 0 : (now - previous) / 1000);
       previous = now;
@@ -669,7 +680,7 @@ void main() {
     };
 
     function wake() {
-      if (disposed || document.hidden || webglDead) return;
+      if (disposed || paused || document.hidden || webglDead) return;
       if (sleepTimer) {
         clearTimeout(sleepTimer);
         sleepTimer = 0;
@@ -679,7 +690,7 @@ void main() {
     }
 
     const disturbAtViewport = (clientX, clientY, mode = 'click') => {
-      if (disposed || webglDead || motionReduced() || columns <= 0 || rows <= 0) return;
+      if (disposed || paused || document.hidden || webglDead || motionReduced() || columns <= 0 || rows <= 0) return;
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const totalW = columns * RIPPLE.cellWidth;
@@ -710,8 +721,9 @@ void main() {
       }
     };
 
-    const setHidden = (hidden) => {
-      if (hidden) {
+    const setHidden = (sleeping, releaseVram = document.hidden) => {
+      paused = Boolean(sleeping || document.hidden);
+      if (paused) {
         if (sleepTimer) {
           clearTimeout(sleepTimer);
           sleepTimer = 0;
@@ -720,7 +732,11 @@ void main() {
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
-        releaseBackingStore();
+        // Only release WebGL backing store when the window is truly hidden/minimized.
+        // On multi-monitor window.blur, keep the last static mist frame painted at 0fps!
+        if (releaseVram) {
+          releaseBackingStore();
+        }
       } else {
         restoreBackingStore();
         previous = performance.now();
@@ -730,7 +746,12 @@ void main() {
     };
 
     layout();
-    wake();
+    if (!paused) {
+      wake();
+    } else if (!document.hidden && renderer) {
+      // Paint one calm initial static frame even if mounted while unfocused on a secondary monitor
+      drawFrame(performance.now(), true);
+    }
 
     return {
       canvas,
@@ -1310,13 +1331,16 @@ void main() {
       return true;
     };
 
-    const setHidden = (hidden) => {
-      if (hidden) {
-        if (rafId) {
+    const setHidden = (sleeping, releaseVram = document.hidden) => {
+      if (sleeping || document.hidden) {
+        // If sleeping mid-breach, finish cleanly so Hakimi never freezes mid-air and Hero never gets stuck hidden
+        if (startedAt >= 0) {
+          stop();
+        } else if (rafId) {
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
-        if (startedAt < 0 && (canvas.width !== 0 || canvas.height !== 0)) {
+        if (releaseVram && (canvas.width !== 0 || canvas.height !== 0)) {
           canvas.width = 0;
           canvas.height = 0;
         }
@@ -1401,12 +1425,181 @@ void main() {
     let greetingEl = null;
     let heroEl = null;
     let quoteEl = null;
+    let quoteSizerEl = null;
+    let quoteTextEl = null;
+    let caretEl = null;
     let authorEl = null;
     let revealTimer = 0;
+    let typeTimer = 0;
+    let holdTimer = 0;
+    let clearTimer = 0;
     let currentQuote = pickNextQuote();
+    let typedChars = [];
+    let typedIndex = 0;
+    let phase = 'idle'; // 'preblink' | 'typing' | 'holding' | 'clearing' | 'idle'
+    let holdStartedAt = 0;
+    let holdRemainingMs = HERO_HOLD_MS;
     let stageActive = false;
     let eggActive = false;
+    let heroPaused = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
     let disposed = false;
+
+    const PAUSE_PUNCT_RE = /^[，。！？；：、—.,!?;:…]$/;
+
+    const clearTypeTimers = () => {
+      if (typeTimer) {
+        clearTimeout(typeTimer);
+        typeTimer = 0;
+      }
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      if (clearTimer) {
+        clearTimeout(clearTimer);
+        clearTimer = 0;
+      }
+    };
+
+    const formatFullQuote = (q) => `“${q.text}”`;
+
+    const setCaretTyping = (isTyping) => {
+      if (caretEl) caretEl.setAttribute('data-typing', isTyping ? '1' : '0');
+    };
+
+    const setAuthorVisible = (visible) => {
+      if (authorEl) authorEl.setAttribute('data-revealed', visible ? '1' : '0');
+    };
+
+    const canAnimateNow = () =>
+      !disposed &&
+      !heroPaused &&
+      !stageActive &&
+      !document.hidden &&
+      Boolean(heroEl && heroEl.isConnected);
+
+    const scheduleHoldTimer = (ms) => {
+      if (holdTimer) clearTimeout(holdTimer);
+      phase = 'holding';
+      holdRemainingMs = Math.max(1000, ms);
+      if (!canAnimateNow()) return;
+      holdStartedAt = Date.now();
+      holdTimer = setTimeout(() => {
+        holdTimer = 0;
+        if (!canAnimateNow()) return;
+        // Skip rotating while user is reading the expanded stats card; check again shortly
+        if (Hakiaura.homeStats?.isOpen?.()) {
+          scheduleHoldTimer(4000);
+          return;
+        }
+        rotateToNextQuote();
+      }, holdRemainingMs);
+    };
+
+    const finishTypingCurrent = () => {
+      if (!quoteTextEl || !authorEl) return;
+      quoteTextEl.textContent = formatFullQuote(currentQuote);
+      typedIndex = typedChars.length;
+      setCaretTyping(false);
+      setAuthorVisible(true);
+      scheduleHoldTimer(HERO_HOLD_MS);
+    };
+
+    const stepTypeNext = () => {
+      typeTimer = 0;
+      if (!canAnimateNow() || !quoteTextEl) return;
+      if (typedIndex >= typedChars.length) {
+        finishTypingCurrent();
+        return;
+      }
+      phase = 'typing';
+      setCaretTyping(true);
+      const ch = typedChars[typedIndex];
+      typedIndex += 1;
+      quoteTextEl.textContent = typedChars.slice(0, typedIndex).join('');
+
+      if (typedIndex >= typedChars.length) {
+        typeTimer = setTimeout(() => {
+          typeTimer = 0;
+          if (!disposed) finishTypingCurrent();
+        }, 120);
+        return;
+      }
+
+      const isAscii = ch.charCodeAt(0) < 128;
+      let delay = isAscii ? 26 + Math.floor(Math.random() * 18) : 44 + Math.floor(Math.random() * 24);
+      if (PAUSE_PUNCT_RE.test(ch)) delay += 115;
+      typeTimer = setTimeout(stepTypeNext, delay);
+    };
+
+    const startTypingQuote = (quoteObj, { immediate = false } = {}) => {
+      clearTypeTimers();
+      currentQuote = quoteObj;
+      const full = formatFullQuote(currentQuote);
+      typedChars = Array.from(full);
+      typedIndex = 0;
+      holdRemainingMs = HERO_HOLD_MS;
+
+      if (quoteSizerEl) quoteSizerEl.textContent = full;
+      if (authorEl) authorEl.textContent = `— ${currentQuote.author}`;
+      if (quoteEl) quoteEl.removeAttribute('data-clearing');
+
+      if (immediate || motionReduced()) {
+        finishTypingCurrent();
+        return;
+      }
+
+      if (quoteTextEl) quoteTextEl.textContent = '';
+      setAuthorVisible(false);
+      setCaretTyping(false);
+      phase = 'preblink';
+
+      if (!canAnimateNow()) return;
+      typeTimer = setTimeout(() => {
+        typeTimer = 0;
+        if (canAnimateNow()) stepTypeNext();
+      }, HERO_PRE_BLINK_MS);
+    };
+
+    const rotateToNextQuote = () => {
+      clearTypeTimers();
+      phase = 'clearing';
+      setAuthorVisible(false);
+      if (quoteEl) quoteEl.setAttribute('data-clearing', '1');
+      clearTimer = setTimeout(() => {
+        clearTimer = 0;
+        if (disposed) return;
+        const next = pickNextQuote();
+        startTypingQuote(next);
+      }, HERO_CLEAR_MS);
+    };
+
+    const setPaused = (nextPaused) => {
+      const val = Boolean(nextPaused);
+      if (val === heroPaused) return;
+      heroPaused = val;
+      if (val) {
+        if (phase === 'holding' && holdStartedAt > 0) {
+          holdRemainingMs = Math.max(1000, holdRemainingMs - (Date.now() - holdStartedAt));
+          holdStartedAt = 0;
+        }
+        clearTypeTimers();
+        return;
+      }
+      if (!canAnimateNow()) return;
+      if (phase === 'holding') {
+        scheduleHoldTimer(holdRemainingMs);
+      } else if (phase === 'typing') {
+        stepTypeNext();
+      } else if (phase === 'preblink') {
+        typeTimer = setTimeout(() => {
+          typeTimer = 0;
+          if (canAnimateNow()) stepTypeNext();
+        }, 220);
+      } else if (phase === 'clearing') {
+        startTypingQuote(pickNextQuote());
+      }
+    };
 
     const buildHeroDom = () => {
       const hero = document.createElement('div');
@@ -1417,9 +1610,13 @@ void main() {
       const main = document.createElement('div');
       main.className = 'hakiaura-home-hero-main';
 
-      const star = document.createElement('span');
+      const star = document.createElement('button');
+      star.type = 'button';
       star.className = 'hakiaura-home-hero-star';
-      star.setAttribute('aria-hidden', 'true');
+      star.setAttribute('data-hakiaura-stats-trigger', '1');
+      star.setAttribute('aria-label', '查看用量统计');
+      star.setAttribute('aria-expanded', 'false');
+      star.title = '点击查看用量统计';
       star.innerHTML =
         '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true">' +
         '<defs><linearGradient id="hakiauraHeroStarGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">' +
@@ -1428,6 +1625,14 @@ void main() {
         '</linearGradient></defs>' +
         '<path d="M14 2C14.7 9.2 18.8 13.3 26 14C18.8 14.7 14.7 18.8 14 26C13.3 18.8 9.2 14.7 2 14C9.2 13.3 13.3 9.2 14 2Z" fill="url(#hakiauraHeroStarGrad)"/>' +
         '</svg>';
+      star.addEventListener('pointerdown', (ev) => {
+        ev.stopPropagation();
+      });
+      star.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        Hakiaura.homeStats?.toggle?.();
+      });
 
       const eyebrow = document.createElement('span');
       eyebrow.className = 'hakiaura-home-hero-eyebrow';
@@ -1435,11 +1640,28 @@ void main() {
 
       const quote = document.createElement('blockquote');
       quote.className = 'hakiaura-home-hero-quote';
-      quote.textContent = `“${currentQuote.text}”`;
+
+      const sizer = document.createElement('span');
+      sizer.className = 'hakiaura-home-hero-quote-sizer';
+      sizer.setAttribute('aria-hidden', 'true');
+
+      const live = document.createElement('span');
+      live.className = 'hakiaura-home-hero-quote-live';
+
+      const textSpan = document.createElement('span');
+      textSpan.className = 'hakiaura-home-hero-quote-text';
+
+      const caret = document.createElement('span');
+      caret.className = 'hakiaura-home-hero-caret';
+      caret.setAttribute('aria-hidden', 'true');
+      caret.setAttribute('data-typing', '0');
+
+      live.append(textSpan, caret);
+      quote.append(sizer, live);
 
       const author = document.createElement('span');
       author.className = 'hakiaura-home-hero-author';
-      author.textContent = `— ${currentQuote.author}`;
+      author.setAttribute('data-revealed', '0');
 
       main.append(star, eyebrow, quote, author);
 
@@ -1450,11 +1672,15 @@ void main() {
 
       hero.append(main, eggBadge);
       quoteEl = quote;
+      quoteSizerEl = sizer;
+      quoteTextEl = textSpan;
+      caretEl = caret;
       authorEl = author;
       return hero;
     };
 
     const detach = () => {
+      clearTypeTimers();
       if (revealTimer) {
         clearTimeout(revealTimer);
         revealTimer = 0;
@@ -1464,6 +1690,9 @@ void main() {
       heroEl = null;
       greetingEl = null;
       quoteEl = null;
+      quoteSizerEl = null;
+      quoteTextEl = null;
+      caretEl = null;
       authorEl = null;
     };
 
@@ -1480,6 +1709,7 @@ void main() {
         greetingEl.setAttribute(HERO_ATTR, '1');
         heroEl = buildHeroDom();
         greetingEl.appendChild(heroEl);
+        startTypingQuote(currentQuote);
       }
     };
 
@@ -1490,6 +1720,8 @@ void main() {
         revealTimer = 0;
       }
       if (playing) {
+        Hakiaura.homeStats?.close?.();
+        clearTypeTimers();
         stageActive = true;
         eggActive = Boolean(meta?.goldenBoost);
         homeRoot.setAttribute('data-hakiaura-stage-active', '1');
@@ -1500,11 +1732,14 @@ void main() {
         return;
       }
 
-      // Swap silently while hero is faded out, then gently fade the new quote back in.
-      currentQuote = pickNextQuote();
-      if (quoteEl && authorEl) {
-        quoteEl.textContent = `“${currentQuote.text}”`;
-        authorEl.textContent = `— ${currentQuote.author}`;
+      // Prepare next quote while hero is faded out, then type it fresh as hero fades back in.
+      const next = pickNextQuote();
+      currentQuote = next;
+      if (quoteSizerEl) quoteSizerEl.textContent = formatFullQuote(next);
+      if (quoteTextEl) quoteTextEl.textContent = '';
+      if (authorEl) {
+        authorEl.textContent = `— ${next.author}`;
+        authorEl.setAttribute('data-revealed', '0');
       }
       revealTimer = setTimeout(() => {
         revealTimer = 0;
@@ -1516,6 +1751,7 @@ void main() {
           heroEl.setAttribute('data-stage-active', '0');
           heroEl.setAttribute('data-egg-active', '0');
         }
+        startTypingQuote(next);
       }, 160);
     };
 
@@ -1524,9 +1760,11 @@ void main() {
     return {
       sync,
       setStageActive,
+      setPaused,
       getStatus: () => ({
         heroMounted: Boolean(heroEl && heroEl.isConnected),
         quote: currentQuote,
+        phase,
         stageActive,
         eggActive,
       }),
@@ -1543,7 +1781,7 @@ void main() {
     const t = ev.target;
     if (!t || typeof t.closest !== 'function') return true;
     return !t.closest(
-      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-ps-drawer, .hakiaura-mini-hud, .hakiaura-ps-backdrop, .hakiaura-home-status',
+      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-ps-drawer, .hakiaura-ps-backdrop, .hakiaura-home-stats, [data-hakiaura-stats-trigger="1"]',
     );
   };
 
@@ -1597,6 +1835,7 @@ void main() {
 
     const onPointerDown = (ev) => {
       if (ev.button !== 0 || motionReduced()) return;
+      if (Hakiaura.homeStats?.isOpen?.()) return;
       if (!isBlankClick(ev)) return;
       ripple.disturbAtViewport(ev.clientX, ev.clientY, 'click');
       hakimi.play();
@@ -1645,8 +1884,17 @@ void main() {
 
   const onSleepChange = (sleeping) => {
     if (!mounted) return;
-    mounted.ripple.setHidden(sleeping);
-    mounted.hakimi.setHidden(sleeping);
+    mounted.ripple.setHidden(sleeping, Boolean(document.hidden));
+    mounted.hakimi.setHidden(sleeping, Boolean(document.hidden));
+    mounted.hero.setPaused(sleeping || document.hidden);
+  };
+
+  const onVisibilityChange = () => {
+    if (!mounted) return;
+    const sleeping = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
+    mounted.ripple.setHidden(sleeping, Boolean(document.hidden));
+    mounted.hakimi.setHidden(sleeping, Boolean(document.hidden));
+    mounted.hero.setPaused(sleeping);
   };
 
   globalThis.__hakiauraHomeStage = {
@@ -1726,10 +1974,12 @@ void main() {
   });
 
   const unsubscribeSleep = Hakiaura.onSleepChange(onSleepChange);
+  document.addEventListener('visibilitychange', onVisibilityChange);
   Hakiaura.subscribeSync(syncHomeStage);
   Hakiaura.registerCleanup(() => {
     unsubscribeTheme();
     unsubscribeSleep();
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     unmountHomeStage();
     delete globalThis.__hakiauraHomeStage;
   });

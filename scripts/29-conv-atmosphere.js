@@ -197,7 +197,7 @@
     pRaf = 0;
     if (!pCanvas || !pCtx || !pCanvas.isConnected) return;
     if (shouldParticlesPause()) {
-      if (Hakiaura.isWindowSleeping() || document.hidden) releaseParticleBacking();
+      if (document.hidden) releaseParticleBacking();
       return;
     }
     if (pCanvas.width === 0 || pCanvas.height === 0) {
@@ -298,7 +298,7 @@
         cancelAnimationFrame(pRaf);
         pRaf = 0;
       }
-      if (Hakiaura.isWindowSleeping()) releaseParticleBacking();
+      if (document.hidden) releaseParticleBacking();
     } else {
       wakeParticles();
     }
@@ -321,9 +321,21 @@
     readParticleColors();
   });
   const unsubSleep = Hakiaura.onSleepChange((sleeping) => {
-    if (sleeping) releaseParticleBacking();
-    else syncParticles();
+    if (sleeping) {
+      if (pRaf) {
+        cancelAnimationFrame(pRaf);
+        pRaf = 0;
+      }
+      if (document.hidden) releaseParticleBacking();
+    } else {
+      syncParticles();
+    }
   });
+  const onVisForParticles = () => {
+    if (document.hidden) releaseParticleBacking();
+    else syncParticles();
+  };
+  document.addEventListener('visibilitychange', onVisForParticles);
   const unsubAuraPref = Hakiaura.onPrefChange(PREF_EDGE_AURA, (v) => {
     auraEnabled = Boolean(v);
     syncEdgeAuras();
@@ -342,6 +354,7 @@
   Hakiaura.registerCleanup(() => {
     unsubTheme();
     unsubSleep();
+    document.removeEventListener('visibilitychange', onVisForParticles);
     unsubAuraPref();
     unsubPartPref();
     if (phaseTimer !== null) {

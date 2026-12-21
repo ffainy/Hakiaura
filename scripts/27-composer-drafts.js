@@ -14,20 +14,8 @@
   let restoring = false;
 
   const resolveConvKey = () => {
-    try {
-      const store = Hakiaura.findHostReduxStore?.();
-      const state = store?.getState?.();
-      const focused =
-        state?.multiConvoLayout?.focusedPaneId ||
-        state?.conversation?.activeCascadeId ||
-        state?.cascade?.activeCascadeId ||
-        '';
-      if (focused) return `c:${focused}`;
-    } catch {}
-    const fromDom = document.querySelector('[data-cascade-id]')?.getAttribute('data-cascade-id');
-    if (fromDom) return `c:${fromDom}`;
-    const urlMatch = String(location.pathname || '').match(/\/c\/([a-zA-Z0-9_-]{8,})/);
-    if (urlMatch) return `c:${urlMatch[1]}`;
+    const cid = Hakiaura.resolveActiveCascadeId?.() || '';
+    if (cid) return `c:${cid}`;
     if (document.querySelector('.agy-home')) return 'c:__home__';
     const pathKey = `${location.pathname || ''}${location.hash || ''}`.trim();
     return pathKey ? `p:${pathKey}` : 'c:__home__';

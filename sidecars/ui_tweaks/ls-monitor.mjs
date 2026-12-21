@@ -705,10 +705,26 @@ export class HakiauraLsMonitor {
   }
 
   resolveFocusedConversation(map) {
-    if (!map || map.size === 0) return null;
-    if (this.focusedCascadeId && map.has(this.focusedCascadeId)) {
-      return map.get(this.focusedCascadeId);
+    if (this.focusedCascadeId) {
+      if (map && map.has(this.focusedCascadeId)) {
+        return map.get(this.focusedCascadeId);
+      }
+      // Allow querying historical conversations not currently present in GetAllCascadeTrajectories
+      return {
+        id: this.focusedCascadeId,
+        status: 'idle',
+        steps: 1,
+        modifiedAt: 0,
+        userInputAt: 0,
+        userInputStep: 0,
+        viewedAt: 0,
+        parentId: null,
+        waiting: false,
+        termination: '',
+        synthetic: true,
+      };
     }
+    if (!map || map.size === 0) return null;
     const roots = [...map.values()].filter((c) => !c.parentId);
     if (roots.length === 0) return null;
     roots.sort((a, b) => Math.max(b.viewedAt, b.userInputAt, b.modifiedAt) - Math.max(a.viewedAt, a.userInputAt, a.modifiedAt));

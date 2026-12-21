@@ -11,9 +11,13 @@
   const lsListeners = [];
   const lsEventListeners = [];
   const quotaEventListeners = [];
+  const usageStatsListeners = [];
+  const quotaSummaryListeners = [];
   const prefListeners = new Map();
 
   let lsState = null;
+  let usageStatsState = null;
+  let quotaSummaryState = null;
   let lastPresenceSig = '';
 
   let started = false;
@@ -483,7 +487,7 @@
   };
 
   const OWN_NODE_SEL =
-    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-mini-hud, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-ripple-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-hero, .hakiaura-home-status, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-edge-aura, .hakiaura-conv-particles, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-ctx-menu, .hakiaura-outline-panel, .hakiaura-reading-pill, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
+    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-ripple-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-edge-aura, .hakiaura-conv-particles, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-ctx-menu, .hakiaura-outline-panel, .hakiaura-reading-pill, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
 
   const isOwnNode = (target) => {
     if (!target) return false;
@@ -583,21 +587,67 @@
 
   const reloadThemes = () => sendBridge({ action: 'reloadThemes' });
 
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
   const resolveActiveCascadeId = () => {
+    if (document.querySelector('.agy-home')) return '';
+    try {
+      const pathname = String(location.pathname || '');
+      const urlMatch = pathname.match(/\/(?:conversation|conversations|c)\/([a-zA-Z0-9_-]{8,})/i);
+      if (urlMatch && urlMatch[1]) return urlMatch[1].trim();
+    } catch {}
+    try {
+      const views = document.querySelectorAll('[data-testid="conversation-view"]');
+      for (let i = 0; i < views.length; i += 1) {
+        const el = views[i];
+        const r = el.getBoundingClientRect?.();
+        if (r && r.width > 0 && r.height > 0) {
+          const cid = String(el.getAttribute('data-cascade-id') || '').trim();
+          if (cid) return cid;
+        }
+      }
+    } catch {}
     try {
       const store = findHostReduxStore();
       const st = store?.getState?.();
-      const cid =
-        st?.multiConvoLayout?.focusedPaneId ||
-        st?.conversation?.activeCascadeId ||
-        st?.cascade?.activeCascadeId ||
-        '';
-      if (cid) return String(cid);
+      const candidates = [
+        st?.conversation?.activeCascadeId,
+        st?.cascade?.activeCascadeId,
+        st?.multiConvoLayout?.focusedPaneId,
+      ];
+      for (let i = 0; i < candidates.length; i += 1) {
+        const raw = String(candidates[i] || '').trim();
+        if (raw && UUID_RE.test(raw)) return raw;
+      }
     } catch {}
     const fromDom = document.querySelector('[data-cascade-id]')?.getAttribute('data-cascade-id');
-    if (fromDom) return fromDom;
-    const urlMatch = String(location.pathname || '').match(/\/c\/([a-zA-Z0-9_-]{8,})/);
-    return urlMatch ? urlMatch[1] : '';
+    return fromDom ? String(fromDom).trim() : '';
+  };
+
+  const requestUsageStats = (force = false) =>
+    sendBridge({ action: 'getUsageStats', force: Boolean(force) });
+
+  const getUsageStats = () => usageStatsState;
+
+  const onUsageStatsUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    usageStatsListeners.push(cb);
+    return () => {
+      const idx = usageStatsListeners.indexOf(cb);
+      if (idx >= 0) usageStatsListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveUsageStats = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    usageStatsState = payload;
+    for (let i = 0; i < usageStatsListeners.length; i += 1) {
+      try {
+        usageStatsListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] usage stats listener error:', err);
+      }
+    }
   };
 
   const reportPresence = () => {
@@ -654,6 +704,32 @@
       }
     }
     scheduleSync();
+  };
+
+  const requestQuotaSummary = (force = false) =>
+    sendBridge({ action: 'getQuotaSummary', force: Boolean(force) });
+
+  const getQuotaSummary = () => quotaSummaryState;
+
+  const onQuotaSummaryUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    quotaSummaryListeners.push(cb);
+    return () => {
+      const idx = quotaSummaryListeners.indexOf(cb);
+      if (idx >= 0) quotaSummaryListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveQuotaSummary = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    quotaSummaryState = payload;
+    for (let i = 0; i < quotaSummaryListeners.length; i += 1) {
+      try {
+        quotaSummaryListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] quota summary listener error:', err);
+      }
+    }
   };
 
   const onQuotaEvent = (cb) => {
@@ -803,6 +879,14 @@
     onLsUpdate,
     onLsEvent,
     receiveLsSnapshot,
+    requestUsageStats,
+    getUsageStats,
+    onUsageStatsUpdate,
+    receiveUsageStats,
+    requestQuotaSummary,
+    getQuotaSummary,
+    onQuotaSummaryUpdate,
+    receiveQuotaSummary,
     onQuotaEvent,
     emitQuotaEvent,
     isOwnNode,
@@ -870,7 +954,11 @@
     lsListeners.length = 0;
     lsEventListeners.length = 0;
     quotaEventListeners.length = 0;
+    usageStatsListeners.length = 0;
+    quotaSummaryListeners.length = 0;
     lsState = null;
+    usageStatsState = null;
+    quotaSummaryState = null;
     lastPresenceSig = '';
     prefListeners.clear();
     settingsController = null;

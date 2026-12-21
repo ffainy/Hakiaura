@@ -35,6 +35,10 @@ html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] {
 /* ============================================================================
    Hakimi · Gemini Editorial Home Hero
    ============================================================================ */
+html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] {
+  overflow: visible !important;
+}
+
 html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] > .home-greeting-mark,
 html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] > .home-greeting-title,
 html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] > svg {
@@ -67,35 +71,95 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
     filter 680ms ease;
 }
 
-.hakiaura-home-hero[data-stage-active="1"] .hakiaura-home-hero-main {
+.hakiaura-home-hero[data-stage-active="1"] .hakiaura-home-hero-main,
+.hakiaura-home-hero[data-stats-open="1"] .hakiaura-home-hero-main {
   opacity: 0;
-  transform: translateY(8px) scale(0.985);
+  transform: translateY(-6px) scale(0.985);
   filter: blur(3px);
+  pointer-events: none;
   transition:
-    opacity 420ms ease,
-    transform 480ms ease,
-    filter 420ms ease;
+    opacity 320ms ease,
+    transform 380ms var(--hakiaura-ease-smooth),
+    filter 320ms ease;
 }
 
 .hakiaura-home-hero-star {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
   padding: 0;
-  opacity: 0.78;
+  border: 0;
+  background: transparent;
+  opacity: 0.88;
   pointer-events: none;
+  cursor: default;
+  transform: scale(1);
+  will-change: transform;
+  transition:
+    transform 340ms var(--hakiaura-ease-smooth),
+    opacity 260ms ease;
+}
+
+.hakiaura-home-hero-star::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  background: radial-gradient(
+    circle,
+    rgba(var(--hakiaura-gold-rgb), 0.30) 0%,
+    rgba(var(--hakiaura-accent-bright-rgb), 0.16) 44%,
+    transparent 70%
+  );
+  filter: blur(10px);
+  opacity: 0.56;
+  pointer-events: none;
+  animation: hakiauraHeroAuraBreathe 4.2s ease-in-out infinite;
+  transition: opacity 320ms ease, filter 320ms ease;
+}
+
+.hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-hero-star {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-hero-star:hover {
+  opacity: 1;
+  transform: scale(1.13);
+}
+
+.hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-hero-star:hover::before {
+  opacity: 0.92;
+  filter: blur(12px);
+}
+
+.hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-hero-star:active {
+  transform: scale(0.96);
+  transition-duration: 140ms;
+}
+
+.hakiaura-home-hero-star:focus-visible {
+  outline: none;
+  transform: scale(1.1);
 }
 
 .hakiaura-home-hero-star svg {
+  position: relative;
+  z-index: 1;
   width: 52px;
   height: 52px;
   display: block;
   filter:
-    drop-shadow(0 0 12px rgba(var(--hakiaura-accent-bright-rgb), 0.30))
-    drop-shadow(0 0 24px rgba(var(--hakiaura-gold-rgb), 0.24));
-  animation: hakiauraHeroStarBreathe 5.4s ease-in-out infinite;
+    drop-shadow(0 0 12px rgba(var(--hakiaura-accent-bright-rgb), 0.34))
+    drop-shadow(0 0 24px rgba(var(--hakiaura-gold-rgb), 0.28));
+  animation: hakiauraHeroStarBreathe 4.2s ease-in-out infinite;
+}
+
+html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-star::before,
+html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-star svg {
+  animation-play-state: paused;
 }
 
 .hakiaura-home-hero-eyebrow {
@@ -112,15 +176,53 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   opacity: 1;
 }
 
+@font-face {
+  font-family: "Hakiaura-Home-CJK";
+  src: local("TsangerGuLi-W04"), local("仓耳谷力 W04"), local("TsangerGuLi W04");
+  font-weight: 400 700;
+  font-style: normal;
+  unicode-range: U+2000-206F, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
 .hakiaura-home-hero-quote {
+  display: grid;
   margin: 2px 0 0;
   max-width: 780px;
-  font-family: "Anthropic Serif Web Text", "Young Serif", "Merriweather 36pt", Georgia, serif;
-  font-size: clamp(27px, 2.85vw, 37px);
+  font-family:
+    "Hakiaura-Home-CJK",
+    "Anthropic Serif Web Text",
+    "Young Serif",
+    "Merriweather 36pt",
+    "仓耳谷力",
+    "TsangerGuLi",
+    "霞鹜文楷",
+    Georgia,
+    serif;
+  font-size: clamp(24px, 2.55vw, 34px);
   font-weight: 400;
-  line-height: 1.35;
-  letter-spacing: -0.014em;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
   text-wrap: balance;
+  transition: opacity 220ms ease, filter 220ms ease, transform 220ms ease;
+}
+
+.hakiaura-home-hero-quote[data-clearing="1"] {
+  opacity: 0;
+  filter: blur(2.5px);
+  transform: translateY(-3px);
+}
+
+.hakiaura-home-hero-quote-sizer {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hakiaura-home-hero-quote-live {
+  grid-area: 1 / 1;
+}
+
+.hakiaura-home-hero-quote-text {
   color: transparent;
   background-image:
     radial-gradient(circle at 1px 1px, var(--hakiaura-home-hero-dot-bg) 0.85px, transparent 1.3px),
@@ -137,14 +239,50 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   filter: var(--hakiaura-home-hero-quote-shadow);
 }
 
+.hakiaura-home-hero-caret {
+  display: inline-block;
+  width: 0.38em;
+  height: 0.84em;
+  margin-left: 4px;
+  vertical-align: -0.1em;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--hakiaura-accent-bright), var(--hakiaura-gold));
+  box-shadow:
+    0 0 8px rgba(var(--hakiaura-accent-bright-rgb), 0.55),
+    0 0 16px rgba(var(--hakiaura-gold-rgb), 0.28);
+  animation: hakiauraHeroCaretBlink 1.05s step-end infinite;
+}
+
+.hakiaura-home-hero-caret[data-typing="1"] {
+  animation: none;
+  opacity: 1;
+}
+
+html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-caret {
+  animation-play-state: paused;
+}
+
+@keyframes hakiauraHeroCaretBlink {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 0; }
+}
+
 .hakiaura-home-hero-author {
-  font-family: "SpaceMono Nerd Font Mono", ui-monospace, monospace;
+  font-family: "Maple Mono NF CN", "SpaceMono Nerd Font Mono", ui-monospace, monospace;
   font-size: 13px;
   font-weight: 400;
   line-height: 1.3;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   color: var(--hakiaura-home-hero-author);
   text-shadow: 0 0 10px rgba(var(--hakiaura-accent-rgb), 0.18);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 380ms ease, transform 380ms var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-home-hero-author[data-revealed="1"] {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .hakiaura-home-hero-egg-badge {
@@ -185,160 +323,616 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   0%, 100% {
     transform: scale(1);
     filter:
-      drop-shadow(0 0 11px rgba(var(--hakiaura-accent-bright-rgb), 0.28))
-      drop-shadow(0 0 22px rgba(var(--hakiaura-gold-rgb), 0.20));
+      drop-shadow(0 0 11px rgba(var(--hakiaura-accent-bright-rgb), 0.30))
+      drop-shadow(0 0 22px rgba(var(--hakiaura-gold-rgb), 0.22));
   }
   50% {
-    transform: scale(1.035);
+    transform: scale(1.06);
     filter:
-      drop-shadow(0 0 16px rgba(var(--hakiaura-accent-bright-rgb), 0.42))
-      drop-shadow(0 0 30px rgba(var(--hakiaura-gold-rgb), 0.32));
+      drop-shadow(0 0 18px rgba(var(--hakiaura-accent-bright-rgb), 0.52))
+      drop-shadow(0 0 34px rgba(var(--hakiaura-gold-rgb), 0.42));
+  }
+}
+
+@keyframes hakiauraHeroAuraBreathe {
+  0%, 100% {
+    opacity: 0.36;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 0.76;
+    transform: scale(1.12);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hakiaura-home-hero,
-  .hakiaura-home-hero-star svg {
+  .hakiaura-home-hero-star::before,
+  .hakiaura-home-hero-star svg,
+  .hakiaura-home-hero-caret {
     animation: none !important;
   }
   .hakiaura-home-hero-main,
   .hakiaura-home-hero-egg-badge,
-  .hakiaura-home-status {
+  .hakiaura-home-stats {
     transition: none !important;
   }
 }
 
 /* ============================================================================
-   Home Minimal Frosted Status Strip (Yields to Hakimi/SSR Stage When Active)
+   Star-Triggered Home Usage Stats Card (In-Place Hero Cross-Fade, Zero Shift)
    ============================================================================ */
-.hakiaura-home-status {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: center;
-  margin-top: 10px;
-  transition: opacity 260ms ease, transform 260ms ease;
-}
-
-.agy-home[data-hakiaura-stage-active="1"] .hakiaura-home-status {
-  opacity: 0;
-  transform: translateY(4px);
-  pointer-events: none;
-}
-
-.hakiaura-home-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 28px;
-  padding: 0 14px;
-  border-radius: var(--hakiaura-radius-pill);
-  border: 1px solid var(--hakiaura-glass-float-border);
-  background: var(--hakiaura-glass-float-surface);
-  backdrop-filter: var(--hakiaura-glass-float-blur);
-  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
-  box-shadow: var(--hakiaura-card-shadow-sm);
-  color: var(--secondary-foreground);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms var(--hakiaura-ease-spring);
-}
-
-.hakiaura-home-status-pill:hover {
-  border-color: var(--hakiaura-border-strong);
-  transform: translateY(-0.5px);
-}
-
-.hakiaura-home-status-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.hakiaura-home-status-dot {
-  width: 5.5px;
-  height: 5.5px;
-  border-radius: 999px;
-  background: var(--hakiaura-hud-high-dot);
-}
-
-.hakiaura-home-status-dot[data-tone="mid"] { background: var(--hakiaura-hud-mid-dot); }
-.hakiaura-home-status-dot[data-tone="warn"] { background: var(--hakiaura-hud-warn-dot); }
-.hakiaura-home-status-dot[data-tone="low"] { background: var(--hakiaura-hud-low-dot); }
-
-.hakiaura-home-status-lbl {
-  color: var(--muted-foreground);
-  font-size: 11px;
-}
-
-.hakiaura-home-status-val {
-  color: var(--foreground);
-  font-weight: 600;
-}
-
-.hakiaura-home-status-sep {
-  width: 1px;
-  height: 11px;
-  background: var(--hakiaura-border-subtle);
-}
-
-.hakiaura-home-status-popover {
+.hakiaura-home-stats {
   position: absolute;
-  top: calc(100% + 8px);
+  bottom: var(--hakiaura-stats-bottom, -4px);
   left: 50%;
-  transform: translate(-50%, -4px);
-  min-width: 248px;
-  padding: 10px 12px;
-  border-radius: var(--hakiaura-radius-overlay-md);
+  width: min(624px, calc(100vw - 48px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 13px;
+  border-radius: var(--hakiaura-radius-overlay-lg);
   border: 1px solid var(--hakiaura-glass-float-border);
   background: var(--hakiaura-glass-float-surface);
   backdrop-filter: var(--hakiaura-glass-float-blur);
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
   box-shadow: var(--hakiaura-glass-float-shadow);
+  color: var(--foreground);
+  text-align: left;
+  user-select: none;
+  z-index: 20;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  z-index: 30;
-  transition: opacity 160ms ease, transform 180ms var(--hakiaura-ease-spring);
+  transform: translate(-50%, 8px) scale(0.982);
+  transition:
+    opacity 280ms ease,
+    transform 340ms var(--hakiaura-ease-spring),
+    visibility 0s linear 280ms;
 }
 
-.hakiaura-home-status-popover[data-open="1"] {
+.hakiaura-home-stats[data-constrained="1"] {
+  max-height: var(--hakiaura-stats-max-h, calc(100vh - 110px));
+}
+
+.hakiaura-home-stats[data-open="1"] {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, 0) scale(1);
+  transition:
+    opacity 280ms ease,
+    transform 360ms var(--hakiaura-ease-spring),
+    visibility 0s linear 0s;
 }
 
-.hakiaura-home-status-pop-head {
-  font-size: 11px;
+.hakiaura-stats-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hakiaura-stats-tabs,
+.hakiaura-stats-ranges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hakiaura-stats-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hakiaura-stats-tab,
+.hakiaura-stats-range {
+  height: 27px;
+  padding: 0 11px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.hakiaura-stats-range {
+  height: 25px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+.hakiaura-stats-tab:hover,
+.hakiaura-stats-range:hover {
+  color: var(--foreground);
+  background: var(--hakiaura-item-hover-bg);
+}
+
+.hakiaura-stats-tab.is-active,
+.hakiaura-stats-range.is-active {
+  color: var(--foreground);
   font-weight: 600;
-  color: var(--hakiaura-section-title-color);
-  margin-bottom: 6px;
+  background: var(--hakiaura-glass-control-bg);
+  border-color: var(--hakiaura-border-strong);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
 }
 
-.hakiaura-home-status-pop-row {
+.hakiaura-stats-icon-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-stats-icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hakiaura-stats-icon-btn:hover {
+  color: var(--foreground);
+  background: var(--hakiaura-item-hover-bg);
+  border-color: var(--hakiaura-border-subtle);
+}
+
+.hakiaura-stats-icon-btn.is-return {
+  color: var(--hakiaura-accent-bright);
+  background: rgba(var(--hakiaura-accent-rgb), 0.10);
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.24);
+}
+
+.hakiaura-stats-icon-btn.is-return:hover {
+  color: var(--hakiaura-gold);
+  background: rgba(var(--hakiaura-gold-rgb), 0.14);
+  border-color: rgba(var(--hakiaura-gold-rgb), 0.34);
+  transform: rotate(24deg) scale(1.06);
+}
+
+@keyframes hakiauraStatsSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.hakiaura-stats-icon-btn.is-spinning svg {
+  animation: hakiauraStatsSpin 0.85s linear infinite;
+}
+
+.hakiaura-stats-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: visible;
+}
+
+.hakiaura-home-stats[data-constrained="1"] .hakiaura-stats-body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.hakiaura-stats-empty {
+  padding: 36px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* 2x3 KPI Grid */
+.hakiaura-stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hakiaura-stats-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: var(--hakiaura-radius-md);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-inner-bg);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.hakiaura-stats-kpi:hover {
+  border-color: var(--hakiaura-border-strong);
+  background: var(--hakiaura-glass-inner-hover-bg);
+}
+
+.hakiaura-stats-kpi-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  line-height: 1.25;
+}
+
+.hakiaura-stats-kpi-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.hakiaura-stats-kpi-value-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hakiaura-stats-kpi[data-hakiaura-model-tone] .hakiaura-stats-kpi-value {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--hakiaura-model-ink, var(--foreground));
+}
+
+.hakiaura-stats-kpi-sub {
+  font-size: 11px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 26-Week Activity Heatmap */
+.hakiaura-stats-heatmap {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3.5px;
+  padding: 1px 0;
+}
+
+.hakiaura-stats-heat-cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: rgba(var(--hakiaura-tint-rgb), 0.07);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.hakiaura-stats-heat-cell[data-future="1"] {
+  opacity: 0.25;
+}
+
+.hakiaura-stats-heat-cell[data-level="1"] {
+  background: rgba(var(--hakiaura-accent-rgb), 0.28);
+}
+
+.hakiaura-stats-heat-cell[data-level="2"] {
+  background: rgba(var(--hakiaura-accent-rgb), 0.50);
+}
+
+.hakiaura-stats-heat-cell[data-level="3"] {
+  background: rgba(var(--hakiaura-accent-bright-rgb), 0.74);
+}
+
+.hakiaura-stats-heat-cell[data-level="4"] {
+  background: var(--hakiaura-accent-bright);
+  box-shadow: 0 0 6px rgba(var(--hakiaura-accent-bright-rgb), 0.36);
+}
+
+.hakiaura-stats-heat-cell:not(.is-legend):not([data-future="1"]):hover {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 1.5px var(--hakiaura-border-strong);
+  z-index: 2;
+}
+
+.hakiaura-stats-heat-cell.is-legend {
+  width: 9px;
+  height: 9px;
+  border-radius: 2.5px;
+}
+
+/* Footer */
+.hakiaura-stats-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 0;
-  font-size: 12px;
+  padding-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
-  border-top: 1px solid var(--hakiaura-border-subtle);
 }
 
-.hakiaura-home-status-pop-name {
+.hakiaura-stats-analogy {
+  flex: 1 1 auto;
+  color: var(--secondary-foreground);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.hakiaura-stats-analogy {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border: 0;
+  border-radius: var(--hakiaura-radius-xs);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+button.hakiaura-stats-analogy:hover {
+  color: var(--foreground);
+  background: var(--hakiaura-item-hover-bg);
+}
+
+.hakiaura-stats-analogy-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    opacity 135ms ease,
+    transform 135ms var(--hakiaura-ease-smooth),
+    filter 135ms ease;
+}
+
+button.hakiaura-stats-analogy.is-leaving .hakiaura-stats-analogy-text {
+  opacity: 0;
+  transform: translateY(-4px);
+  filter: blur(1.5px);
+}
+
+@keyframes hakiauraAnalogyIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
+  animation: hakiauraAnalogyIn 240ms var(--hakiaura-ease-smooth) both;
+}
+
+.hakiaura-stats-footer-right {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hakiaura-stats-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+}
+
+.hakiaura-stats-backfill {
+  margin-right: 6px;
+  color: var(--hakiaura-accent-bright);
+}
+
+.hakiaura-stats-hover-readout {
+  font-size: 11px;
   color: var(--foreground);
   font-weight: 500;
 }
 
-.hakiaura-home-status-pop-vals {
-  color: var(--secondary-foreground);
+/* Models Tab */
+.hakiaura-stats-model-list,
+.hakiaura-stats-quota-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 
-.hakiaura-home-status-pop-foot {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--hakiaura-border-subtle);
+.hakiaura-stats-quota-list.is-multi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.hakiaura-stats-quota-models {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hakiaura-stats-model-item,
+.hakiaura-stats-quota-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--hakiaura-radius-md);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-inner-bg);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
+}
+
+.hakiaura-stats-model-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hakiaura-stats-model-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hakiaura-model-ink, var(--foreground));
+}
+
+.hakiaura-stats-model-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--hakiaura-model-dot, var(--hakiaura-accent-bright));
+  box-shadow: 0 0 7px color-mix(in srgb, var(--hakiaura-model-dot, var(--hakiaura-accent-bright)) 55%, transparent);
+}
+
+.hakiaura-stats-model-vals {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hakiaura-stats-model-tok {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.hakiaura-stats-model-pct {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+
+.hakiaura-stats-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(var(--hakiaura-tint-rgb), 0.10);
+  overflow: hidden;
+}
+
+.hakiaura-stats-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 320ms var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-stats-bar-fill.is-model {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--hakiaura-model-dot, var(--hakiaura-accent)) 78%, transparent),
+    var(--hakiaura-model-dot, var(--hakiaura-accent-bright))
+  );
+}
+
+.hakiaura-stats-model-sub {
   font-size: 11px;
   color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Model Quota Tab (brand-locked colors independent of theme accent) */
+.hakiaura-stats-quota-card[data-quota-pool="gemini"] {
+  --hakiaura-model-ink: var(--hakiaura-quota-gemini-ink);
+  --hakiaura-model-dot: var(--hakiaura-quota-gemini-dot);
+}
+
+.hakiaura-stats-quota-card[data-quota-pool="claude"] {
+  --hakiaura-model-ink: var(--hakiaura-quota-claude-ink);
+  --hakiaura-model-dot: var(--hakiaura-quota-claude-dot);
+}
+
+.hakiaura-stats-quota-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hakiaura-stats-quota-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--hakiaura-hud-high-dot);
+}
+
+.hakiaura-stats-quota-dot[data-tone="mid"] { background: var(--hakiaura-hud-mid-dot); }
+.hakiaura-stats-quota-dot[data-tone="warn"] { background: var(--hakiaura-hud-warn-dot); }
+.hakiaura-stats-quota-dot[data-tone="low"] { background: var(--hakiaura-hud-low-dot); }
+
+.hakiaura-stats-quota-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hakiaura-model-ink, var(--foreground));
+}
+
+.hakiaura-stats-quota-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  --quota-bar-start: var(--hakiaura-accent);
+  --quota-bar-end: var(--hakiaura-accent-bright);
+}
+
+.hakiaura-stats-quota-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hakiaura-stats-quota-win {
+  color: var(--muted-foreground);
+}
+
+.hakiaura-stats-quota-pct {
+  color: var(--secondary-foreground);
+  font-weight: 500;
+}
+
+.hakiaura-stats-bar-fill.is-quota {
+  background: linear-gradient(90deg, var(--quota-bar-start), var(--quota-bar-end));
+  transition: width 320ms var(--hakiaura-ease-smooth), background 280ms ease;
+}
+
+@media (max-width: 640px) {
+  .hakiaura-stats-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hakiaura-stats-quota-list.is-multi {
+    grid-template-columns: 1fr;
+  }
 }

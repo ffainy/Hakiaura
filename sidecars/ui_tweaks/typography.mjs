@@ -645,12 +645,11 @@ export const ZONE_DEFINITIONS = [
   },
   {
     path: 'composer.statsMonitor',
-    description: '底栏上下文使用指示器与极简配额胶囊（context-usage-indicator / hakiaura-mini-hud）',
+    description: '底栏原生上下文使用指示器（context-usage-indicator）',
     selectors: [
       'html body [data-testid="context-usage-indicator"]',
-      'html body .hakiaura-mini-hud',
     ],
-    inspectSelector: '[data-testid="context-usage-indicator"], .hakiaura-mini-hud',
+    inspectSelector: '[data-testid="context-usage-indicator"]',
   },
   {
     path: 'composer.footerActions',
