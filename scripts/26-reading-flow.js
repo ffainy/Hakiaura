@@ -183,8 +183,9 @@
         cancelable: true,
       });
       editor.dispatchEvent(pasteEvent);
-      // Fallback if Lexical didn't consume synthetic paste
-      if (!String(editor.textContent || '').trim()) {
+      // Lexical processes paste asynchronously and calls preventDefault() synchronously.
+      // Only fall back to execCommand when the synthetic paste was not consumed.
+      if (!pasteEvent.defaultPrevented && !String(editor.textContent || '').trim()) {
         document.execCommand?.('insertText', false, text);
       }
       return true;

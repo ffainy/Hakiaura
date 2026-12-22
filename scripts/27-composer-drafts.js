@@ -11,6 +11,8 @@
   let activeConvKey = '';
   let userEditedCurrentConv = false;
   let saveTimer = null;
+  let restoreTimer = null;
+  const submitClearTimers = new Set();
   let restoring = false;
 
   const resolveConvKey = () => {
@@ -49,6 +51,15 @@
       .replace(/\r\n/g, '\n');
   };
 
+  const deleteDraftForKey = (key) => {
+    if (!key) return;
+    const map = readStore();
+    if (key in map) {
+      delete map[key];
+      writeStore(map);
+    }
+  };
+
   const persistNow = () => {
     if (!enabled || !activeConvKey || restoring) return;
     const editor = Hakiaura.queryHost('editor');
@@ -78,6 +89,33 @@
     }, SAVE_DEBOUNCE_MS);
   };
 
+  const scheduleSubmitClear = () => {
+    const submittedKey = activeConvKey || resolveConvKey();
+    if (!submittedKey) return;
+    if (saveTimer !== null) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    userEditedCurrentConv = true;
+    const timer = setTimeout(() => {
+      submitClearTimers.delete(timer);
+      if (Hakiaura.destroyed) return;
+      // If submitting transitioned away (e.g. Home -> new conversation UUID),
+      // remove the submitted source draft directly by its captured key.
+      if (activeConvKey !== submittedKey) {
+        deleteDraftForKey(submittedKey);
+        return;
+      }
+      const editor = Hakiaura.queryHost('editor');
+      if (!editor || !readEditorPlainText(editor).trim()) {
+        deleteDraftForKey(submittedKey);
+      } else {
+        persistNow();
+      }
+    }, 150);
+    submitClearTimers.add(timer);
+  };
+
   const restoreDraftIfEmpty = (convKey) => {
     if (!enabled || !convKey) return;
     const editor = Hakiaura.queryHost('editor');
@@ -99,7 +137,9 @@
         cancelable: true,
       });
       editor.dispatchEvent(pasteEvent);
-      if (!readEditorPlainText(editor).trim()) {
+      // Lexical processes paste asynchronously and calls preventDefault() synchronously.
+      // Only fall back to execCommand when the synthetic paste was not consumed.
+      if (!pasteEvent.defaultPrevented && !readEditorPlainText(editor).trim()) {
         document.execCommand?.('insertText', false, saved);
       }
     } catch {
@@ -129,11 +169,7 @@
     if (!enabled || restoring) return;
     if (!isTargetInEditor(ev.target)) return;
     if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
-      // User is submitting message; clear stored draft for this conv
-      userEditedCurrentConv = true;
-      setTimeout(() => {
-        if (!Hakiaura.destroyed) persistNow();
-      }, 120);
+      scheduleSubmitClear();
       return;
     }
     if (ev.key.length === 1 || ev.key === 'Backspace' || ev.key === 'Delete') {
@@ -144,11 +180,9 @@
 
   const onSendClick = (ev) => {
     if (!enabled) return;
-    if (ev.target?.closest?.('[data-testid="send-button"]')) {
-      userEditedCurrentConv = true;
-      setTimeout(() => {
-        if (!Hakiaura.destroyed) persistNow();
-      }, 120);
+    const btn = ev.target?.closest?.('[data-testid="send-button"], .agy-send-button');
+    if (btn && !btn.disabled) {
+      scheduleSubmitClear();
     }
   };
 
@@ -156,9 +190,19 @@
     if (!enabled || Hakiaura.destroyed) return;
     const nextKey = resolveConvKey();
     if (nextKey !== activeConvKey) {
+      if (saveTimer !== null) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        persistNow();
+      }
+      if (restoreTimer !== null) {
+        clearTimeout(restoreTimer);
+        restoreTimer = null;
+      }
       activeConvKey = nextKey;
       userEditedCurrentConv = false;
-      setTimeout(() => {
+      restoreTimer = setTimeout(() => {
+        restoreTimer = null;
         if (!Hakiaura.destroyed && activeConvKey === nextKey) {
           restoreDraftIfEmpty(nextKey);
         }
@@ -185,6 +229,14 @@
       clearTimeout(saveTimer);
       saveTimer = null;
     }
+    if (restoreTimer !== null) {
+      clearTimeout(restoreTimer);
+      restoreTimer = null;
+    }
+    for (const timer of submitClearTimers) {
+      clearTimeout(timer);
+    }
+    submitClearTimers.clear();
     document.removeEventListener('beforeinput', onEditIntent, true);
     document.removeEventListener('paste', onEditIntent, true);
     document.removeEventListener('cut', onEditIntent, true);
