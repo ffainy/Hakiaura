@@ -393,7 +393,7 @@
 .hakiaura-ps-preview-slug {
   font-size: 11.5px;
   color: var(--ps-text-var);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, "Maple Mono NF CN", ui-monospace, monospace));
 }
 
 .hakiaura-ps-badge {
@@ -401,6 +401,7 @@
   align-items: center;
   padding: 1px 7px;
   border-radius: 999px;
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, "Maple Mono NF CN", ui-monospace, monospace));
   font-size: 11px;
   font-weight: 500;
   background: var(--ps-surface-highest);

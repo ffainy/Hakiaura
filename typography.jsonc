@@ -34,56 +34,68 @@
   // - fallback         : 兜底字体栈（如 "sans-serif" / "serif" / "monospace"）
   // ----------------------------------------------------------------------------
   "families": {
-    // 1) AGY 界面 UI 无衬线（Poppins + HarmonyOS Sans SC）
+    // 1) AGY 界面 UI 无衬线（Inter 18pt + MiSans：设置页、左侧栏、菜单、弹窗等）
     "ui": {
-      "latin": "Poppins",
-      "latinWeights": {},
-      "cjk": "HarmonyOS Sans SC",
-      "cjkWeights": {
-        "300": ["HarmonyOS Sans SC Light", "HarmonyOS_Sans_SC_Light"],
-        "400": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
-        "500": ["HarmonyOS Sans SC Medium", "HarmonyOS_Sans_SC_Medium"],
-        "600": ["HarmonyOS Sans SC Bold", "HarmonyOS_Sans_SC_Bold"],
-        "700": ["HarmonyOS Sans SC Bold", "HarmonyOS_Sans_SC_Bold"]
-      },
-      "cjkScale": null,
-      "cjkAscent": null,
-      "cjkDescent": null,
-      "cjkLineGap": null,
-      "fallback": "sans-serif"
-    },
-
-    // 2) 会话区非标题正文（苹方）
-    "prose": {
-      "latin": ["PingFang SC", "苹方-简"],
-      "latinWeights": {},
-      "cjk": ["PingFang SC Regular", "PingFangSC-Regular", "苹方-简 常规体"],
-      "cjkWeights": {
-        "300": ["PingFang SC Light", "PingFangSC-Light", "苹方-简 细体"],
-        "400": ["PingFang SC Regular", "PingFangSC-Regular", "苹方-简 常规体"],
-        "500": ["PingFang SC Medium", "PingFangSC-Medium", "苹方-简 中黑体"],
-        "600": ["PingFang SC Semibold", "PingFangSC-Semibold", "苹方-简 中粗体"],
-        "700": ["PingFang SC Semibold", "PingFangSC-Semibold", "苹方-简 中粗体"]
-      },
-      "cjkScale": null,
-      "cjkAscent": null,
-      "cjkDescent": null,
-      "cjkLineGap": null,
-      "fallback": "sans-serif"
-    },
-
-    // 3) 会话区 Markdown 标题（仓耳明楷 W05）
-    "heading": {
-      "latin": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+      "latin": ["Inter 18pt", "Inter"],
       "latinWeights": {
-        "400": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
-        "500": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
-        "600": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
-        "700": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"]
+        "300": ["Inter 18pt Light", "Inter18pt-Light"],
+        "400": ["Inter 18pt Regular", "Inter18pt-Regular", "Inter 18pt"],
+        "500": ["Inter 18pt Medium", "Inter18pt-Medium"],
+        "600": ["Inter 18pt SemiBold", "Inter18pt-SemiBold"],
+        "700": ["Inter 18pt Bold", "Inter18pt-Bold"]
+      },
+      "cjk": ["MiSans", "MiSans-Regular"],
+      "cjkWeights": {
+        "300": ["MiSans Normal", "MiSans-Normal", "MiSans Light"],
+        "400": ["MiSans", "MiSans-Regular"],
+        "500": ["MiSans Medium", "MiSans-Medium"],
+        "600": ["MiSans Demibold", "MiSans-Demibold", "MiSans Semibold"],
+        "700": ["MiSans Bold", "MiSans-Bold"]
+      },
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "sans-serif"
+    },
+
+    // 2) 会话区非标题正文（Inter 18pt + 仓耳谷力 W04/W05）
+    "prose": {
+      "latin": ["Inter 18pt", "Inter"],
+      "latinWeights": {
+        "300": ["Inter 18pt Light", "Inter18pt-Light"],
+        "400": ["Inter 18pt Regular", "Inter18pt-Regular", "Inter 18pt"],
+        "500": ["Inter 18pt Medium", "Inter18pt-Medium"],
+        "600": ["Inter 18pt SemiBold", "Inter18pt-SemiBold"],
+        "700": ["Inter 18pt Bold", "Inter18pt-Bold"]
+      },
+      "cjk": ["TsangerGuLi-W04", "仓耳谷力 W04", "TsangerGuLi W04"],
+      "cjkWeights": {
+        "300": ["TsangerGuLi-W04", "仓耳谷力 W04", "TsangerGuLi W04"],
+        "400": ["TsangerGuLi-W04", "仓耳谷力 W04", "TsangerGuLi W04"],
+        "500": ["TsangerGuLi-W05", "仓耳谷力 W05", "TsangerGuLi W05"],
+        "600": ["TsangerGuLi-W05", "仓耳谷力 W05", "TsangerGuLi W05"],
+        "700": ["TsangerGuLi-W05", "仓耳谷力 W05", "TsangerGuLi W05"]
+      },
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "sans-serif"
+    },
+
+    // 3) 会话区 Markdown 标题（Inter 18pt + 仓耳明楷 W04/W05）
+    "heading": {
+      "latin": ["Inter 18pt", "Inter"],
+      "latinWeights": {
+        "400": ["Inter 18pt Regular", "Inter18pt-Regular", "Inter 18pt"],
+        "500": ["Inter 18pt Medium", "Inter18pt-Medium"],
+        "600": ["Inter 18pt SemiBold", "Inter18pt-SemiBold"],
+        "700": ["Inter 18pt Bold", "Inter18pt-Bold"]
       },
       "cjk": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
       "cjkWeights": {
-        "400": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
+        "400": ["TsangerMingKai W04", "TsangerMingKai-W04", "仓耳明楷 W04"],
         "500": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
         "600": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"],
         "700": ["TsangerMingKai W05", "TsangerMingKai-W05", "仓耳明楷 W05"]
@@ -105,33 +117,39 @@
       "cjkAscent": null,
       "cjkDescent": null,
       "cjkLineGap": null,
-      "fallback": "'Microsoft YaHei UI', monospace"
+      "fallback": "'MiSans', monospace"
     },
 
-    // 5) 步数 / Token / 速率 / 模型按钮等区域（SpaceMono Nerd Font Mono + HarmonyOS Sans SC）
+    // 5) 极小字体 / 徽章 / 快捷键 / 耗时 / 元信息 / 步数 / Token 区域（Maple Mono NF CN）
     "stats": {
-      "latin": "SpaceMono Nerd Font Mono",
+      "latin": "Maple Mono NF CN",
       "latinWeights": {},
-      "cjk": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
+      "cjk": "",
       "cjkWeights": {},
       "cjkScale": null,
       "cjkAscent": null,
       "cjkDescent": null,
       "cjkLineGap": null,
-      "fallback": "monospace"
+      "fallback": "'MiSans', monospace"
     },
 
-    // 6) 输入栏自身输入文字（HarmonyOS Sans SC）
+    // 6) 输入栏自身输入文字（Inter 18pt + MiSans）
     "composerInput": {
-      "latin": "HarmonyOS Sans SC",
-      "latinWeights": {},
-      "cjk": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
+      "latin": ["Inter 18pt", "Inter"],
+      "latinWeights": {
+        "300": ["Inter 18pt Light", "Inter18pt-Light"],
+        "400": ["Inter 18pt Regular", "Inter18pt-Regular", "Inter 18pt"],
+        "500": ["Inter 18pt Medium", "Inter18pt-Medium"],
+        "600": ["Inter 18pt SemiBold", "Inter18pt-SemiBold"],
+        "700": ["Inter 18pt Bold", "Inter18pt-Bold"]
+      },
+      "cjk": ["MiSans", "MiSans-Regular"],
       "cjkWeights": {
-        "300": ["HarmonyOS Sans SC Light", "HarmonyOS_Sans_SC_Light"],
-        "400": ["HarmonyOS Sans SC", "HarmonyOS_Sans_SC"],
-        "500": ["HarmonyOS Sans SC Medium", "HarmonyOS_Sans_SC_Medium"],
-        "600": ["HarmonyOS Sans SC Bold", "HarmonyOS_Sans_SC_Bold"],
-        "700": ["HarmonyOS Sans SC Bold", "HarmonyOS_Sans_SC_Bold"]
+        "300": ["MiSans Normal", "MiSans-Normal", "MiSans Light"],
+        "400": ["MiSans", "MiSans-Regular"],
+        "500": ["MiSans Medium", "MiSans-Medium"],
+        "600": ["MiSans Demibold", "MiSans-Demibold", "MiSans Semibold"],
+        "700": ["MiSans Bold", "MiSans-Bold"]
       },
       "cjkScale": null,
       "cjkAscent": null,
@@ -150,7 +168,7 @@
       "cjkAscent": null,
       "cjkDescent": null,
       "cjkLineGap": null,
-      "fallback": "'Microsoft YaHei UI', monospace"
+      "fallback": "'MiSans', monospace"
     }
   },
 
@@ -225,12 +243,12 @@
       },
       // 主按钮右侧快捷键提示（如 Ctrl+N）
       "navShortcuts": {
-        "family": null,
+        "family": "stats",
         "size": null,
         "weight": null,
         "lineHeight": null,
         "letterSpacing": null,
-        "fontVariantNumeric": null
+        "fontVariantNumeric": "tabular-nums"
       },
       // 区块标题（如 Projects）
       "sectionHeaders": {
@@ -258,7 +276,7 @@
       },
       // 会话行徽章与 Show More 按钮
       "rowBadges": {
-        "family": null,
+        "family": "stats",
         "size": null,
         "weight": null,
         "lineHeight": null,
@@ -286,7 +304,7 @@
       },
       // 用户消息右下角操作与时间戳
       "userMeta": {
-        "family": null,
+        "family": "stats",
         "size": null,
         "weight": null,
         "lineHeight": null,
@@ -379,7 +397,7 @@
       },
       // 思考耗时折叠条（Worked for ...）
       "thinking": {
-        "family": null,
+        "family": "stats",
         "size": null,
         "weight": null,
         "lineHeight": null,
@@ -387,7 +405,7 @@
       },
       // 工具调用折叠组与耗时
       "toolCalls": {
-        "family": null,
+        "family": "stats",
         "size": null,
         "weight": null,
         "lineHeight": null,
@@ -395,7 +413,7 @@
       },
       // 会话内系统消息条
       "systemRow": {
-        "family": null,
+        "family": "stats",
         "size": null,
         "weight": null,
         "lineHeight": null,
@@ -460,7 +478,7 @@
     "rightPane": {
       // AGY 原生右侧栏顶部标签页标题
       "tabs": {
-        "family": null,
+        "family": "stats",
         "size": "13px",
         "weight": null,
         "lineHeight": "1.3",
@@ -536,7 +554,7 @@
       },
       // 内置 Monaco 代码编辑器
       "editor": {
-        "family": null,
+        "family": "code",
         "size": null,
         "weight": null,
         "lineHeight": null,
@@ -544,7 +562,7 @@
       },
       // 内置 xterm 终端（一般只建议调 family / size，慎改 lineHeight）
       "terminal": {
-        "family": null,
+        "family": "code",
         "size": null,
         "weight": null,
         "lineHeight": null,

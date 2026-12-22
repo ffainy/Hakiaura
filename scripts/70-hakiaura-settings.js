@@ -438,6 +438,7 @@
       parentCard.appendChild(row);
     };
 
+    appendPrefSwitchRow(expCard, 'inkTextRender', true, '墨水屏纸墨文字润色', '采用 C 方案双层微渗墨、墨色光学补偿与对话静态微纸纹（代码与小字自动豁免）。');
     appendPrefSwitchRow(expCard, 'streamInk', true, '流式文字水墨淡入', '基于浏览器原生 CSS.highlights 分阶淡入，零 DOM 包裹、零回流。');
     appendPrefSwitchRow(expCard, 'readingLock', true, '上滚阅读锁与新输出胶囊', 'AI 长输出时上滚查看前文不被强行拽回底部，并提供排队消息撤回编辑。');
     appendPrefSwitchRow(expCard, 'codeBlockFold', true, '长代码块防跳折叠', '已完成输出的 ≥48 行长代码块支持吸顶一键折叠并补偿滚动视口。');

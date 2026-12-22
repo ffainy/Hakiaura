@@ -1,6 +1,7 @@
 (() => {
   const ROOT_ATTR = 'data-hakiaura';
   const SLEEP_ATTR = 'data-hakiaura-sleeping';
+  const INK_TEXT_ATTR = 'data-hakiaura-ink-text';
   const PREF_PREFIX = 'hakiaura-pref-';
   const BLUR_SLEEP_DELAY_MS = 1200;
 
@@ -202,6 +203,15 @@
       if (set.size === 0) prefListeners.delete(key);
     };
   };
+
+  // Sync C-scheme E-Ink text rendering preference to <html data-hakiaura-ink-text>
+  const syncInkTextAttr = (enabled) => {
+    try {
+      document.documentElement?.setAttribute?.(INK_TEXT_ATTR, enabled ? '1' : '0');
+    } catch {}
+  };
+  syncInkTextAttr(Boolean(getPref('inkTextRender', true)));
+  onPrefChange('inkTextRender', (val) => syncInkTextAttr(Boolean(val)));
 
   // FastDOM measure -> mutate scheduler
   const flushFastDom = () => {
@@ -967,6 +977,7 @@
     cachedReduxPath = null;
     document.documentElement?.removeAttribute?.(ROOT_ATTR);
     document.documentElement?.removeAttribute?.(SLEEP_ATTR);
+    document.documentElement?.removeAttribute?.(INK_TEXT_ATTR);
     delete globalThis.__hakiaura;
     delete globalThis.__hakiauraPeriodicCore;
     delete globalThis.__hakiauraMascotSkins;

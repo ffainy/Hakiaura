@@ -769,9 +769,16 @@ export function compileTheme(theme, options = {}) {
   const dangerHoverBg = rgba(dangerRgb, isLight ? 0.18 : 0.24);
   const dangerBorder = rgba(dangerRgb, isLight ? 0.32 : 0.34);
 
-  const inlineCodeBg = rgba(tintRgb, isLight ? 0.085 : 0.065);
-  const inlineCodeBorder = rgba(tintRgb, isLight ? 0.16 : 0.12);
-  const inlineCodeColor = isLight ? mixHex(p.fg, p.accentDeep, 0.26) : mixHex(p.fg, p.fgSecondary, 0.55);
+  const inlineCodeBg = rgba(tintRgb, isLight ? 0.075 : 0.07);
+  const inlineCodeBorder = rgba(tintRgb, isLight ? 0.11 : 0.08);
+  const inlineCodeColor = isLight ? mixHex(p.fg, p.fgSecondary, 0.32) : mixHex(p.fg, p.secondary, 0.30);
+
+  const fileLinkFg = isLight ? mixHex(p.accentDeep, '#000000', 0.08) : mixHex(p.accentBright, p.fg, 0.14);
+  const fileLinkBg = rgba(accentRgb, isLight ? 0.095 : 0.115);
+  const fileLinkBorder = rgba(isLight ? accentRgb : accentBrightRgb, isLight ? 0.32 : 0.34);
+  const fileLinkHoverFg = isLight ? mixHex(p.accentDeep, '#000000', 0.22) : mixHex(p.accentBright, '#ffffff', 0.24);
+  const fileLinkHoverBg = rgba(accentRgb, isLight ? 0.165 : 0.20);
+  const fileLinkHoverBorder = rgba(isLight ? accentRgb : accentBrightRgb, isLight ? 0.52 : 0.56);
 
   const fieldBg = isLight ? rgba(surfaceRgb, 0.86) : rgba(recessedRgb, 0.72);
   const fieldHoverBg = isLight ? rgba(surfaceRgb, 0.96) : rgba(surfaceRgb, 0.84);
@@ -956,6 +963,12 @@ export function compileTheme(theme, options = {}) {
 
     '--hakiaura-link-color': p.link,
     '--hakiaura-link-rgb': rgbStr(linkRgb),
+    '--hakiaura-file-link-fg': fileLinkFg,
+    '--hakiaura-file-link-bg': fileLinkBg,
+    '--hakiaura-file-link-border': fileLinkBorder,
+    '--hakiaura-file-link-hover-fg': fileLinkHoverFg,
+    '--hakiaura-file-link-hover-bg': fileLinkHoverBg,
+    '--hakiaura-file-link-hover-border': fileLinkHoverBorder,
     '--hakiaura-inline-code-bg': inlineCodeBg,
     '--hakiaura-inline-code-border': inlineCodeBorder,
     '--hakiaura-inline-code-color': inlineCodeColor,
@@ -1068,6 +1081,19 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-home-hero-quote-shadow': isLight
       ? `drop-shadow(0 1px 0 ${rgba(highlightRgb, 0.55)}) drop-shadow(0 2px 12px ${rgba(accentRgb, 0.08)})`
       : `drop-shadow(0 0 10px ${rgba(accentRgb, 0.22)}) drop-shadow(0 0 22px ${rgba(accentRgb, 0.12)})`,
+
+    // C-scheme E-Ink paper-ink typography rendering tokens (light & dark optical compensation)
+    '--hakiaura-ink-prose-fg': isLight
+      ? mixHex(p.fg, '#000000', 0.24)
+      : mixHex(p.fg, p.canvas, 0.08),
+    '--hakiaura-ink-prose-shadow': isLight
+      ? '0 0 0.58px color-mix(in srgb, currentColor 28%, transparent), 0 0.25px 0.22px color-mix(in srgb, currentColor 15%, transparent)'
+      : `0 0.8px 0.8px ${rgba(shadowRgb, 0.58)}, 0 0 0.42px color-mix(in srgb, currentColor 12%, transparent)`,
+    '--hakiaura-ink-ui-shadow': isLight
+      ? '0 0 0.48px color-mix(in srgb, currentColor 24%, transparent), 0 0.2px 0.18px color-mix(in srgb, currentColor 12%, transparent)'
+      : `0 0.6px 0.6px ${rgba(shadowRgb, 0.46)}, 0 0 0.32px color-mix(in srgb, currentColor 10%, transparent)`,
+    '--hakiaura-ink-paper-opacity': isLight ? '0.024' : '0.028',
+    '--hakiaura-ink-paper-blend': isLight ? 'multiply' : 'soft-light',
   };
 
   // Host + NUX + Onyx + Editor + Charts + Tooltip + Syntax + VS Code tokens
@@ -1360,8 +1386,8 @@ ${tileRules}
   --error: ${sem.danger};
   --sw-success: ${sem.success};
   --sw-warning: ${sem.warning};
-  --font-family: "HarmonyOS Sans SC", "Poppins", system-ui, sans-serif;
-  --editor-font-family: "Maple Mono NF CN", "Microsoft YaHei UI", monospace;
+  --font-family: "Inter 18pt", "MiSans", system-ui, sans-serif;
+  --editor-font-family: "Maple Mono NF CN", "MiSans", monospace;
 }
 html, body {
   background-color: var(--background) !important;

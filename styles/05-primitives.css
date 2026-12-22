@@ -398,6 +398,7 @@ html[data-hakiaura] body .agy-pill {
 }
 
 html[data-hakiaura] body kbd {
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, "Maple Mono NF CN", ui-monospace, monospace)) !important;
   border-radius: var(--hakiaura-radius-xs) !important;
   border: 1px solid var(--hakiaura-border-subtle) !important;
   background: var(--hakiaura-item-hover-bg) !important;
@@ -406,6 +407,7 @@ html[data-hakiaura] body kbd {
 }
 
 html[data-hakiaura] body .agy-shortcut-keycap {
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, "Maple Mono NF CN", ui-monospace, monospace)) !important;
   background-color: var(--hakiaura-accent-bright) !important;
   color: var(--hakiaura-fg-on-accent) !important;
   box-shadow: 0 2px 8px rgba(var(--hakiaura-accent-rgb), 0.34) !important;

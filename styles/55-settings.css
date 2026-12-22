@@ -390,6 +390,7 @@
 }
 
 .hakiaura-theme-pill {
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, "Maple Mono NF CN", ui-monospace, monospace));
   font-size: 0.6875rem;
   font-weight: 600;
   padding: 0.125rem 0.4375rem;

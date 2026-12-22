@@ -35,6 +35,87 @@ html[data-hakiaura] ::selection {
 }
 
 /* ============================================================================
+   C-Scheme E-Ink Paper-Ink Text Rendering (Windows DirectWrite compensation)
+   - Conversation prose & headings receive ink-bleed depth + optical ink color
+   - UI surfaces (sidebar, settings, menus, dialogs) receive lighter ink polish
+   - Code, tiny Maple labels/badges, editors, inputs & icons are strictly exempt
+   ============================================================================ */
+html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
+  [data-testid="agent-response"] :is(p, li, dt, dd, blockquote, td, th, h1, h2, h3, h4, h5, h6),
+  [data-testid="user-message-content"],
+  [data-testid="user-message-content"] :is(p, li, span),
+  [data-side-panel-body="true"] .md-divider-spacing :is(p, li, dt, dd, blockquote, td, th, h1, h2, h3, h4, h5, h6)
+) {
+  text-shadow: var(--hakiaura-ink-prose-shadow);
+}
+
+html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
+  [data-testid="agent-response"] .select-text:not(.context-scope-mention *):not(a):not(a *),
+  [data-testid="user-message-content"],
+  [data-side-panel-body="true"] .md-divider-spacing
+) {
+  color: var(--hakiaura-ink-prose-fg);
+}
+
+html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
+  [data-testid="conversation-list-sidebar"],
+  .settings-modal-container,
+  [data-hakiaura-settings-host="1"],
+  [data-testid="settings-main-scroller"],
+  .hakiaura-settings-drawer,
+  [data-testid="breadcrumb-segment"],
+  [role="dialog"]:not(.hakiaura-ps-drawer),
+  [data-base-ui-portal] :is([role="menu"], [role="listbox"])
+) {
+  text-shadow: var(--hakiaura-ink-ui-shadow);
+}
+
+html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
+  code,
+  pre,
+  samp,
+  kbd,
+  .code-block,
+  .font-mono,
+  .monaco-editor,
+  .monaco-editor *,
+  .xterm,
+  .xterm *,
+  .file-viewer-root,
+  .file-viewer-root *,
+  .agy-shortcut-keycap,
+  [data-testid="sidebar-row-shortcut-badge"],
+  [data-testid="new-conversation-shortcut"],
+  [data-testid="user-message-actions"],
+  [data-testid="user-message-actions"] *,
+  [data-testid="worked-for-collapsible"],
+  [data-testid="worked-for-collapsible"] *,
+  [data-testid="tool-group-collapsible"],
+  [data-testid="tool-group-collapsible"] *,
+  [data-testid="system-message-row"],
+  [data-testid="system-message-row"] *,
+  [data-testid="context-usage-indicator"],
+  [data-testid="model-selector-trigger"],
+  [data-testid="permissions-selector-trigger"],
+  [data-lexical-editor="true"],
+  [data-lexical-editor="true"] *,
+  input,
+  textarea,
+  .hakiaura-theme-pill,
+  .hakiaura-ps-badge,
+  .hakiaura-ps-preview-slug,
+  .context-scope-mention button.text-link,
+  .context-scope-mention button.text-link *,
+  svg,
+  .codicon,
+  .google-symbols,
+  .katex,
+  .katex *
+) {
+  text-shadow: none !important;
+}
+
+/* ============================================================================
    Unified Scrollbars (Overlay Scrollbars + Native/Table/Portal)
    ============================================================================ */
 html[data-hakiaura] [data-testid="overlay-scrollbar"] [data-testid="overlay-scrollbar-thumb"] {

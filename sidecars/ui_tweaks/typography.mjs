@@ -864,6 +864,7 @@ function compileZoneBlocks(config, definitions, compiledFamilies) {
             `  --font-sans: ${resolvedFamily} !important;`,
             `  --default-font-family: ${resolvedFamily} !important;`,
             '}',
+            'html body,',
             'html body[data-agy-font] {',
             `  font-family: ${resolvedFamily} !important;`,
             '}',
