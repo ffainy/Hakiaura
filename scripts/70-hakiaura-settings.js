@@ -444,7 +444,7 @@
 
     // Group 3a: Reading & Typography
     const readingCard = createSettingsSection('阅读与正文排版');
-    appendPrefSwitchRow(readingCard, 'inkTextRender', true, '墨水屏纸墨文字润色', '采用 C 方案双层微渗墨、墨色光学补偿与对话静态微纸纹（代码与小字自动豁免）。');
+    appendPrefSwitchRow(readingCard, 'inkTextRender', true, '墨水屏纸墨文字润色', '采用 C 方案双层微渗墨与墨色光学补偿（代码与小字自动豁免）。');
     appendPrefSwitchRow(readingCard, 'streamInk', true, '流式文字水墨淡入', '基于浏览器原生 CSS.highlights 分阶淡入，零 DOM 包裹、零回流。');
     appendPrefSwitchRow(readingCard, 'readingLock', true, '上滚阅读锁与新输出胶囊', 'AI 长输出时上滚查看前文不被强行拽回底部，并提供排队消息撤回编辑。');
     appendPrefSwitchRow(readingCard, 'codeBlockFold', true, '长代码块防跳折叠', '已完成输出的 ≥48 行长代码块支持吸顶一键折叠并补偿滚动视口。');
@@ -454,40 +454,10 @@
     const atmosphereCard = createSettingsSection('氛围与视觉动效');
     appendPrefSwitchRow(atmosphereCard, 'composerHalftone', true, '输入框 Halftone 呼吸点阵光晕', '单通道 WebGL2 U 形半色调点阵，全程跟随当前模型色系，焦/失焦自动明暗切换，思考时附带外推波纹。');
 
-    // Segmented selector for conversation background particles
-    const rowParticles = document.createElement('div');
-    rowParticles.className = 'hakiaura-settings-row';
-    const rowPartTxt = document.createElement('div');
-    rowPartTxt.className = 'hakiaura-settings-row-text';
-    rowPartTxt.innerHTML =
-      '<div class="hakiaura-settings-row-title">对话页背景轻粒子</div>' +
-      '<div class="hakiaura-settings-row-desc">柔和林冠微尘漂浮，流式生成与窗口失焦时自动停帧并释放显存。</div>';
-    const curPartMode = String(Hakiaura.getPref('convParticles', 'light'));
-    const partSeg = document.createElement('div');
-    partSeg.className = 'hakiaura-settings-seg';
-    for (const [pKey, pLabel] of [
-      ['off', '关闭'],
-      ['light', '极轻'],
-      ['normal', '标准'],
-    ]) {
-      const pBtn = document.createElement('button');
-      pBtn.type = 'button';
-      pBtn.className = `hakiaura-settings-seg-btn${curPartMode === pKey ? ' is-active' : ''}`;
-      pBtn.textContent = pLabel;
-      pBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        Hakiaura.setPref('convParticles', pKey);
-        renderDrawerContent();
-      });
-      partSeg.appendChild(pBtn);
-    }
-    rowParticles.append(rowPartTxt, partSeg);
-    atmosphereCard.appendChild(rowParticles);
-
     // Group 3c: Efficiency & Interaction Tools
     const toolsCard = createSettingsSection('效率与交互工具');
     appendPrefSwitchRow(toolsCard, 'composerDrafts', true, '未发送草稿跨会话持久化', '按会话隔离保存输入框草稿，配编辑意图门禁防切换误清空。');
-    appendPrefSwitchRow(toolsCard, 'homeStatsCard', true, '首页星标用量统计卡片', '点击首页四角星原位展开用量概览、模型分布、热力图与配额，点卡片返回或 Esc 收起。');
+    appendPrefSwitchRow(toolsCard, 'homeStatsCard', true, '首页四角星用量统计卡片', '点击首页背景四角星原位展开用量概览、模型分布、热力图与配额，点返回、空白处或 Esc 收起。');
     appendPrefSwitchRow(toolsCard, 'contextMenu', true, '四区右键增强菜单', '提供复制 / 引用 / 侧边 /btw 追问与 Lexical 兼容操作（Shift+右键呼出原生）。');
     appendPrefSwitchRow(toolsCard, 'outlineNav', true, '提问大纲与 Alt+↑/↓ 跳轮次', '顶栏按需扫描当前对话提问目录，支持快捷跳转与一键折叠历史步骤。');
 

@@ -329,8 +329,19 @@ function normalizeThemeSpec(raw, sourceInfo) {
 
   const h = raw.home || {};
   const home = {
-    rippleInk: safeVal(h.rippleInk, isLight ? mixHex(canvas, tint, 0.34) : mixHex(canvas, accent, 0.32)),
-    rippleWave: safeVal(h.rippleWave, accentBright),
+    starBgBase: safeVal(h.starBgBase, canvas),
+    starBgEdge: safeVal(h.starBgEdge, isLight ? recessed : mixHex(canvas, '#000000', 0.34)),
+    starBgAura: safeVal(h.starBgAura, isLight ? mixHex(canvas, secondary, 0.22) : '#1a170b'),
+    starFloor: safeVal(h.starFloor, isLight ? mixHex(canvas, secondary, 0.08) : mixHex(canvas, '#000000', 0.28)),
+    starRim: safeVal(h.starRim, isLight ? '#8f4d14' : '#fff2cc'),
+    starBright: safeVal(h.starBright, isLight ? '#c47a29' : '#ffd675'),
+    starMid: safeVal(h.starMid, isLight ? '#de9f45' : '#f2a63d'),
+    starDeep: safeVal(h.starDeep, isLight ? '#ebc785' : '#944512'),
+    starDust: safeVal(h.starDust, isLight ? '#b88a57' : '#f0e6bd'),
+    ptBirthA: safeVal(h.ptBirthA, isLight ? '#995417' : '#fffcf2'),
+    ptBirthB: safeVal(h.ptBirthB, isLight ? '#bd7326' : '#fff0c7'),
+    ptMid: safeVal(h.ptMid, isLight ? '#d6963d' : '#f2d68f'),
+    ptTail: safeVal(h.ptTail, isLight ? '#e8bf78' : '#c29e5c'),
     rippleCrest: safeVal(h.rippleCrest, secondary),
     hakimiInk: safeVal(h.hakimiInk, accent),
     hakimiDot: safeVal(h.hakimiDot, mixHex(accent, canvas, 0.12)),
@@ -338,13 +349,11 @@ function normalizeThemeSpec(raw, sourceInfo) {
     hakimiWarm: safeVal(h.hakimiWarm, mixHex(secondary, fg, isLight ? 0.08 : 0.12)),
     hakimiGoldBright: safeVal(h.hakimiGoldBright, mixHex(secondary, '#ffffff', isLight ? 0.14 : 0.28)),
     hakimiDeep: safeVal(h.hakimiDeep, accentDeep),
-    heroStarStart: safeVal(h.heroStarStart, accentBright),
-    heroStarEnd: safeVal(h.heroStarEnd, secondary),
     heroEyebrow: safeVal(h.heroEyebrow, rgba(parseHexRgb(secondary), 0.90)),
-    heroQuoteTop: safeVal(h.heroQuoteTop, isLight ? rgba(parseHexRgb(fg), 0.92) : rgba(parseHexRgb(mixHex(accentBright, fg, 0.45)), 0.90)),
-    heroQuoteMid: safeVal(h.heroQuoteMid, isLight ? rgba(parseHexRgb(accentDeep), 0.86) : rgba(parseHexRgb(accentBright), 0.78)),
-    heroQuoteBot: safeVal(h.heroQuoteBot, isLight ? rgba(parseHexRgb(accent), 0.72) : rgba(parseHexRgb(accent), 0.58)),
-    heroAuthor: safeVal(h.heroAuthor, rgba(parseHexRgb(fgMuted), 0.80)),
+    heroQuoteTop: safeVal(h.heroQuoteTop, isLight ? rgba(parseHexRgb(fg), 0.92) : rgba(parseHexRgb(mixHex(accentBright, fg, 0.45)), 0.92)),
+    heroQuoteMid: safeVal(h.heroQuoteMid, isLight ? rgba(parseHexRgb(accentDeep), 0.86) : rgba(parseHexRgb(accentBright), 0.82)),
+    heroQuoteBot: safeVal(h.heroQuoteBot, isLight ? rgba(parseHexRgb(accent), 0.72) : rgba(parseHexRgb(accent), 0.64)),
+    heroAuthor: safeVal(h.heroAuthor, rgba(parseHexRgb(fgMuted), 0.82)),
   };
 
   const preview = Array.isArray(raw.preview) && raw.preview.length >= 3
@@ -1098,9 +1107,20 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-bubble-alert-ink': isLight ? '#7a2525' : '#fae4e6',
     '--hakiaura-bubble-alert-dot-bg': mascotAlertDotBg,
 
-    // Home stage WebGL2 + Hakimi silhouette + Editorial Hero
-    '--hakiaura-home-ripple-ink': theme.home.rippleInk,
-    '--hakiaura-home-ripple-wave': theme.home.rippleWave,
+    // Home stage WebGL2 Gemini 4-point star stochastic noise + dispersing particles + Editorial Hero
+    '--hakiaura-home-star-bg-base': theme.home.starBgBase,
+    '--hakiaura-home-star-bg-edge': theme.home.starBgEdge,
+    '--hakiaura-home-star-bg-aura': theme.home.starBgAura,
+    '--hakiaura-home-star-floor': theme.home.starFloor,
+    '--hakiaura-home-star-rim': theme.home.starRim,
+    '--hakiaura-home-star-bright': theme.home.starBright,
+    '--hakiaura-home-star-mid': theme.home.starMid,
+    '--hakiaura-home-star-deep': theme.home.starDeep,
+    '--hakiaura-home-star-dust': theme.home.starDust,
+    '--hakiaura-home-pt-birth-a': theme.home.ptBirthA,
+    '--hakiaura-home-pt-birth-b': theme.home.ptBirthB,
+    '--hakiaura-home-pt-mid': theme.home.ptMid,
+    '--hakiaura-home-pt-tail': theme.home.ptTail,
     '--hakiaura-home-ripple-crest': theme.home.rippleCrest,
     '--hakiaura-home-hakimi-ink': theme.home.hakimiInk,
     '--hakiaura-home-hakimi-dot': theme.home.hakimiDot,
@@ -1108,18 +1128,25 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-home-hakimi-warm': theme.home.hakimiWarm,
     '--hakiaura-home-hakimi-gold-bright': theme.home.hakimiGoldBright,
     '--hakiaura-home-hakimi-deep': theme.home.hakimiDeep,
-    '--hakiaura-home-hero-star-start': theme.home.heroStarStart,
-    '--hakiaura-home-hero-star-end': theme.home.heroStarEnd,
+    '--hakiaura-home-star-hint-bg': isLight ? rgba(surfaceRgb, 0.84) : rgba(surfaceRgb, 0.72),
+    '--hakiaura-home-star-hint-border': rgba(secondaryRgb, isLight ? 0.30 : 0.28),
+    '--hakiaura-home-star-hint-fg': isLight ? mixHex(p.secondary, p.fg, 0.34) : mixHex(p.secondary, p.highlight, 0.36),
     '--hakiaura-home-hero-eyebrow': theme.home.heroEyebrow,
     '--hakiaura-home-hero-quote-top': theme.home.heroQuoteTop,
     '--hakiaura-home-hero-quote-mid': theme.home.heroQuoteMid,
     '--hakiaura-home-hero-quote-bot': theme.home.heroQuoteBot,
     '--hakiaura-home-hero-author': theme.home.heroAuthor,
-    '--hakiaura-home-hero-dot-bg': rgba(canvasRgb, isLight ? 0.72 : 0.44),
-    '--hakiaura-home-hero-dot-accent': isLight ? rgba(highlightRgb, 0.56) : rgba(secondaryRgb, 0.24),
+    '--hakiaura-home-hero-dot-bg': rgba(canvasRgb, isLight ? 0.42 : 0.30),
+    '--hakiaura-home-hero-dot-accent': isLight ? rgba(secondaryRgb, 0.18) : rgba(secondaryRgb, 0.20),
     '--hakiaura-home-hero-quote-shadow': isLight
-      ? `drop-shadow(0 1px 0 ${rgba(highlightRgb, 0.55)}) drop-shadow(0 2px 12px ${rgba(accentRgb, 0.08)})`
-      : `drop-shadow(0 0 10px ${rgba(accentRgb, 0.22)}) drop-shadow(0 0 22px ${rgba(accentRgb, 0.12)})`,
+      ? `drop-shadow(0 1px 10px ${rgba(canvasRgb, 0.90)})`
+      : `drop-shadow(0 2px 14px ${rgba(shadowRgb, 0.80)})`,
+    '--hakiaura-home-hero-eyebrow-shadow': isLight
+      ? `0 1px 8px ${rgba(canvasRgb, 0.92)}`
+      : `0 1px 12px ${rgba(shadowRgb, 0.88)}, 0 0 14px ${rgba(secondaryRgb, 0.36)}`,
+    '--hakiaura-home-hero-author-shadow': isLight
+      ? `0 1px 8px ${rgba(canvasRgb, 0.92)}`
+      : `0 1px 10px ${rgba(shadowRgb, 0.85)}`,
 
     // C-scheme E-Ink paper-ink typography rendering tokens (light & dark optical compensation)
     '--hakiaura-ink-prose-fg': isLight
@@ -1131,8 +1158,6 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-ink-ui-shadow': isLight
       ? '0 0 0.48px color-mix(in srgb, currentColor 24%, transparent), 0 0.2px 0.18px color-mix(in srgb, currentColor 12%, transparent)'
       : `0 0.6px 0.6px ${rgba(shadowRgb, 0.46)}, 0 0 0.32px color-mix(in srgb, currentColor 10%, transparent)`,
-    '--hakiaura-ink-paper-opacity': isLight ? '0.024' : '0.028',
-    '--hakiaura-ink-paper-blend': isLight ? 'multiply' : 'soft-light',
   };
 
   // Host + NUX + Onyx + Editor + Charts + Tooltip + Syntax + VS Code tokens

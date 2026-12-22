@@ -124,21 +124,21 @@ html[data-hakiaura] [data-hakiaura-offscreen="1"]::before,
 html[data-hakiaura] [data-hakiaura-offscreen="1"]::after,
 html[data-hakiaura][data-hakiaura-sleeping="1"] .shimmer-active,
 html[data-hakiaura][data-hakiaura-sleeping="1"] .animate-pulse,
-html[data-hakiaura][data-hakiaura-sleeping="1"] .animate-spin,
-html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-conv-backdrop::before {
+html[data-hakiaura][data-hakiaura-sleeping="1"] .animate-spin {
   animation-play-state: paused !important;
 }
 
-/* Subtle static SVG paper grain for C-scheme E-Ink reading texture (zero JS cost) */
-html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) .hakiaura-conv-backdrop::before {
+/* Home-matched static stochastic pixel grain + sparse film speckles + warm sky dust (zero rAF cost) */
+.hakiaura-conv-backdrop::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
-  opacity: var(--hakiaura-ink-paper-opacity, 0.024);
-  mix-blend-mode: var(--hakiaura-ink-paper-blend, multiply);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-image: var(--hakiaura-conv-grain-image, none);
   background-repeat: repeat;
+  background-size: var(--hakiaura-conv-grain-size, 512px 512px);
+  image-rendering: pixelated;
 }
 
 /* Top 1px glass specular rim */
@@ -148,6 +148,7 @@ html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) .hakiaura-conv-backdrop::b
   top: 0;
   left: 0;
   right: 0;
+  z-index: 2;
   height: 1px;
   background: linear-gradient(
     90deg,
@@ -165,6 +166,7 @@ html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) .hakiaura-conv-backdrop::b
 .hakiaura-conv-backdrop-vignette {
   position: absolute;
   inset: 0;
+  z-index: 0;
 }
 
 .hakiaura-conv-backdrop-glow {
@@ -1029,17 +1031,4 @@ html[data-hakiaura] del[data-hakiaura-tilde-fix="1"] {
 html[data-hakiaura] del[data-hakiaura-tilde-fix="1"]::before,
 html[data-hakiaura] del[data-hakiaura-tilde-fix="1"]::after {
   content: "~";
-}
-
-/* ============================================================================
-   Phase 3: Bottom Edge Semantic Aura (Home & Conversation) & Conv Particles
-   ============================================================================ */
-.hakiaura-conv-particles {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  z-index: 0;
 }

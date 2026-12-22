@@ -1,35 +1,70 @@
 /* ============================================================================
-   Hakiaura Interactive Home Stage (WebGL2 Glyph Ripple + Breaching Hakimi Cat)
+   Hakiaura Interactive Home Stage
+   (Split 2-Canvas WebGL2 Gemini 4-Point Star Corona + Dual-Population Particles)
+   Layering inside .agy-home (isolation: isolate):
+     z=0  : .hakiaura-home-stage / .hakiaura-home-star-canvas (bg grain + star body)
+     z=1  : .hakiaura-home-hero-main (eyebrow + typewriter quote + author)
+     z=2  : .hakiaura-home-particles-canvas (premultiplied outward-dispersing dust)
+     z=6  : composer dock / workspace strip / mascot
+     z=20 : .hakiaura-home-stats (frosted usage stats card)
    ============================================================================ */
 html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] {
+  position: relative;
   isolation: isolate;
+}
+
+html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"][data-hakiaura-star-hover="1"] {
+  cursor: pointer;
 }
 
 .hakiaura-home-stage {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
-  contain: layout style;
+  contain: strict;
 }
 
-.hakiaura-home-ripple-canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  pointer-events: none;
-}
-
-.hakiaura-home-hakimi-canvas {
+.hakiaura-home-star-canvas,
+.hakiaura-home-hakimi-canvas,
+.hakiaura-home-particles-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
   pointer-events: none;
+  user-select: none;
+}
+
+.hakiaura-home-star-canvas,
+.hakiaura-home-particles-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hakiaura-home-hakimi-canvas {
+  z-index: 1;
+}
+
+.hakiaura-home-particles-canvas {
+  z-index: 2;
+  contain: strict;
+}
+
+/* Keep host wrappers around home-greeting free of stacking-context traps so
+   Hero text (z=1) stays under particles (z=2) while stats card (z=20) stays above */
+html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] :has([data-testid="home-greeting"]):not(.hakiaura-home-hero) {
+  z-index: auto !important;
+}
+
+/* Keep host composer dock & workspace controls cleanly above dispersing particles */
+html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] :not(:has([data-testid="home-greeting"])):has(> .surface-composer, > #antigravity\.agentSidePanelInputBox),
+html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] > :not(:has([data-testid="home-greeting"])):has(.surface-composer-card, #antigravity\.agentSidePanelInputBox) {
+  position: relative;
+  z-index: 6;
 }
 
 /* ============================================================================
@@ -37,6 +72,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] {
    ============================================================================ */
 html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] {
   overflow: visible !important;
+  z-index: auto !important;
 }
 
 html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"] > .home-greeting-mark,
@@ -47,133 +83,63 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
 
 .hakiaura-home-hero {
   position: relative;
-  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: var(--hakiaura-space-3);
+  gap: var(--hakiaura-space-2);
   max-width: 820px;
   padding: 0 var(--hakiaura-space-6);
   pointer-events: none;
   user-select: none;
-  animation: hakiauraHeroRise 480ms var(--hakiaura-ease-smooth) both;
+}
+
+/* Reserved upper star anchor slot: guarantees the reduced Gemini star always sits
+   cleanly in the upper window while the eyebrow & quote sit strictly below it with zero overlap */
+.hakiaura-home-star-anchor {
+  width: clamp(148px, 23vh, 212px);
+  height: clamp(148px, 23vh, 212px);
+  flex: 0 0 auto;
+  margin-bottom: var(--hakiaura-space-2);
+  pointer-events: none;
 }
 
 .hakiaura-home-hero-main {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--hakiaura-space-3);
+  animation: hakiauraHeroRise 480ms var(--hakiaura-ease-smooth) backwards;
   transition:
-    opacity 680ms ease,
-    transform 720ms var(--hakiaura-ease-smooth),
-    filter 680ms ease;
+    opacity 480ms ease,
+    transform 520ms var(--hakiaura-ease-smooth),
+    filter 480ms ease;
 }
 
 .hakiaura-home-hero[data-stage-active="1"] .hakiaura-home-hero-main,
 .hakiaura-home-hero[data-stats-open="1"] .hakiaura-home-hero-main {
+  animation: none;
   opacity: 0;
   transform: translateY(-6px) scale(0.985);
   filter: blur(3px);
   pointer-events: none;
   transition:
-    opacity 320ms ease,
-    transform 380ms var(--hakiaura-ease-smooth),
-    filter 320ms ease;
-}
-
-.hakiaura-home-hero-star {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: var(--hakiaura-space-1);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  opacity: 0.88;
-  pointer-events: none;
-  cursor: default;
-  transform: scale(1);
-  will-change: transform;
-  transition:
+    opacity 280ms ease,
     transform 340ms var(--hakiaura-ease-smooth),
-    opacity 260ms ease;
-}
-
-.hakiaura-home-hero-star::before {
-  content: "";
-  position: absolute;
-  inset: -16px;
-  background: radial-gradient(
-    circle,
-    rgba(var(--hakiaura-gold-rgb), 0.30) 0%,
-    rgba(var(--hakiaura-accent-bright-rgb), 0.16) 44%,
-    transparent 70%
-  );
-  filter: blur(10px);
-  opacity: 0.56;
-  pointer-events: none;
-  animation: hakiauraHeroAuraBreathe 4.2s ease-in-out infinite;
-  transition: opacity 320ms ease, filter 320ms ease;
-}
-
-.hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-hero-star {
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-hero-star:hover {
-  opacity: 1;
-  transform: scale(1.13);
-}
-
-.hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-hero-star:hover::before {
-  opacity: 0.92;
-  filter: blur(12px);
-}
-
-.hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-hero-star:active {
-  transform: scale(0.96);
-  transition-duration: 140ms;
-}
-
-.hakiaura-home-hero-star:focus-visible {
-  outline: none;
-  transform: scale(1.1);
-}
-
-.hakiaura-home-hero-star svg {
-  position: relative;
-  z-index: 1;
-  width: 52px;
-  height: 52px;
-  display: block;
-  filter:
-    drop-shadow(0 0 12px rgba(var(--hakiaura-accent-bright-rgb), 0.34))
-    drop-shadow(0 0 24px rgba(var(--hakiaura-gold-rgb), 0.28));
-  animation: hakiauraHeroStarBreathe 4.2s ease-in-out infinite;
-}
-
-html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-star::before,
-html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-star svg {
-  animation-play-state: paused;
+    filter 280ms ease;
 }
 
 .hakiaura-home-hero-eyebrow {
   font-family: "SpaceMono Nerd Font Mono", ui-monospace, monospace;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.34em;
+  letter-spacing: 0.36em;
   text-transform: uppercase;
   color: var(--hakiaura-home-hero-eyebrow);
-  text-shadow:
-    0 0 10px rgba(var(--hakiaura-gold-rgb), 0.36),
-    0 0 22px rgba(var(--hakiaura-gold-rgb), 0.18);
+  text-shadow: var(--hakiaura-home-hero-eyebrow-shadow);
   opacity: 1;
 }
 
@@ -201,7 +167,7 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-star svg {
     serif;
   font-size: clamp(24px, 2.55vw, 34px);
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.42;
   letter-spacing: -0.01em;
   text-wrap: balance;
   transition: opacity 220ms ease, filter 220ms ease, transform 220ms ease;
@@ -242,7 +208,7 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-star svg {
 
 .hakiaura-home-hero-caret {
   display: inline-block;
-  width: 0.38em;
+  width: 0.36em;
   height: 0.84em;
   margin-left: 4px;
   vertical-align: -0.1em;
@@ -276,7 +242,7 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-caret {
   line-height: 1.3;
   letter-spacing: 0.1em;
   color: var(--hakiaura-home-hero-author);
-  text-shadow: 0 0 10px rgba(var(--hakiaura-accent-rgb), 0.18);
+  text-shadow: var(--hakiaura-home-hero-author-shadow);
   opacity: 0;
   transform: translateY(4px);
   transition: opacity 380ms ease, transform 380ms var(--hakiaura-ease-smooth);
@@ -287,14 +253,42 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-caret {
   transform: translateY(0);
 }
 
+.hakiaura-home-star-hint {
+  margin-top: var(--hakiaura-space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid var(--hakiaura-home-star-hint-border);
+  background: var(--hakiaura-home-star-hint-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: "Maple Mono NF CN", "SpaceMono Nerd Font Mono", ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--hakiaura-home-star-hint-fg);
+  opacity: 0;
+  transform: translateY(5px);
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 260ms var(--hakiaura-ease-smooth);
+}
+
+html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[data-stats-enabled="1"]:not([data-stage-active="1"]):not([data-stats-open="1"]) .hakiaura-home-star-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .hakiaura-home-hero-egg-badge {
+  position: relative;
+  z-index: 1;
   margin-top: var(--hakiaura-space-1);
   font-family: "SpaceMono Nerd Font Mono", ui-monospace, monospace;
   font-size: 12.5px;
   font-weight: 500;
   letter-spacing: 0.12em;
   color: var(--hakiaura-home-hero-eyebrow);
-  text-shadow: 0 0 14px rgba(var(--hakiaura-gold-rgb), 0.26);
+  text-shadow: var(--hakiaura-home-hero-eyebrow-shadow);
   opacity: 0;
   transform: translateY(4px);
   pointer-events: none;
@@ -304,7 +298,7 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-caret {
 }
 
 .hakiaura-home-hero[data-egg-active="1"] .hakiaura-home-hero-egg-badge {
-  opacity: 0.72;
+  opacity: 0.78;
   transform: translateY(0);
 }
 
@@ -321,40 +315,13 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-caret {
   }
 }
 
-@keyframes hakiauraHeroStarBreathe {
-  0%, 100% {
-    transform: scale(1);
-    filter:
-      drop-shadow(0 0 11px rgba(var(--hakiaura-accent-bright-rgb), 0.30))
-      drop-shadow(0 0 22px rgba(var(--hakiaura-gold-rgb), 0.22));
-  }
-  50% {
-    transform: scale(1.06);
-    filter:
-      drop-shadow(0 0 18px rgba(var(--hakiaura-accent-bright-rgb), 0.52))
-      drop-shadow(0 0 34px rgba(var(--hakiaura-gold-rgb), 0.42));
-  }
-}
-
-@keyframes hakiauraHeroAuraBreathe {
-  0%, 100% {
-    opacity: 0.36;
-    transform: scale(0.86);
-  }
-  50% {
-    opacity: 0.76;
-    transform: scale(1.12);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .hakiaura-home-hero,
-  .hakiaura-home-hero-star::before,
-  .hakiaura-home-hero-star svg,
+  .hakiaura-home-hero-main,
   .hakiaura-home-hero-caret {
     animation: none !important;
   }
   .hakiaura-home-hero-main,
+  .hakiaura-home-star-hint,
   .hakiaura-home-hero-egg-badge,
   .hakiaura-home-stats {
     transition: none !important;

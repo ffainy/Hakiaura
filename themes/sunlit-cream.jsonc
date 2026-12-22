@@ -89,8 +89,6 @@
   },
 
   "home": {
-    "rippleInk": "#bdb5cb",
-    "rippleWave": "#6a62b0",
     "rippleCrest": "#d4903c",
     "hakimiInk": "#544d96",
     "hakimiDot": "#645ca8",
@@ -98,13 +96,11 @@
     "hakimiWarm": "#c88332",
     "hakimiGoldBright": "#df9b48",
     "hakimiDeep": "#3e3875",
-    "heroStarStart": "#6a62b0",
-    "heroStarEnd": "#df9b48",
-    "heroEyebrow": "rgba(186, 118, 40, 0.90)",
-    "heroQuoteTop": "rgba(48, 42, 92, 0.94)",
-    "heroQuoteMid": "rgba(84, 77, 150, 0.86)",
-    "heroQuoteBot": "rgba(116, 108, 182, 0.72)",
-    "heroAuthor": "rgba(124, 106, 98, 0.82)"
+    "heroEyebrow": "rgba(176, 108, 30, 0.94)",
+    "heroQuoteTop": "rgba(44, 38, 86, 0.96)",
+    "heroQuoteMid": "rgba(78, 70, 144, 0.90)",
+    "heroQuoteBot": "rgba(108, 98, 174, 0.82)",
+    "heroAuthor": "rgba(114, 96, 86, 0.88)"
   },
 
   // 可选：如确需打破全局 themes/_models.jsonc 配色，可在此写局部 models / periodicTiles / overrides

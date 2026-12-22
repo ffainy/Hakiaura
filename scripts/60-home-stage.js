@@ -1,23 +1,79 @@
 /*
- * Interactive Mossy Forest Home Stage for AGY UI Tweaks
- * - Layer 1: WebGL2 drifting-mist glyph ripple field (MIT derived from Nwflower/dsh-claude-style)
- *   enhanced with throttled mouse-move wake ripples and mossy emerald/warm-gold palette.
- * - Layer 2: Blank-click breaching Hakimi cat silhouette alternating code-fill & halftone-dot modes,
- *   triggering a secondary landing water ripple on dive.
+ * Hakiaura Interactive Gemini Star & Hakimi Home Stage
+ * - Layer z=0 (.hakiaura-home-star-canvas): theme-derived grain + reduced upper-window
+ *   hollow-corona Gemini 4-point star anchored above the Hero quote (zero overlap),
+ *   using a pre-baked 256x256 R16F SDF texture (with automatic polyline fallback).
+ * - Layer z=1 (.hakiaura-home-hero-main & .hakiaura-home-hakimi-canvas):
+ *   editorial typewriter quotes strictly below the star, plus blank-click breaching
+ *   Hakimi / 5% SSR Chibi Shuangyao portraits alternating code-fill & halftone-dot modes.
+ * - Layer z=2 (.hakiaura-home-particles-canvas): premultiplied dual-population
+ *   dispersing particles (60% near-rim embers + 40% far-field cosmic dust) sweeping
+ *   across the quote & portrait with ~10% active model/theme dual-tone sparks,
+ *   GPU mouse star-wind, and composer typing/send energy pulses.
+ * - Clicking the Gemini star body opens Hakiaura.homeStats (z=20, cleanly above z=2);
+ *   clicking blank space outside the star triggers the Hakimi portrait breach.
  */
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
 
   const STAGE_CLASS = 'hakiaura-home-stage';
-  const RIPPLE_CANVAS_CLASS = 'hakiaura-home-ripple-canvas';
+  const STAR_CANVAS_CLASS = 'hakiaura-home-star-canvas';
   const HAKIMI_CANVAS_CLASS = 'hakiaura-home-hakimi-canvas';
+  const PARTICLE_CANVAS_CLASS = 'hakiaura-home-particles-canvas';
   const STAGE_ATTR = 'data-hakiaura-home-stage';
+  const STAR_HOVER_ATTR = 'data-hakiaura-star-hover';
   const HERO_ATTR = 'data-hakiaura-hakimi-hero';
+
+  // Approved visual parameters
+  const CELL_SIZE = 2.0;
+  const HOLLOW = 1.0;
+  const SPREAD = 5.0;
+  const CONCAVITY = 0.37;
+  const CURVE_SEGMENTS = 32;
+  const PARTICLE_COUNT = 4800;
+  const MAX_PIXELS = 2_200_000;
+  const SDF_TEX_SIZE = 256;
+  const SDF_DOMAIN = 1.04;
+  const BASE_SEED = 20261223;
+
+  // Fallback geometry used only before the DOM star anchor is measured
+  const FALLBACK_STAR_Y = 0.24;
+  const FALLBACK_RADIUS_SCALE = 0.125;
+
+  // Keep slight headroom below 33.3ms so 60Hz displays hold steady ~30fps
+  const ACTIVE_FRAME_MS = 30.5;
+  const TYPE_PULSE_THROTTLE_MS = 65;
 
   const HERO_HOLD_MS = 60_000;
   const HERO_PRE_BLINK_MS = 380;
   const HERO_CLEAR_MS = 240;
+
+  const HAKIMI_CFG = {
+    maskW: 384,
+    maskH: 240,
+    durationMs: 4800,
+    frameRate: 24,
+    fontSize: 5.7,
+    activeOpacity: 0.46,
+    dotStep: 2,
+    phrases: [
+      '// gemini.hakimi() ✨',
+      'const twin = "II"',
+      'await agy.think()',
+      'hakimem.remember()',
+      'starlight.connect("moss")',
+      'const { skills } = ctx',
+      'MCP.connect("gemini")',
+      'castor.link(pollux)',
+      'type Mood = "cozy"',
+      'ctx.plugin(Hakimi)',
+      'const forest = "#131a14"',
+      'await agent.run()',
+      'useSession("hakimi")',
+      'fish.swim({ mood: "happy" })',
+    ],
+  };
 
   const HOME_QUOTES = [
     { text: 'Talk is cheap. Show me the code.', author: 'Linus Torvalds', category: 'dev' },
@@ -57,771 +113,589 @@
     return HOME_QUOTES[idx];
   };
 
-  const RIPPLE = {
-    fontSize: 10,
-    cellWidth: 9,
-    cellHeight: 16,
-    changeRate: 2,
-    digitRatio: 0.3,
-    cloudScale: 100,
-    cloudCoverage: 1,
-    cloudSoftness: 0.1,
-    cloudDrift: 8,
-    idleAlpha: 0.24,
-    speedNear: 780,
-    speedFar: 70,
-    speedFalloff: 220,
-    damping: 1.05,
-    borderCells: 6,
-    turbulence: 0.45,
-    turbulenceScale: 180,
-    sourceFrequency: 6,
-    sourceRadius: 34,
-    sourceAmplitude: 1.4,
-    waveGain: 3.5,
-    glowDecay: 1.15,
-    glowAlpha: 0.3,
-    waveAlpha: 0.85,
-    patchScale: 60,
-    patchFloor: 0.3,
+  // Cached prefers-reduced-motion watcher
+  const reducedMql = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  let isMotionReduced = Boolean(reducedMql?.matches);
+  const onReducedMotionChange = (ev) => {
+    isMotionReduced = Boolean(ev.matches);
+    mounted?.stage.onMotionPrefChange();
+  };
+  try { reducedMql?.addEventListener?.('change', onReducedMotionChange); } catch {}
+
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+  // Deterministic Murmur3-style 32-bit unsigned integer hash (identical to GLSL)
+  const hashU32 = (n) => {
+    let t = n >>> 0;
+    t = Math.imul(t ^ (t >>> 16), 0x7feb352d);
+    t = Math.imul(t ^ (t >>> 15), 0x846ca68b);
+    return (t ^ (t >>> 16)) >>> 0;
   };
 
-  const WAVE_STEP = 1 / 300;
-  const MAX_ADVANCE = 0.05;
-  const REST_HEIGHT = 0.003;
-  const MOVE_THROTTLE_MS = 55;
-  const MOVE_MIN_DIST_SQ = 28 * 28;
-  // While ripples / glows are alive the layer used to run a full 60 fps rAF loop,
-  // even though the glyph tick only advances at RIPPLE.changeRate (2 Hz) and the
-  // glow decays exponentially. ~30 fps is visually indistinguishable and halves
-  // the rAF + CPU vertex-fill + GPU upload cost of every pointer disturbance.
-  // Keep a small tolerance below 33.3ms so 60Hz displays don't jitter down to 20fps.
-  const RIPPLE_ACTIVE_FRAME_MS = 30.5;
+  const hashF = (n) => (hashU32(n) >>> 8) / 16777216;
 
-  const HAKIMI_CFG = {
-    maskW: 384,
-    maskH: 240,
-    durationMs: 4800,
-    frameRate: 24,
-    fontSize: 5.7,
-    activeOpacity: 0.46,
-    dotStep: 2,
-    phrases: [
-      '// gemini.hakimi() ✨',
-      'const twin = "II"',
-      'await agy.think()',
-      'hakimem.remember()',
-      'starlight.connect("moss")',
-      'const { skills } = ctx',
-      'MCP.connect("gemini")',
-      'castor.link(pollux)',
-      'type Mood = "cozy"',
-      'ctx.plugin(Hakimi)',
-      'const forest = "#131a14"',
-      'await agent.run()',
-      'useSession("hakimi")',
-      'fish.swim({ mood: "happy" })',
-    ],
-  };
-
-  const DIGITS = '0123456789';
-  const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const GLYPHS = DIGITS + LETTERS;
-  const COVERAGE_TO_THRESHOLD = 0.39;
-  const INVISIBLE_ALPHA = 0.01;
-
-  const motionReduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-
-  const hash = (a, b) => {
-    let h = (a * 374761393 + b * 668265263) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-
-  const valueNoise = (x, y) => {
-    const x0 = Math.floor(x);
-    const y0 = Math.floor(y);
-    const fx = x - x0;
-    const fy = y - y0;
-    const sx = fx * fx * (3 - 2 * fx);
-    const sy = fy * fy * (3 - 2 * fy);
-    const top = hash(x0, y0) + (hash(x0 + 1, y0) - hash(x0, y0)) * sx;
-    const bottom = hash(x0, y0 + 1) + (hash(x0 + 1, y0 + 1) - hash(x0, y0 + 1)) * sx;
-    return top + (bottom - top) * sy;
-  };
-
-  const fractalNoise = (x, y) =>
-    (valueNoise(x, y) * 4 +
-      valueNoise(x * 2.1 + 7, y * 2.1 + 3) * 2 +
-      valueNoise(x * 4.3 + 13, y * 4.3 + 11)) /
-    7;
-
-  const smoothstep = (v) => {
-    const c = Math.max(0, Math.min(1, v));
-    return c * c * (3 - 2 * c);
-  };
-
-  const glyphIndex = (col, row, tick) => {
-    const digit = hash(col * 7 + tick * 13, row * 11 + tick * 3) < RIPPLE.digitRatio;
-    const pick = hash(col * 131 + tick, row * 197 + tick * 7);
-    return digit ? Math.floor(pick * DIGITS.length) : DIGITS.length + Math.floor(pick * LETTERS.length);
-  };
-
-  const cloudClear = (x, y) => {
-    const n = fractalNoise(x / RIPPLE.cloudScale, y / RIPPLE.cloudScale);
-    const threshold = 0.5 + (RIPPLE.cloudCoverage - 0.5) * COVERAGE_TO_THRESHOLD;
-    return smoothstep((n - threshold + RIPPLE.cloudSoftness) / (2 * RIPPLE.cloudSoftness));
-  };
-
-  const patchClear = (x, y) => {
-    const n = fractalNoise(x / RIPPLE.patchScale + 31, y / RIPPLE.patchScale + 17);
-    return RIPPLE.patchFloor + (1 - RIPPLE.patchFloor) * smoothstep((n - 0.35) / 0.3);
-  };
-
-  let colourProbeCtx = null;
-  const parseRgb = (cssColor, fallback) => {
-    const raw = String(cssColor || '').trim();
-    if (!raw) return fallback;
-    if (!colourProbeCtx) {
-      const c = document.createElement('canvas');
-      c.width = 1;
-      c.height = 1;
-      colourProbeCtx = c.getContext('2d', { willReadFrequently: true });
+  const parseCssColor01 = (str, fallback) => {
+    const s = String(str || '').trim();
+    if (!s) return fallback;
+    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      const n = parseInt(h, 16);
+      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
     }
-    if (!colourProbeCtx) return fallback;
-    colourProbeCtx.clearRect(0, 0, 1, 1);
-    colourProbeCtx.fillStyle = '#000';
-    colourProbeCtx.fillStyle = raw;
-    colourProbeCtx.fillRect(0, 0, 1, 1);
-    const d = colourProbeCtx.getImageData(0, 0, 1, 1).data;
-    return [d[0], d[1], d[2]];
+    const rgb = s.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+    if (rgb) {
+      return [
+        clamp01(parseFloat(rgb[1]) / 255),
+        clamp01(parseFloat(rgb[2]) / 255),
+        clamp01(parseFloat(rgb[3]) / 255),
+      ];
+    }
+    const bare = s.match(/^([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)$/);
+    if (bare) {
+      return [
+        clamp01(parseFloat(bare[1]) / 255),
+        clamp01(parseFloat(bare[2]) / 255),
+        clamp01(parseFloat(bare[3]) / 255),
+      ];
+    }
+    return fallback;
   };
 
-  const createWaveField = (columns, rows) => {
-    const cells = columns * rows;
-    const height = new Float32Array(cells);
-    const velocity = new Float32Array(cells);
-    const speedSquared = new Float32Array(cells);
-    const speedFactor = new Float32Array(cells);
-    const damping = new Float32Array(cells);
-    const seed = Math.random() * 1000;
-    const { cellWidth, cellHeight } = RIPPLE;
-    const widthSq = cellWidth * cellWidth;
-    const heightSq = cellHeight * cellHeight;
-    let sources = [];
-    let moving = false;
-    let behind = 0;
+  const mixRgb01 = (a, b, t) => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
 
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < columns; c += 1) {
-        const idx = r * columns + c;
-        const n = fractalNoise((c * cellWidth) / RIPPLE.turbulenceScale + seed, (r * cellHeight) / RIPPLE.turbulenceScale + seed);
-        speedFactor[idx] = Math.min(1.4, Math.max(0.3, 1 + RIPPLE.turbulence * (n - 0.5) * 3.2));
-        const edge = Math.min(c, r, columns - 1 - c, rows - 1 - r);
-        const border = Math.max(0, 1 - edge / RIPPLE.borderCells) ** 2;
-        damping[idx] = RIPPLE.damping + border * 12;
+  // First-quadrant cubic Bezier for Gemini 4-point star (normalized radius = 1)
+  const buildStarCurve = (segments = CURVE_SEGMENTS, concavity = CONCAVITY) => {
+    const coords = new Float32Array((segments + 1) * 2);
+    const normals = new Float32Array((segments + 1) * 2);
+    const c = concavity;
+
+    for (let i = 0; i <= segments; i += 1) {
+      const t = i / segments;
+      const u = 1 - t;
+      const uu = u * u;
+      const tt = t * t;
+      coords[i * 2] = 3 * u * tt * c + tt * t;
+      coords[i * 2 + 1] = uu * u + 3 * uu * t * c;
+
+      const dx = 3 * c * (2 * t - 3 * tt) + 3 * tt;
+      const dy = -3 * uu + 3 * c * (uu - 2 * u * t);
+      const nx = -dy;
+      const ny = dx;
+      const len = Math.hypot(nx, ny) || 1;
+      normals[i * 2] = nx / len;
+      normals[i * 2 + 1] = ny / len;
+    }
+    return { coords, normals, segments };
+  };
+
+  const STAR_CURVE = buildStarCurve(CURVE_SEGMENTS, CONCAVITY);
+
+  const starSDFJS = (px, py) => {
+    if (px > 1.06 || py > 1.06) return Math.hypot(Math.max(0, px - 1), Math.max(0, py - 1)) + 0.05;
+    let inside = false;
+    let minSq = 1e9;
+    const c = STAR_CURVE.coords;
+    for (let i = 0; i < CURVE_SEGMENTS; i += 1) {
+      const ax = c[i * 2];
+      const ay = c[i * 2 + 1];
+      const bx = c[(i + 1) * 2];
+      const by = c[(i + 1) * 2 + 1];
+      if (px >= ax && px <= bx) {
+        const dx = bx - ax;
+        const f = dx > 1e-6 ? (px - ax) / dx : 0;
+        if (py < ay + (by - ay) * f) inside = true;
+      }
+      const abx = bx - ax;
+      const aby = by - ay;
+      const apx = px - ax;
+      const apy = py - ay;
+      const lenSq = abx * abx + aby * aby;
+      const proj = lenSq > 1e-9 ? Math.max(0, Math.min(1, (apx * abx + apy * aby) / lenSq)) : 0;
+      const dx = apx - abx * proj;
+      const dy = apy - aby * proj;
+      const sq = dx * dx + dy * dy;
+      if (sq < minSq) minSq = sq;
+    }
+    const dist = Math.sqrt(minSq);
+    return inside ? -dist : dist;
+  };
+
+  // IEEE-754 float32 -> float16 encoder for WebGL2 R16F SDF LUT
+  const _f32 = new Float32Array(1);
+  const _u32 = new Uint32Array(_f32.buffer);
+  const floatToHalf = (val) => {
+    _f32[0] = val;
+    const bits = _u32[0];
+    const sign = (bits >>> 16) & 0x8000;
+    let exp = ((bits >>> 23) & 0xff) - 127 + 15;
+    let mant = (bits >>> 13) & 0x03ff;
+    if (exp <= 0) {
+      if (exp < -10) return sign;
+      mant = (mant | 0x0400) >>> (1 - exp);
+      return sign | mant;
+    }
+    if (exp >= 31) return sign | 0x7c00;
+    return sign | (exp << 10) | mant;
+  };
+
+  let cachedSdfHalf = null;
+  const getBakedSdfHalf = () => {
+    if (cachedSdfHalf) return cachedSdfHalf;
+    const out = new Uint16Array(SDF_TEX_SIZE * SDF_TEX_SIZE);
+    for (let y = 0; y < SDF_TEX_SIZE; y += 1) {
+      const py = ((y + 0.5) / SDF_TEX_SIZE) * SDF_DOMAIN;
+      const rowOff = y * SDF_TEX_SIZE;
+      for (let x = 0; x < SDF_TEX_SIZE; x += 1) {
+        const px = ((x + 0.5) / SDF_TEX_SIZE) * SDF_DOMAIN;
+        out[rowOff + x] = floatToHalf(starSDFJS(px, py));
       }
     }
-
-    const raiseSpeeds = (column, row) => {
-      for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < columns; c += 1) {
-          const idx = r * columns + c;
-          const dist = Math.hypot((c - column) * cellWidth, (r - row) * cellHeight);
-          const speed = (RIPPLE.speedFar + (RIPPLE.speedNear - RIPPLE.speedFar) * Math.exp(-dist / RIPPLE.speedFalloff)) * speedFactor[idx];
-          const sq = speed * speed;
-          if (sq > speedSquared[idx]) speedSquared[idx] = sq;
-        }
-      }
-    };
-
-    const drive = () => {
-      for (let i = 0; i < sources.length; i += 1) {
-        const s = sources[i];
-        const env = Math.sin((Math.PI * s.time) / s.duration);
-        const rate = Math.cos(2 * Math.PI * RIPPLE.sourceFrequency * s.time) * 2 * Math.PI * RIPPLE.sourceFrequency;
-        const radius = RIPPLE.sourceRadius * s.radiusScale;
-        const reachCols = Math.ceil((radius * 3) / cellWidth);
-        const reachRows = Math.ceil((radius * 3) / cellHeight);
-        const rMin = Math.max(0, s.row - reachRows);
-        const rMax = Math.min(rows - 1, s.row + reachRows);
-        const cMin = Math.max(0, s.column - reachCols);
-        const cMax = Math.min(columns - 1, s.column + reachCols);
-        const twoR2 = 2 * radius * radius;
-        for (let r = rMin; r <= rMax; r += 1) {
-          for (let c = cMin; c <= cMax; c += 1) {
-            const dx = (c - s.column) * cellWidth;
-            const dy = (r - s.row) * cellHeight;
-            const gauss = Math.exp(-(dx * dx + dy * dy) / twoR2);
-            height[r * columns + c] += RIPPLE.sourceAmplitude * s.amplitudeScale * env * rate * gauss * WAVE_STEP;
-          }
-        }
-        s.time += WAVE_STEP;
-      }
-      if (sources.length > 0) {
-        sources = sources.filter((s) => s.time < s.duration);
-      }
-    };
-
-    const step = () => {
-      for (let r = 0; r < rows; r += 1) {
-        const rOff = r * columns;
-        for (let c = 0; c < columns; c += 1) {
-          const idx = rOff + c;
-          const here = height[idx];
-          const left = height[c > 0 ? idx - 1 : idx];
-          const right = height[c < columns - 1 ? idx + 1 : idx];
-          const above = height[r > 0 ? idx - columns : idx];
-          const below = height[r < rows - 1 ? idx + columns : idx];
-          const lap = (left + right - 2 * here) / widthSq + (above + below - 2 * here) / heightSq;
-          velocity[idx] += (speedSquared[idx] * lap - damping[idx] * velocity[idx]) * WAVE_STEP;
-        }
-      }
-      let peak = 0;
-      for (let i = 0; i < cells; i += 1) {
-        height[i] += velocity[i] * WAVE_STEP;
-        const absH = Math.abs(height[i]);
-        if (absH > peak) peak = absH;
-      }
-      drive();
-      moving = sources.length > 0 || peak > REST_HEIGHT;
-      if (!moving) {
-        height.fill(0);
-        velocity.fill(0);
-        speedSquared.fill(0);
-      }
-    };
-
-    return {
-      height,
-      active: () => moving,
-      disturb(column, row, mode = 'click') {
-        if (columns <= 0 || rows <= 0) return;
-        const cc = Math.max(0, Math.min(columns - 1, column));
-        const rr = Math.max(0, Math.min(rows - 1, row));
-        raiseSpeeds(cc, rr);
-        if (mode === 'wake') {
-          sources.push({
-            column: cc,
-            row: rr,
-            time: 0,
-            duration: 1 / RIPPLE.sourceFrequency,
-            radiusScale: 0.48,
-            amplitudeScale: 0.34,
-          });
-        } else if (mode === 'splash') {
-          sources.push({
-            column: cc,
-            row: rr,
-            time: 0,
-            duration: 1.5 / RIPPLE.sourceFrequency,
-            radiusScale: 1.05,
-            amplitudeScale: 1.15,
-          });
-        } else {
-          sources.push({
-            column: cc,
-            row: rr,
-            time: 0,
-            duration: (1 + Math.floor(Math.random() * 2)) / RIPPLE.sourceFrequency,
-            radiusScale: 0.85 + Math.random() * 0.4,
-            amplitudeScale: 0.95 + Math.random() * 0.4,
-          });
-        }
-        moving = true;
-      },
-      advance(seconds) {
-        if (!moving) return;
-        behind += Math.min(Math.max(0, seconds), MAX_ADVANCE);
-        while (behind >= WAVE_STEP) {
-          step();
-          behind -= WAVE_STEP;
-          if (!moving) {
-            behind = 0;
-            break;
-          }
-        }
-      },
-    };
+    cachedSdfHalf = out;
+    return out;
   };
 
-  const VERTEX_SHADER = `#version 300 es
-void main() {
-  vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
-  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
-}`;
+  let cachedParticleData = null;
+  const getParticleData = () => {
+    if (cachedParticleData) return cachedParticleData;
+    const stride = 8;
+    const arr = new Float32Array(PARTICLE_COUNT * stride);
+    const salt = BASE_SEED ^ 0x4f1bbcdc;
 
-  const FRAGMENT_SHADER = `#version 300 es
-precision highp float;
-uniform sampler2D cells;
-uniform sampler2D atlas;
-uniform vec2 size;
-uniform vec2 grid;
-uniform vec2 cellPixels;
-uniform vec2 atlasCell;
-uniform float glyphCount;
-uniform vec3 ink;
-uniform vec3 wave;
-uniform vec3 crest;
-out vec4 color;
-void main() {
-  vec2 position = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
-  vec2 cell = min(floor(position / cellPixels), grid - 1.0);
-  vec2 local = position - cell * cellPixels;
-  vec4 data = texelFetch(cells, ivec2(cell), 0);
-  float glyph = floor(data.r * 255.0 + 0.5);
-  vec2 inAtlas = vec2(glyph * atlasCell.x + local.x * atlasCell.x / cellPixels.x, local.y * atlasCell.y / cellPixels.y);
-  float coverage = texture(atlas, inAtlas / vec2(glyphCount * atlasCell.x, atlasCell.y)).a;
-  float alpha = data.g * coverage;
-  vec3 base = mix(ink, wave, data.b);
-  float glint = smoothstep(0.72, 1.0, data.b) * 0.48;
-  vec3 rgb = mix(base, crest, glint);
-  color = vec4(rgb * alpha, alpha);
-}`;
+    for (let i = 0; i < PARTICLE_COUNT; i += 1) {
+      const r1 = hashF((i * 7 + 1) ^ salt);
+      const r2 = hashF((i * 7 + 2) ^ salt);
+      const r3 = hashF((i * 7 + 3) ^ salt);
+      const r4 = hashF((i * 7 + 4) ^ salt);
+      const r5 = hashF((i * 7 + 5) ^ salt);
+      const r6 = hashF((i * 7 + 6) ^ salt);
 
-  const createWebGLRenderer = (canvas, columns, rows) => {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-    if (!gl) return null;
-    const atlasCanvas = document.createElement('canvas');
-    const atlasCtx = atlasCanvas.getContext('2d');
-    if (!atlasCtx) return null;
-    const data = new Uint8Array(columns * rows * 4);
-    let program = null;
-    let cellTexture = null;
-    let atlasTexture = null;
-    let uniforms = {};
-    let atlasKey = '';
-    // Reallocating a texture with texImage2D on every frame is unnecessary once
-    // its size is fixed (columns x rows never change for a given renderer).
-    // Upload into the existing storage with texSubImage2D instead.
-    let cellAllocated = false;
+      const isFarDust = (i % 5) >= 3; // 60% near-rim embers + 40% far-field cosmic dust
 
-    const compileShader = (type, src) => {
-      const sh = gl.createShader(type);
-      if (!sh) throw new Error('createShader failed');
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        const info = gl.getShaderInfoLog(sh) || 'shader compile error';
-        gl.deleteShader(sh);
-        throw new Error(info);
-      }
-      return sh;
-    };
+      const segF = r1 * STAR_CURVE.segments;
+      const segI = Math.min(STAR_CURVE.segments - 1, segF | 0);
+      const frac = segF - segI;
 
-    const createTex = (unit, filter) => {
-      const tex = gl.createTexture();
-      if (!tex) throw new Error('createTexture failed');
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      return tex;
-    };
+      const bx = STAR_CURVE.coords[segI * 2] * (1 - frac) + STAR_CURVE.coords[(segI + 1) * 2] * frac;
+      const by = STAR_CURVE.coords[segI * 2 + 1] * (1 - frac) + STAR_CURVE.coords[(segI + 1) * 2 + 1] * frac;
 
-    const build = () => {
-      const vs = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER);
-      const fs = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-      const prog = gl.createProgram();
-      if (!prog) throw new Error('createProgram failed');
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        throw new Error(gl.getProgramInfoLog(prog) || 'program link error');
-      }
-      program = prog;
-      gl.useProgram(program);
-      uniforms = {};
-      for (const name of ['cells', 'atlas', 'size', 'grid', 'cellPixels', 'atlasCell', 'glyphCount', 'ink', 'wave', 'crest']) {
-        uniforms[name] = gl.getUniformLocation(program, name);
-      }
-      cellTexture = createTex(0, gl.NEAREST);
-      atlasTexture = createTex(1, gl.LINEAR);
-      gl.uniform1i(uniforms.cells, 0);
-      gl.uniform1i(uniforms.atlas, 1);
-      atlasKey = '';
-      cellAllocated = false;
-    };
+      let nx = STAR_CURVE.normals[segI * 2] * (1 - frac) + STAR_CURVE.normals[(segI + 1) * 2] * frac;
+      let ny = STAR_CURVE.normals[segI * 2 + 1] * (1 - frac) + STAR_CURVE.normals[(segI + 1) * 2 + 1] * frac;
+      const nLen = Math.hypot(nx, ny) || 1;
+      nx /= nLen;
+      ny /= nLen;
 
-    const buildAtlas = (font, dpr) => {
-      const key = `${font}|${dpr}`;
-      if (key === atlasKey) return;
-      const w = Math.ceil(RIPPLE.cellWidth * dpr);
-      const h = Math.ceil(RIPPLE.cellHeight * dpr);
-      atlasCanvas.width = w * GLYPHS.length;
-      atlasCanvas.height = h;
-      atlasCtx.setTransform(w / RIPPLE.cellWidth, 0, 0, h / RIPPLE.cellHeight, 0, 0);
-      atlasCtx.clearRect(0, 0, RIPPLE.cellWidth * GLYPHS.length, RIPPLE.cellHeight);
-      atlasCtx.font = `${RIPPLE.fontSize}px ${font || 'monospace'}`;
-      atlasCtx.textBaseline = 'middle';
-      atlasCtx.textAlign = 'center';
-      atlasCtx.fillStyle = '#fff';
-      for (let i = 0; i < GLYPHS.length; i += 1) {
-        atlasCtx.fillText(GLYPHS[i], i * RIPPLE.cellWidth + RIPPLE.cellWidth / 2, RIPPLE.cellHeight / 2);
-      }
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
-      gl.uniform2f(uniforms.atlasCell, w, h);
-      gl.uniform1f(uniforms.glyphCount, GLYPHS.length);
-      atlasKey = key;
-    };
+      const scatterSpan = isFarDust ? 1.45 : 0.95;
+      const scatter = (r2 - 0.5) * scatterSpan;
+      const cosA = Math.cos(scatter);
+      const sinA = Math.sin(scatter);
+      const dx = nx * cosA - ny * sinA;
+      const dy = nx * sinA + ny * cosA;
 
-    build();
+      const signX = (i & 1) ? 1 : -1;
+      const signY = (i & 2) ? 1 : -1;
 
-    return {
-      data,
-      build,
-      draw(palette, dpr) {
-        if (columns <= 0 || rows <= 0 || !program) return;
-        buildAtlas(palette.fontFamily, dpr);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.uniform2f(uniforms.size, canvas.width, canvas.height);
-        gl.uniform2f(uniforms.grid, columns, rows);
-        gl.uniform2f(uniforms.cellPixels, RIPPLE.cellWidth * dpr, RIPPLE.cellHeight * dpr);
-        gl.uniform3f(uniforms.ink, palette.ink[0] / 255, palette.ink[1] / 255, palette.ink[2] / 255);
-        gl.uniform3f(uniforms.wave, palette.wave[0] / 255, palette.wave[1] / 255, palette.wave[2] / 255);
-        gl.uniform3f(uniforms.crest, palette.crest[0] / 255, palette.crest[1] / 255, palette.crest[2] / 255);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, cellTexture);
-        if (cellAllocated) {
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, columns, rows, gl.RGBA, gl.UNSIGNED_BYTE, data);
-        } else {
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, columns, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
-          cellAllocated = true;
-        }
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      },
-      dispose() {
-        try {
-          if (program) gl.deleteProgram(program);
-          if (cellTexture) gl.deleteTexture(cellTexture);
-          if (atlasTexture) gl.deleteTexture(atlasTexture);
-        } catch {}
-        program = null;
-        cellTexture = null;
-        atlasTexture = null;
-        cellAllocated = false;
-        atlasCanvas.width = 0;
-        atlasCanvas.height = 0;
-      },
-    };
+      const expSample = -Math.log(Math.max(0.015, 1 - r3 * 0.985));
+      const maxDist = isFarDust
+        ? (0.45 + expSample * 0.98)
+        : (0.14 + expSample * 0.42);
+      const speed = isFarDust
+        ? (0.032 + r4 * 0.056)
+        : (0.072 + r4 * 0.125);
+
+      const styleVal = Math.max(0.001, r6);
+      const encodedW = isFarDust ? -styleVal : styleVal;
+
+      const base = i * stride;
+      arr[base] = signX * bx;
+      arr[base + 1] = signY * by;
+      arr[base + 2] = signX * dx;
+      arr[base + 3] = signY * dy;
+      arr[base + 4] = r5;
+      arr[base + 5] = speed;
+      arr[base + 6] = maxDist;
+      arr[base + 7] = encodedW;
+    }
+
+    cachedParticleData = arr;
+    return arr;
   };
 
-  const createRippleLayer = (stageEl) => {
-    const canvas = document.createElement('canvas');
-    canvas.className = RIPPLE_CANVAS_CLASS;
-    stageEl.appendChild(canvas);
+  // ============================================================
+  // Shaders
+  // ============================================================
+  const BG_VS = `#version 300 es
+  void main() {
+    vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+    gl_Position = vec4(p, 0.0, 1.0);
+  }`;
 
-    let width = 0;
-    let height = 0;
-    let dpr = 1;
-    let columns = 0;
-    let rows = 0;
-    let waves = createWaveField(0, 0);
-    let renderer = null;
-    let glow = new Float32Array(0);
-    let patch = new Float32Array(0);
-    let glyphs = new Uint8Array(0);
-    const cloudColumns = new Map();
-    let lastTick = -1;
-    let lastDraw = 0;
-    let lastActivePaint = 0;
-    let glowing = false;
-    let stale = true;
-    let previous = performance.now();
-    let rafId = 0;
-    let sleepTimer = 0;
-    let paused = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
-    let disposed = false;
-    let webglDead = false;
+  const BG_FS = `#version 300 es
+  precision highp float;
+  precision highp int;
 
-    const readPalette = () => {
-      const cs = getComputedStyle(canvas);
-      const codeFont = cs.getPropertyValue('--font-mono') || cs.fontFamily || 'monospace';
-      return {
-        ink: parseRgb(cs.getPropertyValue('--hakiaura-home-ripple-ink'), [56, 84, 66]),
-        wave: parseRgb(cs.getPropertyValue('--hakiaura-home-ripple-wave'), [114, 209, 158]),
-        crest: parseRgb(cs.getPropertyValue('--hakiaura-home-ripple-crest'), [235, 201, 117]),
-        fontFamily: codeFont.trim(),
-      };
-    };
-    // The palette only changes with the theme; reading it via getComputedStyle on
-    // every drawn frame forced a style recalc while the host was streaming tokens.
-    let paletteCache = null;
-    const palette = () => {
-      if (!paletteCache) paletteCache = readPalette();
-      return paletteCache;
-    };
+  uniform vec2 uResolution;
+  uniform vec2 uCenter;
+  uniform float uIsLight;
+  uniform float uHollow;
+  uniform float uPortraitDim;
+  uniform vec2 uMouse;
+  uniform float uMouseActive;
+  uniform float uStarHover;
+  uniform float uFocusAmt;
+  uniform float uPulseAge;
+  uniform float uPulseAmp;
+  uniform vec3 uBgBase;
+  uniform vec3 uBgEdge;
+  uniform vec3 uBgAura;
+  uniform vec3 uStarFloor;
+  uniform vec3 uColRim;
+  uniform vec3 uColBright;
+  uniform vec3 uColMid;
+  uniform vec3 uColDeep;
+  uniform vec3 uColAccent;
+  uniform vec3 uColAccentAlt;
+  uniform vec3 uDustCol;
+  uniform float uTime;
+  uniform float uCellSize;
+  uniform float uStarRadius;
+  uniform uint uSeed;
+  uniform int uUseSdfTex;
+  uniform sampler2D uSdfTex;
+  uniform vec2 uCurve[${CURVE_SEGMENTS + 1}];
 
-    const onContextLost = (e) => e.preventDefault();
-    const onContextRestored = () => {
-      try {
-        renderer?.build();
-        paletteCache = null;
-        stale = true;
-        wake();
-      } catch {
-        webglDead = true;
-      }
-    };
-    canvas.addEventListener('webglcontextlost', onContextLost);
-    canvas.addEventListener('webglcontextrestored', onContextRestored);
+  out vec4 outColor;
 
-    const cloudCol = (absCol) => {
-      let col = cloudColumns.get(absCol);
-      if (!col) {
-        col = new Float32Array(rows);
-        for (let r = 0; r < rows; r += 1) {
-          col[r] = cloudClear(absCol * RIPPLE.cellWidth + RIPPLE.cellWidth / 2, r * RIPPLE.cellHeight + RIPPLE.cellHeight / 2);
-        }
-        cloudColumns.set(absCol, col);
-      }
-      return col;
-    };
+  uint hashU32(uint x) {
+    x ^= x >> 16u;
+    x *= 0x7feb352du;
+    x ^= x >> 15u;
+    x *= 0x846ca68bu;
+    x ^= x >> 16u;
+    return x;
+  }
 
-    const tickAt = (now, still) => (still ? 0 : Math.floor((now / 1000) * RIPPLE.changeRate));
+  float hashF(uint x) {
+    return float(hashU32(x) >> 8u) * (1.0 / 16777216.0);
+  }
 
-    const layout = () => {
-      if (webglDead) return;
-      const w = stageEl.clientWidth;
-      const h = stageEl.clientHeight;
-      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (w <= 0 || h <= 0) return;
-      if (w === width && h === height && nextDpr === dpr && renderer) return;
-      width = w;
-      height = h;
-      dpr = nextDpr;
-      columns = Math.ceil(w / RIPPLE.cellWidth);
-      rows = Math.ceil(h / RIPPLE.cellHeight);
-      canvas.width = Math.round(columns * RIPPLE.cellWidth * dpr);
-      canvas.height = Math.round(rows * RIPPLE.cellHeight * dpr);
-      canvas.style.width = `${columns * RIPPLE.cellWidth}px`;
-      canvas.style.height = `${rows * RIPPLE.cellHeight}px`;
+  float hash2D(uvec2 p, uint salt) {
+    return hashF((p.x * 374761393u) ^ (p.y * 668265263u) ^ salt);
+  }
 
-      renderer?.dispose();
-      renderer = null;
-      try {
-        renderer = createWebGLRenderer(canvas, columns, rows);
-      } catch (err) {
-        console.warn('[hakiaura] home ripple WebGL2 init failed:', err);
-        renderer = null;
-      }
-      if (!renderer) {
-        webglDead = true;
-        return;
+  float starSDFPolyline(vec2 p) {
+    bool inside = false;
+    float minSq = 1e9;
+
+    for (int i = 0; i < ${CURVE_SEGMENTS}; i++) {
+      vec2 a = uCurve[i];
+      vec2 b = uCurve[i + 1];
+
+      if (p.x >= a.x && p.x <= b.x) {
+        float dx = b.x - a.x;
+        float f = dx > 1e-6 ? (p.x - a.x) / dx : 0.0;
+        float yCurve = mix(a.y, b.y, f);
+        if (p.y < yCurve) inside = true;
       }
 
-      const cells = columns * rows;
-      waves = createWaveField(columns, rows);
-      glow = new Float32Array(cells);
-      patch = new Float32Array(cells);
-      glyphs = new Uint8Array(cells);
-      cloudColumns.clear();
-      for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < columns; c += 1) {
-          patch[r * columns + c] = patchClear(c * RIPPLE.cellWidth + RIPPLE.cellWidth / 2, r * RIPPLE.cellHeight + RIPPLE.cellHeight / 2);
-        }
-      }
-      lastTick = -1;
-      glowing = false;
-      paletteCache = null;
-      stale = true;
-    };
+      vec2 ab = b - a;
+      vec2 ap = p - a;
+      float lenSq = dot(ab, ab);
+      float proj = lenSq > 1e-9 ? clamp(dot(ap, ab) / lenSq, 0.0, 1.0) : 0.0;
+      vec2 d = ap - ab * proj;
+      minSq = min(minSq, dot(d, d));
+    }
 
-    const drawFrame = (now, still) => {
-      if (!renderer || columns <= 0 || rows <= 0) return;
-      const tick = tickAt(now, still);
-      if (tick !== lastTick) {
-        for (let r = 0; r < rows; r += 1) {
-          for (let c = 0; c < columns; c += 1) {
-            glyphs[r * columns + c] = glyphIndex(c, r, tick);
-          }
-        }
-      }
-      const drift = Math.floor(((still ? 0 : now / 1000) * RIPPLE.cloudDrift) / RIPPLE.cellWidth);
-      for (const absCol of cloudColumns.keys()) {
-        if (absCol < drift) cloudColumns.delete(absCol);
-      }
-      const dt = Math.min(Math.max(0, (now - lastDraw) / 1000), 0.1);
-      const decay = lastDraw > 0 ? Math.exp(-dt / RIPPLE.glowDecay) : 0;
-      const { data } = renderer;
-      let brightest = 0;
+    float dist = sqrt(minSq);
+    return inside ? -dist : dist;
+  }
 
-      for (let c = 0; c < columns; c += 1) {
-        const clouds = cloudCol(c + drift);
-        for (let r = 0; r < rows; r += 1) {
-          const idx = r * columns + c;
-          const strength = Math.tanh(RIPPLE.waveGain * Math.abs(waves.height[idx]));
-          const shown = Math.max(glow[idx] * decay, strength);
-          const lit = shown < 0.01 ? 0 : shown;
-          glow[idx] = lit;
-          let alpha = RIPPLE.idleAlpha * clouds[r];
-          if (lit > 0) {
-            if (lit > brightest) brightest = lit;
-            alpha = Math.min(1, alpha + patch[idx] * (lit * RIPPLE.glowAlpha + strength * RIPPLE.waveAlpha));
-          }
-          const at = idx * 4;
-          data[at] = glyphs[idx];
-          data[at + 1] = alpha < INVISIBLE_ALPHA ? 0 : Math.round(alpha * 255);
-          data[at + 2] = lit > 0 ? Math.round(strength * 255) : 0;
-        }
-      }
+  void main() {
+    vec2 frag = gl_FragCoord.xy;
+    vec2 center = uCenter;
+    uvec2 px = uvec2(frag);
 
-      renderer.draw(palette(), dpr);
-      glowing = brightest > 0;
-      lastTick = tick;
-      lastDraw = now;
-      stale = false;
-    };
+    vec2 dCenter = frag - center;
+    float rDist = length(dCenter);
+    float vigRadius = length(uResolution * 0.5) * 1.18;
+    float vNorm = clamp(length(frag - uResolution * 0.5) / vigRadius, 0.0, 1.0);
+    float vigAmt = vNorm * vNorm * vNorm;
 
-    const sleep = (now) => {
-      if (disposed || paused || document.hidden || webglDead) return;
-      if (sleepTimer) clearTimeout(sleepTimer);
-      const period = 1000 / RIPPLE.changeRate;
-      sleepTimer = setTimeout(wake, period - (now % period) + 2);
-    };
+    float auraNorm = clamp(1.0 - rDist / max(120.0, uStarRadius * 3.0), 0.0, 1.0);
+    float aura = auraNorm * auraNorm * auraNorm;
 
-    const frame = (now) => {
-      rafId = 0;
-      if (disposed || paused || document.hidden || webglDead) return;
-      if (canvas.width === 0 || canvas.height === 0) {
-        if (restoreBackingStore()) stale = true;
-      }
-      const still = motionReduced();
-      const isActive = waves.active() || glowing;
-      if (!stale && !still && isActive && now - lastActivePaint < RIPPLE_ACTIVE_FRAME_MS) {
-        wake();
-        return;
-      }
-      waves.advance(still ? 0 : (now - previous) / 1000);
-      previous = now;
-      if (renderer && (stale || isActive || tickAt(now, still) !== lastTick)) {
-        drawFrame(now, still);
-        if (waves.active() || glowing) lastActivePaint = now;
-      }
-      if ((waves.active() || glowing) && !still) {
-        wake();
+    vec3 bg = mix(uBgBase, uBgEdge, vigAmt * 0.85);
+    float auraBoost = (1.0 + uStarHover * 0.28 + uPulseAmp * exp(-uPulseAge * 3.0) * 0.45) * (1.0 - uPortraitDim);
+    if (uIsLight > 0.5) {
+      bg = mix(bg, uBgAura, clamp(aura * 0.32 * auraBoost, 0.0, 0.48));
+    } else {
+      bg += uBgAura * aura * auraBoost;
+    }
+
+    float jitterAmp = mix(18.0 / 255.0, 10.0 / 255.0, uIsLight);
+    float jitter = (hash2D(px, uSeed ^ 0x9e3779b9u) - 0.5) * jitterAmp;
+    bg += vec3(jitter);
+
+    uint tileIdx = ((px.y & 511u) * 512u + (px.x & 511u)) ^ 0xc2b2ae35u ^ uSeed;
+    float gHash = hashF(tileIdx);
+    if (gHash < 0.046) {
+      float target = (gHash < 0.023) ? 0.0 : 1.0;
+      float grainStrength = mix(11.0 / 255.0, 7.0 / 255.0, uIsLight);
+      bg = mix(bg, vec3(target), grainStrength);
+    }
+
+    float skyDust = hash2D(px, uSeed ^ 0x1b873593u);
+    if (skyDust > 0.9992) {
+      float dustBright = (skyDust - 0.9992) / 0.0008;
+      if (uIsLight > 0.5) {
+        bg = mix(bg, uDustCol, 0.22 * dustBright);
       } else {
-        sleep(now);
+        bg += uDustCol * (0.14 * dustBright);
       }
-    };
-
-    function wake() {
-      if (disposed || paused || document.hidden || webglDead) return;
-      if (sleepTimer) {
-        clearTimeout(sleepTimer);
-        sleepTimer = 0;
-      }
-      if (rafId) return;
-      rafId = requestAnimationFrame(frame);
     }
 
-    const disturbAtViewport = (clientX, clientY, mode = 'click') => {
-      if (disposed || paused || document.hidden || webglDead || motionReduced() || columns <= 0 || rows <= 0) return;
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const totalW = columns * RIPPLE.cellWidth;
-      const totalH = rows * RIPPLE.cellHeight;
-      const localX = ((clientX - rect.left) / rect.width) * totalW;
-      const localY = ((clientY - rect.top) / rect.height) * totalH;
-      const col = Math.floor(localX / RIPPLE.cellWidth);
-      const row = Math.floor(localY / RIPPLE.cellHeight);
-      if (!waves.active() && !glowing) lastActivePaint = 0;
-      previous = performance.now();
-      waves.disturb(col, row, mode);
-      wake();
-    };
+    vec3 col = clamp(bg, 0.0, 1.0);
 
-    const releaseBackingStore = () => {
-      if (canvas.width !== 0 || canvas.height !== 0) {
-        canvas.width = 0;
-        canvas.height = 0;
-      }
-    };
+    vec2 cell = floor(frag / uCellSize);
+    vec2 cellCenter = (cell + 0.5) * uCellSize;
+    vec2 rel = abs(cellCenter - center) / uStarRadius;
 
-    const restoreBackingStore = () => {
-      if (webglDead || columns <= 0 || rows <= 0) return false;
-      const targetW = Math.round(columns * RIPPLE.cellWidth * dpr);
-      const targetH = Math.round(rows * RIPPLE.cellHeight * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-        return true;
-      }
-      return false;
-    };
+    if (rel.x <= 1.01 && rel.y <= 1.01) {
+      float sd = (uUseSdfTex == 1)
+        ? texture(uSdfTex, rel / ${SDF_DOMAIN.toFixed(2)}).r
+        : starSDFPolyline(rel);
 
-    const setHidden = (sleeping, releaseVram = document.hidden) => {
-      paused = Boolean(sleeping || document.hidden);
-      if (paused) {
-        if (sleepTimer) {
-          clearTimeout(sleepTimer);
-          sleepTimer = 0;
+      if (sd <= 0.0) {
+        float dIn = -sd;
+        float depthNorm = clamp(dIn / ${CONCAVITY.toFixed(2)}, 0.0, 1.0);
+
+        uvec2 cId = uvec2(cell);
+        float h0 = hash2D(cId, uSeed ^ 0x2025b312u);
+        float h1 = hash2D(cId, uSeed ^ 0x517cc1b7u);
+        float h2 = hash2D(cId, uSeed ^ 0x7a93d4e1u);
+        float h3 = hash2D(cId, uSeed ^ 0x94d049bbu);
+
+        float speedMul = 1.0 + uStarHover * 0.25 - uFocusAmt * 0.12;
+        float freq = (1.6 + h1 * 4.2) * speedMul;
+        float phase = h2 * 6.2831853;
+        float slowBreath = 0.5 + 0.5 * sin(uTime * freq + phase);
+        float fastTwinkle = pow(0.5 + 0.5 * sin(uTime * (freq * 1.9 + 1.2) + h3 * 6.2831853), 2.6);
+        float driftWave = 0.5 + 0.5 * sin(uTime * 1.1 - dIn * 14.0 + h0 * 3.14);
+        float shimmer = slowBreath * 0.52 + fastTwinkle * 0.33 + driftWave * 0.15;
+
+        float mDist = length(cellCenter - uMouse);
+        float mouseGlow = exp(-mDist / max(36.0, uStarRadius * 0.78)) * uMouseActive;
+
+        float radialNorm = length(rel);
+        float waveFront = uPulseAge * 1.65;
+        float pulseRing = exp(-pow((radialNorm - waveFront) / 0.13, 2.0)) * exp(-uPulseAge * 2.4) * uPulseAmp;
+
+        float rimBand = exp(-dIn / (0.042 + uStarHover * 0.009));
+        float subRim = exp(-dIn / 0.12);
+
+        float tipKeep = smoothstep(0.42, 0.88, max(rel.x, rel.y));
+        float coreMask = (1.0 - smoothstep(0.05, 0.36, radialNorm)) * (1.0 - tipKeep);
+        float centerFloorProb = mix(0.42, 0.12, uHollow);
+        float fillProb = mix(0.985, centerFloorProb, pow(depthNorm, 0.68));
+        fillProb -= coreMask * 0.28 * uHollow;
+        fillProb = clamp(fillProb + pulseRing * 0.42 + mouseGlow * 0.16 + uStarHover * rimBand * 0.12, 0.04, 1.0);
+
+        float cellLevel = (fillProb - h0) + (shimmer - 0.44) * mix(0.24, 0.58, depthNorm);
+
+        float floorMix = (0.72 * (1.0 - depthNorm * 0.45)) * (1.0 - coreMask * 0.45 * uHollow);
+        vec3 starColor = mix(bg, uStarFloor, floorMix);
+
+        bool isAccentSpark = (h3 > 0.895);
+        vec3 sparkCol = (h1 > 0.5) ? uColAccent : uColAccentAlt;
+
+        if (rimBand > 0.48 && (h0 < 0.92 + 0.08 * shimmer)) {
+          float hot = clamp(rimBand * 0.82 + shimmer * 0.32 + uStarHover * 0.22 + mouseGlow * 0.25 + pulseRing * 0.45, 0.0, 1.0);
+          starColor = mix(uColBright, uColRim, hot);
+          if (isAccentSpark && (shimmer > 0.55 || pulseRing > 0.15)) {
+            starColor = mix(starColor, sparkCol, 0.42);
+          }
+        } else if (cellLevel > 0.0) {
+          float lum = clamp(cellLevel * 1.65 + subRim * 0.45 + (shimmer - 0.5) * 0.45 + pulseRing * 0.55 + mouseGlow * 0.28, 0.0, 1.0);
+          if (lum > 0.78) {
+            starColor = mix(uColBright, uColRim, (lum - 0.78) / 0.22 * (0.45 + 0.55 * rimBand));
+          } else if (lum > 0.42) {
+            starColor = mix(uColMid, uColBright, (lum - 0.42) / 0.36);
+          } else {
+            starColor = mix(uColDeep, uColMid, lum / 0.42);
+          }
+          if (isAccentSpark) {
+            starColor = mix(starColor, sparkCol, 0.58 + 0.25 * shimmer);
+          }
+          float coreCalm = 1.0 - coreMask * 0.26 * uHollow;
+          if (uIsLight > 0.5) {
+            starColor = mix(uStarFloor, starColor, clamp((0.76 + 0.26 * shimmer) * coreCalm, 0.0, 1.0));
+          } else {
+            starColor *= (0.82 + 0.26 * shimmer) * coreCalm;
+          }
+        } else if (cellLevel > -0.14 && h3 < 0.65) {
+          float ember = (cellLevel + 0.14) / 0.14;
+          vec3 emberCol = uIsLight > 0.5
+            ? mix(uStarFloor, uColDeep, 0.48 + 0.45 * shimmer)
+            : uColDeep * (0.45 + 0.55 * shimmer);
+          starColor = mix(starColor, emberCol, ember * 0.80 * (1.0 - coreMask * 0.35 * uHollow));
         }
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-        // Only release WebGL backing store when the window is truly hidden/minimized.
-        // On multi-monitor window.blur, keep the last static mist frame painted at 0fps!
-        if (releaseVram) {
-          releaseBackingStore();
-        }
-      } else {
-        restoreBackingStore();
-        previous = performance.now();
-        stale = true;
-        wake();
-      }
-    };
 
-    layout();
-    if (!paused) {
-      wake();
-    } else if (!document.hidden && renderer) {
-      // Paint one calm initial static frame even if mounted while unfocused on a secondary monitor
-      drawFrame(performance.now(), true);
+        // Completely fade the star into the clean grain canvas while Hakimi portrait is active
+        starColor = mix(starColor, bg, uPortraitDim);
+        col = clamp(starColor, 0.0, 1.0);
+      }
     }
 
-    return {
-      canvas,
-      layout,
-      disturbAtViewport,
-      setHidden,
-      refreshTheme() {
-        if (disposed || webglDead || !renderer) return;
-        paletteCache = null;
-        stale = true;
-        previous = performance.now();
-        wake();
-      },
-      getStatus: () => ({ columns, rows, webgl: !webglDead, moving: waves.active(), glowing }),
-      dispose() {
-        disposed = true;
-        if (sleepTimer) clearTimeout(sleepTimer);
-        if (rafId) cancelAnimationFrame(rafId);
-        canvas.removeEventListener('webglcontextlost', onContextLost);
-        canvas.removeEventListener('webglcontextrestored', onContextRestored);
-        renderer?.dispose();
-        renderer = null;
-        cloudColumns.clear();
-        canvas.remove();
-      },
-    };
+    outColor = vec4(col, 1.0);
+  }`;
+
+  const PT_VS = `#version 300 es
+  precision highp float;
+
+  layout(location = 0) in vec2 aOrigin;
+  layout(location = 1) in vec2 aDir;
+  layout(location = 2) in vec4 aParams;
+
+  uniform vec2 uResolution;
+  uniform vec2 uCenter;
+  uniform float uTime;
+  uniform float uCellSize;
+  uniform float uStarRadius;
+  uniform float uSpreadRadius;
+  uniform float uSpread;
+  uniform float uPortraitDim;
+  uniform vec2 uMouse;
+  uniform vec2 uMouseVel;
+  uniform float uMouseActive;
+  uniform float uPulseAge;
+  uniform float uPulseAmp;
+  uniform vec3 uPtBirthA;
+  uniform vec3 uPtBirthB;
+  uniform vec3 uPtMid;
+  uniform vec3 uPtTail;
+  uniform vec3 uColAccent;
+  uniform vec3 uColAccentAlt;
+
+  out vec3 vColor;
+  out float vAlpha;
+
+  void main() {
+    bool isFarDust = aParams.w < 0.0;
+    float style = abs(aParams.w);
+
+    float life = fract(aParams.x + uTime * aParams.y);
+
+    float effSpread = isFarDust ? uSpread : mix(1.0, uSpread, 0.30);
+    float reachBasis = isFarDust ? uSpreadRadius : uStarRadius;
+    float pulseKick = exp(-uPulseAge * 3.2) * uPulseAmp * (isFarDust ? 18.0 : 10.0) * smoothstep(0.0, 0.35, life);
+    float travel = pow(life, isFarDust ? 0.78 : 0.88) * aParams.z * effSpread * reachBasis + pulseKick;
+
+    vec2 perp = vec2(-aDir.y, aDir.x);
+    float swayAmp = isFarDust ? (10.0 * life) : (4.0 * life);
+    float sway = sin(life * (isFarDust ? 4.2 : 5.6) + aParams.x * 31.4159) * swayAmp;
+
+    vec2 posPx = uCenter
+      + aOrigin * uStarRadius
+      + aDir * (uCellSize * 0.75 + travel)
+      + perp * sway;
+
+    vec2 toP = posPx - uMouse;
+    float mDist = length(toP);
+    float windRadius = isFarDust ? 165.0 : 110.0;
+    float windMask = smoothstep(windRadius, 0.0, mDist) * uMouseActive;
+    if (windMask > 0.001) {
+      vec2 away = mDist > 1.0 ? (toP / mDist) : aDir;
+      vec2 swirl = vec2(-away.y, away.x);
+      float push = windMask * windMask * (isFarDust ? 34.0 : 16.0);
+      posPx += away * push + uMouseVel * (windMask * 0.42) + swirl * (windMask * 6.0);
+    }
+
+    float pSize = isFarDust
+      ? ((style > 0.78 && life < 0.55) ? max(1.0, uCellSize) : max(1.0, uCellSize * 0.5))
+      : ((style > 0.56 && life < 0.72) ? max(1.0, uCellSize) : max(1.0, uCellSize * 0.5));
+    vec2 snapped = (floor(posPx / pSize) + 0.5) * pSize;
+
+    vec2 ndc = (snapped / uResolution) * 2.0 - 1.0;
+    gl_Position = vec4(ndc, 0.0, 1.0);
+    gl_PointSize = pSize;
+
+    float birthIn = smoothstep(0.0, isFarDust ? 0.04 : 0.025, life);
+    float dimOut = pow(1.0 - life, isFarDust ? 1.48 : 2.35);
+    float microFlutter = 0.85 + 0.15 * sin(uTime * (4.0 + aParams.y * 14.0) + aParams.x * 57.0);
+    float windSpark = 1.0 + windMask * 0.35 + exp(-uPulseAge * 3.5) * uPulseAmp * 0.30;
+
+    vAlpha = clamp(birthIn * dimOut * microFlutter * windSpark * (isFarDust ? 0.86 : 1.0), 0.0, 1.0) * (1.0 - uPortraitDim);
+
+    vec3 birthCol = mix(uPtBirthA, uPtBirthB, style);
+    vec3 c = mix(birthCol, uPtMid, smoothstep(0.0, 0.45, life));
+    vec3 baseCol = mix(c, uPtTail, smoothstep(0.45, 0.95, life));
+
+    if (style > 0.88) {
+      vec3 acc = (fract(aParams.x * 17.3) > 0.5) ? uColAccent : uColAccentAlt;
+      baseCol = mix(baseCol, acc, 0.72);
+    }
+
+    vColor = baseCol;
+  }`;
+
+  const PT_FS = `#version 300 es
+  precision highp float;
+
+  in vec3 vColor;
+  in float vAlpha;
+
+  out vec4 outColor;
+
+  void main() {
+    if (vAlpha <= 0.004) discard;
+    outColor = vec4(vColor * vAlpha, vAlpha);
+  }`;
+
+  const compileShader = (ctx, type, src) => {
+    const s = ctx.createShader(type);
+    if (!s) throw new Error('createShader failed');
+    ctx.shaderSource(s, src);
+    ctx.compileShader(s);
+    if (!ctx.getShaderParameter(s, ctx.COMPILE_STATUS)) {
+      const info = ctx.getShaderInfoLog(s) || 'shader compile error';
+      ctx.deleteShader(s);
+      throw new Error(info);
+    }
+    return s;
   };
 
-  /**
-   * Manages lazy/cached luminance-alpha decoding for the multi-character Gemini-chan
-   * pool (`regular` 95% non-repeating + `easterEggs` 5% SSR Chibi).
-   */
+  const createProgram = (ctx, vsSrc, fsSrc) => {
+    const vs = compileShader(ctx, ctx.VERTEX_SHADER, vsSrc);
+    const fs = compileShader(ctx, ctx.FRAGMENT_SHADER, fsSrc);
+    const p = ctx.createProgram();
+    if (!p) {
+      ctx.deleteShader(vs);
+      ctx.deleteShader(fs);
+      throw new Error('createProgram failed');
+    }
+    ctx.attachShader(p, vs);
+    ctx.attachShader(p, fs);
+    ctx.linkProgram(p);
+    ctx.deleteShader(vs);
+    ctx.deleteShader(fs);
+    if (!ctx.getProgramParameter(p, ctx.LINK_STATUS)) {
+      const info = ctx.getProgramInfoLog(p) || 'program link error';
+      ctx.deleteProgram(p);
+      throw new Error(info);
+    }
+    return p;
+  };
+
+  // ============================================================
+  // Blank-Click Breaching Hakimi Portrait Layer (Code-Fill + Halftone + 5% SSR)
+  // ============================================================
   const createHakimiAssetStore = () => {
     const registry = globalThis.__hakiauraHomeHakimiAssets || { regular: [], easterEggs: [], easterEggChance: 0.05 };
     const regular = Array.isArray(registry.regular) ? registry.regular : [];
@@ -949,10 +823,6 @@ void main() {
     };
   };
 
-  /**
-   * Computes Hakimi's smooth wave-emergence vertical offset and waterline position
-   * at normalized animation progress `p` in [0, 1].
-   */
   const computeHakimiPose = (p, H, meta) => {
     const u = Math.max(0, Math.min(1, p));
     const fullBody = meta?.bottomFade === false;
@@ -963,7 +833,6 @@ void main() {
     if (u < 0.24) {
       const t = u / 0.24;
       if (isEgg) {
-        // Playful easeOutBack bounce-in for Chibi SSR
         const c1 = 1.70158;
         const c3 = c1 + 1;
         const t1 = t - 1;
@@ -995,7 +864,6 @@ void main() {
     targetCtx.save();
     targetCtx.drawImage(sourceCanvas, 0, pose.offsetY, W, H);
 
-    // Subtle mist droplets near waterline during emergence and submerge
     if (pose.splashFactor > 0.08) {
       targetCtx.fillStyle = '#ffffff';
       for (let i = 0; i < 6; i += 1) {
@@ -1008,7 +876,6 @@ void main() {
       }
     }
 
-    // Soft sine-wave waterline destination-out mask below mistY
     if (!(pose.fullBody && pose.mistY >= H * 0.985)) {
       targetCtx.globalCompositeOperation = 'destination-out';
       targetCtx.beginPath();
@@ -1022,7 +889,6 @@ void main() {
       targetCtx.fillStyle = '#000000';
       targetCtx.fill();
 
-      // Soft vertical feather band right above mistline
       const featherGrad = targetCtx.createLinearGradient(0, pose.mistY - 14, 0, pose.mistY + 6);
       featherGrad.addColorStop(0, 'rgba(0,0,0,0)');
       featherGrad.addColorStop(1, 'rgba(0,0,0,1)');
@@ -1032,10 +898,12 @@ void main() {
     targetCtx.restore();
   };
 
-  const createHakimiLayer = (stageEl, onSplash, onActiveChange) => {
+  const createHakimiLayer = (homeRoot, onSplash, onActiveChange) => {
     const canvas = document.createElement('canvas');
     canvas.className = HAKIMI_CANVAS_CLASS;
-    stageEl.appendChild(canvas);
+    canvas.setAttribute('data-hakiaura-own', '1');
+    canvas.setAttribute('aria-hidden', 'true');
+    homeRoot.appendChild(canvas);
 
     const ctx = canvas.getContext('2d');
     const assets = createHakimiAssetStore();
@@ -1076,9 +944,6 @@ void main() {
     let activeEntry = null;
     let splashed = false;
     let disposed = false;
-    // Cached until the theme actually changes (refreshTheme -> rebuildLettering
-    // forces a re-read). Reading these CSS custom properties every painted frame
-    // meant a getComputedStyle() per frame for the whole 4.8s animation.
     let themeCache = null;
 
     const readTheme = (force = false) => {
@@ -1163,8 +1028,8 @@ void main() {
 
     const layout = () => {
       if (!ctx) return;
-      const w = stageEl.clientWidth;
-      const h = stageEl.clientHeight;
+      const w = homeRoot.clientWidth;
+      const h = homeRoot.clientHeight;
       const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
       if (w <= 0 || h <= 0) return;
       if (w === width && h === height && nextDpr === dpr) return;
@@ -1213,7 +1078,6 @@ void main() {
         buildWaveMaskedLayer(frameMaskCtx, entry.baseCanvas, ew, eh, pose);
         buildWaveMaskedLayer(frameHiMaskCtx, entry.hiCanvas, ew, eh, pose);
 
-        // 1. Subtle silhouette underglow (warm gold for SSR Chibi, mossy emerald for regular)
         compCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         compCtx.clearRect(0, 0, sw, sh);
         compCtx.globalCompositeOperation = 'source-over';
@@ -1228,7 +1092,6 @@ void main() {
         targetCtx.drawImage(compCanvas, left, top, sw, sh);
         targetCtx.restore();
 
-        // 2. Base code matrix masked by luminance alpha
         compCtx.clearRect(0, 0, sw, sh);
         compCtx.drawImage(letterBase, 0, 0, sw, sh);
         compCtx.globalCompositeOperation = 'destination-in';
@@ -1240,7 +1103,6 @@ void main() {
         targetCtx.drawImage(compCanvas, left, top, sw, sh);
         targetCtx.restore();
 
-        // 3. Highlight code layer (warm gold boost for SSR Chibi, mint/gold for regular)
         const shimmer = 0.85 + 0.15 * Math.sin(pose.u * Math.PI * 4);
         compCtx.clearRect(0, 0, sw, sh);
         compCtx.drawImage(isEgg ? letterGold : letterHi, 0, 0, sw, sh);
@@ -1255,7 +1117,6 @@ void main() {
         return;
       }
 
-      // True halftone dot matrix mode
       const step = HAKIMI_CFG.dotStep;
       const cellW = (sw / ew) * step;
       const cellH = (sh / eh) * step;
@@ -1314,25 +1175,15 @@ void main() {
       }
       if (!splashed && progress >= 0.78) {
         splashed = true;
-        if (typeof onSplash === 'function') {
-          const pose = computeHakimiPose(progress, activeEntry.height, activeEntry.meta);
-          const rect = canvas.getBoundingClientRect();
-          const vy = rect.top + sceneTop + (pose.mistY / activeEntry.height) * sceneHeight;
-          if (activeEntry.meta?.goldenBoost) {
-            onSplash(rect.left + sceneLeft + sceneWidth * 0.38, vy);
-            onSplash(rect.left + sceneLeft + sceneWidth * 0.62, vy);
-          } else {
-            onSplash(rect.left + sceneLeft + sceneWidth * 0.5, vy);
-          }
-        }
+        if (typeof onSplash === 'function') onSplash();
       }
       renderSceneToCtx(ctx, activeEntry, mode, progress, sceneLeft, sceneTop, sceneWidth, sceneHeight);
     };
 
     const tick = (now) => {
       rafId = 0;
-      if (disposed || document.hidden || motionReduced() || startedAt < 0) {
-        if (startedAt >= 0 && motionReduced()) stop();
+      if (disposed || document.hidden || isMotionReduced || startedAt < 0) {
+        if (startedAt >= 0 && isMotionReduced) stop();
         return;
       }
       if (now - lastPaint + 0.5 >= 1000 / HAKIMI_CFG.frameRate) {
@@ -1345,7 +1196,7 @@ void main() {
     };
 
     const startPlayback = (entry, nextMode) => {
-      if (disposed || document.hidden || motionReduced() || startedAt >= 0 || !entry) return false;
+      if (disposed || document.hidden || isMotionReduced || startedAt >= 0 || !entry) return false;
       layout();
       if (width <= 0 || height <= 0) return false;
       activeEntry = entry;
@@ -1361,7 +1212,7 @@ void main() {
     };
 
     const play = (forceMode, forceId) => {
-      if (disposed || document.hidden || motionReduced() || !ctx) return false;
+      if (disposed || document.hidden || isMotionReduced || !ctx) return false;
       if (startedAt >= 0) return false;
       const meta = assets.pickMeta(forceId);
       if (!meta) return false;
@@ -1378,7 +1229,6 @@ void main() {
 
     const setHidden = (sleeping, releaseVram = document.hidden) => {
       if (sleeping || document.hidden) {
-        // If sleeping mid-breach, finish cleanly so Hakimi never freezes mid-air and Hero never gets stuck hidden
         if (startedAt >= 0) {
           stop();
         } else if (rafId) {
@@ -1433,6 +1283,8 @@ void main() {
     return {
       canvas,
       layout,
+      stop,
+      isPlaying: () => startedAt >= 0,
       refreshTheme() {
         themeCache = null;
         rebuildLettering();
@@ -1469,9 +1321,719 @@ void main() {
     };
   };
 
-  const createHomeHero = (homeRoot) => {
+  // ============================================================
+  // Split 2-Canvas Gemini Star Stage Layer
+  // ============================================================
+  const createStarStage = (homeRoot, stageEl, getStarAnchorEl) => {
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.className = STAR_CANVAS_CLASS;
+    bgCanvas.setAttribute('data-hakiaura-own', '1');
+    bgCanvas.setAttribute('aria-hidden', 'true');
+    stageEl.appendChild(bgCanvas);
+
+    const ptCanvas = document.createElement('canvas');
+    ptCanvas.className = PARTICLE_CANVAS_CLASS;
+    ptCanvas.setAttribute('data-hakiaura-own', '1');
+    ptCanvas.setAttribute('aria-hidden', 'true');
+    homeRoot.appendChild(ptCanvas);
+
+    const glBg = bgCanvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'default',
+    });
+    const glPt = ptCanvas.getContext('webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'default',
+    });
+
+    let bgProg = null;
+    let ptProg = null;
+    let bgLoc = null;
+    let ptLoc = null;
+    let bgVao = null;
+    let ptVao = null;
+    let ptBuf = null;
+    let sdfTex = null;
+    let useSdfTex = 0;
+
+    let cssW = 0;
+    let cssH = 0;
+    let bufW = 0;
+    let bufH = 0;
+    let canvasScale = 1;
+    let cachedRect = null;
+
+    // Live star geometry in buffer pixel coordinates (gl_FragCoord space, y=0 at bottom)
+    let starCx = 0;
+    let starCy = 0;
+    let starRadiusBuf = 0;
+    let hasAnchorGeom = false;
+
+    let paletteCache = null;
+    let modelCache = null;
+    let modelSig = '';
+
+    let simTime = 0;
+    let lastNow = performance.now();
+    let lastPaint = 0;
+    let rafId = 0;
+    let paused = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
+    let disposed = false;
+    let webglDead = !glBg || !glPt;
+    let drawnOnce = false;
+
+    const fx = {
+      mouseX: -9999,
+      mouseY: -9999,
+      velX: 0,
+      velY: 0,
+      mouseActive: 0,
+      mouseTarget: 0,
+      starHover: 0,
+      starHoverTarget: 0,
+      focusAmt: 0,
+      focusTarget: 0,
+      portraitDim: 0,
+      portraitTarget: 0,
+      pulseAge: 10,
+      pulseAmp: 0,
+    };
+
+    const readThemePalette = () => {
+      const rootEl = document.documentElement;
+      const cs = getComputedStyle(rootEl);
+      const isLight = rootEl.getAttribute('data-hakiaura-scheme') === 'light';
+      return {
+        isLight: isLight ? 1.0 : 0.0,
+        bgBase: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-bg-base'), isLight ? [250 / 255, 246 / 255, 239 / 255] : [19 / 255, 26 / 255, 20 / 255]),
+        bgEdge: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-bg-edge'), isLight ? [239 / 255, 231 / 255, 218 / 255] : [12 / 255, 17 / 255, 13 / 255]),
+        bgAura: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-bg-aura'), isLight ? [245 / 255, 226 / 255, 194 / 255] : [26 / 255, 23 / 255, 11 / 255]),
+        starFloor: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-floor'), isLight ? [247 / 255, 240 / 255, 228 / 255] : [14 / 255, 17 / 255, 13 / 255]),
+        colRim: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-rim'), isLight ? [0.56, 0.30, 0.08] : [1.00, 0.95, 0.80]),
+        colBright: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-bright'), isLight ? [0.77, 0.48, 0.16] : [1.00, 0.84, 0.46]),
+        colMid: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-mid'), isLight ? [0.87, 0.63, 0.27] : [0.95, 0.65, 0.24]),
+        colDeep: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-deep'), isLight ? [0.92, 0.78, 0.52] : [0.58, 0.27, 0.07]),
+        dustCol: parseCssColor01(cs.getPropertyValue('--hakiaura-home-star-dust'), isLight ? [0.72, 0.54, 0.34] : [0.94, 0.90, 0.74]),
+        ptBirthA: parseCssColor01(cs.getPropertyValue('--hakiaura-home-pt-birth-a'), isLight ? [0.60, 0.33, 0.09] : [1.00, 0.99, 0.95]),
+        ptBirthB: parseCssColor01(cs.getPropertyValue('--hakiaura-home-pt-birth-b'), isLight ? [0.74, 0.45, 0.15] : [1.00, 0.94, 0.78]),
+        ptMid: parseCssColor01(cs.getPropertyValue('--hakiaura-home-pt-mid'), isLight ? [0.84, 0.59, 0.24] : [0.95, 0.84, 0.56]),
+        ptTail: parseCssColor01(cs.getPropertyValue('--hakiaura-home-pt-tail'), isLight ? [0.91, 0.75, 0.47] : [0.76, 0.62, 0.36]),
+        gold: parseCssColor01(cs.getPropertyValue('--hakiaura-gold'), isLight ? [0.78, 0.51, 0.20] : [0.92, 0.79, 0.46]),
+        accent: parseCssColor01(cs.getPropertyValue('--hakiaura-accent-bright'), isLight ? [0.42, 0.38, 0.69] : [0.45, 0.82, 0.62]),
+      };
+    };
+
+    const getThemePalette = () => {
+      if (!paletteCache) paletteCache = readThemePalette();
+      return paletteCache;
+    };
+
+    const readModelAccent = () => {
+      const pal = getThemePalette();
+      const trigger = homeRoot.querySelector('[data-testid="model-selector-trigger"]');
+      let base = null;
+      let isOrch = false;
+      let tone = 'default';
+
+      if (trigger) {
+        tone = trigger.getAttribute('data-hakiaura-model-tone') || 'default';
+        isOrch = trigger.getAttribute('data-hakiaura-orchestrator') === '1';
+        const ts = getComputedStyle(trigger);
+        base = parseCssColor01(ts.getPropertyValue('--hakiaura-model-dot'), null);
+        if (!base) {
+          const dotEl = trigger.querySelector('.hakiaura-model-dot');
+          if (dotEl) base = parseCssColor01(getComputedStyle(dotEl).backgroundColor, null);
+        }
+      }
+      if (!base) base = pal.accent;
+
+      const alt = isOrch
+        ? pal.gold
+        : (pal.isLight > 0.5 ? mixRgb01(base, [1, 1, 1], 0.18) : mixRgb01(base, [1, 1, 1], 0.32));
+
+      const nextSig = `${pal.isLight}|${tone}|${isOrch ? '1' : '0'}|${base.map((x) => Math.round(x * 255)).join(',')}`;
+      const changed = Boolean(modelSig && modelSig !== nextSig);
+      modelSig = nextSig;
+      modelCache = { colAccent: base, colAccentAlt: alt };
+      if (changed) triggerPulse(0.65);
+      return modelCache;
+    };
+
+    const getModelAccent = () => {
+      if (!modelCache) return readModelAccent();
+      return modelCache;
+    };
+
+    const buildGlResources = () => {
+      if (!glBg || !glPt) {
+        webglDead = true;
+        return;
+      }
+      try {
+        bgProg = createProgram(glBg, BG_VS, BG_FS);
+        ptProg = createProgram(glPt, PT_VS, PT_FS);
+
+        bgLoc = {
+          res: glBg.getUniformLocation(bgProg, 'uResolution'),
+          center: glBg.getUniformLocation(bgProg, 'uCenter'),
+          isLight: glBg.getUniformLocation(bgProg, 'uIsLight'),
+          hollow: glBg.getUniformLocation(bgProg, 'uHollow'),
+          portraitDim: glBg.getUniformLocation(bgProg, 'uPortraitDim'),
+          mouse: glBg.getUniformLocation(bgProg, 'uMouse'),
+          mouseActive: glBg.getUniformLocation(bgProg, 'uMouseActive'),
+          starHover: glBg.getUniformLocation(bgProg, 'uStarHover'),
+          focusAmt: glBg.getUniformLocation(bgProg, 'uFocusAmt'),
+          pulseAge: glBg.getUniformLocation(bgProg, 'uPulseAge'),
+          pulseAmp: glBg.getUniformLocation(bgProg, 'uPulseAmp'),
+          bgBase: glBg.getUniformLocation(bgProg, 'uBgBase'),
+          bgEdge: glBg.getUniformLocation(bgProg, 'uBgEdge'),
+          bgAura: glBg.getUniformLocation(bgProg, 'uBgAura'),
+          starFloor: glBg.getUniformLocation(bgProg, 'uStarFloor'),
+          colRim: glBg.getUniformLocation(bgProg, 'uColRim'),
+          colBright: glBg.getUniformLocation(bgProg, 'uColBright'),
+          colMid: glBg.getUniformLocation(bgProg, 'uColMid'),
+          colDeep: glBg.getUniformLocation(bgProg, 'uColDeep'),
+          colAccent: glBg.getUniformLocation(bgProg, 'uColAccent'),
+          colAccentAlt: glBg.getUniformLocation(bgProg, 'uColAccentAlt'),
+          dustCol: glBg.getUniformLocation(bgProg, 'uDustCol'),
+          time: glBg.getUniformLocation(bgProg, 'uTime'),
+          cell: glBg.getUniformLocation(bgProg, 'uCellSize'),
+          radius: glBg.getUniformLocation(bgProg, 'uStarRadius'),
+          seed: glBg.getUniformLocation(bgProg, 'uSeed'),
+          useSdfTex: glBg.getUniformLocation(bgProg, 'uUseSdfTex'),
+          sdfTex: glBg.getUniformLocation(bgProg, 'uSdfTex'),
+          curve: glBg.getUniformLocation(bgProg, 'uCurve'),
+        };
+
+        ptLoc = {
+          res: glPt.getUniformLocation(ptProg, 'uResolution'),
+          center: glPt.getUniformLocation(ptProg, 'uCenter'),
+          time: glPt.getUniformLocation(ptProg, 'uTime'),
+          cell: glPt.getUniformLocation(ptProg, 'uCellSize'),
+          radius: glPt.getUniformLocation(ptProg, 'uStarRadius'),
+          spreadRadius: glPt.getUniformLocation(ptProg, 'uSpreadRadius'),
+          spread: glPt.getUniformLocation(ptProg, 'uSpread'),
+          portraitDim: glPt.getUniformLocation(ptProg, 'uPortraitDim'),
+          mouse: glPt.getUniformLocation(ptProg, 'uMouse'),
+          mouseVel: glPt.getUniformLocation(ptProg, 'uMouseVel'),
+          mouseActive: glPt.getUniformLocation(ptProg, 'uMouseActive'),
+          pulseAge: glPt.getUniformLocation(ptProg, 'uPulseAge'),
+          pulseAmp: glPt.getUniformLocation(ptProg, 'uPulseAmp'),
+          ptBirthA: glPt.getUniformLocation(ptProg, 'uPtBirthA'),
+          ptBirthB: glPt.getUniformLocation(ptProg, 'uPtBirthB'),
+          ptMid: glPt.getUniformLocation(ptProg, 'uPtMid'),
+          ptTail: glPt.getUniformLocation(ptProg, 'uPtTail'),
+          colAccent: glPt.getUniformLocation(ptProg, 'uColAccent'),
+          colAccentAlt: glPt.getUniformLocation(ptProg, 'uColAccentAlt'),
+        };
+
+        bgVao = glBg.createVertexArray();
+        glBg.useProgram(bgProg);
+        glBg.uniform2fv(bgLoc.curve, STAR_CURVE.coords);
+
+        useSdfTex = 0;
+        try {
+          while (glBg.getError() !== glBg.NO_ERROR) {}
+          sdfTex = glBg.createTexture();
+          glBg.activeTexture(glBg.TEXTURE0);
+          glBg.bindTexture(glBg.TEXTURE_2D, sdfTex);
+          glBg.texParameteri(glBg.TEXTURE_2D, glBg.TEXTURE_MIN_FILTER, glBg.LINEAR);
+          glBg.texParameteri(glBg.TEXTURE_2D, glBg.TEXTURE_MAG_FILTER, glBg.LINEAR);
+          glBg.texParameteri(glBg.TEXTURE_2D, glBg.TEXTURE_WRAP_S, glBg.CLAMP_TO_EDGE);
+          glBg.texParameteri(glBg.TEXTURE_2D, glBg.TEXTURE_WRAP_T, glBg.CLAMP_TO_EDGE);
+          glBg.pixelStorei(glBg.UNPACK_ALIGNMENT, 2);
+          glBg.texImage2D(
+            glBg.TEXTURE_2D,
+            0,
+            glBg.R16F,
+            SDF_TEX_SIZE,
+            SDF_TEX_SIZE,
+            0,
+            glBg.RED,
+            glBg.HALF_FLOAT,
+            getBakedSdfHalf(),
+          );
+          if (glBg.getError() === glBg.NO_ERROR) {
+            glBg.uniform1i(bgLoc.sdfTex, 0);
+            useSdfTex = 1;
+          } else {
+            glBg.deleteTexture(sdfTex);
+            sdfTex = null;
+          }
+        } catch {
+          if (sdfTex) {
+            try { glBg.deleteTexture(sdfTex); } catch {}
+            sdfTex = null;
+          }
+          useSdfTex = 0;
+        }
+
+        ptVao = glPt.createVertexArray();
+        ptBuf = glPt.createBuffer();
+        glPt.bindVertexArray(ptVao);
+        glPt.bindBuffer(glPt.ARRAY_BUFFER, ptBuf);
+        glPt.bufferData(glPt.ARRAY_BUFFER, getParticleData(), glPt.STATIC_DRAW);
+        const bytes = 8 * 4;
+        glPt.enableVertexAttribArray(0);
+        glPt.vertexAttribPointer(0, 2, glPt.FLOAT, false, bytes, 0);
+        glPt.enableVertexAttribArray(1);
+        glPt.vertexAttribPointer(1, 2, glPt.FLOAT, false, bytes, 8);
+        glPt.enableVertexAttribArray(2);
+        glPt.vertexAttribPointer(2, 4, glPt.FLOAT, false, bytes, 16);
+        glPt.bindVertexArray(null);
+      } catch (err) {
+        console.warn('[hakiaura] home star stage WebGL2 init failed:', err);
+        webglDead = true;
+      }
+    };
+
+    const deleteGlResources = () => {
+      try {
+        if (glBg) {
+          if (bgProg) glBg.deleteProgram(bgProg);
+          if (bgVao) glBg.deleteVertexArray(bgVao);
+          if (sdfTex) glBg.deleteTexture(sdfTex);
+        }
+        if (glPt) {
+          if (ptProg) glPt.deleteProgram(ptProg);
+          if (ptVao) glPt.deleteVertexArray(ptVao);
+          if (ptBuf) glPt.deleteBuffer(ptBuf);
+        }
+      } catch {}
+      bgProg = null;
+      ptProg = null;
+      bgVao = null;
+      ptVao = null;
+      ptBuf = null;
+      sdfTex = null;
+      useSdfTex = 0;
+    };
+
+    const applyBufferSize = (W, H) => {
+      if (webglDead || W <= 0 || H <= 0) return;
+      if (bgCanvas.width !== W || bgCanvas.height !== H) {
+        bgCanvas.width = W;
+        bgCanvas.height = H;
+        glBg.viewport(0, 0, W, H);
+      }
+      if (ptCanvas.width !== W || ptCanvas.height !== H) {
+        ptCanvas.width = W;
+        ptCanvas.height = H;
+        glPt.viewport(0, 0, W, H);
+      }
+    };
+
+    const releaseBackingStore = () => {
+      if (bgCanvas.width !== 0 || bgCanvas.height !== 0) {
+        bgCanvas.width = 0;
+        bgCanvas.height = 0;
+      }
+      if (ptCanvas.width !== 0 || ptCanvas.height !== 0) {
+        ptCanvas.width = 0;
+        ptCanvas.height = 0;
+      }
+    };
+
+    // Align the reduced Gemini star strictly to the reserved upper .hakiaura-home-star-anchor slot
+    const syncAnchorGeometry = () => {
+      if (bufW <= 0 || bufH <= 0) return;
+      const homeRect = homeRoot.getBoundingClientRect();
+      cachedRect = homeRect;
+      const anchor = typeof getStarAnchorEl === 'function' ? getStarAnchorEl() : null;
+      if (anchor && anchor.isConnected) {
+        const ar = anchor.getBoundingClientRect();
+        if (ar.width > 16 && ar.height > 16 && homeRect.width > 0 && homeRect.height > 0) {
+          const cxCss = ar.left + ar.width * 0.5 - homeRect.left;
+          const cyCss = ar.top + ar.height * 0.5 - homeRect.top;
+          const radCss = Math.min(ar.width, ar.height) * 0.48;
+          starCx = cxCss * canvasScale;
+          starCy = bufH - cyCss * canvasScale;
+          starRadiusBuf = Math.max(40, radCss * canvasScale);
+          hasAnchorGeom = true;
+          return;
+        }
+      }
+      if (!hasAnchorGeom) {
+        starCx = bufW * 0.5;
+        starCy = bufH * (1.0 - FALLBACK_STAR_Y);
+        starRadiusBuf = Math.min(bufW, bufH) * FALLBACK_RADIUS_SCALE;
+      }
+    };
+
+    const layout = () => {
+      if (webglDead || disposed) return;
+      const w = homeRoot.clientWidth;
+      const h = homeRoot.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      const area = w * h;
+      const nextScale = area > MAX_PIXELS ? Math.sqrt(MAX_PIXELS / area) : 1;
+      const W = Math.max(1, Math.round(w * nextScale));
+      const H = Math.max(1, Math.round(h * nextScale));
+      cssW = w;
+      cssH = h;
+      canvasScale = nextScale;
+      bufW = W;
+      bufH = H;
+      if (!document.hidden) {
+        applyBufferSize(W, H);
+      }
+      syncAnchorGeometry();
+      if ((isMotionReduced || paused) && !document.hidden) {
+        drawSingleFrame(0);
+      }
+    };
+
+    const drawSingleFrame = (dt) => {
+      if (webglDead || disposed || !bgProg || !ptProg || bufW <= 0 || bufH <= 0) return;
+      if (bgCanvas.width !== bufW || bgCanvas.height !== bufH || ptCanvas.width !== bufW || ptCanvas.height !== bufH) {
+        applyBufferSize(bufW, bufH);
+      }
+
+      if (!isMotionReduced) {
+        simTime += dt;
+        const lerpRate = Math.min(1, dt * 8.5);
+        fx.mouseActive += (fx.mouseTarget - fx.mouseActive) * lerpRate;
+        fx.starHover += (fx.starHoverTarget - fx.starHover) * lerpRate;
+        fx.focusAmt += (fx.focusTarget - fx.focusAmt) * Math.min(1, dt * 5.0);
+        const dimRate = fx.portraitTarget > fx.portraitDim ? 7.5 : 3.8;
+        fx.portraitDim += (fx.portraitTarget - fx.portraitDim) * Math.min(1, dt * dimRate);
+        if (Math.abs(fx.portraitTarget - fx.portraitDim) < 0.002) {
+          fx.portraitDim = fx.portraitTarget;
+        }
+        fx.velX *= Math.pow(0.04, dt);
+        fx.velY *= Math.pow(0.04, dt);
+        fx.pulseAge += dt;
+      }
+
+      const W = bufW;
+      const H = bufH;
+      const starRadius = starRadiusBuf > 0 ? starRadiusBuf : Math.min(W, H) * FALLBACK_RADIUS_SCALE;
+      const spreadRadius = Math.max(starRadius, Math.min(W, H) * 0.24);
+      const cx = starCx || W * 0.5;
+      const cy = starCy || H * (1.0 - FALLBACK_STAR_Y);
+
+      const pal = getThemePalette();
+      const mod = getModelAccent();
+
+      // Pass 1 (z=0): Background grain + hollow-corona Gemini star in upper window
+      glBg.disable(glBg.BLEND);
+      glBg.useProgram(bgProg);
+      glBg.bindVertexArray(bgVao);
+      glBg.uniform2f(bgLoc.res, W, H);
+      glBg.uniform2f(bgLoc.center, cx, cy);
+      glBg.uniform1f(bgLoc.isLight, pal.isLight);
+      glBg.uniform1f(bgLoc.hollow, HOLLOW);
+      glBg.uniform1f(bgLoc.portraitDim, fx.portraitDim);
+      glBg.uniform2f(bgLoc.mouse, fx.mouseX, fx.mouseY);
+      glBg.uniform1f(bgLoc.mouseActive, fx.mouseActive);
+      glBg.uniform1f(bgLoc.starHover, fx.starHover);
+      glBg.uniform1f(bgLoc.focusAmt, fx.focusAmt);
+      glBg.uniform1f(bgLoc.pulseAge, fx.pulseAge);
+      glBg.uniform1f(bgLoc.pulseAmp, fx.pulseAmp);
+      glBg.uniform3fv(bgLoc.bgBase, pal.bgBase);
+      glBg.uniform3fv(bgLoc.bgEdge, pal.bgEdge);
+      glBg.uniform3fv(bgLoc.bgAura, pal.bgAura);
+      glBg.uniform3fv(bgLoc.starFloor, pal.starFloor);
+      glBg.uniform3fv(bgLoc.colRim, pal.colRim);
+      glBg.uniform3fv(bgLoc.colBright, pal.colBright);
+      glBg.uniform3fv(bgLoc.colMid, pal.colMid);
+      glBg.uniform3fv(bgLoc.colDeep, pal.colDeep);
+      glBg.uniform3fv(bgLoc.colAccent, mod.colAccent);
+      glBg.uniform3fv(bgLoc.colAccentAlt, mod.colAccentAlt);
+      glBg.uniform3fv(bgLoc.dustCol, pal.dustCol);
+      glBg.uniform1f(bgLoc.time, simTime);
+      glBg.uniform1f(bgLoc.cell, CELL_SIZE);
+      glBg.uniform1f(bgLoc.radius, starRadius);
+      glBg.uniform1ui(bgLoc.seed, BASE_SEED >>> 0);
+      glBg.uniform1i(bgLoc.useSdfTex, useSdfTex);
+      if (useSdfTex === 1 && sdfTex) {
+        glBg.activeTexture(glBg.TEXTURE0);
+        glBg.bindTexture(glBg.TEXTURE_2D, sdfTex);
+      }
+      glBg.drawArrays(glBg.TRIANGLES, 0, 3);
+
+      // Pass 2 (z=2): Premultiplied dual-population dispersing particles above quote & portrait
+      glPt.clearColor(0, 0, 0, 0);
+      glPt.clear(glPt.COLOR_BUFFER_BIT);
+      if (fx.portraitDim < 0.995) {
+        glPt.enable(glPt.BLEND);
+        glPt.blendFunc(glPt.ONE, glPt.ONE_MINUS_SRC_ALPHA);
+        glPt.useProgram(ptProg);
+        glPt.bindVertexArray(ptVao);
+        glPt.uniform2f(ptLoc.res, W, H);
+        glPt.uniform2f(ptLoc.center, cx, cy);
+        glPt.uniform1f(ptLoc.time, simTime);
+        glPt.uniform1f(ptLoc.cell, CELL_SIZE);
+        glPt.uniform1f(ptLoc.radius, starRadius);
+        glPt.uniform1f(ptLoc.spreadRadius, spreadRadius);
+        glPt.uniform1f(ptLoc.spread, SPREAD);
+        glPt.uniform1f(ptLoc.portraitDim, fx.portraitDim);
+        glPt.uniform2f(ptLoc.mouse, fx.mouseX, fx.mouseY);
+        glPt.uniform2f(ptLoc.mouseVel, fx.velX, fx.velY);
+        glPt.uniform1f(ptLoc.mouseActive, fx.mouseActive);
+        glPt.uniform1f(ptLoc.pulseAge, fx.pulseAge);
+        glPt.uniform1f(ptLoc.pulseAmp, fx.pulseAmp);
+        glPt.uniform3fv(ptLoc.ptBirthA, pal.ptBirthA);
+        glPt.uniform3fv(ptLoc.ptBirthB, pal.ptBirthB);
+        glPt.uniform3fv(ptLoc.ptMid, pal.ptMid);
+        glPt.uniform3fv(ptLoc.ptTail, pal.ptTail);
+        glPt.uniform3fv(ptLoc.colAccent, mod.colAccent);
+        glPt.uniform3fv(ptLoc.colAccentAlt, mod.colAccentAlt);
+        glPt.drawArrays(glPt.POINTS, 0, PARTICLE_COUNT);
+      }
+
+      drawnOnce = true;
+    };
+
+    const frame = (now) => {
+      rafId = 0;
+      if (disposed || paused || document.hidden || webglDead) return;
+      if (isMotionReduced) {
+        if (!drawnOnce) drawSingleFrame(0);
+        return;
+      }
+      if (lastPaint > 0 && now - lastPaint < ACTIVE_FRAME_MS) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
+      lastNow = now;
+      lastPaint = now;
+      drawSingleFrame(dt);
+      rafId = requestAnimationFrame(frame);
+    };
+
+    const wake = () => {
+      if (disposed || paused || document.hidden || webglDead) return;
+      if (isMotionReduced) {
+        drawSingleFrame(0);
+        return;
+      }
+      if (rafId) return;
+      lastNow = performance.now();
+      lastPaint = 0;
+      rafId = requestAnimationFrame(frame);
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const triggerPulse = (strength = 0.72) => {
+      if (disposed || webglDead || isMotionReduced) return;
+      fx.pulseAge = 0;
+      fx.pulseAmp = Math.max(fx.pulseAmp * 0.4, strength);
+    };
+
+    const hitTestStar = (clientX, clientY) => {
+      if (bufW <= 0 || bufH <= 0) return false;
+      const rect = cachedRect || homeRoot.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      if (localX < 0 || localY < 0 || localX > rect.width || localY > rect.height) return false;
+      const starRadius = starRadiusBuf > 0 ? starRadiusBuf : Math.min(bufW, bufH) * FALLBACK_RADIUS_SCALE;
+      if (starRadius <= 1) return false;
+      const cx = starCx || bufW * 0.5;
+      const cy = starCy || bufH * (1.0 - FALLBACK_STAR_Y);
+      const gx = localX * canvasScale;
+      const gy = bufH - localY * canvasScale;
+      const rx = Math.abs(gx - cx) / starRadius;
+      const ry = Math.abs(gy - cy) / starRadius;
+      return starSDFJS(rx, ry) <= 0.04;
+    };
+
+    let lastPtrX = null;
+    let lastPtrY = null;
+
+    const updatePointer = (clientX, clientY, allowHover) => {
+      const rect = cachedRect || homeRoot.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+      const gx = (clientX - rect.left) * canvasScale;
+      const gy = bufH - (clientY - rect.top) * canvasScale;
+      if (lastPtrX !== null) {
+        const dvx = (gx - lastPtrX) * 1.4;
+        const dvy = (gy - lastPtrY) * 1.4;
+        fx.velX = Math.max(-55, Math.min(55, fx.velX * 0.65 + dvx * 0.35));
+        fx.velY = Math.max(-55, Math.min(55, fx.velY * 0.65 + dvy * 0.35));
+      }
+      lastPtrX = gx;
+      lastPtrY = gy;
+      fx.mouseX = gx;
+      fx.mouseY = gy;
+      fx.mouseTarget = 1;
+
+      const overStar = Boolean(allowHover && hitTestStar(clientX, clientY));
+      fx.starHoverTarget = overStar ? 1 : 0;
+      return overStar;
+    };
+
+    const clearPointer = () => {
+      fx.mouseTarget = 0;
+      fx.starHoverTarget = 0;
+      lastPtrX = null;
+      lastPtrY = null;
+    };
+
+    const setFocus = (focused) => {
+      fx.focusTarget = focused ? 1 : 0;
+    };
+
+    const setPortraitActive = (active) => {
+      fx.portraitTarget = active ? 1 : 0;
+    };
+
+    const setHidden = (sleeping, releaseVram = document.hidden) => {
+      paused = Boolean(sleeping || document.hidden);
+      if (paused) {
+        stopLoop();
+        if (releaseVram) releaseBackingStore();
+      } else {
+        if (bufW > 0 && bufH > 0) applyBufferSize(bufW, bufH);
+        syncAnchorGeometry();
+        lastNow = performance.now();
+        lastPaint = 0;
+        if (isMotionReduced) {
+          drawSingleFrame(0);
+        } else {
+          wake();
+        }
+      }
+    };
+
+    const onContextLost = (e) => {
+      e.preventDefault();
+      stopLoop();
+    };
+    const onContextRestored = () => {
+      if (disposed) return;
+      deleteGlResources();
+      webglDead = false;
+      buildGlResources();
+      paletteCache = null;
+      modelCache = null;
+      layout();
+      if (!paused) wake();
+      else if (!document.hidden) drawSingleFrame(0);
+    };
+
+    bgCanvas.addEventListener('webglcontextlost', onContextLost);
+    ptCanvas.addEventListener('webglcontextlost', onContextLost);
+    bgCanvas.addEventListener('webglcontextrestored', onContextRestored);
+    ptCanvas.addEventListener('webglcontextrestored', onContextRestored);
+
+    let modelObs = null;
+    let watchedTrigger = null;
+    const bindModelObserver = () => {
+      const trigger = homeRoot.querySelector('[data-testid="model-selector-trigger"]');
+      if (trigger === watchedTrigger) return;
+      modelObs?.disconnect();
+      modelObs = null;
+      watchedTrigger = trigger;
+      if (trigger && typeof MutationObserver === 'function') {
+        modelObs = new MutationObserver(() => {
+          modelCache = null;
+          readModelAccent();
+          if ((paused || isMotionReduced) && !document.hidden) drawSingleFrame(0);
+        });
+        modelObs.observe(trigger, {
+          attributes: true,
+          attributeFilter: ['data-hakiaura-model-tone', 'data-hakiaura-orchestrator', 'data-model-label'],
+        });
+      }
+      modelCache = null;
+      readModelAccent();
+    };
+
+    if (!webglDead) {
+      buildGlResources();
+      layout();
+      bindModelObserver();
+      if (!paused && !isMotionReduced) {
+        wake();
+      } else if (!document.hidden) {
+        drawSingleFrame(0);
+      }
+    }
+
+    return {
+      layout,
+      syncAnchorGeometry,
+      updatePointer,
+      clearPointer,
+      hitTestStar,
+      setFocus,
+      setPortraitActive,
+      triggerPulse,
+      setHidden,
+      syncModel: bindModelObserver,
+      onMotionPrefChange() {
+        if (disposed || webglDead) return;
+        if (isMotionReduced) {
+          stopLoop();
+          if (!document.hidden) drawSingleFrame(0);
+        } else if (!paused) {
+          wake();
+        }
+      },
+      refreshTheme() {
+        if (disposed || webglDead) return;
+        paletteCache = null;
+        modelCache = null;
+        readModelAccent();
+        if (!document.hidden && (paused || isMotionReduced)) {
+          drawSingleFrame(0);
+        }
+      },
+      getStatus: () => ({
+        webgl2: !webglDead,
+        useSdfTex: Boolean(useSdfTex),
+        cellSize: CELL_SIZE,
+        hollow: HOLLOW,
+        spread: SPREAD,
+        particles: PARTICLE_COUNT,
+        starRadius: Math.round(starRadiusBuf),
+        starCx: Math.round(starCx),
+        starCy: Math.round(starCy),
+        width: cssW,
+        height: cssH,
+        paused,
+      }),
+      dispose() {
+        disposed = true;
+        stopLoop();
+        modelObs?.disconnect();
+        modelObs = null;
+        watchedTrigger = null;
+        bgCanvas.removeEventListener('webglcontextlost', onContextLost);
+        ptCanvas.removeEventListener('webglcontextlost', onContextLost);
+        bgCanvas.removeEventListener('webglcontextrestored', onContextRestored);
+        ptCanvas.removeEventListener('webglcontextrestored', onContextRestored);
+        deleteGlResources();
+        releaseBackingStore();
+        bgCanvas.remove();
+        ptCanvas.remove();
+      },
+    };
+  };
+
+  // ============================================================
+  // Editorial Home Hero (Upper Star Anchor + Strictly Below Quote)
+  // ============================================================
+  const createHomeHero = (homeRoot, onAnchorMounted) => {
     let greetingEl = null;
     let heroEl = null;
+    let anchorEl = null;
     let quoteEl = null;
     let quoteSizerEl = null;
     let quoteTextEl = null;
@@ -1484,7 +2046,7 @@ void main() {
     let currentQuote = pickNextQuote();
     let typedChars = [];
     let typedIndex = 0;
-    let phase = 'idle'; // 'preblink' | 'typing' | 'holding' | 'clearing' | 'idle'
+    let phase = 'idle';
     let holdStartedAt = 0;
     let holdRemainingMs = HERO_HOLD_MS;
     let stageActive = false;
@@ -1535,7 +2097,6 @@ void main() {
       holdTimer = setTimeout(() => {
         holdTimer = 0;
         if (!canAnimateNow()) return;
-        // Skip rotating while user is reading the expanded stats card; check again shortly
         if (Hakiaura.homeStats?.isOpen?.()) {
           scheduleHoldTimer(4000);
           return;
@@ -1592,7 +2153,7 @@ void main() {
       if (authorEl) authorEl.textContent = `— ${currentQuote.author}`;
       if (quoteEl) quoteEl.removeAttribute('data-clearing');
 
-      if (immediate || motionReduced()) {
+      if (immediate || isMotionReduced) {
         finishTypingCurrent();
         return;
       }
@@ -1617,8 +2178,7 @@ void main() {
       clearTimer = setTimeout(() => {
         clearTimer = 0;
         if (disposed) return;
-        const next = pickNextQuote();
-        startTypingQuote(next);
+        startTypingQuote(pickNextQuote());
       }, HERO_CLEAR_MS);
     };
 
@@ -1652,35 +2212,17 @@ void main() {
     const buildHeroDom = () => {
       const hero = document.createElement('div');
       hero.className = 'hakiaura-home-hero';
+      hero.setAttribute('data-hakiaura-own', '1');
       hero.setAttribute('data-stage-active', stageActive ? '1' : '0');
       hero.setAttribute('data-egg-active', eggActive ? '1' : '0');
 
+      // Reserved upper star anchor slot — sits outside hero-main so star never shifts when quote fades
+      const starAnchor = document.createElement('div');
+      starAnchor.className = 'hakiaura-home-star-anchor';
+      starAnchor.setAttribute('aria-hidden', 'true');
+
       const main = document.createElement('div');
       main.className = 'hakiaura-home-hero-main';
-
-      const star = document.createElement('button');
-      star.type = 'button';
-      star.className = 'hakiaura-home-hero-star';
-      star.setAttribute('data-hakiaura-stats-trigger', '1');
-      star.setAttribute('aria-label', '查看用量统计');
-      star.setAttribute('aria-expanded', 'false');
-      star.title = '点击查看用量统计';
-      star.innerHTML =
-        '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true">' +
-        '<defs><linearGradient id="hakiauraHeroStarGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">' +
-        '<stop offset="0%" style="stop-color: var(--hakiaura-home-hero-star-start, #74d49e)"/>' +
-        '<stop offset="100%" style="stop-color: var(--hakiaura-home-hero-star-end, #f2b25c)"/>' +
-        '</linearGradient></defs>' +
-        '<path d="M14 2C14.7 9.2 18.8 13.3 26 14C18.8 14.7 14.7 18.8 14 26C13.3 18.8 9.2 14.7 2 14C9.2 13.3 13.3 9.2 14 2Z" fill="url(#hakiauraHeroStarGrad)"/>' +
-        '</svg>';
-      star.addEventListener('pointerdown', (ev) => {
-        ev.stopPropagation();
-      });
-      star.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        ev.preventDefault();
-        Hakiaura.homeStats?.toggle?.();
-      });
 
       const eyebrow = document.createElement('span');
       eyebrow.className = 'hakiaura-home-hero-eyebrow';
@@ -1711,14 +2253,21 @@ void main() {
       author.className = 'hakiaura-home-hero-author';
       author.setAttribute('data-revealed', '0');
 
-      main.append(star, eyebrow, quote, author);
+      const starHint = document.createElement('span');
+      starHint.className = 'hakiaura-home-star-hint';
+      starHint.setAttribute('aria-hidden', 'true');
+      starHint.textContent = '✦ 点击星芒查看用量统计';
+
+      main.append(eyebrow, quote, author, starHint);
 
       const eggBadge = document.createElement('div');
       eggBadge.className = 'hakiaura-home-hero-egg-badge';
       eggBadge.setAttribute('aria-hidden', 'true');
       eggBadge.textContent = '✦ Rare Chibi Shuangyao Appeared';
 
-      hero.append(main, eggBadge);
+      hero.append(starAnchor, main, eggBadge);
+
+      anchorEl = starAnchor;
       quoteEl = quote;
       quoteSizerEl = sizer;
       quoteTextEl = textSpan;
@@ -1736,6 +2285,7 @@ void main() {
       heroEl?.remove();
       greetingEl?.removeAttribute(HERO_ATTR);
       heroEl = null;
+      anchorEl = null;
       greetingEl = null;
       quoteEl = null;
       quoteSizerEl = null;
@@ -1758,6 +2308,7 @@ void main() {
         heroEl = buildHeroDom();
         greetingEl.appendChild(heroEl);
         startTypingQuote(currentQuote);
+        if (typeof onAnchorMounted === 'function') onAnchorMounted();
       }
     };
 
@@ -1780,7 +2331,6 @@ void main() {
         return;
       }
 
-      // Prepare next quote while hero is faded out, then type it fresh as hero fades back in.
       const next = pickNextQuote();
       currentQuote = next;
       if (quoteSizerEl) quoteSizerEl.textContent = formatFullQuote(next);
@@ -1800,6 +2350,7 @@ void main() {
           heroEl.setAttribute('data-egg-active', '0');
         }
         startTypingQuote(next);
+        if (typeof onAnchorMounted === 'function') onAnchorMounted();
       }, 160);
     };
 
@@ -1807,6 +2358,7 @@ void main() {
 
     return {
       sync,
+      getStarAnchor: () => anchorEl,
       setStageActive,
       setPaused,
       getStatus: () => ({
@@ -1823,27 +2375,45 @@ void main() {
     };
   };
 
+  // ============================================================
+  // Lifecycle & Home Interactions
+  // ============================================================
   let mounted = null;
 
-  const isBlankClick = (ev) => {
-    const t = ev.target;
-    if (!t || typeof t.closest !== 'function') return true;
-    return !t.closest(
-      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-ps-drawer, .hakiaura-ps-backdrop, .hakiaura-home-stats, [data-hakiaura-stats-trigger="1"]',
-    );
+  const INTERACTIVE_UI_SEL =
+    'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ps-drawer, .hakiaura-ps-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-backdrop, .hakiaura-home-stats, .hakiaura-ctx-menu';
+
+  const isInteractiveTarget = (target) => {
+    if (!target || typeof target.closest !== 'function') return false;
+    return Boolean(target.closest(INTERACTIVE_UI_SEL));
+  };
+
+  const isComposerTarget = (target) => {
+    if (!target || typeof target.closest !== 'function') return false;
+    return Boolean(target.closest('.surface-composer-card, #antigravity\\.agentSidePanelInputBox, [data-lexical-editor="true"]'));
   };
 
   const unmountHomeStage = () => {
     if (!mounted) return;
     try {
-      mounted.homeRoot.removeEventListener('pointermove', mounted.onPointerMove);
-      mounted.homeRoot.removeEventListener('pointerdown', mounted.onPointerDown);
+      const { homeRoot } = mounted;
+      homeRoot.removeEventListener('pointerenter', mounted.onPointerEnter);
+      homeRoot.removeEventListener('pointermove', mounted.onPointerMove);
+      homeRoot.removeEventListener('pointerleave', mounted.onPointerLeave);
+      homeRoot.removeEventListener('pointerdown', mounted.onPointerDown);
+      homeRoot.removeEventListener('click', mounted.onClick);
+      homeRoot.removeEventListener('focusin', mounted.onFocusIn);
+      homeRoot.removeEventListener('focusout', mounted.onFocusOut);
+      homeRoot.removeEventListener('input', mounted.onInput, true);
+      homeRoot.removeEventListener('keydown', mounted.onKeyDown, true);
       mounted.ro?.disconnect();
       mounted.hero.dispose();
       mounted.hakimi.dispose();
-      mounted.ripple.dispose();
+      mounted.stage.dispose();
       mounted.stageEl.remove();
-      mounted.homeRoot.removeAttribute(STAGE_ATTR);
+      homeRoot.removeAttribute(STAGE_ATTR);
+      homeRoot.removeAttribute(STAR_HOVER_ATTR);
+      homeRoot.removeAttribute('data-hakiaura-stage-active');
     } catch {}
     mounted = null;
   };
@@ -1851,51 +2421,139 @@ void main() {
   const mountHomeStage = (homeRoot) => {
     const stageEl = document.createElement('div');
     stageEl.className = STAGE_CLASS;
+    stageEl.setAttribute('data-hakiaura-own', '1');
     stageEl.setAttribute('aria-hidden', 'true');
     homeRoot.setAttribute(STAGE_ATTR, '1');
     homeRoot.prepend(stageEl);
 
     let hero = null;
-    const ripple = createRippleLayer(stageEl);
-    const hakimi = createHakimiLayer(
-      stageEl,
-      (vx, vy) => ripple.disturbAtViewport(vx, vy, 'splash'),
-      (playing, meta) => hero?.setStageActive(playing, meta),
-    );
-    hero = createHomeHero(homeRoot);
+    let stage = null;
 
-    let lastMoveAt = 0;
-    let lastMoveX = -9999;
-    let lastMoveY = -9999;
+    const hakimi = createHakimiLayer(
+      homeRoot,
+      null,
+      (playing, meta) => {
+        stage?.setPortraitActive(playing);
+        hero?.setStageActive(playing, meta);
+        if (!playing) {
+          stage?.triggerPulse(0.55);
+        }
+      },
+    );
+
+    hero = createHomeHero(homeRoot, () => {
+      requestAnimationFrame(() => stage?.syncAnchorGeometry());
+    });
+
+    stage = createStarStage(homeRoot, stageEl, () => hero?.getStarAnchor?.() || null);
+    requestAnimationFrame(() => stage.syncAnchorGeometry());
+
+    let lastStarHover = false;
+    let downX = 0;
+    let downY = 0;
+    let downValid = false;
+    let downInStar = false;
+    let lastTypePulseAt = 0;
+
+    const setStarHoverAttr = (val) => {
+      if (val === lastStarHover) return;
+      lastStarHover = val;
+      if (val) homeRoot.setAttribute(STAR_HOVER_ATTR, '1');
+      else homeRoot.removeAttribute(STAR_HOVER_ATTR);
+    };
+
+    const statsCanTrigger = () =>
+      Boolean(Hakiaura.getPref('homeStatsCard', true)) && !Hakiaura.homeStats?.isOpen?.();
+
+    const onPointerEnter = () => {
+      stage.syncAnchorGeometry();
+    };
 
     const onPointerMove = (ev) => {
-      if (motionReduced()) return;
-      const now = performance.now();
-      if (now - lastMoveAt < MOVE_THROTTLE_MS) return;
-      const dx = ev.clientX - lastMoveX;
-      const dy = ev.clientY - lastMoveY;
-      if (dx * dx + dy * dy < MOVE_MIN_DIST_SQ) return;
-      lastMoveAt = now;
-      lastMoveX = ev.clientX;
-      lastMoveY = ev.clientY;
-      ripple.disturbAtViewport(ev.clientX, ev.clientY, 'wake');
+      const allowHover = statsCanTrigger() && !hakimi.isPlaying() && !isInteractiveTarget(ev.target);
+      const overStar = stage.updatePointer(ev.clientX, ev.clientY, allowHover);
+      setStarHoverAttr(overStar);
+    };
+
+    const onPointerLeave = () => {
+      stage.clearPointer();
+      setStarHoverAttr(false);
     };
 
     const onPointerDown = (ev) => {
-      if (ev.button !== 0 || motionReduced()) return;
-      if (Hakiaura.homeStats?.isOpen?.()) return;
-      if (!isBlankClick(ev)) return;
-      ripple.disturbAtViewport(ev.clientX, ev.clientY, 'click');
-      hakimi.play();
+      if (ev.button !== 0 || Hakiaura.homeStats?.isOpen?.() || hakimi.isPlaying() || isInteractiveTarget(ev.target)) {
+        downValid = false;
+        downInStar = false;
+        return;
+      }
+      downX = ev.clientX;
+      downY = ev.clientY;
+      downValid = true;
+      downInStar = stage.hitTestStar(ev.clientX, ev.clientY);
     };
 
+    const onClick = (ev) => {
+      if (!downValid) return;
+      const wasInStar = downInStar;
+      downValid = false;
+      downInStar = false;
+
+      if (Hakiaura.homeStats?.isOpen?.() || hakimi.isPlaying() || isInteractiveTarget(ev.target)) return;
+      if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 8) return;
+
+      if (wasInStar && stage.hitTestStar(ev.clientX, ev.clientY)) {
+        if (statsCanTrigger()) {
+          stage.triggerPulse(1.0);
+          setStarHoverAttr(false);
+          stage.clearPointer();
+          Hakiaura.homeStats?.open?.();
+        }
+        return;
+      }
+
+      // Blank-space click outside the star fades star/particles/quote out and plays Hakimi portrait
+      if (!isMotionReduced) {
+        setStarHoverAttr(false);
+        hakimi.play();
+      }
+    };
+
+    const onFocusIn = (ev) => {
+      if (isComposerTarget(ev.target)) stage.setFocus(true);
+    };
+
+    const onFocusOut = (ev) => {
+      if (!isComposerTarget(ev.relatedTarget)) stage.setFocus(false);
+    };
+
+    const onInput = (ev) => {
+      if (!isComposerTarget(ev.target)) return;
+      const now = performance.now();
+      if (now - lastTypePulseAt < TYPE_PULSE_THROTTLE_MS) return;
+      lastTypePulseAt = now;
+      stage.triggerPulse(0.50);
+    };
+
+    const onKeyDown = (ev) => {
+      if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
+      if (!isComposerTarget(ev.target)) return;
+      stage.triggerPulse(1.25);
+    };
+
+    homeRoot.addEventListener('pointerenter', onPointerEnter, { passive: true });
     homeRoot.addEventListener('pointermove', onPointerMove, { passive: true });
+    homeRoot.addEventListener('pointerleave', onPointerLeave, { passive: true });
     homeRoot.addEventListener('pointerdown', onPointerDown, { passive: true });
+    homeRoot.addEventListener('click', onClick);
+    homeRoot.addEventListener('focusin', onFocusIn, { passive: true });
+    homeRoot.addEventListener('focusout', onFocusOut, { passive: true });
+    homeRoot.addEventListener('input', onInput, true);
+    homeRoot.addEventListener('keydown', onKeyDown, true);
 
     let ro = null;
     if (typeof ResizeObserver === 'function') {
       ro = new ResizeObserver(() => {
-        ripple.layout();
+        stage.layout();
         hakimi.layout();
       });
       ro.observe(homeRoot);
@@ -1904,12 +2562,19 @@ void main() {
     return {
       homeRoot,
       stageEl,
-      ripple,
+      stage,
       hakimi,
       hero,
       ro,
+      onPointerEnter,
       onPointerMove,
+      onPointerLeave,
       onPointerDown,
+      onClick,
+      onFocusIn,
+      onFocusOut,
+      onInput,
+      onKeyDown,
     };
   };
 
@@ -1927,12 +2592,14 @@ void main() {
       mounted = mountHomeStage(homeRoot);
     } else {
       mounted.hero.sync();
+      mounted.stage.syncAnchorGeometry();
+      mounted.stage.syncModel();
     }
   };
 
   const onSleepChange = (sleeping) => {
     if (!mounted) return;
-    mounted.ripple.setHidden(sleeping, Boolean(document.hidden));
+    mounted.stage.setHidden(sleeping, Boolean(document.hidden));
     mounted.hakimi.setHidden(sleeping, Boolean(document.hidden));
     mounted.hero.setPaused(sleeping || document.hidden);
   };
@@ -1940,20 +2607,20 @@ void main() {
   const onVisibilityChange = () => {
     if (!mounted) return;
     const sleeping = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
-    mounted.ripple.setHidden(sleeping, Boolean(document.hidden));
+    mounted.stage.setHidden(sleeping, Boolean(document.hidden));
     mounted.hakimi.setHidden(sleeping, Boolean(document.hidden));
     mounted.hero.setPaused(sleeping);
   };
 
   globalThis.__hakiauraHomeStage = {
     isMounted: () => Boolean(mounted),
+    triggerPulse: (strength = 0.9) => mounted?.stage.triggerPulse(strength),
     triggerHakimi: (mode, assetId) => (mounted ? mounted.hakimi.play(mode, assetId) : false),
-    triggerRipple: (x, y, mode) => mounted?.ripple.disturbAtViewport(x, y, mode),
     getState: () =>
       mounted
         ? {
             mounted: true,
-            ripple: mounted.ripple.getStatus(),
+            stage: mounted.stage.getStatus(),
             hakimi: mounted.hakimi.getStatus(),
             hero: mounted.hero.getStatus(),
           }
@@ -1971,53 +2638,36 @@ void main() {
         dummy.remove();
       }
     },
-    smokeTestOffscreen: async () => {
+    smokeTestOffscreen: () => {
       const c = document.createElement('canvas');
       const gl = c.getContext('webgl2');
-      let shaderOk = false;
+      let bgOk = false;
+      let ptOk = false;
       if (gl) {
-        const vs = gl.createShader(gl.VERTEX_SHADER);
-        const fs = gl.createShader(gl.FRAGMENT_SHADER);
-        gl.shaderSource(vs, VERTEX_SHADER);
-        gl.compileShader(vs);
-        gl.shaderSource(fs, FRAGMENT_SHADER);
-        gl.compileShader(fs);
-        const prog = gl.createProgram();
-        gl.attachShader(prog, vs);
-        gl.attachShader(prog, fs);
-        gl.linkProgram(prog);
-        shaderOk = Boolean(
-          gl.getShaderParameter(vs, gl.COMPILE_STATUS) &&
-            gl.getShaderParameter(fs, gl.COMPILE_STATUS) &&
-            gl.getProgramParameter(prog, gl.LINK_STATUS),
-        );
-        gl.deleteShader(vs);
-        gl.deleteShader(fs);
-        gl.deleteProgram(prog);
+        try {
+          const p1 = createProgram(gl, BG_VS, BG_FS);
+          bgOk = Boolean(p1);
+          gl.deleteProgram(p1);
+        } catch {}
+        try {
+          const p2 = createProgram(gl, PT_VS, PT_FS);
+          ptOk = Boolean(p2);
+          gl.deleteProgram(p2);
+        } catch {}
       }
-      const store = createHakimiAssetStore();
-      const decodedList = await store.preloadAll();
-      const entries = decodedList.map((entry, idx) => {
-        const id = store.allEntries[idx]?.id || `entry-${idx}`;
-        if (!entry || !entry.basePixels) return { id, decoded: false, litTotal: 0, hiTotal: 0 };
-        let litTotal = 0;
-        let hiTotal = 0;
-        const p = entry.basePixels;
-        for (let i = 3; i < p.length; i += 4) {
-          const a = p[i];
-          if (a > 20) litTotal += 1;
-          if (a > 178) hiTotal += 1;
-        }
-        return { id, decoded: true, litTotal, hiTotal };
-      });
-      store.dispose();
-      return { webgl2: Boolean(gl), shaderOk, entries };
+      return {
+        webgl2: Boolean(gl),
+        bgOk,
+        ptOk,
+        sdfSamples: getBakedSdfHalf().length,
+        particles: PARTICLE_COUNT,
+      };
     },
   };
 
   const unsubscribeTheme = Hakiaura.onThemeChange(() => {
     if (!mounted) return;
-    mounted.ripple.refreshTheme();
+    mounted.stage.refreshTheme();
     mounted.hakimi.refreshTheme();
   });
 
@@ -2025,6 +2675,7 @@ void main() {
   document.addEventListener('visibilitychange', onVisibilityChange);
   Hakiaura.subscribeSync(syncHomeStage);
   Hakiaura.registerCleanup(() => {
+    try { reducedMql?.removeEventListener?.('change', onReducedMotionChange); } catch {}
     unsubscribeTheme();
     unsubscribeSleep();
     document.removeEventListener('visibilitychange', onVisibilityChange);

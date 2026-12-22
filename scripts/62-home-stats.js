@@ -804,6 +804,7 @@
     quipIdx = 0; // Always greet with Hakimi dried fish on open
     quipFadePending = false;
     cardEl.setAttribute('data-open', '1');
+    document.querySelector('.agy-home')?.removeAttribute('data-hakiaura-star-hover');
     updateStarAria();
     renderCard();
     adjustCardViewportFit();
