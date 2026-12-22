@@ -317,7 +317,8 @@ const js = `/*
 
   const OPEN_EYE_POSES = ${JSON.stringify([...OPEN_EYE_POSES])};
   const PART_META = ${JSON.stringify(rigMeta.parts)};
-  const POSE_ANCHORS = ${JSON.stringify(rigMeta.anchors)};
+  const PIXEL_ANCHORS = ${JSON.stringify(rigMeta.anchors)};
+  const CHIBI_ANCHORS = ${JSON.stringify(rigMeta.chibiAnchors || rigMeta.anchors)};
   const PIXEL_BODIES = ${JSON.stringify(pixelBodies)};
   const PIXEL_PARTS = ${JSON.stringify(pixelParts)};
   const CHIBI_BODIES = ${JSON.stringify(chibiBodies)};
@@ -336,12 +337,12 @@ const js = `/*
     height: ${rigMeta.logicalHeight},
     right: 14,
     bottomOffset: -3,
-    hitBox: { left: 12, top: 8, width: 120, height: 126 },
+    hitBox: { left: 12, top: 4, width: 120, height: 130 },
     openEyePoses: OPEN_EYE_POSES,
     bodies: PIXEL_BODIES,
     parts: PIXEL_PARTS,
     partMeta: PART_META,
-    anchors: POSE_ANCHORS,
+    anchors: PIXEL_ANCHORS,
     variants: VARIANTS,
     reactions: REACTIONS,
   };
@@ -357,12 +358,12 @@ const js = `/*
     height: ${rigMeta.logicalHeight},
     right: 14,
     bottomOffset: -3,
-    hitBox: { left: 12, top: 8, width: 120, height: 126 },
+    hitBox: { left: 12, top: 4, width: 120, height: 130 },
     openEyePoses: OPEN_EYE_POSES,
     bodies: CHIBI_BODIES,
     parts: CHIBI_PARTS,
     partMeta: PART_META,
-    anchors: POSE_ANCHORS,
+    anchors: CHIBI_ANCHORS,
     variants: VARIANTS,
     reactions: REACTIONS,
   };

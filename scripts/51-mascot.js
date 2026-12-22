@@ -808,6 +808,86 @@
   /* ============================================================================
      Mini Hakimi Clones (Swarm / Subagent Companions)
      ============================================================================ */
+  const cloneSpriteCache = new Map();
+  const cloneSpritePending = new Map();
+
+  const loadCloneImg = (src) => new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+
+  const resolveCloneSpriteSrc = (skinId, skinCfg) => {
+    if (cloneSpriteCache.has(skinId)) return cloneSpriteCache.get(skinId);
+    const fallback = skinCfg?.bodies?.happy || skinCfg?.bodies?.idle || '';
+    if (!skinCfg?.parts || !skinCfg?.partMeta || !skinCfg?.anchors) return fallback;
+    if (!cloneSpritePending.has(skinId)) {
+      const bodyKey = skinCfg.bodies?.happy ? 'happy' : 'idle';
+      const earKeyL = skinCfg.parts.earL?.perk ? 'perk' : 'normal';
+      const earKeyR = skinCfg.parts.earR?.perk ? 'perk' : 'normal';
+      const tailKey = skinCfg.parts.tail?.swish ? 'swish' : 'idle';
+      const anc = skinCfg.anchors[bodyKey] || skinCfg.anchors.idle;
+      const bodySrc = skinCfg.bodies?.[bodyKey] || fallback;
+      const earLSrc = skinCfg.parts.earL?.[earKeyL] || '';
+      const earRSrc = skinCfg.parts.earR?.[earKeyR] || '';
+      const tailSrc = skinCfg.parts.tail?.[tailKey] || '';
+      if (!anc || !bodySrc || !earLSrc || !earRSrc || !tailSrc) return fallback;
+
+      const task = Promise.all([
+        loadCloneImg(bodySrc),
+        loadCloneImg(earLSrc),
+        loadCloneImg(earRSrc),
+        loadCloneImg(tailSrc),
+      ])
+        .then(([bodyIm, earLIm, earRIm, tailIm]) => {
+          if (!bodyIm || !earLIm || !earRIm || !tailIm) return;
+          const lw = skinCfg.width || 72;
+          const lh = skinCfg.height || 68;
+          const padL = 4;
+          const padR = 8;
+          const padT = 8;
+          const cw = lw + padL + padR;
+          const ch = lh + padT;
+          const mult = skinCfg.pixelated ? 2 : 4;
+          const canvas = document.createElement('canvas');
+          canvas.width = cw * mult;
+          canvas.height = ch * mult;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          ctx.imageSmoothingEnabled = !skinCfg.pixelated;
+          const drawPart = (im, metaKey, anchorPt) => {
+            const m = skinCfg.partMeta[metaKey];
+            if (!m || !anchorPt) return;
+            ctx.drawImage(
+              im,
+              (anchorPt[0] - m.rx + padL) * mult,
+              (anchorPt[1] - m.ry + padT) * mult,
+              m.w * mult,
+              m.h * mult,
+            );
+          };
+          drawPart(tailIm, `tail_${tailKey}`, anc.tail);
+          drawPart(earLIm, `earL_${earKeyL}`, anc.earL);
+          drawPart(earRIm, `earR_${earKeyR}`, anc.earR);
+          ctx.drawImage(bodyIm, padL * mult, padT * mult, lw * mult, lh * mult);
+          const url = canvas.toDataURL('image/png');
+          cloneSpriteCache.set(skinId, url);
+          if (state.clonesLayer && !Hakiaura.destroyed && activeName === skinId) {
+            state.clonesLayer.querySelectorAll('.hakiaura-mascot-clone img').forEach((el) => {
+              el.src = url;
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          cloneSpritePending.delete(skinId);
+        });
+      cloneSpritePending.set(skinId, task);
+    }
+    return fallback;
+  };
+
   const renderClones = (count) => {
     const layer = state.clonesLayer;
     if (!layer) return;
@@ -827,7 +907,7 @@
     layer.replaceChildren();
     if (visibleCount <= 0) return;
 
-    const src = skin.bodies?.happy || skin.bodies?.idle || '';
+    const src = resolveCloneSpriteSrc(activeName, skin);
     if (!src) return;
     for (let i = 0; i < visibleCount; i += 1) {
       const slot = CLONE_SLOTS[i % CLONE_SLOTS.length];

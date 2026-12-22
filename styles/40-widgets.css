@@ -1138,9 +1138,9 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   position: absolute;
   left: 50%;
   bottom: 24px;
-  width: 44px;
-  height: 42px;
-  margin-left: -22px;
+  width: 50px;
+  height: 46px;
+  margin-left: -25px;
   transform: translate(var(--clone-x, 0px), var(--clone-y, 0px));
   pointer-events: none;
   opacity: 0.94;
@@ -1157,8 +1157,8 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 }
 
 .hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-clone {
-  width: 44px;
-  height: 42px;
+  width: 50px;
+  height: 46px;
   animation: hakiauraMascotClonePxFloat 1.5s steps(1) infinite;
   animation-delay: var(--clone-delay, 0s);
 }
