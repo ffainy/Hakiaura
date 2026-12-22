@@ -4,7 +4,9 @@
  *   (clean top bar & mascot perch; flanks start softly from top corners and build into bottom)
  * - Always follows the active model identity color (muted on blur, luminous on focus)
  * - Directional bottom compression adapts automatically to AGY's real tight bottom gap
- * - Zero FBO, interior pixels discarded, 30fps throttled, auto-pauses on sleep / hidden
+ * - U-strip 3-quad geometry (skips ~75% interior pixels), OffscreenCanvas Worker
+ *   rendering decoupled from main-thread streaming (with automatic main-thread fallback),
+ *   direct premultiplied compositing, auto-pauses on sleep / hidden
  */
 (() => {
   const Hakiaura = globalThis.__hakiaura;
@@ -22,18 +24,29 @@
   const REACH = 1.0;
   const ENERGY = 1.0;
   const SPEED = 1.0;
-  const TARGET_FRAME_MS = 32; // ~30fps low-power
-  const MAX_DPR = 2;
+  const IDLE_FRAME_MS = 30.5;   // ~30fps calm idle breath
+  const REDUCED_FRAME_MS = 62;  // ~16fps under prefers-reduced-motion
+  const FALLBACK_ACTIVE_MS = 16; // smooth cadence on main-thread fallback
+  const MAX_DPR = 1.5;          // 2.8px dots are visually identical at 1.5x vs 2x with 44% fewer pixels
 
   let enabled = Boolean(Hakiaura.getPref(PREF_KEY, true));
   const instances = new Map(); // cardEl -> Instance
+  const instancesById = new Map(); // id -> Instance
+  let nextInstanceId = 1;
   let rafId = 0;
   let lastTick = 0;
   let lastDraw = 0;
 
-  const motionReduced = () =>
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Cached prefers-reduced-motion listener (avoids per-frame matchMedia allocations)
+  const reducedMql = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  let isMotionReduced = Boolean(reducedMql?.matches);
+  const onReducedMotionChange = (ev) => {
+    isMotionReduced = Boolean(ev.matches);
+    postWorkerMessage({ type: 'reduced', value: isMotionReduced });
+  };
+  try { reducedMql?.addEventListener?.('change', onReducedMotionChange); } catch {}
 
   const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
   const smoothstep = (a, b, x) => {
@@ -159,10 +172,38 @@
     return { idle, focus };
   }
 
-  // ── 1-Pass WebGL2 Shaders ──────────────────────────────────────────────────
+  // ── 1-Pass WebGL2 Shaders (U-Strip 3-Quad Geometry, Zero VBO) ──────────────
   const VS = `#version 300 es
-    const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
-    void main() { gl_Position = vec4(POS[gl_VertexID], 0.0, 1.0); }
+    uniform vec2 uSize;
+    uniform float uPadX;
+    uniform float uPadBottom;
+    uniform float uCorner;
+    void main() {
+      int quad = gl_VertexID / 6;
+      int corner = gl_VertexID % 6;
+      float xL = min(uPadX + uCorner + 8.0, uSize.x * 0.5);
+      float xR = max(uSize.x - uPadX - uCorner - 8.0, uSize.x * 0.5);
+      float yB = max(0.0, uSize.y - uPadBottom - 6.0);
+
+      float x0 = 0.0;
+      float x1 = xL;
+      float y0 = 0.0;
+      float y1 = uSize.y;
+      if (quad == 1) {
+        x0 = xR;
+        x1 = uSize.x;
+      } else if (quad == 2) {
+        x0 = xL;
+        x1 = xR;
+        y0 = yB;
+      }
+
+      float cx = (corner == 1 || corner == 3 || corner == 4) ? x1 : x0;
+      float cy = (corner == 2 || corner == 4 || corner == 5) ? y1 : y0;
+      vec2 safeSize = max(uSize, vec2(1.0));
+      vec2 ndc = vec2((cx / safeSize.x) * 2.0 - 1.0, 1.0 - (cy / safeSize.y) * 2.0);
+      gl_Position = vec4(ndc, 0.0, 1.0);
+    }
   `;
 
   const FS = `#version 300 es
@@ -245,7 +286,8 @@
         isSideQ
       );
       float ramp = smoothstep(0.0, 1.0, vy);
-      float uShape = mix(0.32, 1.0, pow(ramp, 1.15)) * topCleanQ;
+      float rampCurve = ramp * (0.88 + 0.12 * ramp);
+      float uShape = mix(0.32, 1.0, rampCurve) * topCleanQ;
       if (uShape <= 0.001) discard;
 
       // Directional reach adaptation for both tight side pane & tight AGY bottom gap
@@ -299,14 +341,7 @@
       float attenuation = exp(-dist / max(decayL, 1.5));
 
       float fog = max(0.0, sd);
-      float vyP = clamp((p.y + uHalfBox.y) / max(2.0 * uHalfBox.y, 1.0), 0.0, 1.0);
-      float isSideP = smoothstep(uHalfBox.x - uCorner - 6.0, uHalfBox.x - 1.0, abs(p.x));
-      float topCleanP = mix(
-        smoothstep(-uHalfBox.y + 1.0, -uHalfBox.y + 8.0, p.y),
-        smoothstep(-uHalfBox.y - 7.0, -uHalfBox.y + 5.0, p.y),
-        isSideP
-      );
-      float rim = mix(0.32, 1.0, pow(smoothstep(0.0, 1.0, vyP), 1.15)) * topCleanP;
+      float rim = uShape;
       float airScale = mix(0.54, 1.0, uFocus) * uEnergy;
       vec3 air = shade * airScale * (
         0.28 * sq(rim) * exp(-fog / max(7.8 * focusReach, 2.0)) +
@@ -383,6 +418,7 @@
 
     gl.useProgram(prog);
     gl.disable(gl.DITHER);
+    gl.clearColor(0, 0, 0, 0);
 
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -394,7 +430,463 @@
       'uThinking', 'uIsLight', 'uPulse', 'uIdlePal', 'uFocusPal',
     ].forEach((name) => { u[name] = gl.getUniformLocation(prog, name); });
 
+    gl.uniform1f(u.uPitch, PITCH);
+    gl.uniform1f(u.uReach, REACH);
+    gl.uniform1f(u.uEnergy, ENERGY);
+
     return { gl, prog, vao, u };
+  }
+
+  // ── Shared OffscreenCanvas Web Worker (Decoupled from Main-Thread Streaming) ─
+  let sharedWorker = null;
+  let workerState = 'idle'; // 'idle' | 'probing' | 'ready' | 'fallback'
+  let workerProbeTimer = null;
+  let workerSleepingSent = null;
+
+  function buildWorkerSource() {
+    return `(() => {
+      const VS = ${JSON.stringify(VS)};
+      const FS = ${JSON.stringify(FS)};
+      const PITCH = ${PITCH};
+      const REACH = ${REACH};
+      const ENERGY = ${ENERGY};
+      const SPEED = ${SPEED};
+      const IDLE_FRAME_MS = ${IDLE_FRAME_MS};
+      const REDUCED_FRAME_MS = ${REDUCED_FRAME_MS};
+
+      const insts = new Map();
+      let rafId = 0;
+      let sleeping = false;
+      let reduced = false;
+      let lastTick = 0;
+      let lastDraw = 0;
+
+      const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+      const smoothstep = (a, b, x) => {
+        const t = clamp((x - a) / (b - a));
+        return t * t * (3 - 2 * t);
+      };
+
+      function compileShader(gl, type, src) {
+        const s = gl.createShader(type);
+        if (!s) return null;
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          gl.deleteShader(s);
+          return null;
+        }
+        return s;
+      }
+
+      function createGlState(canvas) {
+        const gl = canvas.getContext('webgl2', {
+          alpha: true,
+          antialias: false,
+          depth: false,
+          stencil: false,
+          powerPreference: 'low-power',
+          premultipliedAlpha: true,
+        });
+        if (!gl) return null;
+        const vs = compileShader(gl, gl.VERTEX_SHADER, VS);
+        const fs = compileShader(gl, gl.FRAGMENT_SHADER, FS);
+        if (!vs || !fs) {
+          if (vs) gl.deleteShader(vs);
+          if (fs) gl.deleteShader(fs);
+          return null;
+        }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          gl.deleteProgram(prog);
+          return null;
+        }
+        gl.useProgram(prog);
+        gl.disable(gl.DITHER);
+        gl.clearColor(0, 0, 0, 0);
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const u = {};
+        [
+          'uSize', 'uBuffer', 'uHalfBox', 'uCenter', 'uCorner', 'uPadX', 'uPadBottom',
+          'uPitch', 'uReach', 'uEnergy', 'uPhase', 'uFocus',
+          'uThinking', 'uIsLight', 'uPulse', 'uIdlePal', 'uFocusPal',
+        ].forEach((name) => { u[name] = gl.getUniformLocation(prog, name); });
+        gl.uniform1f(u.uPitch, PITCH);
+        gl.uniform1f(u.uReach, REACH);
+        gl.uniform1f(u.uEnergy, ENERGY);
+        return { gl, prog, vao, u };
+      }
+
+      function applyGeometry(inst, g) {
+        inst.cardW = g.cardW;
+        inst.cardH = g.cardH;
+        inst.corner = g.corner;
+        inst.padX = g.padX;
+        inst.padTop = g.padTop;
+        inst.padBottom = g.padBottom;
+        inst.totalW = g.totalW;
+        inst.totalH = g.totalH;
+        inst.bufW = g.bufW;
+        inst.bufH = g.bufH;
+        inst.visible = g.visible !== false;
+        const { gl, u } = inst.glState;
+        if (inst.canvas.width !== g.bufW || inst.canvas.height !== g.bufH) {
+          inst.canvas.width = g.bufW;
+          inst.canvas.height = g.bufH;
+          gl.viewport(0, 0, g.bufW, g.bufH);
+        }
+        gl.uniform2f(u.uSize, g.totalW, g.totalH);
+        gl.uniform2f(u.uBuffer, g.bufW, g.bufH);
+        gl.uniform2f(u.uHalfBox, g.cardW * 0.5, g.cardH * 0.5);
+        gl.uniform2f(u.uCenter, g.padX + g.cardW * 0.5, g.padTop + g.cardH * 0.5);
+        gl.uniform1f(u.uCorner, g.corner);
+        gl.uniform1f(u.uPadX, g.padX);
+        gl.uniform1f(u.uPadBottom, g.padBottom);
+      }
+
+      function applyColors(inst, c) {
+        inst.isLight = Boolean(c.isLight);
+        inst.tgtIdlePal.set(c.idle);
+        inst.tgtFocusPal.set(c.focus);
+        const { gl, u } = inst.glState;
+        gl.uniform1f(u.uIsLight, inst.isLight ? 1.0 : 0.0);
+        if (c.instant) {
+          inst.curIdlePal.set(c.idle);
+          inst.curFocusPal.set(c.focus);
+          gl.uniform3fv(u.uIdlePal, inst.curIdlePal);
+          gl.uniform3fv(u.uFocusPal, inst.curFocusPal);
+          inst.palDirty = false;
+        } else {
+          inst.palDirty = true;
+        }
+      }
+
+      function hasVisible() {
+        for (const inst of insts.values()) {
+          if (inst.visible && inst.bufW > 0 && inst.bufH > 0) return true;
+        }
+        return false;
+      }
+
+      function needsHighFps(nowSec) {
+        if (reduced) return false;
+        for (const inst of insts.values()) {
+          if (!inst.visible) continue;
+          if (inst.thinking || inst.thinkingSmooth > 0.01) return true;
+          if (inst.focused || Math.abs((inst.focused ? 1 : 0) - inst.focusSmooth) > 0.01) return true;
+          if (inst.palDirty) return true;
+          const pdt = nowSec - inst.pulseAt;
+          if (pdt >= 0 && pdt < 1.35 && inst.pulseAmp > 0) return true;
+        }
+        return false;
+      }
+
+      function stopLoop() {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      }
+
+      function ensureLoop() {
+        if (sleeping || !hasVisible()) {
+          stopLoop();
+          return;
+        }
+        if (!rafId) {
+          lastTick = performance.now();
+          lastDraw = 0;
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function drawOne(inst, dt, nowSec) {
+        if (!inst.visible || inst.totalW <= 0 || inst.totalH <= 0 || inst.bufW <= 0 || inst.bufH <= 0) return;
+        const lerpK = Math.min(1, dt * 6.5);
+        inst.focusSmooth += ((inst.focused ? 1 : 0) - inst.focusSmooth) * lerpK;
+        inst.thinkingSmooth += ((inst.thinking ? 1 : 0) - inst.thinkingSmooth) * Math.min(1, dt * 4.5);
+
+        const { gl, u } = inst.glState;
+        if (inst.palDirty) {
+          let maxDiff = 0;
+          for (let i = 0; i < 12; i += 1) {
+            const di = (inst.tgtIdlePal[i] - inst.curIdlePal[i]) * lerpK;
+            const df = (inst.tgtFocusPal[i] - inst.curFocusPal[i]) * lerpK;
+            inst.curIdlePal[i] += di;
+            inst.curFocusPal[i] += df;
+            const rem = Math.max(Math.abs(inst.tgtIdlePal[i] - inst.curIdlePal[i]), Math.abs(inst.tgtFocusPal[i] - inst.curFocusPal[i]));
+            if (rem > maxDiff) maxDiff = rem;
+          }
+          if (maxDiff < 0.0005) {
+            inst.curIdlePal.set(inst.tgtIdlePal);
+            inst.curFocusPal.set(inst.tgtFocusPal);
+            inst.palDirty = false;
+          }
+          gl.uniform3fv(u.uIdlePal, inst.curIdlePal);
+          gl.uniform3fv(u.uFocusPal, inst.curFocusPal);
+        }
+
+        const baseRate = (Math.PI * 2) / 14;
+        const speedFactor = reduced ? 0.125 : SPEED;
+        inst.phase = (inst.phase + dt * baseRate * speedFactor) % (Math.PI * 2 * 100);
+
+        const pdt = nowSec - inst.pulseAt;
+        let pulseR = 0;
+        let pulseE = 0;
+        if (pdt >= 0 && pdt < 1.35 && inst.pulseAmp > 0) {
+          pulseR = 460 * pdt - 65 * pdt * pdt;
+          pulseE = inst.pulseAmp * smoothstep(0, 0.07, pdt) * (1 - smoothstep(0.45, 1.35, pdt));
+        }
+
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform1f(u.uPhase, inst.phase);
+        gl.uniform1f(u.uFocus, inst.focusSmooth);
+        gl.uniform1f(u.uThinking, inst.thinkingSmooth);
+        gl.uniform4f(u.uPulse, inst.pulseOriginX, inst.pulseOriginY, pulseR, pulseE);
+        gl.drawArrays(gl.TRIANGLES, 0, 18);
+      }
+
+      function tick(now) {
+        rafId = 0;
+        if (sleeping || !hasVisible()) return;
+        rafId = requestAnimationFrame(tick);
+
+        const nowSec = now * 0.001;
+        const targetMs = reduced ? REDUCED_FRAME_MS : (needsHighFps(nowSec) ? 0 : IDLE_FRAME_MS);
+        if (targetMs > 0 && now - lastDraw < targetMs) return;
+
+        const dt = Math.min(0.1, Math.max(0.001, (now - lastTick) * 0.001));
+        lastTick = now;
+        lastDraw = now;
+
+        for (const inst of insts.values()) {
+          drawOne(inst, dt, nowSec);
+        }
+      }
+
+      function destroyInst(id) {
+        const inst = insts.get(id);
+        if (!inst) return;
+        insts.delete(id);
+        try {
+          const { gl, prog, vao } = inst.glState;
+          gl.deleteVertexArray(vao);
+          gl.deleteProgram(prog);
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+        } catch {}
+        if (!hasVisible()) stopLoop();
+      }
+
+      self.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || !msg.type) return;
+        switch (msg.type) {
+          case 'init': {
+            const glState = createGlState(msg.canvas);
+            if (!glState) {
+              self.postMessage({ type: 'init-failed', id: msg.id });
+              return;
+            }
+            const inst = {
+              id: msg.id,
+              canvas: msg.canvas,
+              glState,
+              visible: msg.geom.visible !== false,
+              isLight: Boolean(msg.colors.isLight),
+              focused: Boolean(msg.state.focused),
+              focusSmooth: msg.state.focused ? 1 : 0,
+              thinking: Boolean(msg.state.thinking),
+              thinkingSmooth: msg.state.thinking ? 1 : 0,
+              phase: msg.phase || 0,
+              pulseOriginX: 0,
+              pulseOriginY: 0,
+              pulseAt: -10,
+              pulseAmp: 0,
+              cardW: 0,
+              cardH: 0,
+              corner: 16,
+              padX: 0,
+              padTop: 10,
+              padBottom: 14,
+              totalW: 0,
+              totalH: 0,
+              bufW: 0,
+              bufH: 0,
+              curIdlePal: new Float32Array(12),
+              curFocusPal: new Float32Array(12),
+              tgtIdlePal: new Float32Array(12),
+              tgtFocusPal: new Float32Array(12),
+              palDirty: false,
+            };
+            insts.set(msg.id, inst);
+            applyGeometry(inst, msg.geom);
+            applyColors(inst, { ...msg.colors, instant: true });
+            ensureLoop();
+            break;
+          }
+          case 'geom': {
+            const inst = insts.get(msg.id);
+            if (!inst) return;
+            applyGeometry(inst, msg.geom);
+            ensureLoop();
+            break;
+          }
+          case 'visible': {
+            const inst = insts.get(msg.id);
+            if (!inst) return;
+            inst.visible = Boolean(msg.visible);
+            ensureLoop();
+            break;
+          }
+          case 'colors': {
+            const inst = insts.get(msg.id);
+            if (!inst) return;
+            applyColors(inst, msg.colors);
+            break;
+          }
+          case 'state': {
+            const inst = insts.get(msg.id);
+            if (!inst) return;
+            if (typeof msg.focused === 'boolean') inst.focused = msg.focused;
+            if (typeof msg.thinking === 'boolean') inst.thinking = msg.thinking;
+            break;
+          }
+          case 'pulse': {
+            const inst = insts.get(msg.id);
+            if (!inst) return;
+            inst.pulseOriginX = msg.ox;
+            inst.pulseOriginY = msg.oy;
+            inst.pulseAt = performance.now() * 0.001;
+            inst.pulseAmp = msg.amp;
+            break;
+          }
+          case 'remove':
+            destroyInst(msg.id);
+            break;
+          case 'sleep':
+            sleeping = Boolean(msg.sleeping);
+            ensureLoop();
+            break;
+          case 'reduced':
+            reduced = Boolean(msg.value);
+            break;
+          case 'dispose':
+            stopLoop();
+            for (const id of Array.from(insts.keys())) destroyInst(id);
+            break;
+        }
+      };
+
+      self.postMessage({ type: 'ready' });
+    })();`;
+  }
+
+  function postWorkerMessage(msg, transfer) {
+    if (!sharedWorker || workerState !== 'ready') return false;
+    try {
+      if (transfer && transfer.length > 0) sharedWorker.postMessage(msg, transfer);
+      else sharedWorker.postMessage(msg);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function teardownWorker() {
+    if (workerProbeTimer !== null) {
+      clearTimeout(workerProbeTimer);
+      workerProbeTimer = null;
+    }
+    if (sharedWorker) {
+      try { sharedWorker.postMessage({ type: 'dispose' }); } catch {}
+      try { sharedWorker.terminate(); } catch {}
+      sharedWorker = null;
+    }
+    workerSleepingSent = null;
+  }
+
+  function fallbackToMainThread() {
+    if (workerState === 'fallback') return;
+    workerState = 'fallback';
+    teardownWorker();
+    for (const inst of instances.values()) {
+      if (!inst.glState) inst.fallbackToMainCanvas();
+    }
+    ensureLoop();
+  }
+
+  function ensureWorkerProbed() {
+    if (workerState !== 'idle') return;
+    const canOffscreen =
+      typeof OffscreenCanvas === 'function' &&
+      typeof HTMLCanvasElement !== 'undefined' &&
+      typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function' &&
+      typeof Worker === 'function' &&
+      typeof Blob === 'function' &&
+      typeof URL !== 'undefined' &&
+      typeof URL.createObjectURL === 'function';
+
+    if (!canOffscreen) {
+      workerState = 'fallback';
+      return;
+    }
+
+    workerState = 'probing';
+    let blobUrl = '';
+    try {
+      const blob = new Blob([buildWorkerSource()], { type: 'text/javascript' });
+      blobUrl = URL.createObjectURL(blob);
+      const w = new Worker(blobUrl);
+      URL.revokeObjectURL(blobUrl);
+      blobUrl = '';
+      sharedWorker = w;
+
+      w.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || !msg.type) return;
+        if (msg.type === 'ready') {
+          if (Hakiaura.destroyed || sharedWorker !== w) return;
+          if (workerProbeTimer !== null) {
+            clearTimeout(workerProbeTimer);
+            workerProbeTimer = null;
+          }
+          workerState = 'ready';
+          workerSleepingSent = null;
+          postWorkerMessage({ type: 'reduced', value: isMotionReduced });
+          for (const inst of instances.values()) {
+            if (!inst.offscreenTransferred && !inst.glState) {
+              inst.attachRenderer();
+            }
+          }
+          syncWorkerSleepState();
+        } else if (msg.type === 'init-failed') {
+          const inst = instancesById.get(msg.id);
+          if (inst && inst.card.isConnected) {
+            inst.fallbackToMainCanvas();
+          }
+        }
+      };
+
+      w.onerror = () => {
+        if (sharedWorker === w) fallbackToMainThread();
+      };
+
+      workerProbeTimer = setTimeout(() => {
+        workerProbeTimer = null;
+        if (workerState === 'probing') fallbackToMainThread();
+      }, 1200);
+    } catch {
+      if (blobUrl) {
+        try { URL.revokeObjectURL(blobUrl); } catch {}
+      }
+      workerState = 'fallback';
+    }
   }
 
   function isCardEligible(card) {
@@ -511,21 +1003,29 @@
   }
 
   function createInstance(card) {
-    const canvas = document.createElement('canvas');
-    canvas.className = CANVAS_CLASS;
-    canvas.setAttribute('data-hakiaura-own', '1');
-    canvas.setAttribute('aria-hidden', 'true');
+    ensureWorkerProbed();
 
-    const glState = createGlState(canvas);
-    if (!glState) return null;
+    const makeCanvas = () => {
+      const c = document.createElement('canvas');
+      c.className = CANVAS_CLASS;
+      c.setAttribute('data-hakiaura-own', '1');
+      c.setAttribute('aria-hidden', 'true');
+      return c;
+    };
 
+    const id = nextInstanceId;
+    nextInstanceId += 1;
+
+    const canvas = makeCanvas();
     card.setAttribute(HOST_ATTR, '1');
     card.appendChild(canvas);
 
     const inst = {
+      id,
       card,
       canvas,
-      glState,
+      glState: null,
+      offscreenTransferred: false,
       trigger: null,
       triggerObs: null,
       unsubResize: null,
@@ -559,10 +1059,120 @@
       curFocusPal: new Float32Array(12),
       tgtIdlePal: new Float32Array(12),
       tgtFocusPal: new Float32Array(12),
+      palDirty: false,
       cleanups: [],
     };
+    instancesById.set(id, inst);
+
+    const getGeomPayload = () => ({
+      cardW: inst.cardW,
+      cardH: inst.cardH,
+      corner: inst.corner,
+      padX: inst.padX,
+      padTop: inst.padTop,
+      padBottom: inst.padBottom,
+      totalW: inst.totalW,
+      totalH: inst.totalH,
+      bufW: inst.bufW,
+      bufH: inst.bufH,
+      visible: inst.visible,
+    });
+
+    const uploadMainStaticGeometry = () => {
+      if (!inst.glState || inst.bufW <= 0 || inst.bufH <= 0) return;
+      const { gl, u } = inst.glState;
+      if (inst.canvas.width !== inst.bufW || inst.canvas.height !== inst.bufH) {
+        inst.canvas.width = inst.bufW;
+        inst.canvas.height = inst.bufH;
+        gl.viewport(0, 0, inst.bufW, inst.bufH);
+      }
+      gl.uniform2f(u.uSize, inst.totalW, inst.totalH);
+      gl.uniform2f(u.uBuffer, inst.bufW, inst.bufH);
+      gl.uniform2f(u.uHalfBox, inst.cardW * 0.5, inst.cardH * 0.5);
+      gl.uniform2f(u.uCenter, inst.padX + inst.cardW * 0.5, inst.padTop + inst.cardH * 0.5);
+      gl.uniform1f(u.uCorner, inst.corner);
+      gl.uniform1f(u.uPadX, inst.padX);
+      gl.uniform1f(u.uPadBottom, inst.padBottom);
+    };
+
+    const uploadMainColors = (instant) => {
+      if (!inst.glState) return;
+      const { gl, u } = inst.glState;
+      gl.uniform1f(u.uIsLight, inst.isLight ? 1.0 : 0.0);
+      if (instant) {
+        gl.uniform3fv(u.uIdlePal, inst.curIdlePal);
+        gl.uniform3fv(u.uFocusPal, inst.curFocusPal);
+        inst.palDirty = false;
+      } else {
+        inst.palDirty = true;
+      }
+    };
+
+    const fallbackToMainCanvas = () => {
+      if (inst.glState || !card.isConnected) return;
+      if (inst.offscreenTransferred) {
+        const fresh = makeCanvas();
+        fresh.style.setProperty('--ht-pad-x', `${inst.padX}px`);
+        fresh.style.setProperty('--ht-pad-top', `${inst.padTop}px`);
+        fresh.style.setProperty('--ht-pad-bottom', `${inst.padBottom}px`);
+        try { inst.canvas.replaceWith(fresh); } catch { card.appendChild(fresh); }
+        inst.canvas = fresh;
+        inst.offscreenTransferred = false;
+      }
+      const glState = createGlState(inst.canvas);
+      if (!glState) return;
+      inst.glState = glState;
+      uploadMainStaticGeometry();
+      uploadMainColors(true);
+      ensureLoop();
+    };
+    inst.fallbackToMainCanvas = fallbackToMainCanvas;
+
+    const attachRenderer = () => {
+      if (inst.offscreenTransferred || inst.glState || !card.isConnected) return;
+      if (workerState === 'ready' && sharedWorker) {
+        try {
+          const offscreen = inst.canvas.transferControlToOffscreen();
+          inst.offscreenTransferred = true;
+          const ok = postWorkerMessage(
+            {
+              type: 'init',
+              id: inst.id,
+              canvas: offscreen,
+              geom: getGeomPayload(),
+              colors: {
+                isLight: inst.isLight,
+                idle: Array.from(inst.tgtIdlePal),
+                focus: Array.from(inst.tgtFocusPal),
+              },
+              state: {
+                focused: inst.focused,
+                thinking: inst.thinking,
+              },
+              phase: inst.phase,
+            },
+            [offscreen],
+          );
+          if (ok) {
+            syncWorkerSleepState();
+            return;
+          }
+        } catch {
+          fallbackToMainCanvas();
+          return;
+        }
+      }
+      if (workerState === 'fallback') {
+        fallbackToMainCanvas();
+      }
+    };
+    inst.attachRenderer = attachRenderer;
 
     const triggerPulse = (ox = 0, oy = 0, amp = 0.9) => {
+      if (inst.offscreenTransferred) {
+        postWorkerMessage({ type: 'pulse', id: inst.id, ox, oy, amp });
+        return;
+      }
       inst.pulseOriginX = ox;
       inst.pulseOriginY = oy;
       inst.pulseAt = performance.now() * 0.001;
@@ -570,13 +1180,37 @@
     };
     inst.triggerPulse = triggerPulse;
 
+    const setFocused = (nextFocused) => {
+      const val = Boolean(nextFocused);
+      if (val === inst.focused) return;
+      inst.focused = val;
+      if (inst.offscreenTransferred) {
+        postWorkerMessage({ type: 'state', id: inst.id, focused: val });
+      }
+    };
+
+    const setThinking = (nextThinking) => {
+      const val = Boolean(nextThinking);
+      if (val === inst.thinking) return;
+      inst.thinking = val;
+      if (inst.offscreenTransferred) {
+        postWorkerMessage({ type: 'state', id: inst.id, thinking: val });
+      }
+    };
+    inst.setThinking = setThinking;
+
     const syncGeometry = () => {
       if (!card.isConnected) return;
       const rect = card.getBoundingClientRect();
       if (rect.width < 120 || rect.height < 40) {
         if (inst.visible) {
           inst.visible = false;
-          ensureLoop();
+          if (inst.offscreenTransferred) {
+            postWorkerMessage({ type: 'visible', id: inst.id, visible: false });
+            syncWorkerSleepState();
+          } else {
+            ensureLoop();
+          }
         }
         return;
       }
@@ -590,39 +1224,55 @@
       const radiusRaw = parseFloat(getComputedStyle(card).borderBottomLeftRadius);
       const corner = Number.isFinite(radiusRaw) && radiusRaw > 4 ? Math.min(24, radiusRaw) : 16;
 
-      inst.cardW = rect.width;
-      inst.cardH = rect.height;
-      inst.corner = corner;
-
-      if (inst.padX !== padX) {
-        inst.padX = padX;
-        canvas.style.setProperty('--ht-pad-x', `${padX}px`);
-      }
-      if (inst.padTop !== padTop) {
-        inst.padTop = padTop;
-        canvas.style.setProperty('--ht-pad-top', `${padTop}px`);
-      }
-      if (inst.padBottom !== padBottom) {
-        inst.padBottom = padBottom;
-        canvas.style.setProperty('--ht-pad-bottom', `${padBottom}px`);
-      }
-
       const totalW = Math.ceil(rect.width + padX * 2);
       const totalH = Math.ceil(rect.height + padTop + padBottom);
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       const bufW = Math.max(1, Math.round(totalW * dpr));
       const bufH = Math.max(1, Math.round(totalH * dpr));
 
+      const geomChanged =
+        wasHidden ||
+        inst.cardW !== rect.width ||
+        inst.cardH !== rect.height ||
+        inst.corner !== corner ||
+        inst.padX !== padX ||
+        inst.padTop !== padTop ||
+        inst.padBottom !== padBottom ||
+        inst.totalW !== totalW ||
+        inst.totalH !== totalH ||
+        inst.bufW !== bufW ||
+        inst.bufH !== bufH;
+
+      inst.cardW = rect.width;
+      inst.cardH = rect.height;
+      inst.corner = corner;
       inst.totalW = totalW;
       inst.totalH = totalH;
-      if (canvas.width !== bufW || canvas.height !== bufH) {
-        canvas.width = bufW;
-        canvas.height = bufH;
-        inst.bufW = bufW;
-        inst.bufH = bufH;
-        inst.glState.gl.viewport(0, 0, inst.bufW, inst.bufH);
+      inst.bufW = bufW;
+      inst.bufH = bufH;
+
+      if (inst.padX !== padX) {
+        inst.padX = padX;
+        inst.canvas.style.setProperty('--ht-pad-x', `${padX}px`);
       }
-      if (wasHidden) ensureLoop();
+      if (inst.padTop !== padTop) {
+        inst.padTop = padTop;
+        inst.canvas.style.setProperty('--ht-pad-top', `${padTop}px`);
+      }
+      if (inst.padBottom !== padBottom) {
+        inst.padBottom = padBottom;
+        inst.canvas.style.setProperty('--ht-pad-bottom', `${padBottom}px`);
+      }
+
+      if (!geomChanged) return;
+
+      if (inst.offscreenTransferred) {
+        postWorkerMessage({ type: 'geom', id: inst.id, geom: getGeomPayload() });
+        if (wasHidden) syncWorkerSleepState();
+      } else if (inst.glState) {
+        uploadMainStaticGeometry();
+        if (wasHidden) ensureLoop();
+      }
     };
     inst.syncGeometry = syncGeometry;
 
@@ -649,6 +1299,20 @@
           inst.curFocusPal.set(info.focus);
         } else if (allowModelPulse && modelChanged) {
           triggerPulse(-inst.cardW * 0.34, inst.cardH * 0.32, 1.15);
+        }
+        if (inst.offscreenTransferred) {
+          postWorkerMessage({
+            type: 'colors',
+            id: inst.id,
+            colors: {
+              isLight: inst.isLight,
+              idle: info.idle,
+              focus: info.focus,
+              instant,
+            },
+          });
+        } else if (inst.glState) {
+          uploadMainColors(instant);
         }
       }
     };
@@ -683,7 +1347,7 @@
     // Focus / Blur / Typing / Send Listeners
     const onFocusIn = () => {
       if (!inst.focused) {
-        inst.focused = true;
+        setFocused(true);
         triggerPulse(0, inst.cardH * 0.15, 0.85);
       }
     };
@@ -691,7 +1355,7 @@
       queueMicrotask(() => {
         if (!card.isConnected) return;
         if (!card.matches(':focus-within')) {
-          inst.focused = false;
+          setFocused(false);
         }
       });
     };
@@ -763,12 +1427,14 @@
     syncColors(true, false);
     inst.thinking = detectThinkingForCard(card);
     inst.thinkingSmooth = inst.thinking ? 1 : 0;
+    attachRenderer();
 
     return inst;
   }
 
   function destroyInstance(inst) {
     if (!inst) return;
+    instancesById.delete(inst.id);
     if (inst.triggerObs) {
       try { inst.triggerObs.disconnect(); } catch {}
       inst.triggerObs = null;
@@ -787,27 +1453,50 @@
     }
     inst.cleanups.length = 0;
 
-    try {
-      const { gl, prog, vao } = inst.glState;
-      gl.deleteVertexArray(vao);
-      gl.deleteProgram(prog);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    } catch {}
+    if (inst.offscreenTransferred) {
+      postWorkerMessage({ type: 'remove', id: inst.id });
+      inst.offscreenTransferred = false;
+    }
+    if (inst.glState) {
+      try {
+        const { gl, prog, vao } = inst.glState;
+        gl.deleteVertexArray(vao);
+        gl.deleteProgram(prog);
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {}
+      inst.glState = null;
+    }
 
     try { inst.canvas.remove(); } catch {}
     try { inst.card.removeAttribute(HOST_ATTR); } catch {}
   }
 
   function drawInstance(inst, dt, nowSec, reduced) {
-    if (inst.totalW <= 0 || inst.totalH <= 0 || inst.bufW <= 0 || inst.bufH <= 0) return;
+    if (!inst.glState || inst.totalW <= 0 || inst.totalH <= 0 || inst.bufW <= 0 || inst.bufH <= 0) return;
 
     const lerpK = Math.min(1, dt * 6.5);
     inst.focusSmooth += ((inst.focused ? 1 : 0) - inst.focusSmooth) * lerpK;
     inst.thinkingSmooth += ((inst.thinking ? 1 : 0) - inst.thinkingSmooth) * Math.min(1, dt * 4.5);
 
-    for (let i = 0; i < 12; i += 1) {
-      inst.curIdlePal[i] += (inst.tgtIdlePal[i] - inst.curIdlePal[i]) * lerpK;
-      inst.curFocusPal[i] += (inst.tgtFocusPal[i] - inst.curFocusPal[i]) * lerpK;
+    const { gl, u } = inst.glState;
+    if (inst.palDirty) {
+      let maxDiff = 0;
+      for (let i = 0; i < 12; i += 1) {
+        inst.curIdlePal[i] += (inst.tgtIdlePal[i] - inst.curIdlePal[i]) * lerpK;
+        inst.curFocusPal[i] += (inst.tgtFocusPal[i] - inst.curFocusPal[i]) * lerpK;
+        const rem = Math.max(
+          Math.abs(inst.tgtIdlePal[i] - inst.curIdlePal[i]),
+          Math.abs(inst.tgtFocusPal[i] - inst.curFocusPal[i]),
+        );
+        if (rem > maxDiff) maxDiff = rem;
+      }
+      if (maxDiff < 0.0005) {
+        inst.curIdlePal.set(inst.tgtIdlePal);
+        inst.curFocusPal.set(inst.tgtFocusPal);
+        inst.palDirty = false;
+      }
+      gl.uniform3fv(u.uIdlePal, inst.curIdlePal);
+      gl.uniform3fv(u.uFocusPal, inst.curFocusPal);
     }
 
     const baseRate = (Math.PI * 2) / 14;
@@ -822,29 +1511,13 @@
       pulseE = inst.pulseAmp * smoothstep(0, 0.07, pdt) * (1 - smoothstep(0.45, 1.35, pdt));
     }
 
-    const { gl, u } = inst.glState;
-    gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-
-    gl.uniform2f(u.uSize, inst.totalW, inst.totalH);
-    gl.uniform2f(u.uBuffer, inst.bufW, inst.bufH);
-    gl.uniform2f(u.uHalfBox, inst.cardW * 0.5, inst.cardH * 0.5);
-    gl.uniform2f(u.uCenter, inst.padX + inst.cardW * 0.5, inst.padTop + inst.cardH * 0.5);
-    gl.uniform1f(u.uCorner, inst.corner);
-    gl.uniform1f(u.uPadX, inst.padX);
-    gl.uniform1f(u.uPadBottom, inst.padBottom);
-    gl.uniform1f(u.uPitch, PITCH);
-    gl.uniform1f(u.uReach, REACH);
-    gl.uniform1f(u.uEnergy, ENERGY);
     gl.uniform1f(u.uPhase, inst.phase);
     gl.uniform1f(u.uFocus, inst.focusSmooth);
     gl.uniform1f(u.uThinking, inst.thinkingSmooth);
-    gl.uniform1f(u.uIsLight, inst.isLight ? 1.0 : 0.0);
     gl.uniform4f(u.uPulse, inst.pulseOriginX, inst.pulseOriginY, pulseR, pulseE);
-    gl.uniform3fv(u.uIdlePal, inst.curIdlePal);
-    gl.uniform3fv(u.uFocusPal, inst.curFocusPal);
 
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.drawArrays(gl.TRIANGLES, 0, 18);
   }
 
   function stopLoop() {
@@ -854,15 +1527,47 @@
     }
   }
 
-  function hasVisibleInstance() {
+  function hasVisibleMainInstance() {
+    for (const inst of instances.values()) {
+      if (inst.glState && inst.visible && inst.card.isConnected) return true;
+    }
+    return false;
+  }
+
+  function hasAnyVisibleInstance() {
     for (const inst of instances.values()) {
       if (inst.visible && inst.card.isConnected) return true;
     }
     return false;
   }
 
+  function isGloballyPaused() {
+    return !enabled || Hakiaura.destroyed || document.hidden || Boolean(Hakiaura.isWindowSleeping?.()) || !hasAnyVisibleInstance();
+  }
+
+  function syncWorkerSleepState() {
+    if (workerState !== 'ready' || !sharedWorker) return;
+    const nextSleeping = isGloballyPaused();
+    if (nextSleeping !== workerSleepingSent) {
+      workerSleepingSent = nextSleeping;
+      postWorkerMessage({ type: 'sleep', sleeping: nextSleeping });
+    }
+  }
+
   function shouldRun() {
-    return enabled && !Hakiaura.destroyed && hasVisibleInstance() && !document.hidden && !Hakiaura.isWindowSleeping?.();
+    return !isGloballyPaused() && hasVisibleMainInstance();
+  }
+
+  function mainNeedsActiveFps(nowSec) {
+    if (isMotionReduced) return false;
+    for (const inst of instances.values()) {
+      if (!inst.glState || !inst.visible || !inst.card.isConnected) continue;
+      if (inst.thinking || inst.thinkingSmooth > 0.01) return true;
+      if (inst.palDirty) return true;
+      const pdt = nowSec - inst.pulseAt;
+      if (pdt >= 0 && pdt < 1.35 && inst.pulseAmp > 0) return true;
+    }
+    return false;
   }
 
   function tick(now) {
@@ -870,20 +1575,24 @@
     if (!shouldRun()) return;
     rafId = requestAnimationFrame(tick);
 
-    if (now - lastDraw < TARGET_FRAME_MS - 1.5) return;
-    const dt = Math.min(0.08, Math.max(0.001, (now - lastTick) * 0.001));
+    const nowSec = now * 0.001;
+    const targetMs = isMotionReduced
+      ? REDUCED_FRAME_MS
+      : (mainNeedsActiveFps(nowSec) ? FALLBACK_ACTIVE_MS : IDLE_FRAME_MS);
+    if (targetMs > 16 && now - lastDraw < targetMs) return;
+
+    const dt = Math.min(0.1, Math.max(0.001, (now - lastTick) * 0.001));
     lastTick = now;
     lastDraw = now;
 
-    const nowSec = now * 0.001;
-    const reduced = motionReduced();
     for (const inst of instances.values()) {
-      if (!inst.visible || !inst.card.isConnected) continue;
-      drawInstance(inst, dt, nowSec, reduced);
+      if (!inst.glState || !inst.visible || !inst.card.isConnected) continue;
+      drawInstance(inst, dt, nowSec, isMotionReduced);
     }
   }
 
   function ensureLoop() {
+    syncWorkerSleepState();
     if (!shouldRun()) {
       stopLoop();
       return;
@@ -901,7 +1610,9 @@
     if (!enabled) {
       for (const inst of instances.values()) destroyInstance(inst);
       instances.clear();
+      instancesById.clear();
       stopLoop();
+      syncWorkerSleepState();
       return;
     }
 
@@ -923,7 +1634,7 @@
         }
         inst.bindPaneObserver();
         inst.bindTriggerObserver(true);
-        inst.thinking = detectThinkingForCard(card);
+        inst.setThinking(detectThinkingForCard(card));
         continue;
       }
       if (!isCardEligible(card)) continue;
@@ -948,7 +1659,11 @@
       inst.syncGeometry();
     }
   };
+  const onVisibilityChange = () => {
+    ensureLoop();
+  };
   window.addEventListener('resize', onWindowResize, { passive: true });
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   const unsubTheme = Hakiaura.onThemeChange?.(() => {
     for (const inst of instances.values()) {
@@ -969,11 +1684,16 @@
   Hakiaura.registerCleanup(() => {
     stopLoop();
     window.removeEventListener('resize', onWindowResize);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    try { reducedMql?.removeEventListener?.('change', onReducedMotionChange); } catch {}
     try { unsubTheme?.(); } catch {}
     try { unsubSleep?.(); } catch {}
     try { unsubPref?.(); } catch {}
     for (const inst of instances.values()) destroyInstance(inst);
     instances.clear();
+    instancesById.clear();
+    teardownWorker();
+    workerState = 'idle';
   });
 
   syncCards();

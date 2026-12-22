@@ -77,7 +77,7 @@ html[data-hakiaura] [data-main-content-body] {
   overflow-x: clip !important;
 }
 
-/* 1-Pass WebGL2 U-Shaped Optical Halftone Aura */
+/* 1-Pass WebGL2 U-Shaped Optical Halftone Aura (premultiplied direct composite) */
 html[data-hakiaura] .hakiaura-composer-halftone {
   position: absolute !important;
   top: calc(var(--ht-pad-top, 10px) * -1) !important;
@@ -89,14 +89,7 @@ html[data-hakiaura] .hakiaura-composer-halftone {
   pointer-events: none !important;
   z-index: -1 !important;
   display: block !important;
-}
-
-html[data-hakiaura][data-hakiaura-scheme="dark"] .hakiaura-composer-halftone {
-  mix-blend-mode: screen !important;
-}
-
-html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-composer-halftone {
-  mix-blend-mode: multiply !important;
+  contain: strict !important;
 }
 
 html[data-hakiaura] .agy-floating-composer-pill .hakiaura-composer-halftone,
