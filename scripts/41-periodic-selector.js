@@ -8,6 +8,9 @@
   let activeTab = 'periodic';
   let activeModelBtn = null;
   let hoveredTile = null;
+  let spotRafId = 0;
+  let spotCleanup = null;
+  let lastAtomKey = '';
 
   const esc = (s) =>
     String(s ?? '')
@@ -16,7 +19,22 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
 
+  const cleanupSpotlight = () => {
+    if (spotRafId) {
+      cancelAnimationFrame(spotRafId);
+      spotRafId = 0;
+    }
+    if (typeof spotCleanup === 'function') {
+      try {
+        spotCleanup();
+      } catch {}
+      spotCleanup = null;
+    }
+  };
+
   const closeDrawer = () => {
+    cleanupSpotlight();
+    lastAtomKey = '';
     if (backdropEl) {
       backdropEl.remove();
       backdropEl = null;
@@ -70,73 +88,278 @@
     Hakiaura.scheduleSync();
   };
 
-  const renderPreview = (previewEl, tile, currentEffortId) => {
-    if (!previewEl) return;
+  const buildBohrSvg = (sym, shells) => {
+    const list = Array.isArray(shells) && shells.length ? shells.slice(0, 4) : [2, 8];
+    const radiiMap = {
+      1: [34],
+      2: [24, 43],
+      3: [19, 33, 47],
+      4: [16, 27, 38, 49],
+    };
+    const radii = radiiMap[list.length] || radiiMap[3];
+    const durs = [10, 17, 25, 34];
+
+    let ringsHtml = '';
+    list.forEach((count, i) => {
+      const r = radii[i];
+      const dir = i % 2 === 0 ? 'normal' : 'reverse';
+      const n = Math.max(1, Math.min(18, Number(count) || 1));
+      const dotR = n > 8 ? 1.9 : n > 6 ? 2.2 : 2.7;
+      let electrons = '';
+      for (let k = 0; k < n; k += 1) {
+        const ang = (Math.PI * 2 * k) / n - Math.PI / 2;
+        const cx = (60 + r * Math.cos(ang)).toFixed(2);
+        const cy = (60 + r * Math.sin(ang)).toFixed(2);
+        electrons += `<circle class="hakiaura-ps-electron" cx="${cx}" cy="${cy}" r="${dotR}" />`;
+      }
+      ringsHtml +=
+        `<circle class="hakiaura-ps-orbit-ring" cx="60" cy="60" r="${r}" />` +
+        `<g class="hakiaura-ps-orbit-group" style="--orbit-dur:${durs[i]}s;animation-direction:${dir}">${electrons}</g>`;
+    });
+
+    return (
+      `<svg class="hakiaura-ps-atom-svg" viewBox="0 0 120 120" aria-hidden="true">` +
+      ringsHtml +
+      `<circle class="hakiaura-ps-nucleus-halo" cx="60" cy="60" r="14" />` +
+      `<circle class="hakiaura-ps-nucleus-core" cx="60" cy="60" r="9.5" />` +
+      `<text class="hakiaura-ps-nucleus-label" x="60" y="60.6">${esc(sym)}</text>` +
+      `</svg>`
+    );
+  };
+
+  const buildEffortBarsHtml = (idx, total) => {
+    const count = Math.min(4, Math.max(1, total <= 4 ? idx + 1 : Math.ceil(((idx + 1) / total) * 4)));
+    let out = '<span class="hakiaura-ps-effort-bars" aria-hidden="true">';
+    for (let b = 0; b < count; b += 1) {
+      out += `<i style="height:${4 + b * 2}px"></i>`;
+    }
+    return out + '</span>';
+  };
+
+  const syncSaddleAndControl = (tile, litCount, currentEffortId) => {
+    if (!drawerEl) return;
+    const saddleEl = drawerEl.querySelector('.hakiaura-ps-saddle');
+    const previewEl = drawerEl.querySelector('.hakiaura-ps-preview');
+
     if (!tile || !tile.isLaunched) {
-      previewEl.innerHTML =
-        '<div class="hakiaura-ps-preview-row"><div class="hakiaura-ps-preview-details">' +
-        '<div class="hakiaura-ps-preview-title">Hover or click a lit element</div>' +
-        '<p class="hakiaura-ps-preview-desc">Click an element to switch models with your current effort level, or pick a specific effort below.</p>' +
-        '</div></div>';
+      drawerEl.setAttribute('data-active-theme', 'neon');
+      if (saddleEl) {
+        const wm = saddleEl.querySelector('.hakiaura-ps-saddle-watermark');
+        const meta = saddleEl.querySelector('.hakiaura-ps-eyebrow-text');
+        const titleEl = saddleEl.querySelector('.hakiaura-ps-board-title');
+        const specsEl = saddleEl.querySelector('.hakiaura-ps-saddle-specs');
+        const atomEl = saddleEl.querySelector('.hakiaura-ps-atom-box');
+        if (wm) wm.textContent = 'Ge';
+        if (meta) meta.textContent = 'PERIODIC TABLE OF MODELS';
+        if (titleEl) titleEl.textContent = 'Gemini';
+        if (specsEl) specsEl.innerHTML = `<span class="hakiaura-ps-spec-tag">${litCount} ELEMENTS LIT</span>`;
+        if (atomEl && lastAtomKey !== 'default') {
+          atomEl.innerHTML = buildBohrSvg('Ne', [2, 8]);
+          lastAtomKey = 'default';
+        }
+      }
+      if (previewEl) {
+        previewEl.innerHTML =
+          '<div class="hakiaura-ps-ctrl-desc">' +
+          '  <div class="hakiaura-ps-ctrl-meta"><b>SELECT AN ELEMENT</b><span>Hover or click a lit crystal tile</span></div>' +
+          '  <p class="hakiaura-ps-preview-desc">Click an element to switch models with your remembered effort level, or choose a specific effort below.</p>' +
+          '</div>';
+      }
       return;
     }
+
     const fam = tile.family;
     const spec = tile.spec;
+    const themeName = tile.theme || 'neon';
     const title = fam?.baseName || spec?.title || tile.name;
     const slug = fam?.modelIdBase || spec?.slug || '';
     const desc = fam?.tagDescription || spec?.desc || 'Available model in Antigravity';
-    const themeCls = tile.theme ? `hakiaura-ps-theme-${tile.theme}` : '';
-    const badgeHtml = tile.isNew
-      ? '<span class="hakiaura-ps-badge is-new">New</span>'
-      : tile.isPreviewOnly
-        ? '<span class="hakiaura-ps-badge is-locked">Unavailable</span>'
-        : '';
+    const shells = Array.isArray(tile.shells) && tile.shells.length ? tile.shells : [2, 8];
+    const numStr = tile.num !== '' ? String(tile.num).padStart(2, '0') : '--';
+    const metaParts = [`ATOMIC NO. ${numStr}`, tile.series || 'ELEMENT'];
+    if (tile.mass) metaParts.push(tile.mass);
 
-    const variants = Array.isArray(fam?.variants) ? fam.variants : [];
-    const activeVariant = fam?.selectedOption
-      ? variants.find((v) => Core.isSameOption(v.option, fam.selectedOption))
-      : Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
+    drawerEl.setAttribute('data-active-theme', themeName);
 
-    const effortHtml =
-      variants.length > 1
-        ? `<div class="hakiaura-ps-effort-row"><span class="hakiaura-ps-effort-lbl">Effort:</span>${variants
-            .map((v) => {
-              const isAct = activeVariant && v === activeVariant;
-              const lbl = v.effortDisplay || v.label;
-              return `<button type="button" class="hakiaura-ps-effort-btn${isAct ? ' is-active' : ''}" data-effort-idx="${variants.indexOf(v)}">${esc(lbl)}</button>`;
-            })
-            .join('')}</div>`
-        : '';
-
-    previewEl.innerHTML =
-      `<div class="hakiaura-ps-preview-row">` +
-      `  <div class="hakiaura-ps-swatch is-launched ${themeCls}">` +
-      `    <span class="hakiaura-ps-num">${esc(tile.num)}</span>` +
-      `    <span class="hakiaura-ps-sym">${esc(tile.symbol)}</span>` +
-      `  </div>` +
-      `  <div class="hakiaura-ps-preview-details">` +
-      `    <div class="hakiaura-ps-preview-head">` +
-      `      <span class="hakiaura-ps-preview-title">${esc(title)}</span>` +
-      (slug ? `<span class="hakiaura-ps-preview-slug">${esc(slug)}</span>` : '') +
-      badgeHtml +
-      `    </div>` +
-      `    <p class="hakiaura-ps-preview-desc">${esc(desc)}</p>` +
-      `  </div>` +
-      `</div>` +
-      effortHtml;
-
-    previewEl.querySelectorAll('.hakiaura-ps-effort-btn').forEach((btn) => {
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        const idx = Number(btn.getAttribute('data-effort-idx'));
-        const v = variants[idx];
-        if (v?.option) selectOptionAndClose(v.option, fam?.id || '');
-      });
+    drawerEl.querySelectorAll('.hakiaura-ps-tile.is-launched').forEach((btn) => {
+      const isCur = btn.getAttribute('data-sym') === tile.symbol;
+      btn.classList.toggle('is-previewing', isCur && !btn.classList.contains('is-selected'));
     });
+
+    if (saddleEl) {
+      const wm = saddleEl.querySelector('.hakiaura-ps-saddle-watermark');
+      const meta = saddleEl.querySelector('.hakiaura-ps-eyebrow-text');
+      const titleEl = saddleEl.querySelector('.hakiaura-ps-board-title');
+      const specsEl = saddleEl.querySelector('.hakiaura-ps-saddle-specs');
+      const atomEl = saddleEl.querySelector('.hakiaura-ps-atom-box');
+
+      if (wm) wm.textContent = tile.symbol;
+      if (meta) meta.textContent = metaParts.join(' · ');
+      if (titleEl) titleEl.textContent = title;
+
+      if (specsEl) {
+        const specTags = [];
+        if (spec?.context) specTags.push(`<span class="hakiaura-ps-spec-tag">${esc(spec.context)}</span>`);
+        specTags.push(`<span class="hakiaura-ps-spec-tag">e⁻ ${esc(shells.join(' · '))}</span>`);
+        if (tile.isNew) specTags.push('<span class="hakiaura-ps-spec-badge is-new">NEW</span>');
+        else if (tile.isPreviewOnly) specTags.push('<span class="hakiaura-ps-spec-badge is-locked">UNAVAILABLE</span>');
+        specsEl.innerHTML = specTags.join('');
+      }
+
+      const atomKey = `${tile.symbol}:${shells.join(',')}`;
+      if (atomEl && lastAtomKey !== atomKey) {
+        atomEl.innerHTML = buildBohrSvg(tile.symbol, shells);
+        lastAtomKey = atomKey;
+      }
+    }
+
+    if (previewEl) {
+      const variants = Array.isArray(fam?.variants) ? fam.variants : [];
+      const activeVariant = fam?.selectedOption
+        ? variants.find((v) => Core.isSameOption(v.option, fam.selectedOption))
+        : Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
+
+      const stateLabel = tile.isSelected
+        ? '● EQUIPPED'
+        : tile.isPreviewOnly
+          ? '◌ UNAVAILABLE'
+          : '○ PREVIEWING';
+
+      const effortHtml =
+        variants.length > 1
+          ? `<div class="hakiaura-ps-effort-rack"><span class="hakiaura-ps-effort-lbl">Effort</span>${variants
+              .map((v, idx) => {
+                const isAct = activeVariant && v === activeVariant;
+                const lbl = v.effortDisplay || v.label;
+                return (
+                  `<button type="button" class="hakiaura-ps-effort-btn${isAct ? ' is-active' : ''}" data-effort-idx="${idx}">` +
+                  buildEffortBarsHtml(idx, variants.length) +
+                  `<span>${esc(lbl)}</span>` +
+                  `</button>`
+                );
+              })
+              .join('')}</div>`
+          : '';
+
+      previewEl.innerHTML =
+        `<div class="hakiaura-ps-ctrl-desc">` +
+        `  <div class="hakiaura-ps-ctrl-meta">` +
+        `    <b class="hakiaura-ps-ctrl-state${tile.isSelected ? ' is-equipped' : ''}">${stateLabel}</b>` +
+        (slug ? `<span class="hakiaura-ps-preview-slug">${esc(slug)}</span>` : '') +
+        `    <span class="hakiaura-ps-ctrl-sep">·</span>` +
+        `    <span class="hakiaura-ps-ctrl-shell">Shells ${esc(shells.join(', '))}</span>` +
+        `  </div>` +
+        `  <p class="hakiaura-ps-preview-desc">${esc(desc)}</p>` +
+        `</div>` +
+        effortHtml;
+
+      previewEl.querySelectorAll('.hakiaura-ps-effort-btn').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const idx = Number(btn.getAttribute('data-effort-idx'));
+          const v = variants[idx];
+          if (v?.option) selectOptionAndClose(v.option, fam?.id || '');
+        });
+      });
+    }
+  };
+
+  const attachSpotlight = (stageEl, gridEl) => {
+    cleanupSpotlight();
+    if (!stageEl || !gridEl) return;
+
+    let stageRect = null;
+    let dormantCache = null;
+    let lastX = -400;
+    let lastY = -400;
+    const radius = 148;
+
+    const rebuildCache = () => {
+      stageRect = stageEl.getBoundingClientRect();
+      const tiles = gridEl.querySelectorAll('.hakiaura-ps-tile.is-dormant:not(.is-faded-row)');
+      dormantCache = Array.from(tiles).map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          el,
+          cx: r.left + r.width * 0.5 - stageRect.left,
+          cy: r.top + r.height * 0.5 - stageRect.top,
+          lit: false,
+        };
+      });
+    };
+
+    const tick = () => {
+      spotRafId = 0;
+      if (!stageEl.isConnected) return;
+      if (!stageRect || !dormantCache) rebuildCache();
+      const x = lastX - stageRect.left;
+      const y = lastY - stageRect.top;
+      stageEl.style.setProperty('--ps-mx', `${x.toFixed(1)}px`);
+      stageEl.style.setProperty('--ps-my', `${y.toFixed(1)}px`);
+      stageEl.style.setProperty('--ps-spot-o', '1');
+
+      for (let i = 0; i < dormantCache.length; i += 1) {
+        const item = dormantCache[i];
+        const dist = Math.hypot(item.cx - x, item.cy - y);
+        if (dist < radius) {
+          const near = Math.pow(1 - dist / radius, 1.5);
+          if (!item.lit) {
+            item.el.classList.add('is-near');
+            item.lit = true;
+          }
+          item.el.style.setProperty('--ps-near', near.toFixed(3));
+        } else if (item.lit) {
+          item.el.classList.remove('is-near');
+          item.el.style.removeProperty('--ps-near');
+          item.lit = false;
+        }
+      }
+    };
+
+    const onMove = (ev) => {
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      if (!spotRafId) spotRafId = requestAnimationFrame(tick);
+    };
+
+    const onLeave = () => {
+      if (spotRafId) {
+        cancelAnimationFrame(spotRafId);
+        spotRafId = 0;
+      }
+      stageEl.style.setProperty('--ps-spot-o', '0');
+      if (dormantCache) {
+        for (let i = 0; i < dormantCache.length; i += 1) {
+          if (dormantCache[i].lit) {
+            dormantCache[i].el.classList.remove('is-near');
+            dormantCache[i].el.style.removeProperty('--ps-near');
+            dormantCache[i].lit = false;
+          }
+        }
+      }
+    };
+
+    const onResize = () => {
+      stageRect = null;
+      dormantCache = null;
+    };
+
+    stageEl.addEventListener('pointermove', onMove, { passive: true });
+    stageEl.addEventListener('pointerleave', onLeave, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+
+    spotCleanup = () => {
+      stageEl.removeEventListener('pointermove', onMove);
+      stageEl.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('resize', onResize);
+    };
   };
 
   const renderDrawer = () => {
     if (!drawerEl || !activeModelBtn) return;
+    cleanupSpotlight();
+    lastAtomKey = '';
+
     const fp = Hakiaura.getModelFiberProps(activeModelBtn);
     if (!fp || !Array.isArray(fp.modelOptions)) {
       closeDrawer();
@@ -161,6 +384,8 @@
     ];
 
     let contentHtml = '';
+    const litElements = grouped.tiles.filter((t) => t.isAvailableInHost);
+
     if (activeTab === 'periodic') {
       const tilesHtml = grouped.tiles
         .map((t, idx) => {
@@ -175,12 +400,11 @@
           }
           if (t.isPreviewOnly) classes.push('is-preview-only');
           if (t.isSelected) classes.push('is-selected');
-          if (defaultTile && defaultTile.symbol === t.symbol && !t.isSelected) classes.push('is-pinned');
 
           const pip = t.isAvailableInHost ? '<span class="hakiaura-ps-pip" aria-hidden="true"></span>' : '';
           const numHtml = t.num !== '' ? `<span class="hakiaura-ps-num">${esc(t.num)}</span>` : '';
           return (
-            `<button type="button" class="${classes.join(' ')}" style="grid-row:${t.row};grid-column:${t.col}" data-tile-idx="${idx}" title="${esc(t.family?.baseName || t.spec?.title || t.name)}">` +
+            `<button type="button" class="${classes.join(' ')}" style="grid-row:${t.row};grid-column:${t.col}" data-tile-idx="${idx}" data-sym="${esc(t.symbol)}" title="${esc(t.family?.baseName || t.spec?.title || t.name)}">` +
             numHtml +
             `<span class="hakiaura-ps-sym">${esc(t.symbol)}</span>` +
             pip +
@@ -191,28 +415,39 @@
 
       const extraHtml =
         grouped.otherFamilies.length > 0
-          ? `<div class="hakiaura-ps-other-title">Other Available Models</div><div class="hakiaura-ps-list">${grouped.otherFamilies
+          ? `<div class="hakiaura-ps-other-dock">` +
+            `  <div class="hakiaura-ps-dock-head">` +
+            `    <span>Other Available Models</span>` +
+            `    <span>ALT+CLICK FOR NATIVE MENU</span>` +
+            `  </div>` +
+            `  <div class="hakiaura-ps-dock-grid">${grouped.otherFamilies
               .map((fam) => {
                 const v = Core.pickPreferredVariant(fam, currentEffortId);
                 return (
-                  `<button type="button" class="hakiaura-ps-list-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}">` +
-                  `<div class="hakiaura-ps-preview-head"><span class="hakiaura-ps-preview-title">${esc(fam.baseName)}</span>${fam.isSelected ? '<span class="hakiaura-ps-badge is-new">Active</span>' : ''}</div>` +
-                  `<span class="hakiaura-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
+                  `<button type="button" class="hakiaura-ps-dock-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}" data-hakiaura-model-tone="${esc(fam.modelTone || 'neon')}">` +
+                  `  <span class="hakiaura-ps-fam-dot" aria-hidden="true"></span>` +
+                  `  <span class="hakiaura-ps-dock-meta">` +
+                  `    <b>${esc(fam.baseName)}${fam.isSelected ? ' · Active' : ''}</b>` +
+                  `    <span>${esc(v?.label || fam.modelIdBase)}</span>` +
+                  `  </span>` +
                   `</button>`
                 );
               })
-              .join('')}</div>`
+              .join('')}</div>` +
+            `</div>`
           : '';
-
-      const litElements = grouped.tiles.filter((t) => t.isAvailableInHost);
-      const boardTitle = litElements.some((t) => /^gemini\s+4\b/i.test(t.family?.baseName || '')) ? 'Gemini 4' : 'Gemini';
 
       contentHtml =
         `<div class="hakiaura-ps-stage"><div class="hakiaura-ps-grid">` +
         `  <div class="hakiaura-ps-saddle">` +
-        `    <div class="hakiaura-ps-eyebrow">PERIODIC TABLE OF MODELS</div>` +
-        `    <h3 class="hakiaura-ps-board-title">${esc(boardTitle)}</h3>` +
-        `    <div class="hakiaura-ps-legend">${litElements.length} elements lit · Alt+Click for native menu</div>` +
+        `    <div class="hakiaura-ps-saddle-watermark" aria-hidden="true"></div>` +
+        `    <div class="hakiaura-ps-saddle-info">` +
+        `      <div class="hakiaura-ps-eyebrow"><span class="hakiaura-ps-eyebrow-dot" aria-hidden="true"></span><span class="hakiaura-ps-eyebrow-text"></span></div>` +
+        `      <h3 class="hakiaura-ps-board-title"></h3>` +
+        `      <div class="hakiaura-ps-saddle-specs"></div>` +
+        `      <div class="hakiaura-ps-legend">${litElements.length} elements lit · Alt+Click for native menu</div>` +
+        `    </div>` +
+        `    <div class="hakiaura-ps-atom-box" aria-hidden="true"></div>` +
         `  </div>` +
         tilesHtml +
         `</div></div>` +
@@ -228,15 +463,28 @@
           ? `<div class="hakiaura-ps-list">${filtered
               .map((fam) => {
                 const v = Core.pickPreferredVariant(fam, currentEffortId);
-                const effs = fam.variants.length > 1
-                  ? `<div class="hakiaura-ps-effort-row">${fam.variants
-                      .map((item, idx) => `<span class="hakiaura-ps-effort-btn${fam.selectedOption && Core.isSameOption(item.option, fam.selectedOption) ? ' is-active' : ''}" data-list-fam="${esc(fam.id)}" data-list-var="${idx}">${esc(item.effortDisplay || item.label)}</span>`)
-                      .join('')}</div>`
-                  : '';
+                const effs =
+                  fam.variants.length > 1
+                    ? `<div class="hakiaura-ps-effort-row">${fam.variants
+                        .map((item, idx) => {
+                          const isAct = fam.selectedOption && Core.isSameOption(item.option, fam.selectedOption);
+                          return (
+                            `<span class="hakiaura-ps-effort-btn${isAct ? ' is-active' : ''}" data-list-fam="${esc(fam.id)}" data-list-var="${idx}">` +
+                            buildEffortBarsHtml(idx, fam.variants.length) +
+                            `<span>${esc(item.effortDisplay || item.label)}</span>` +
+                            `</span>`
+                          );
+                        })
+                        .join('')}</div>`
+                    : '';
                 return (
-                  `<div class="hakiaura-ps-list-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}">` +
-                  `<div class="hakiaura-ps-preview-head"><span class="hakiaura-ps-preview-title">${esc(fam.baseName)}</span>${fam.isSelected ? '<span class="hakiaura-ps-badge is-new">Active</span>' : ''}</div>` +
-                  `<span class="hakiaura-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
+                  `<div class="hakiaura-ps-list-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}" data-hakiaura-model-tone="${esc(fam.modelTone || 'neon')}">` +
+                  `  <div class="hakiaura-ps-preview-head">` +
+                  `    <span class="hakiaura-ps-fam-dot" aria-hidden="true"></span>` +
+                  `    <span class="hakiaura-ps-preview-title">${esc(fam.baseName)}</span>` +
+                  (fam.isSelected ? '<span class="hakiaura-ps-badge is-new">Active</span>' : '') +
+                  `  </div>` +
+                  `  <span class="hakiaura-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
                   effs +
                   `</div>`
                 );
@@ -247,15 +495,18 @@
 
     drawerEl.innerHTML =
       `<div class="hakiaura-ps-header">` +
-      `  <div class="hakiaura-ps-title">Select Model <span class="hakiaura-ps-hint">Esc to close</span></div>` +
-      `  <button type="button" class="hakiaura-ps-close" aria-label="Close">&times;</button>` +
-      `</div>` +
-      `<div class="hakiaura-ps-body">` +
-      `  <div class="hakiaura-ps-tabs">${tabs
+      `  <div class="hakiaura-ps-head-left">` +
+      `    <div class="hakiaura-ps-title"><span class="hakiaura-ps-status-dot" aria-hidden="true"></span>Select Model</div>` +
+      `    <div class="hakiaura-ps-tabs">${tabs
         .map((tab) => `<button type="button" class="hakiaura-ps-chip${activeTab === tab.id ? ' is-active' : ''}" data-tab-id="${tab.id}">${esc(tab.label)}</button>`)
         .join('')}</div>` +
-      contentHtml +
-      `</div>`;
+      `  </div>` +
+      `  <div class="hakiaura-ps-head-right">` +
+      `    <span class="hakiaura-ps-hint">ESC TO CLOSE</span>` +
+      `    <button type="button" class="hakiaura-ps-close" aria-label="Close">&times;</button>` +
+      `  </div>` +
+      `</div>` +
+      `<div class="hakiaura-ps-body">${contentHtml}</div>`;
 
     drawerEl.querySelector('.hakiaura-ps-close')?.addEventListener('click', closeDrawer);
 
@@ -267,8 +518,11 @@
     });
 
     if (activeTab === 'periodic') {
-      const previewEl = drawerEl.querySelector('.hakiaura-ps-preview');
-      renderPreview(previewEl, defaultTile, currentEffortId);
+      syncSaddleAndControl(defaultTile, litElements.length, currentEffortId);
+
+      const stageEl = drawerEl.querySelector('.hakiaura-ps-stage');
+      const gridEl = drawerEl.querySelector('.hakiaura-ps-grid');
+      attachSpotlight(stageEl, gridEl);
 
       drawerEl.querySelectorAll('.hakiaura-ps-tile.is-launched').forEach((btn) => {
         const idx = Number(btn.getAttribute('data-tile-idx'));
@@ -276,11 +530,11 @@
         if (!tile) return;
         btn.addEventListener('mouseenter', () => {
           hoveredTile = tile;
-          renderPreview(previewEl, tile, currentEffortId);
+          syncSaddleAndControl(tile, litElements.length, currentEffortId);
         });
         btn.addEventListener('focus', () => {
           hoveredTile = tile;
-          renderPreview(previewEl, tile, currentEffortId);
+          syncSaddleAndControl(tile, litElements.length, currentEffortId);
         });
         btn.addEventListener('click', () => {
           if (!tile.family || tile.isPreviewOnly) return;
@@ -288,6 +542,8 @@
           if (variant?.option) selectOptionAndClose(variant.option, tile.family.id);
         });
       });
+    } else {
+      drawerEl.setAttribute('data-active-theme', defaultTile?.theme || 'neon');
     }
 
     drawerEl.querySelectorAll('[data-fam-id]').forEach((card) => {
@@ -324,6 +580,7 @@
     drawerEl.setAttribute('role', 'dialog');
     drawerEl.setAttribute('aria-modal', 'true');
     drawerEl.setAttribute('aria-label', 'Select Model');
+    drawerEl.setAttribute('data-active-theme', 'neon');
 
     document.body.appendChild(backdropEl);
     document.body.appendChild(drawerEl);

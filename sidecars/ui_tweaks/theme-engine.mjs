@@ -681,6 +681,7 @@ function resolvePeriodicTilesForTheme(theme, resolvedModels) {
       symbol: ov.symbol || derived.symbol,
       num: ov.num || derived.num,
       pip: ov.pip || derived.pip,
+      accent: ov.accent || m.dot || p.accent,
     };
   }
   return resolved;
@@ -1051,8 +1052,12 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-ps-tile-shadow-soft': rgba(shadowRgb, isLight ? 0.10 : 0.32),
     '--hakiaura-ps-tile-edge-highlight': rgba(highlightRgb, isLight ? 0.70 : 0.14),
     '--hakiaura-ps-tile-edge-side': rgba(highlightRgb, isLight ? 0.42 : 0.07),
-    '--hakiaura-ps-sheen-top': rgba(highlightRgb, isLight ? 0.36 : 0.08),
-    '--hakiaura-ps-sheen-bot': rgba(shadowRgb, isLight ? 0.06 : 0.18),
+    '--hakiaura-ps-sheen-top': rgba(highlightRgb, isLight ? 0.44 : 0.11),
+    '--hakiaura-ps-sheen-bot': rgba(shadowRgb, isLight ? 0.07 : 0.24),
+    '--hakiaura-ps-dormant-bg': isLight ? rgba(tintRgb, 0.020) : rgba(highlightRgb, 0.014),
+    '--hakiaura-ps-dormant-border': isLight ? rgba(tintRgb, 0.115) : rgba(tintRgb, 0.085),
+    '--hakiaura-ps-spotlight-core': isLight ? rgba(accentRgb, 0.095) : rgba(accentBrightRgb, 0.115),
+    '--hakiaura-ps-nucleus-ink': '#ffffff',
 
     // Mascot bubbles
     '--hakiaura-bubble-bg': mascotBubbleBg,
@@ -1326,7 +1331,8 @@ export function compileTheme(theme, options = {}) {
         `  --hakiaura-aura-secondary-rgb: ${a2};`,
         `}`,
         `html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"][data-hakiaura-model-tone="${tone}"],`,
-        `html[data-hakiaura] .hakiaura-home-stats [data-hakiaura-model-tone="${tone}"] {`,
+        `html[data-hakiaura] .hakiaura-home-stats [data-hakiaura-model-tone="${tone}"],`,
+        `html[data-hakiaura] .hakiaura-ps-drawer [data-hakiaura-model-tone="${tone}"] {`,
         `  --hakiaura-model-ink: ${m.ink};`,
         `  --hakiaura-model-dot: ${m.dot};`,
         `  --hakiaura-model-tint: ${rgba(dotRgb, isLight ? 0.11 : 0.115)};`,
@@ -1339,19 +1345,26 @@ export function compileTheme(theme, options = {}) {
   // Periodic element tiles rules (auto-derived from resolved models + theme surfaces)
   const resolvedTiles = resolvePeriodicTilesForTheme(theme, resolvedModels);
   const tileRules = Object.entries(resolvedTiles)
-    .map(([el, t]) =>
-      [
+    .map(([el, t]) => {
+      const elAccentRgb = rgbStr(parseHexRgb(t.accent));
+      return [
         `.hakiaura-ps-drawer .hakiaura-ps-theme-${el} {`,
         `  --tile-bg: ${t.bg};`,
         `  --tile-edge-lip: ${t.lip};`,
         `  --tile-symbol-ink: ${t.symbol};`,
         `  --tile-num-ink: ${t.num};`,
+        `  --tile-accent: ${t.accent};`,
+        `  --tile-accent-rgb: ${elAccentRgb};`,
         t.pip ? `  --tile-pip: ${t.pip};` : null,
+        `}`,
+        `.hakiaura-ps-drawer[data-active-theme="${el}"] {`,
+        `  --ps-active-el: ${t.accent};`,
+        `  --ps-active-el-rgb: ${elAccentRgb};`,
         `}`,
       ]
         .filter(Boolean)
-        .join('\n'),
-    )
+        .join('\n');
+    })
     .join('\n');
 
   const hostCss = `/* Hakiaura Compiled Theme: ${theme.id} (${theme.scheme}, models=${modelColorMode}) */

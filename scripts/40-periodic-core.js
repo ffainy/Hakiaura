@@ -93,53 +93,98 @@
       title: 'Gemini Hydrogen',
       slug: 'gemini-4-hydrogen',
       theme: 'hydrogen',
+      series: 'REACTIVE NONMETAL',
+      mass: '1.008 u',
+      shells: [1],
       isHero: false,
       isNew: false,
       paid: false,
       desc: 'An efficient model with strong intelligence for fast, dependable execution across coding and agentic workflows.',
-      context: '1M input · 64K output',
+      context: '1M IN · 64K OUT',
     },
     He: {
       title: 'Gemini Helium',
       slug: 'gemini-helium',
       theme: 'helium',
+      series: 'NOBLE GAS',
+      mass: '4.0026 u',
+      shells: [2],
       isHero: false,
       isNew: true,
       paid: false,
       desc: 'Fast, efficient next-gen model built for speed and dependable execution across coding and agentic tasks.',
-      context: '1M input · 64K output',
+      context: '1M IN · 64K OUT',
     },
     C: {
       title: 'Gemini Carbon',
       slug: 'gemini-4-carbon',
       theme: 'carbon',
+      series: 'CARBON FAMILY',
+      mass: '12.011 u',
+      shells: [2, 4],
       isHero: false,
       isNew: false,
       paid: true,
       desc: 'Frontier reasoning model built for sustained long-horizon agentic tasks across coding, analysis, and science.',
-      context: '1M input · 32K output',
+      context: '1M IN · 32K OUT',
     },
     Ne: {
       title: 'Gemini Neon',
       slug: 'gemini-4-neon',
       theme: 'neon',
+      series: 'NOBLE GAS · HERO',
+      mass: '20.180 u',
+      shells: [2, 8],
       isHero: true,
       isNew: true,
       paid: false,
       desc: 'Frontier-level intelligence with fast end-to-end task completion across complex software engineering workflows.',
-      context: '1M input · 64K output',
+      context: '1M IN · 64K OUT',
     },
     Ar: {
       title: 'Gemini Argon',
       slug: 'gemini-4-argon',
       theme: 'argon',
+      series: 'NOBLE GAS',
+      mass: '39.948 u',
+      shells: [2, 8, 8],
       isHero: false,
       isNew: false,
       paid: false,
       desc: 'High-precision model built to solve complex software engineering and reasoning tasks with depth.',
-      context: '1M input · 32K output',
+      context: '1M IN · 32K OUT',
     },
   });
+
+  const deriveElectronShells = (atomicNum) => {
+    const z = Number(atomicNum);
+    if (!Number.isFinite(z) || z <= 0) return [2, 8];
+    const caps = [2, 8, 8, 18, 18, 32];
+    const shells = [];
+    let rem = Math.floor(z);
+    for (const c of caps) {
+      if (rem <= 0) break;
+      const take = Math.min(rem, c);
+      shells.push(take);
+      rem -= take;
+    }
+    return shells.length ? shells : [1];
+  };
+
+  const inferModelTone = (baseName, elementTheme = '') => {
+    if (elementTheme) return elementTheme;
+    const s = String(baseName || '').toLowerCase();
+    if (/\bneon\b/.test(s)) return 'neon';
+    if (/\bcarbon\b/.test(s)) return 'carbon';
+    if (/\bhydrogen\b/.test(s)) return 'hydrogen';
+    if (/\bhelium\b/.test(s)) return 'helium';
+    if (/\bargon\b/.test(s)) return 'argon';
+    if (/\bopus\b/.test(s)) return 'opus';
+    if (/\bsonnet\b/.test(s)) return 'sonnet';
+    if (/\bhaiku\b/.test(s)) return 'haiku';
+    if (/\bgemini\b/.test(s)) return 'gemini';
+    return 'neon';
+  };
 
   const EFFORT_DISPLAY_MAP = {
     none: 'None',
@@ -253,6 +298,7 @@
           baseName,
           category: classifyCategory(baseName, elementEl),
           elementSymbol,
+          modelTone: inferModelTone(baseName, spec?.theme || ''),
           variants: [],
           isSelected: false,
           selectedEffortId: '',
@@ -315,6 +361,9 @@
         isLaunched,
         isAvailableInHost,
         isPreviewOnly,
+        shells: spec?.shells || deriveElectronShells(el.num),
+        series: spec?.series || 'ELEMENT',
+        mass: spec?.mass || '',
         isNew: Boolean(spec?.isNew || fam?.tagTitle === 'New'),
         isSelected: Boolean(fam?.isSelected),
       };
@@ -350,5 +399,7 @@
     groupModelOptions,
     pickPreferredVariant,
     isSameOption,
+    deriveElectronShells,
+    inferModelTone,
   };
 })();

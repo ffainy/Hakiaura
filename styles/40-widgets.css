@@ -1,5 +1,6 @@
 /* ============================================================================
    Periodic Table Model Selector (.hakiaura-ps-drawer)
+   Alchemical Young Serif × Levitation Crystal Vitrine + Live Bohr Atom Saddle
    (Element tile palettes .hakiaura-ps-theme-* are compiled into #hakiaura-theme)
    ============================================================================ */
 .hakiaura-ps-backdrop {
@@ -23,6 +24,7 @@
   --ps-surface-highest: var(--hakiaura-ps-surface-highest);
   --ps-text: var(--foreground);
   --ps-text-var: var(--secondary-foreground);
+  --ps-text-muted: var(--muted-foreground);
   --ps-text-disable: var(--hakiaura-ps-text-disable);
   --ps-outline-var: var(--hakiaura-border-subtle);
   --ps-outline: var(--hakiaura-glass-modal-border);
@@ -30,21 +32,30 @@
   --ps-accent: var(--hakiaura-accent);
   --ps-accent-bright: var(--hakiaura-selected-accent);
   --ps-gold: var(--hakiaura-gold);
+  --ps-active-el: var(--hakiaura-selected-accent);
+  --ps-active-el-rgb: var(--hakiaura-accent-rgb);
   --ps-tile-shadow-tight: var(--hakiaura-ps-tile-shadow-tight);
   --ps-tile-shadow-soft: var(--hakiaura-ps-tile-shadow-soft);
   --ps-tile-edge-highlight: var(--hakiaura-ps-tile-edge-highlight);
   --ps-tile-edge-side: var(--hakiaura-ps-tile-edge-side);
   --ps-sheen-top: var(--hakiaura-ps-sheen-top);
   --ps-sheen-bot: var(--hakiaura-ps-sheen-bot);
+  --ps-dormant-bg: var(--hakiaura-ps-dormant-bg);
+  --ps-dormant-border: var(--hakiaura-ps-dormant-border);
+  --ps-spotlight-core: var(--hakiaura-ps-spotlight-core);
+  --ps-tile-radius: 8px;
+  --ps-font-sym: "Young Serif", Georgia, "Times New Roman", serif;
+  --ps-font-display: "Young Serif", Georgia, "Times New Roman", serif;
+  --ps-font-mono: "OpenSI Mono", var(--hakiaura-typo-font-stats, "Maple Mono NF CN", ui-monospace, monospace);
 
   position: fixed;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(740px, calc(100vw - 32px));
+  width: min(830px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   height: auto;
-  max-height: min(780px, calc(100vh - 48px));
+  max-height: min(790px, calc(100vh - 44px));
   z-index: 10041;
   background: var(--ps-bg);
   backdrop-filter: var(--hakiaura-glass-modal-blur);
@@ -59,7 +70,17 @@
   box-sizing: border-box;
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   opacity: 0;
-  animation: hakiauraPsPopIn 180ms var(--hakiaura-ease-spring) forwards;
+  animation: hakiauraPsPopIn 190ms var(--hakiaura-ease-spring) forwards;
+}
+
+.hakiaura-ps-drawer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(520px 220px at 52% 0%, color-mix(in srgb, var(--ps-active-el) 13%, transparent), transparent 70%);
+  transition: background 260ms ease;
 }
 
 @keyframes hakiauraPsPopIn {
@@ -68,11 +89,28 @@
 }
 
 .hakiaura-ps-header {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px 8px;
-  gap: 8px;
+  padding: 13px 18px 8px;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.hakiaura-ps-head-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hakiaura-ps-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   flex-shrink: 0;
 }
 
@@ -80,16 +118,27 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 22px;
   color: var(--ps-text);
 }
 
+.hakiaura-ps-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--ps-active-el);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ps-active-el) 78%, transparent);
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+
 .hakiaura-ps-hint {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--ps-text-var);
+  font-family: var(--ps-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ps-text-muted);
 }
 
 .hakiaura-ps-close {
@@ -114,116 +163,315 @@
 }
 
 .hakiaura-ps-body {
+  position: relative;
+  z-index: 2;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 16px 14px;
+  padding: 4px 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
 .hakiaura-ps-tabs {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-outline-var);
   align-items: center;
-  flex-shrink: 0;
 }
 
 .hakiaura-ps-chip {
-  height: 29px;
-  padding: 0 12px;
+  height: 25px;
+  padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid var(--ps-outline-var);
+  border: 0;
   background: transparent;
-  color: var(--ps-text-var);
-  font-size: 12px;
+  color: var(--ps-text-muted);
+  font-size: 11.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
 }
 
 .hakiaura-ps-chip:hover {
-  background: var(--ps-surface-high);
+  background: var(--ps-hover);
   color: var(--ps-text);
 }
 
 .hakiaura-ps-chip.is-active {
-  border-color: var(--ps-accent);
   color: var(--ps-text);
-  background: color-mix(in srgb, var(--ps-accent) 14%, transparent);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--ps-accent) 18%, var(--ps-surface-container));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ps-accent-bright) 34%, transparent);
 }
 
-/* Periodic Table Stage & 18x6 Grid */
+/* Periodic Table Stage, Pointer Spotlight & 18x6 Grid */
 .hakiaura-ps-stage {
+  position: relative;
   background: var(--ps-surface);
   border: 1px solid var(--ps-outline-var);
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
-  border-radius: var(--hakiaura-radius-md);
-  padding: 13px 12px 10px;
+  border-radius: 14px;
+  padding: 14px 13px 11px;
   box-sizing: border-box;
+  overflow: hidden;
+  --ps-mx: -400px;
+  --ps-my: -400px;
+  --ps-spot-o: 0;
+}
+
+.hakiaura-ps-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ps-text) 7%, transparent) 1px, transparent 0);
+  background-size: 18px 18px;
+  opacity: 0.52;
+}
+
+.hakiaura-ps-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--ps-spot-o);
+  transition: opacity 240ms ease;
+  background: radial-gradient(
+    210px circle at var(--ps-mx) var(--ps-my),
+    var(--ps-spotlight-core) 0%,
+    transparent 72%
+  );
+  z-index: 1;
 }
 
 .hakiaura-ps-grid {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(18, minmax(0, 1fr));
   grid-template-rows: repeat(6, auto);
-  gap: 5px 4px;
+  gap: 5px 4.5px;
   align-items: stretch;
 }
 
+/* Live Holographic Saddle (Cols 3..13, Rows 1..4) */
 .hakiaura-ps-saddle {
   grid-column: 3 / 13;
   grid-row: 1 / 4;
-  padding: 4px 14px 6px 16px;
+  position: relative;
+  margin: 0 8px 4px 10px;
+  padding: 6px 12px 8px 14px;
+  border-radius: 11px;
+  display: grid;
+  grid-template-columns: 1fr 118px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(240px 140px at 84% 52%, color-mix(in srgb, var(--ps-active-el) 16%, transparent), transparent 72%),
+    linear-gradient(120deg, color-mix(in srgb, var(--ps-active-el) 5%, transparent) 0%, transparent 65%);
+  border: 1px solid color-mix(in srgb, var(--ps-active-el) 20%, var(--ps-outline-var));
+  transition: border-color 220ms ease, background 240ms ease;
+}
+
+.hakiaura-ps-saddle-watermark {
+  position: absolute;
+  right: 8px;
+  bottom: -10px;
+  font-family: var(--ps-font-sym);
+  font-size: 90px;
+  font-weight: 400;
+  line-height: 0.84;
+  letter-spacing: -0.04em;
+  color: color-mix(in srgb, var(--ps-active-el) 5.5%, transparent);
+  pointer-events: none;
+  user-select: none;
+  transition: color 220ms ease;
+}
+
+.hakiaura-ps-saddle-info {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 3px;
   min-width: 0;
-  pointer-events: none;
 }
 
 .hakiaura-ps-eyebrow {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
+  font-family: var(--ps-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: var(--ps-accent-bright);
+  color: var(--ps-active-el);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hakiaura-ps-eyebrow-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--ps-active-el);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ps-active-el) 80%, transparent);
+  flex-shrink: 0;
 }
 
 .hakiaura-ps-board-title {
-  margin: 4px 0 0;
-  font-size: clamp(24px, 4vw, 36px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  margin: 2px 0 0;
+  font-family: var(--ps-font-display);
+  font-size: clamp(22px, 2.9vw, 30px);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
   color: var(--ps-text);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hakiaura-ps-saddle-specs {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-family: var(--ps-font-mono);
+  font-size: 10px;
+}
+
+.hakiaura-ps-spec-tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ps-active-el) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ps-active-el) 26%, transparent);
+  color: var(--ps-text);
+  line-height: 1.3;
+}
+
+.hakiaura-ps-spec-badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hakiaura-ps-spec-badge.is-new {
+  background: color-mix(in srgb, var(--ps-gold) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ps-gold) 42%, transparent);
+  color: var(--ps-gold);
+}
+
+.hakiaura-ps-spec-badge.is-locked {
+  background: var(--ps-surface-highest);
+  border: 1px solid var(--ps-outline-var);
+  color: var(--ps-text-muted);
 }
 
 .hakiaura-ps-legend {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--ps-text-var);
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--ps-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* Animated Bohr Atom SVG inside Saddle */
+.hakiaura-ps-atom-box {
+  position: relative;
+  z-index: 2;
+  width: 114px;
+  height: 114px;
+  display: grid;
+  place-items: center;
+}
+
+.hakiaura-ps-atom-svg {
+  width: 114px;
+  height: 114px;
+  overflow: visible;
+}
+
+.hakiaura-ps-orbit-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ps-active-el) 34%, transparent);
+  stroke-width: 0.9;
+  stroke-dasharray: 2.5 2.5;
+}
+
+.hakiaura-ps-orbit-group {
+  transform-origin: 60px 60px;
+  animation: hakiauraPsOrbitSpin var(--orbit-dur, 12s) linear infinite;
+}
+
+@keyframes hakiauraPsOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.hakiaura-ps-nucleus-halo {
+  fill: color-mix(in srgb, var(--ps-active-el) 20%, transparent);
+  transform-origin: 60px 60px;
+  animation: hakiauraPsNucleusBreath 3s ease-in-out infinite;
+}
+
+@keyframes hakiauraPsNucleusBreath {
+  0%, 100% { transform: scale(1); opacity: 0.72; }
+  50% { transform: scale(1.16); opacity: 1; }
+}
+
+.hakiaura-ps-nucleus-core {
+  fill: var(--ps-active-el);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ps-active-el) 72%, transparent));
+}
+
+.hakiaura-ps-electron {
+  fill: var(--ps-active-el);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ps-active-el) 78%, transparent));
+}
+
+.hakiaura-ps-nucleus-label {
+  font-family: var(--ps-font-sym);
+  font-size: 9.5px;
+  font-weight: 400;
+  fill: var(--hakiaura-ps-nucleus-ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Element Tiles — Levitation Crystal Vitrine */
 :where(.hakiaura-ps-tile) {
   --tile-bg: transparent;
   --tile-edge-lip: var(--ps-surface);
   --tile-num-ink: var(--ps-text-disable);
   --tile-symbol-ink: var(--ps-text-disable);
   --tile-pip: var(--foreground);
+  --tile-accent: var(--ps-accent-bright);
+  --tile-accent-rgb: var(--hakiaura-accent-rgb);
 }
 
 .hakiaura-ps-tile {
   aspect-ratio: 1 / 1.12;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--ps-tile-radius);
   padding: 0;
   margin: 0;
   position: relative;
@@ -233,12 +481,30 @@
   box-sizing: border-box;
   user-select: none;
   background: transparent;
-  transition: transform 130ms var(--hakiaura-ease-smooth), opacity 150ms ease, box-shadow 130ms ease;
+  transition:
+    transform 180ms var(--hakiaura-ease-spring),
+    opacity 160ms ease,
+    box-shadow 190ms ease,
+    background-color 160ms ease;
 }
 
 .hakiaura-ps-tile.is-dormant {
-  box-shadow: inset 0 0 0 1px var(--ps-outline-var);
+  background: var(--ps-dormant-bg);
+  box-shadow: inset 0 0 0 1px var(--ps-dormant-border);
   cursor: default;
+}
+
+.hakiaura-ps-tile.is-dormant.is-near {
+  background: color-mix(in srgb, var(--ps-active-el) calc(var(--ps-near, 0) * 8%), var(--ps-dormant-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ps-active-el) calc(var(--ps-near, 0) * 44%), var(--ps-dormant-border));
+}
+
+.hakiaura-ps-tile.is-dormant.is-near .hakiaura-ps-sym {
+  color: color-mix(in srgb, var(--ps-text) calc(var(--ps-near, 0) * 58%), var(--ps-text-disable));
+}
+
+.hakiaura-ps-tile.is-dormant.is-near .hakiaura-ps-num {
+  color: color-mix(in srgb, var(--ps-text-var) calc(var(--ps-near, 0) * 52%), var(--ps-text-disable));
 }
 
 .hakiaura-ps-tile.is-faded-row {
@@ -247,16 +513,17 @@
   pointer-events: none;
 }
 
-.hakiaura-ps-tile.is-launched,
-.hakiaura-ps-swatch.is-launched {
+.hakiaura-ps-tile.is-launched {
+  cursor: pointer;
+  overflow: hidden;
   background-color: var(--tile-bg);
-  background-image: linear-gradient(155deg, var(--ps-sheen-top), transparent 46%, var(--ps-sheen-bot));
+  background-image: linear-gradient(150deg, var(--ps-sheen-top) 0%, transparent 48%, var(--ps-sheen-bot) 100%);
   box-shadow:
     inset 0 1px 0 var(--ps-tile-edge-highlight),
     inset 1px 0 0 var(--ps-tile-edge-side),
     inset 0 -2px 0 var(--tile-edge-lip),
-    0 2px 3px var(--ps-tile-shadow-tight),
-    2px 4px 8px -1px var(--ps-tile-shadow-soft);
+    inset 0 0 0 1px color-mix(in srgb, var(--tile-accent) 32%, transparent),
+    0 3px 8px -2px var(--ps-tile-shadow-tight);
 }
 
 /* Zero-specificity fallback for Helium tile before sidecar reloads compiled theme tokens */
@@ -265,11 +532,23 @@
   --tile-edge-lip: color-mix(in srgb, var(--hakiaura-important) 12%, var(--hakiaura-canvas));
   --tile-symbol-ink: color-mix(in srgb, var(--hakiaura-important) 76%, var(--foreground));
   --tile-num-ink: color-mix(in srgb, var(--hakiaura-important) 66%, var(--muted-foreground));
+  --tile-accent: var(--hakiaura-important);
   --tile-pip: var(--foreground);
 }
 
-.hakiaura-ps-tile.is-launched {
-  cursor: pointer;
+.hakiaura-ps-tile.is-launched::before {
+  content: "";
+  position: absolute;
+  inset: -42%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(var(--hakiaura-highlight-rgb), 0.28) 50%,
+    transparent 62%
+  );
+  transform: translateX(-125%) rotate(8deg);
+  pointer-events: none;
+  opacity: 0;
 }
 
 .hakiaura-ps-tile.is-launched.is-preview-only {
@@ -277,45 +556,71 @@
   cursor: not-allowed;
 }
 
-.hakiaura-ps-tile.is-launched:not(.is-preview-only):hover {
-  transform: translateY(-2px);
-  z-index: 3;
+.hakiaura-ps-tile.is-launched:not(.is-preview-only):hover,
+.hakiaura-ps-tile.is-launched.is-previewing {
+  transform: translateY(-2.5px) scale(1.045);
+  z-index: 4;
+  box-shadow:
+    inset 0 1px 0 var(--ps-tile-edge-highlight),
+    inset 0 -2px 0 var(--tile-edge-lip),
+    inset 0 0 0 1px color-mix(in srgb, var(--tile-accent) 68%, transparent),
+    0 8px 18px -4px color-mix(in srgb, var(--tile-accent) 40%, var(--ps-tile-shadow-tight)),
+    0 0 16px -3px color-mix(in srgb, var(--tile-accent) 32%, transparent);
 }
 
 .hakiaura-ps-tile.is-launched:not(.is-preview-only):active {
   transform: translateY(0.5px) scale(0.97);
 }
 
-.hakiaura-ps-tile.is-launched.is-selected,
-.hakiaura-ps-tile.is-launched.is-pinned {
-  outline: 2px solid var(--ps-accent-bright);
-  outline-offset: 2px;
-  transform: translateY(-1px);
-  z-index: 2;
+/* Selected Crystal Levitation: neon under-pool glow + holographic glass sweep, ZERO ugly outline! */
+.hakiaura-ps-tile.is-launched.is-selected {
+  transform: translateY(-3.5px) scale(1.055);
+  z-index: 5;
+  box-shadow:
+    inset 0 1.5px 0 rgba(var(--hakiaura-highlight-rgb), 0.56),
+    inset 0 -3px 0 color-mix(in srgb, var(--tile-accent) 82%, rgba(var(--hakiaura-highlight-rgb), 1)),
+    inset 0 0 0 1px color-mix(in srgb, var(--tile-accent) 56%, transparent),
+    0 10px 22px -3px color-mix(in srgb, var(--tile-accent) 62%, transparent),
+    0 3px 8px -1px var(--ps-tile-shadow-tight);
+}
+
+.hakiaura-ps-tile.is-launched.is-selected::before {
+  opacity: 1;
+  animation: hakiauraPsSheen 3.8s ease-in-out infinite;
+}
+
+@keyframes hakiauraPsSheen {
+  0%, 60% { transform: translateX(-125%) rotate(8deg); }
+  100% { transform: translateX(135%) rotate(8deg); }
 }
 
 .hakiaura-ps-num {
   position: absolute;
-  top: 3px;
-  left: 4px;
-  font-size: 8.5px;
+  top: 3.5px;
+  left: 4.5px;
+  font-family: var(--ps-font-mono);
+  font-size: 8px;
   font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--tile-num-ink);
+  transition: color 150ms ease;
 }
 
 .hakiaura-ps-sym {
-  font-size: clamp(11px, 1.4vw, 16px);
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-family: var(--ps-font-sym);
+  font-size: clamp(12px, 1.45vw, 17px);
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 1;
   padding-top: 6px;
   color: var(--tile-symbol-ink);
+  transition: color 150ms ease;
 }
 
 .hakiaura-ps-tile.is-range-placeholder .hakiaura-ps-sym {
-  font-size: 8.5px;
+  font-family: var(--ps-font-mono);
+  font-size: 7.5px;
   font-weight: 500;
   padding-top: 0;
 }
@@ -323,88 +628,88 @@
 .hakiaura-ps-pip {
   position: absolute;
   top: 4px;
-  right: 4px;
+  right: 4.5px;
   width: 4px;
   height: 4px;
   border-radius: 9999px;
-  background: var(--tile-pip);
-  opacity: 0.85;
+  background: var(--tile-accent);
+  opacity: 0.72;
+  transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .hakiaura-ps-tile.is-selected .hakiaura-ps-pip {
-  width: 5px;
-  height: 5px;
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 1.5px;
+  transform: rotate(45deg);
   background: var(--ps-gold);
-  box-shadow: 0 0 6px rgba(var(--hakiaura-gold-rgb), 0.70);
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(var(--hakiaura-gold-rgb), 0.78);
 }
 
-/* Preview Detail Card */
+/* Reactor Effort Control Strip */
 .hakiaura-ps-preview {
   background: var(--ps-surface-container);
-  border: 1px solid var(--ps-outline-var);
+  border: 1px solid color-mix(in srgb, var(--ps-active-el) 22%, var(--ps-outline-var));
+  border-left: 3px solid var(--ps-active-el);
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
-  border-radius: 10px;
-  min-height: 118px;
-  padding: 11px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  box-sizing: border-box;
-}
-
-.hakiaura-ps-preview-row {
+  border-radius: 11px;
+  min-height: 68px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
-  min-width: 0;
-}
-
-.hakiaura-ps-swatch {
-  width: 38px;
-  height: 42px;
-  border-radius: 4px;
-  flex-shrink: 0;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   box-sizing: border-box;
+  transition: border-color 200ms ease;
 }
 
-.hakiaura-ps-swatch .hakiaura-ps-num {
-  font-size: 8.5px;
-}
-
-.hakiaura-ps-swatch .hakiaura-ps-sym {
-  font-size: 15px;
-  padding-top: 4px;
-}
-
-.hakiaura-ps-preview-details {
-  flex: 1 1 auto;
+.hakiaura-ps-ctrl-desc {
+  flex: 1 1 300px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
+.hakiaura-ps-ctrl-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-family: var(--ps-font-mono);
+  font-size: 10.5px;
+  color: var(--ps-text-muted);
+}
+
+.hakiaura-ps-ctrl-state {
+  color: var(--ps-active-el);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.hakiaura-ps-ctrl-sep {
+  opacity: 0.5;
+}
+
 .hakiaura-ps-preview-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .hakiaura-ps-preview-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--ps-text);
 }
 
 .hakiaura-ps-preview-slug {
-  font-size: 11.5px;
-  color: var(--ps-text-var);
-  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, "Maple Mono NF CN", ui-monospace, monospace));
+  font-size: 11px;
+  color: var(--ps-text-muted);
+  font-family: var(--ps-font-mono);
 }
 
 .hakiaura-ps-badge {
@@ -412,8 +717,8 @@
   align-items: center;
   padding: 1px 7px;
   border-radius: 999px;
-  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, "Maple Mono NF CN", ui-monospace, monospace));
-  font-size: 11px;
+  font-family: var(--ps-font-mono);
+  font-size: 10.5px;
   font-weight: 500;
   background: var(--ps-surface-highest);
   color: var(--ps-text-var);
@@ -434,9 +739,17 @@
 
 .hakiaura-ps-preview-desc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12.2px;
   line-height: 1.45;
   color: var(--ps-text-var);
+}
+
+.hakiaura-ps-effort-rack {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .hakiaura-ps-effort-row {
@@ -444,52 +757,156 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding-top: 4px;
+  padding-top: 5px;
   border-top: 1px solid var(--ps-outline-var);
 }
 
 .hakiaura-ps-effort-lbl {
-  font-size: 11.5px;
-  color: var(--ps-text-var);
+  font-family: var(--ps-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ps-text-muted);
   margin-right: 2px;
 }
 
 .hakiaura-ps-effort-btn {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: var(--hakiaura-radius-xs);
-  border: 1px solid var(--ps-outline);
-  background: transparent;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ps-outline-var);
+  background: var(--ps-surface);
   color: var(--ps-text-var);
   font-size: 11.5px;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.hakiaura-ps-effort-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+}
+
+.hakiaura-ps-effort-bars i {
+  width: 2.2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.34;
+  display: block;
 }
 
 .hakiaura-ps-effort-btn:hover {
-  background: var(--ps-hover);
+  border-color: color-mix(in srgb, var(--ps-active-el) 48%, transparent);
+  background: var(--ps-surface-high);
   color: var(--ps-text);
 }
 
 .hakiaura-ps-effort-btn.is-active {
-  border-color: var(--ps-accent-bright);
-  background: color-mix(in srgb, var(--ps-accent) 18%, transparent);
+  border-color: var(--ps-active-el);
+  background: color-mix(in srgb, var(--ps-active-el) 18%, var(--ps-surface-container));
   color: var(--ps-text);
   font-weight: 600;
+  box-shadow: 0 0 12px -3px color-mix(in srgb, var(--ps-active-el) 50%, transparent);
 }
 
-/* Fallback & Category List Cards */
-.hakiaura-ps-other-title {
-  font-size: 11.5px;
+.hakiaura-ps-effort-btn.is-active .hakiaura-ps-effort-bars i {
+  background: var(--ps-active-el);
+  opacity: 1;
+}
+
+/* Compact Other Models Dock (Periodic Tab Footer) */
+.hakiaura-ps-other-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hakiaura-ps-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--ps-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ps-text-muted);
+}
+
+.hakiaura-ps-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 7px;
+}
+
+.hakiaura-ps-dock-card {
+  border: 1px solid var(--ps-outline-var);
+  background: var(--ps-surface-container);
+  border-radius: 9px;
+  padding: 8px 11px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.hakiaura-ps-dock-card:hover {
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 46%, transparent);
+  background: var(--ps-surface-high);
+  transform: translateY(-1px);
+}
+
+.hakiaura-ps-dock-card.is-selected {
+  border-color: var(--hakiaura-model-dot, var(--ps-accent-bright));
+  background: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent)) 12%, var(--ps-surface-container));
+}
+
+.hakiaura-ps-fam-dot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--hakiaura-model-dot, var(--ps-accent-bright));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 52%, transparent);
+  flex-shrink: 0;
+}
+
+.hakiaura-ps-dock-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hakiaura-ps-dock-meta b {
+  font-size: 12px;
   font-weight: 600;
-  color: var(--ps-text-var);
-  margin: 2px 0 6px;
+  color: var(--ps-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+.hakiaura-ps-dock-meta span {
+  font-family: var(--ps-font-mono);
+  font-size: 10px;
+  color: var(--ps-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Category List Cards (All / Claude / Orchestrator Tabs) */
 .hakiaura-ps-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
   gap: 8px;
 }
 
@@ -506,14 +923,14 @@
 }
 
 .hakiaura-ps-list-card:hover {
-  border-color: var(--ps-outline);
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-outline)) 48%, transparent);
   background: var(--ps-surface-high);
   transform: translateY(-1px);
 }
 
 .hakiaura-ps-list-card.is-selected {
-  border-color: var(--ps-accent-bright);
-  background: color-mix(in srgb, var(--ps-accent) 10%, var(--ps-surface-container));
+  border-color: var(--hakiaura-model-dot, var(--ps-accent-bright));
+  background: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent)) 11%, var(--ps-surface-container));
 }
 
 /* ============================================================================
