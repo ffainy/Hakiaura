@@ -4,6 +4,11 @@
 
   const SETTINGS_HOST_ATTR = 'data-hakiaura-settings-host';
   const SETTINGS_FULL_ATTR = 'data-hakiaura-settings-fullpage';
+  const FIELD_SHELL_ATTR = 'data-hakiaura-field-shell';
+  const FIELD_INNER_ATTR = 'data-hakiaura-field-inner';
+  const COMPOSITE_INPUT_SEL =
+    ':is([data-hakiaura-settings-host="1"], .settings-modal-container, [data-testid="settings-main-scroller"], [role="dialog"]:not(.agy-overlay), [data-base-ui-portal]) ' +
+    'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]):not(.hakiaura-own-input)';
 
   // ── 1. Settings Dialog & Full-Page Detector ───────────────────────────────
   const isSettingsDialog = (dlg) => {
@@ -46,6 +51,45 @@
     }
   };
 
+  // ── 1b. Composite Input Shell Detector (non-.agy-field bordered wrappers) ──
+  const syncCompositeFields = () => {
+    if (Hakiaura.destroyed) return;
+    const inputs = document.querySelectorAll(COMPOSITE_INPUT_SEL);
+    for (let i = 0; i < inputs.length; i += 1) {
+      const input = inputs[i];
+      if (!input || Hakiaura.isOwnNode(input)) continue;
+      if (input.getAttribute(FIELD_INNER_ATTR) === '1' && input.closest(`[${FIELD_SHELL_ATTR}="1"]`)) {
+        continue;
+      }
+      const inputRect = input.getBoundingClientRect();
+      if (inputRect.width <= 0 || inputRect.height <= 0) continue;
+
+      let cur = input.parentElement;
+      for (let depth = 0; depth < 3 && cur && cur !== document.body; depth += 1, cur = cur.parentElement) {
+        if (Hakiaura.isOwnNode(cur)) break;
+        if (cur.matches('.agy-card, .bg-card, .divide-y, [role="dialog"], form, [data-testid="settings-main-scroller"]')) {
+          break;
+        }
+        let isShell = cur.classList.contains('agy-field');
+        if (!isShell) {
+          if (cur.querySelectorAll('input:not([type="hidden"])').length !== 1) continue;
+          const curRect = cur.getBoundingClientRect();
+          if (curRect.height <= 0 || curRect.height > 48 || (curRect.height - inputRect.height) > 24) continue;
+          if (curRect.width <= 0 || (curRect.width - inputRect.width) > 96) continue;
+          const cs = getComputedStyle(cur);
+          const hasBorder = parseFloat(cs.borderTopWidth) > 0 && parseFloat(cs.borderBottomWidth) > 0;
+          const hasRing = Boolean(cs.boxShadow && cs.boxShadow !== 'none' && /0px\s+0px\s+0px\s+[12]px|inset/i.test(cs.boxShadow));
+          isShell = hasBorder || hasRing;
+        }
+        if (isShell) {
+          cur.setAttribute(FIELD_SHELL_ATTR, '1');
+          input.setAttribute(FIELD_INNER_ATTR, '1');
+          break;
+        }
+      }
+    }
+  };
+
   // ── 2. Windows Title Bar Overlay (WCO) Theme Color Sync ───────────────────
   let lastOverlaySig = '';
   const syncTitleBarOverlay = () => {
@@ -71,6 +115,7 @@
 
   Hakiaura.subscribeSync(() => {
     syncSettingsHosts();
+    syncCompositeFields();
     syncTitleBarOverlay();
   });
 
@@ -78,5 +123,7 @@
     unsubTheme();
     document.querySelectorAll(`[${SETTINGS_HOST_ATTR}]`).forEach((el) => el.removeAttribute(SETTINGS_HOST_ATTR));
     document.querySelectorAll(`[${SETTINGS_FULL_ATTR}]`).forEach((el) => el.removeAttribute(SETTINGS_FULL_ATTR));
+    document.querySelectorAll(`[${FIELD_SHELL_ATTR}]`).forEach((el) => el.removeAttribute(FIELD_SHELL_ATTR));
+    document.querySelectorAll(`[${FIELD_INNER_ATTR}]`).forEach((el) => el.removeAttribute(FIELD_INNER_ATTR));
   });
 })();

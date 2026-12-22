@@ -119,7 +119,7 @@ html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-
   border-color: var(--hakiaura-border-strong) !important;
 }
 
-html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) .border-border {
+html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) .border-border:not(.agy-field):not([data-hakiaura-field-shell="1"]) {
   border-color: var(--hakiaura-border-subtle) !important;
 }
 

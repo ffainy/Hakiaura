@@ -105,14 +105,15 @@ html[data-hakiaura] body .agy-button:is(.agy-button-icon, .agy-button-icon-sm):n
 /* ----------------------------------------------------------------------------
    2. Form Controls (Fields, Textareas, Select Triggers, Switches, ToggleGroups)
    ---------------------------------------------------------------------------- */
-html[data-hakiaura] body :is(
+html[data-hakiaura] body :where(
   input.agy-field,
   div.agy-field,
+  [data-hakiaura-field-shell="1"],
   textarea.agy-textarea,
   .agy-select-trigger,
-  [data-base-ui-portal] input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], :not([type])):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]),
-  [role="dialog"]:not(.agy-overlay) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]):not(.hakiaura-own-input),
-  [data-hakiaura-settings-host="1"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea):not([data-testid="settings-search-input"])
+  [data-base-ui-portal] input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], :not([type])):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]):not(.agy-field *):not([data-hakiaura-field-inner="1"]):not(.bg-transparent):not(.border-0):not(.border-none),
+  [role="dialog"]:not(.agy-overlay) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]):not(.hakiaura-own-input):not(.agy-field *):not([data-hakiaura-field-inner="1"]):not(.bg-transparent):not(.border-0):not(.border-none),
+  [data-hakiaura-settings-host="1"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea):not([data-testid="settings-search-input"]):not(.agy-field *):not([data-hakiaura-field-inner="1"]):not(.bg-transparent):not(.border-0):not(.border-none)
 ) {
   background: var(--hakiaura-field-bg) !important;
   border: 1px solid var(--hakiaura-border-subtle) !important;
@@ -155,19 +156,24 @@ html[data-hakiaura] body :is([role="dialog"], [data-hakiaura-settings-host="1"])
   box-shadow: 0 1px 4px rgba(var(--hakiaura-shadow-rgb), 0.35);
 }
 
-html[data-hakiaura] body div.agy-field input {
+html[data-hakiaura] body :is(.agy-field, [data-hakiaura-field-shell="1"]) :is(input, textarea),
+html[data-hakiaura] body :is(.agy-field, [data-hakiaura-field-shell="1"]) :is(input, textarea):is(:focus, :focus-visible),
+html[data-hakiaura] body [data-hakiaura-field-inner="1"],
+html[data-hakiaura] body [data-hakiaura-field-inner="1"]:is(:focus, :focus-visible) {
   background: transparent !important;
   border: none !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
   outline: none !important;
 }
 
-html[data-hakiaura] body :is(
+html[data-hakiaura] body :where(
   input.agy-field,
   textarea.agy-textarea,
-  [data-base-ui-portal] input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], :not([type])):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"])
+  [data-base-ui-portal] input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="password"], [type="number"], :not([type])):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]):not(.agy-field *):not([data-hakiaura-field-inner="1"]):not(.bg-transparent):not(.border-0):not(.border-none),
+  [data-hakiaura-settings-host="1"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), textarea):not([data-testid="settings-search-input"]):not(.agy-field *):not([data-hakiaura-field-inner="1"]):not(.bg-transparent):not(.border-0):not(.border-none)
 ):focus,
-html[data-hakiaura] body div.agy-field:focus-within,
+html[data-hakiaura] body :is(.agy-field, [data-hakiaura-field-shell="1"]):focus-within,
 html[data-hakiaura] body .agy-select-trigger:is(:focus-visible, [aria-expanded="true"], [data-popup-open]) {
   border-color: color-mix(in srgb, var(--hakiaura-accent) 58%, transparent) !important;
   box-shadow:

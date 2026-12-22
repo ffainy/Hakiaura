@@ -218,6 +218,8 @@ html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-s
 html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] {
   position: relative !important;
   overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
   height: 28px !important;
   padding: 0 var(--hakiaura-space-2) !important;
   gap: var(--hakiaura-space-2) !important;
@@ -305,6 +307,7 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] [data-testid="model-selector-tri
 
 /* Host brand logo SVG inside model capsule */
 html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] > svg:not(:last-of-type) {
+  display: block !important;
   width: 14.5px !important;
   height: 14.5px !important;
   flex-shrink: 0 !important;
@@ -316,6 +319,8 @@ html[data-hakiaura][data-hakiaura-scheme="dark"] [data-testid="model-selector-tr
 
 /* Trailing chevron */
 html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] > svg:last-of-type {
+  display: block !important;
+  flex-shrink: 0 !important;
   color: var(--muted-foreground) !important;
   opacity: 0.65 !important;
   margin-left: -1px !important;
@@ -329,11 +334,13 @@ html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-s
 }
 
 .hakiaura-model-orch-pill {
+  box-sizing: border-box;
   height: 20px;
   padding: 0 var(--hakiaura-space-2);
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--hakiaura-space-1);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 9.5px;
@@ -352,6 +359,12 @@ html[data-hakiaura-scheme="light"] .hakiaura-model-orch-pill {
   background: linear-gradient(145deg, rgba(var(--hakiaura-gold-rgb), 0.22), rgba(var(--hakiaura-gold-rgb), 0.09));
 }
 
+.hakiaura-model-orch-pill > span {
+  display: block;
+  text-box: trim-both cap alphabetic;
+  margin-right: -0.06em;
+}
+
 .hakiaura-model-orch-svg {
   width: 11px;
   height: 11px;
@@ -362,6 +375,7 @@ html[data-hakiaura-scheme="light"] .hakiaura-model-orch-pill {
 .hakiaura-model-display {
   display: inline-flex;
   align-items: center;
+  height: 100%;
   gap: var(--hakiaura-space-2);
   min-width: 0;
   overflow: hidden;
@@ -383,6 +397,8 @@ html[data-hakiaura-scheme="light"] .hakiaura-model-orch-pill {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+  padding-block: 3px;
 }
 
 .hakiaura-model-eff-sep {
@@ -427,8 +443,11 @@ html[data-hakiaura-scheme="light"] .hakiaura-model-gems i.is-lit {
 }
 
 .hakiaura-model-ctx {
+  display: block;
   font-size: 10px;
   font-weight: 500;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
   flex-shrink: 0;
@@ -744,7 +763,11 @@ html[data-hakiaura] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg
   width: 32px !important;
   height: 32px !important;
   min-width: 32px !important;
+  padding: 0 !important;
   margin-left: var(--hakiaura-space-2) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   color: var(--foreground) !important;
   background:
     radial-gradient(circle at 50% 88%, rgba(var(--hakiaura-model-dot-rgb), 0.28), transparent 68%),
@@ -759,6 +782,12 @@ html[data-hakiaura] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg
     color 160ms ease,
     box-shadow 200ms ease,
     transform 130ms var(--hakiaura-ease-spring) !important;
+}
+
+/* Optical centroid compensation for asymmetric bars + top-right sparkle glyph */
+html[data-hakiaura] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600) > :not(.sr-only) {
+  display: block !important;
+  translate: -1.5px 2px !important;
 }
 
 html[data-hakiaura][data-hakiaura-scheme="light"] .agy-composer-footer [data-testid="voice-live-pill"]:not(.bg-red-600) {
