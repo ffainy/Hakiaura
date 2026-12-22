@@ -88,7 +88,7 @@
         const hit = groups.find((g) => /\bargon\b/.test(normalizeName(g.displayName || g.name)));
         if (hit) return hit;
       }
-      if (/\b(gemini|orchestrator|neon|carbon|hydrogen)\b/.test(activeNorm)) {
+      if (/\b(gemini|orchestrator|neon|carbon|hydrogen|helium)\b/.test(activeNorm)) {
         const hit = groups.find((g) => {
           const n = normalizeName(g.displayName || g.name);
           return /\bgemini\b/.test(n) && !/\bargon\b/.test(n);

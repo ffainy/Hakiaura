@@ -387,12 +387,12 @@ export const ZONE_DEFINITIONS = [
   // --- Left Sidebar ---
   {
     path: 'sidebar.navButtons',
-    description: '左侧栏顶部主按钮（New Conversation / Automations / Plugins）',
+    description: '左侧栏顶部主按钮与插件入口（New Conversation / Automations / Plugins / MCP Apps）',
     selectors: [
-      'html body [data-testid="sidebar-navigation-items"] :is([data-testid="new-conversation-button"], [data-testid="automations-button"], [data-testid="plugins-button"])',
-      'html body [data-testid="sidebar-navigation-items"] :is([data-testid="new-conversation-button"], [data-testid="automations-button"], [data-testid="plugins-button"]) > span.truncate',
+      'html body [data-testid="sidebar-navigation-items"] :is([data-testid="new-conversation-button"], [data-testid="automations-button"], [data-testid="plugins-button"], [data-testid="plugin-sidebar-mcp-app-item"], [data-testid="plugin-sidebar-item"])',
+      'html body [data-testid="sidebar-navigation-items"] :is([data-testid="new-conversation-button"], [data-testid="automations-button"], [data-testid="plugins-button"], [data-testid="plugin-sidebar-mcp-app-item"], [data-testid="plugin-sidebar-item"]) > span.truncate',
     ],
-    inspectSelector: '[data-testid="sidebar-navigation-items"] [data-testid="new-conversation-button"] > span.truncate',
+    inspectSelector: '[data-testid="sidebar-navigation-items"] :is([data-testid="plugin-sidebar-mcp-app-item"], [data-testid="new-conversation-button"]) > span.truncate',
   },
   {
     path: 'sidebar.navShortcuts',
@@ -405,10 +405,12 @@ export const ZONE_DEFINITIONS = [
   },
   {
     path: 'sidebar.sectionHeaders',
-    description: '左侧栏区块标题（如 Projects）',
+    description: '左侧栏区块标题（如 Plugins / Projects）',
     selectors: [
       'html body [data-testid="conversation-list-sidebar"] [data-testid="section-header"]',
       'html body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] :is(h2, span)',
+      'html body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"]',
+      'html body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"] > span.truncate',
     ],
     inspectSelector: '[data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2',
   },
@@ -435,9 +437,9 @@ export const ZONE_DEFINITIONS = [
     description: '左侧栏会话行计数/快捷键徽章与 Show More 按钮',
     selectors: [
       'html body [data-testid="sidebar-row-shortcut-badge"]',
-      'html body [data-testid="conversation-list-sidebar"] button:not([data-testid])',
+      'html body [data-testid="conversation-list-sidebar"] div.pl-5 button:not([data-testid])',
     ],
-    inspectSelector: '[data-testid="sidebar-row-shortcut-badge"], [data-testid="conversation-list-sidebar"] button:not([data-testid])',
+    inspectSelector: '[data-testid="sidebar-row-shortcut-badge"], [data-testid="conversation-list-sidebar"] div.pl-5 button:not([data-testid])',
   },
   {
     path: 'sidebar.footer',

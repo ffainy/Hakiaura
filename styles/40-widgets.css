@@ -212,13 +212,15 @@
   color: var(--ps-text-var);
 }
 
-.hakiaura-ps-tile {
+:where(.hakiaura-ps-tile) {
   --tile-bg: transparent;
   --tile-edge-lip: var(--ps-surface);
   --tile-num-ink: var(--ps-text-disable);
   --tile-symbol-ink: var(--ps-text-disable);
   --tile-pip: var(--foreground);
+}
 
+.hakiaura-ps-tile {
   aspect-ratio: 1 / 1.12;
   border: 0;
   border-radius: 4px;
@@ -255,6 +257,15 @@
     inset 0 -2px 0 var(--tile-edge-lip),
     0 2px 3px var(--ps-tile-shadow-tight),
     2px 4px 8px -1px var(--ps-tile-shadow-soft);
+}
+
+/* Zero-specificity fallback for Helium tile before sidecar reloads compiled theme tokens */
+:where(.hakiaura-ps-theme-helium) {
+  --tile-bg: color-mix(in srgb, var(--hakiaura-important) 20%, var(--hakiaura-canvas));
+  --tile-edge-lip: color-mix(in srgb, var(--hakiaura-important) 12%, var(--hakiaura-canvas));
+  --tile-symbol-ink: color-mix(in srgb, var(--hakiaura-important) 76%, var(--foreground));
+  --tile-num-ink: color-mix(in srgb, var(--hakiaura-important) 66%, var(--muted-foreground));
+  --tile-pip: var(--foreground);
 }
 
 .hakiaura-ps-tile.is-launched {

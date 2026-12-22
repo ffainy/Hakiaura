@@ -32,6 +32,11 @@
       "dark":  { "ink": "#7cdbe3", "dot": "#60ccd8", "aura": "#60ccd8" },
       "light": { "ink": "#256e7d", "dot": "#35899b", "aura": "#4899ab" }
     },
+    "helium": {
+      "label": "Helium",
+      "dark":  { "ink": "#c2bff8", "dot": "#9f9bef", "aura": "#8f8be8" },
+      "light": { "ink": "#564ca8", "dot": "#6c61c4", "aura": "#7b70cf" }
+    },
     "argon": {
       "label": "Argon",
       "dark":  { "ink": "#8ef0c7", "dot": "#64dfa9", "aura": "#64dfa9" },

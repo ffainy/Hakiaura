@@ -42,7 +42,7 @@
     background-color 150ms ease !important;
 }
 
-/* 2.40 Top-Left Application Logo Menu Trigger + Hakimi 4-Point Theme-Gradient Star */
+/* 2.40 Top-Left Application Logo Menu Trigger + Native Antigravity Logo with Theme Accent Glaze */
 html[data-hakiaura] body [data-testid="app-logo-menu-trigger"] {
   border: 1px solid transparent !important;
   border-radius: var(--hakiaura-radius-sm) !important;
@@ -61,27 +61,30 @@ html[data-hakiaura] body [data-testid="app-logo-menu-trigger"]:is(:hover, :focus
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
-/* Replace native AGY logo mark with theme-dyed Hakimi 4-point star (zero DOM intrusion) */
+/* Render native Antigravity logo silhouette with theme dual-accent gradient glaze (zero DOM intrusion) */
 html[data-hakiaura][data-hakiaura-theme] body :is(
   [data-testid="app-logo-menu-trigger"] > svg:first-of-type,
   [data-testid="app-icon-new-conversation-button"] svg
 ) {
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px !important;
-  min-height: 18px !important;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
   flex-shrink: 0 !important;
-  background-color: var(--hakiaura-brand-star-mid) !important;
-  background-image: var(--hakiaura-brand-star-fill) !important;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M12 1.2C13.25 7.45 16.55 10.75 22.8 12C16.55 13.25 13.25 16.55 12 22.8C10.75 16.55 7.45 13.25 1.2 12C7.45 10.75 10.75 7.45 12 1.2Z'/%3E%3C/svg%3E") !important;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M12 1.2C13.25 7.45 16.55 10.75 22.8 12C16.55 13.25 13.25 16.55 12 22.8C10.75 16.55 7.45 13.25 1.2 12C7.45 10.75 10.75 7.45 12 1.2Z'/%3E%3C/svg%3E") !important;
+  background-color: var(--hakiaura-brand-logo-base, var(--hakiaura-gold, currentColor)) !important;
+  background-image: var(
+    --hakiaura-brand-logo-fill,
+    linear-gradient(150deg, var(--hakiaura-gold) 0%, var(--hakiaura-accent-bright) 64%, var(--hakiaura-accent) 100%)
+  ) !important;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cpath fill='black' d='M144.248 149.062C151.748 154.688 162.998 150.938 152.685 140.625C121.748 110.625 128.31 28.125 89.8727 28.125C51.4352 28.125 57.9977 110.625 27.0602 140.625C15.8102 151.875 27.9977 154.688 35.4977 149.062C64.5602 129.375 62.6852 94.6875 89.8727 94.6875C117.06 94.6875 115.185 129.375 144.248 149.062Z'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cpath fill='black' d='M144.248 149.062C151.748 154.688 162.998 150.938 152.685 140.625C121.748 110.625 128.31 28.125 89.8727 28.125C51.4352 28.125 57.9977 110.625 27.0602 140.625C15.8102 151.875 27.9977 154.688 35.4977 149.062C64.5602 129.375 62.6852 94.6875 89.8727 94.6875C117.06 94.6875 115.185 129.375 144.248 149.062Z'/%3E%3C/svg%3E") !important;
   -webkit-mask-position: center !important;
   mask-position: center !important;
   -webkit-mask-size: contain !important;
   mask-size: contain !important;
   -webkit-mask-repeat: no-repeat !important;
   mask-repeat: no-repeat !important;
-  filter: drop-shadow(0 0 4px var(--hakiaura-brand-star-glow)) !important;
+  filter: drop-shadow(0 0 4px var(--hakiaura-brand-logo-glow, var(--hakiaura-brand-star-glow, transparent))) !important;
   transition: transform 180ms var(--hakiaura-ease-spring), filter 180ms ease !important;
 }
 
@@ -94,8 +97,11 @@ html[data-hakiaura] body :is(
 
 html[data-hakiaura] body [data-testid="app-logo-menu-trigger"]:is(:hover, [data-popup-open]) > svg:first-of-type,
 html[data-hakiaura] body [data-testid="app-icon-new-conversation-button"]:hover svg {
-  transform: scale(1.07) !important;
-  filter: drop-shadow(0 0 7px var(--hakiaura-brand-star-glow)) brightness(1.06) !important;
+  transform: scale(1.06) !important;
+  filter:
+    drop-shadow(0 0 6px var(--hakiaura-brand-logo-glow, var(--hakiaura-brand-star-glow, transparent)))
+    drop-shadow(0 0 10px var(--hakiaura-brand-logo-glow-secondary, var(--hakiaura-brand-star-glow, transparent)))
+    brightness(1.05) !important;
 }
 
 /* ============================================================================
@@ -214,13 +220,13 @@ html[data-hakiaura-sidebar-peek-resizing="true"] [data-testid="sidebar-split"] >
 }
 
 /* ============================================================================
-   Hide duplicated top sidebar nav buttons (preserve 2.40 inline plugin items)
+   Hide duplicated top sidebar nav buttons (preserve 2.40 inline plugin section)
    & 3-icon bottom dock
    ============================================================================ */
 [data-testid="sidebar-navigation-items"] > [data-testid="new-conversation-button"],
 [data-testid="sidebar-navigation-items"] > [data-testid="automations-button"],
 [data-testid="sidebar-navigation-items"] > [data-testid="plugins-button"],
-[data-testid="sidebar-navigation-items"] > div:has(> [data-testid="plugins-button"]) {
+[data-testid="sidebar-navigation-items"] > div:has(> [data-testid="plugins-button"]):not(:has([data-testid="plugins-nav-collapse-button"])) {
   display: none !important;
 }
 
@@ -233,8 +239,256 @@ div[data-hakiaura-nav-empty="1"] + div.h-px + div {
   padding-top: 6px !important;
 }
 
+div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) {
+  padding: 2px 8px 0 !important;
+}
+
+div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) > [data-testid="sidebar-navigation-items"] {
+  gap: 3px !important;
+}
+
 div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) + div.h-px {
-  background: var(--hakiaura-border-subtle) !important;
+  height: 0 !important;
+  margin: 8px 0 0 !important;
+  background: transparent !important;
+}
+
+div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) + div.h-px + div {
+  padding-top: 6px !important;
+}
+
+/* Mirror "Projects" section header on the top inline "Plugins" header when plugin apps exist */
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has(> [data-testid="plugins-button"]):has([data-testid="plugins-nav-collapse-button"]) {
+  padding: 2px 0 6px !important;
+  margin-bottom: 2px !important;
+  border-bottom: 1px solid var(--hakiaura-border-subtle) !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"] {
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 3px 44px 3px 8px !important;
+  gap: 6px !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  background: transparent !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--hakiaura-section-title-color) !important;
+  transition: color 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"]:is(:hover, :focus-visible) {
+  background: transparent !important;
+  color: color-mix(in srgb, var(--hakiaura-section-title-color) 70%, var(--foreground)) !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"] > span:first-child {
+  display: none !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"]::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 14px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, var(--hakiaura-accent-bright), var(--hakiaura-gold));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-accent) 45%, transparent);
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > div {
+  right: 4px !important;
+  top: calc(50% - 2px) !important;
+  gap: 2px !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] :is(
+  [data-testid="plugins-nav-collapse-button"],
+  [data-testid="plugins-nav-more-button"]
+) {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: var(--hakiaura-radius-xs) !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition:
+    opacity 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] [data-testid="plugins-nav-collapse-button"][aria-expanded="false"] {
+  opacity: 0.72 !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] :is(
+  [data-testid="plugins-nav-collapse-button"],
+  [data-testid="plugins-nav-more-button"]
+):is(:hover, :focus-visible, [aria-expanded="true"]:not([data-testid="plugins-nav-collapse-button"])) {
+  background: var(--hakiaura-control-hover-bg) !important;
+  color: var(--foreground) !important;
+  transform: scale(1.06);
+}
+
+/* Unified top sidebar MCP / Plugin app entries (harmonized with Projects & conversation rows) */
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+) {
+  position: relative !important;
+  height: 29px !important;
+  min-height: 29px !important;
+  padding: 4px 8px !important;
+  gap: 6px !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  color: color-mix(in srgb, var(--foreground) 88%, transparent) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition:
+    background-color 180ms var(--hakiaura-ease-smooth),
+    box-shadow 180ms ease,
+    color 160ms ease,
+    padding-right 160ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+)::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 2.5px;
+  height: 54%;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.35);
+  transition:
+    opacity 180ms ease,
+    transform 200ms var(--hakiaura-ease-smooth),
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+) [data-testid="plugin-sidebar-item-icon"] > span {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 4px !important;
+  overflow: hidden !important;
+  transition: transform 180ms var(--hakiaura-ease-smooth) !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+) > span.truncate {
+  transition: transform 180ms var(--hakiaura-ease-smooth), color 160ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] .group\/plugin-row:hover > :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+):not([aria-current="page"]):not(.bg-sidebar-secondary),
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+):is(:hover, :focus-visible):not([aria-current="page"]):not(.bg-sidebar-secondary) {
+  background: var(--hakiaura-item-hover-bg) !important;
+  color: var(--foreground) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--hakiaura-tint-rgb), 0.08) !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] .group\/plugin-row:hover > :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+):not([aria-current="page"]):not(.bg-sidebar-secondary)::before,
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+):is(:hover, :focus-visible):not([aria-current="page"]):not(.bg-sidebar-secondary)::before {
+  opacity: 0.4;
+  transform: translateY(-50%) scaleY(0.7);
+  background: var(--foreground);
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] .group\/plugin-row:hover > :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+):not([aria-current="page"]):not(.bg-sidebar-secondary) > span.truncate {
+  transform: translateX(3px) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] .group\/plugin-row:hover [data-testid="plugin-sidebar-item-icon"] > span {
+  transform: scale(1.08);
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+):is([aria-current="page"], .bg-sidebar-secondary) {
+  background: var(--hakiaura-item-active-bg) !important;
+  color: var(--foreground) !important;
+  box-shadow: var(--hakiaura-item-active-ring) !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+):is([aria-current="page"], .bg-sidebar-secondary):hover {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--hakiaura-selected-accent) 21%, transparent) 0%,
+    rgba(var(--hakiaura-tint-rgb), 0.09) 55%,
+    rgba(var(--hakiaura-tint-rgb), 0.045) 100%
+  ) !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
+  [data-testid="plugin-sidebar-mcp-app-item"],
+  [data-testid="plugin-sidebar-item"]
+):is([aria-current="page"], .bg-sidebar-secondary)::before {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
+  background: var(--hakiaura-selected-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-selected-accent) 50%, transparent);
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] [data-testid="plugin-sidebar-more-button"] {
+  width: 22px !important;
+  height: 22px !important;
+  right: 4px !important;
+  border-radius: var(--hakiaura-radius-xs) !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition:
+    opacity 150ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-nav-items"] [data-testid="plugin-sidebar-more-button"]:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--hakiaura-control-hover-bg) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-hakiaura] body [data-testid="plugin-sidebar-drag-placeholder"] {
+  height: 29px !important;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  border-color: color-mix(in srgb, var(--hakiaura-accent) 45%, var(--hakiaura-border-subtle)) !important;
+  background: color-mix(in srgb, var(--hakiaura-accent) 8%, transparent) !important;
 }
 
 div:has(> [data-testid="settings-button"]) {
@@ -316,6 +570,17 @@ button[data-hakiaura-footer-proxy]:active svg {
   }
   50% {
     opacity: 0.42;
+  }
+}
+
+@keyframes hakiauraThinkingSpinnerGlow {
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hakiaura-thinking-row-color) 58%, transparent));
+  }
+  50% {
+    opacity: 0.72;
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--hakiaura-thinking-row-color) 28%, transparent));
   }
 }
 
@@ -418,13 +683,13 @@ html body button[data-testid="project-header"]:hover [data-testid="project-heade
   transition: background-color 180ms ease;
 }
 
+[data-testid="conversation-list-sidebar"] > div > div.pl-5:has([data-testid="status-loading-spinner"]):not(:has([data-selected="true"]))::before {
+  background: color-mix(in srgb, var(--hakiaura-thinking-row-color) 42%, transparent);
+}
+
 [data-testid="conversation-list-sidebar"] > div > div.pl-5:hover::before,
 [data-testid="conversation-list-sidebar"] > div > div.pl-5:has([data-selected="true"])::before {
   background: var(--hakiaura-tree-guide-active-color);
-}
-
-[data-testid="conversation-list-sidebar"] > div > div.pl-5:has([data-testid="status-loading-spinner"])::before {
-  background: color-mix(in srgb, var(--hakiaura-thinking-row-color) 55%, transparent);
 }
 
 html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) {
@@ -481,70 +746,101 @@ html body [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):h
   background: var(--foreground);
 }
 
+/* Selected (Active / Currently Open) — solid elevated card + crisp left accent bar + semibold title */
 html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"] {
   background: var(--hakiaura-item-active-bg) !important;
-  --row-bg: color-mix(in srgb, var(--hakiaura-selected-accent) 9%, var(--hakiaura-sidebar-bg)) !important;
-  box-shadow: var(--hakiaura-item-active-ring) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-selected-accent) 10%, var(--hakiaura-sidebar-bg)) !important;
+  box-shadow:
+    var(--hakiaura-item-active-ring),
+    inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
 html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"]:hover {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--hakiaura-selected-accent) 21%, transparent) 0%,
-    rgba(var(--hakiaura-tint-rgb), 0.09) 55%,
+    color-mix(in srgb, var(--hakiaura-selected-accent) 22%, transparent) 0%,
+    rgba(var(--hakiaura-tint-rgb), 0.095) 55%,
     rgba(var(--hakiaura-tint-rgb), 0.045) 100%
   ) !important;
 }
 
 :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"])[data-selected="true"]::before {
+  width: 3px;
+  height: 58%;
   opacity: 1;
   transform: translateY(-50%) scaleY(1);
   background: var(--hakiaura-selected-accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-selected-accent) 50%, transparent);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--hakiaura-selected-accent) 55%, transparent);
 }
 
 html body [data-testid="conversation-row-sidebar"][data-selected="true"] span.truncate {
   color: var(--foreground) !important;
+  font-weight: 600 !important;
+}
+
+/* Background Thinking (Unselected + Running) — borderless right-side ambient glow + tinted title & spinner, no card box or left active bar */
+html body [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):has([data-testid="status-loading-spinner"]) {
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 11%, transparent) 0%,
+    color-mix(in srgb, var(--hakiaura-thinking-row-color) 3%, transparent) 58%,
+    transparent 100%
+  ) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-thinking-row-color) 6%, var(--hakiaura-sidebar-bg)) !important;
+  box-shadow: none !important;
+}
+
+html body [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):hover:has([data-testid="status-loading-spinner"]) {
+  background:
+    linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--hakiaura-thinking-row-color) 15%, transparent) 0%,
+      transparent 55%
+    ),
+    var(--hakiaura-item-hover-bg) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-tint) 6.5%, var(--hakiaura-sidebar-bg)) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--hakiaura-tint-rgb), 0.09) !important;
+}
+
+html body [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):has([data-testid="status-loading-spinner"]) span.truncate {
+  color: color-mix(in srgb, var(--hakiaura-thinking-row-color) 74%, var(--foreground)) !important;
   font-weight: 500 !important;
 }
 
-html body [data-testid="conversation-row-sidebar"]:has([data-testid="status-loading-spinner"]) {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--hakiaura-thinking-row-color) 16%, transparent) 0%,
-    color-mix(in srgb, var(--hakiaura-thinking-row-color) 4%, transparent) 100%
-  ) !important;
-  --row-bg: color-mix(in srgb, var(--hakiaura-thinking-row-color) 10%, var(--hakiaura-sidebar-bg)) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hakiaura-thinking-row-color) 28%, transparent) !important;
+/* Selected + Thinking (Currently Open & Running) — preserves full active card & steady left bar, adds warm right-side thinking aura & glowing spinner */
+html body [data-testid="conversation-row-sidebar"][data-selected="true"]:has([data-testid="status-loading-spinner"]) {
+  background:
+    linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--hakiaura-thinking-row-color) 14%, transparent) 0%,
+      transparent 48%
+    ),
+    var(--hakiaura-item-active-bg) !important;
+  --row-bg: color-mix(in srgb, var(--hakiaura-selected-accent) 10%, var(--hakiaura-sidebar-bg)) !important;
+  box-shadow:
+    var(--hakiaura-item-active-ring),
+    inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
-html body [data-testid="conversation-row-sidebar"][data-selected="true"]:has([data-testid="status-loading-spinner"]),
-html body [data-testid="conversation-row-sidebar"]:hover:has([data-testid="status-loading-spinner"]) {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--hakiaura-thinking-row-color) 22%, transparent) 0%,
-    color-mix(in srgb, var(--hakiaura-thinking-row-color) 7%, transparent) 100%
-  ) !important;
-  --row-bg: color-mix(in srgb, var(--hakiaura-thinking-row-color) 14%, var(--hakiaura-sidebar-bg)) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hakiaura-thinking-row-color) 38%, transparent) !important;
-}
-
-[data-testid="conversation-row-sidebar"]:has([data-testid="status-loading-spinner"])::before {
-  opacity: 1;
-  transform: translateY(-50%) scaleY(1);
-  background: var(--hakiaura-thinking-row-color);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--hakiaura-thinking-row-color) 60%, transparent);
-  animation: hakiauraThinkingBarPulse 2.2s ease-in-out infinite;
-}
-
-html body [data-testid="conversation-row-sidebar"]:has([data-testid="status-loading-spinner"]) span.truncate {
-  color: var(--hakiaura-thinking-row-color) !important;
-  font-weight: 500 !important;
+html body [data-testid="conversation-row-sidebar"][data-selected="true"]:hover:has([data-testid="status-loading-spinner"]) {
+  background:
+    linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--hakiaura-thinking-row-color) 18%, transparent) 0%,
+      transparent 48%
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--hakiaura-selected-accent) 22%, transparent) 0%,
+      rgba(var(--hakiaura-tint-rgb), 0.095) 55%,
+      rgba(var(--hakiaura-tint-rgb), 0.045) 100%
+    ) !important;
 }
 
 html body [data-testid="conversation-row-sidebar"] [data-testid="status-loading-spinner"] {
   color: var(--hakiaura-thinking-row-color) !important;
   opacity: 1 !important;
+  animation: hakiauraThinkingSpinnerGlow 2.2s ease-in-out infinite !important;
 }
 
 html body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile] {

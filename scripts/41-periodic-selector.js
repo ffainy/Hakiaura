@@ -204,12 +204,15 @@
               .join('')}</div>`
           : '';
 
+      const litElements = grouped.tiles.filter((t) => t.isAvailableInHost);
+      const boardTitle = litElements.some((t) => /^gemini\s+4\b/i.test(t.family?.baseName || '')) ? 'Gemini 4' : 'Gemini';
+
       contentHtml =
         `<div class="hakiaura-ps-stage"><div class="hakiaura-ps-grid">` +
         `  <div class="hakiaura-ps-saddle">` +
         `    <div class="hakiaura-ps-eyebrow">PERIODIC TABLE OF MODELS</div>` +
-        `    <h3 class="hakiaura-ps-board-title">Gemini 4</h3>` +
-        `    <div class="hakiaura-ps-legend">${grouped.tiles.filter((t) => t.isAvailableInHost).length} elements lit · Alt+Click for native menu</div>` +
+        `    <h3 class="hakiaura-ps-board-title">${esc(boardTitle)}</h3>` +
+        `    <div class="hakiaura-ps-legend">${litElements.length} elements lit · Alt+Click for native menu</div>` +
         `  </div>` +
         tilesHtml +
         `</div></div>` +

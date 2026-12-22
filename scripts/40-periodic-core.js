@@ -90,7 +90,7 @@
 
   const GEMINI4_SPECS = Object.freeze({
     H: {
-      title: 'Gemini 4 Hydrogen',
+      title: 'Gemini Hydrogen',
       slug: 'gemini-4-hydrogen',
       theme: 'hydrogen',
       isHero: false,
@@ -99,8 +99,18 @@
       desc: 'An efficient model with strong intelligence for fast, dependable execution across coding and agentic workflows.',
       context: '1M input · 64K output',
     },
+    He: {
+      title: 'Gemini Helium',
+      slug: 'gemini-helium',
+      theme: 'helium',
+      isHero: false,
+      isNew: true,
+      paid: false,
+      desc: 'Fast, efficient next-gen model built for speed and dependable execution across coding and agentic tasks.',
+      context: '1M input · 64K output',
+    },
     C: {
-      title: 'Gemini 4 Carbon',
+      title: 'Gemini Carbon',
       slug: 'gemini-4-carbon',
       theme: 'carbon',
       isHero: false,
@@ -110,7 +120,7 @@
       context: '1M input · 32K output',
     },
     Ne: {
-      title: 'Gemini 4 Neon',
+      title: 'Gemini Neon',
       slug: 'gemini-4-neon',
       theme: 'neon',
       isHero: true,
@@ -120,7 +130,7 @@
       context: '1M input · 64K output',
     },
     Ar: {
-      title: 'Gemini 4 Argon',
+      title: 'Gemini Argon',
       slug: 'gemini-4-argon',
       theme: 'argon',
       isHero: false,
@@ -172,9 +182,20 @@
     return { base: m[1].trim(), effortId, effortDisplay };
   };
 
-  const matchGemini4Element = (baseName) => {
-    const m = String(baseName || '').trim().match(/^gemini\s+4\s+([a-z]+)\b/i);
-    return m ? ELEMENT_BY_NAME.get(m[1].toLowerCase()) || null : null;
+  const matchGeminiElement = (baseName, modelId = '') => {
+    const raw = String(baseName || '').trim();
+    const m = raw.match(/^gemini(?:\s+\d+(?:\.\d+)?)?\s+([a-z]+)\b/i);
+    if (m) {
+      const hit = ELEMENT_BY_NAME.get(m[1].toLowerCase());
+      if (hit) return hit;
+    }
+    const idStr = String(modelId || '').trim();
+    const idMatch = idStr.match(/^gemini[-_](?:\d+(?:[-_.]\d+)?[-_])?([a-z]+)(?:[-_]|$)/i);
+    if (idMatch) {
+      const hit = ELEMENT_BY_NAME.get(idMatch[1].toLowerCase());
+      if (hit) return hit;
+    }
+    return null;
   };
 
   const isNonSelectableModelOption = (opt) => {
@@ -224,7 +245,7 @@
       const key = baseName.toLowerCase();
       let fam = familyMap.get(key);
       if (!fam) {
-        const elementEl = matchGemini4Element(baseName);
+        const elementEl = matchGeminiElement(baseName, opt.modelId);
         const elementSymbol = elementEl ? elementEl.symbol : '';
         const spec = elementSymbol ? GEMINI4_SPECS[elementSymbol] || null : null;
         fam = {

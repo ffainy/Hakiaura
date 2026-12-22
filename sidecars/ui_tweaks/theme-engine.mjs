@@ -16,6 +16,7 @@ const BUILTIN_MODEL_SPEC = {
     neon:     { label: 'Neon',     followAccent: true, dark: { ink: '#7de8b2', dot: '#5ce09e', aura: '#57b885' }, light: { ink: '#1f7a53', dot: '#2f9e6d', aura: '#3cb07d' } },
     carbon:   { label: 'Carbon',   dark: { ink: '#f0d27f', dot: '#ebc975', aura: '#ebc975' }, light: { ink: '#996519', dot: '#c4882b', aura: '#d4943a' } },
     hydrogen: { label: 'Hydrogen', dark: { ink: '#7cdbe3', dot: '#60ccd8', aura: '#60ccd8' }, light: { ink: '#256e7d', dot: '#35899b', aura: '#4899ab' } },
+    helium:   { label: 'Helium',   dark: { ink: '#c2bff8', dot: '#9f9bef', aura: '#8f8be8' }, light: { ink: '#564ca8', dot: '#6c61c4', aura: '#7b70cf' } },
     argon:    { label: 'Argon',    dark: { ink: '#8ef0c7', dot: '#64dfa9', aura: '#64dfa9' }, light: { ink: '#2a7558', dot: '#3a9472', aura: '#4ca382' } },
     opus:     { label: 'Opus',     dark: { ink: '#f0ad84', dot: '#e89668', aura: '#e89668' }, light: { ink: '#a84a2a', dot: '#cc643f', aura: '#d1714d' } },
     sonnet:   { label: 'Sonnet',   dark: { ink: '#e5c592', dot: '#d9b277', aura: '#d9b277' }, light: { ink: '#945f26', dot: '#ba7e3a', aura: '#c78b46' } },
@@ -24,7 +25,7 @@ const BUILTIN_MODEL_SPEC = {
   },
 };
 
-const PERIODIC_ELEMENTS = ['hydrogen', 'carbon', 'argon', 'neon'];
+const PERIODIC_ELEMENTS = ['hydrogen', 'helium', 'carbon', 'argon', 'neon'];
 
 const SAFE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/i;
 const SAFE_CSS_VAL_RE = /^[^;{}\r\n<>]{1,240}$/;
@@ -917,12 +918,29 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-primary-btn-shadow': primaryBtnShadow,
     '--hakiaura-primary-btn-hover-shadow': primaryBtnHoverShadow,
 
-    // Brand 4-point Hakimi star (warm gold core with subtle moss-green edge tint in dark forest; caramel-amber in light)
+    // Antigravity brand logo — theme dual-accent glaze (warm gold infused with moss green in dark; sunlit amber & roasted caramel in light)
+    '--hakiaura-brand-logo-base': isLight ? p.accent : p.secondary,
+    '--hakiaura-brand-logo-fill': isLight
+      ? [
+          `radial-gradient(ellipse 68% 58% at 36% 20%, ${mixHex(p.secondary, '#fff3d6', 0.22)} 0%, ${p.secondary} 46%, transparent 80%)`,
+          `radial-gradient(ellipse 76% 64% at 82% 88%, ${p.accentDeep} 0%, ${p.accent} 44%, transparent 78%)`,
+          `radial-gradient(ellipse 62% 52% at 14% 86%, ${p.accent} 0%, transparent 72%)`,
+          `linear-gradient(148deg, ${p.secondary} 0%, ${p.accentBright} 44%, ${p.accent} 74%, ${p.accentDeep} 100%)`,
+        ].join(', ')
+      : [
+          `radial-gradient(ellipse 66% 56% at 36% 20%, ${mixHex(p.secondary, '#fff7dc', 0.34)} 0%, ${p.secondary} 46%, transparent 80%)`,
+          `radial-gradient(ellipse 78% 66% at 82% 88%, ${p.accent} 0%, ${p.accentBright} 42%, transparent 78%)`,
+          `radial-gradient(ellipse 66% 54% at 14% 86%, ${mixHex(p.accentBright, p.secondary, 0.30)} 0%, transparent 72%)`,
+          `linear-gradient(150deg, ${p.secondary} 0%, ${mixHex(p.secondary, p.accentBright, 0.36)} 56%, ${mixHex(p.accent, p.accentDeep, 0.18)} 100%)`,
+        ].join(', '),
+    '--hakiaura-brand-logo-glow': rgba(isLight ? accentRgb : secondaryRgb, isLight ? 0.24 : 0.36),
+    '--hakiaura-brand-logo-glow-secondary': rgba(isLight ? secondaryRgb : accentBrightRgb, isLight ? 0.22 : 0.28),
+    // Legacy aliases preserved for backward compatibility
     '--hakiaura-brand-star-core': isLight ? mixHex(p.accentBright, p.secondary, 0.38) : mixHex(p.secondary, '#fff6d8', 0.28),
-    '--hakiaura-brand-star-mid': isLight ? p.accent : p.secondary,
+    '--hakiaura-brand-star-mid': 'var(--hakiaura-brand-logo-base)',
     '--hakiaura-brand-star-edge': isLight ? p.accentDeep : mixHex(p.accentBright, p.secondary, 0.24),
-    '--hakiaura-brand-star-glow': rgba(isLight ? accentRgb : secondaryRgb, isLight ? 0.30 : 0.42),
-    '--hakiaura-brand-star-fill': `radial-gradient(circle at 48% 45%, ${isLight ? mixHex(p.accentBright, p.secondary, 0.38) : mixHex(p.secondary, '#fff6d8', 0.28)} 0%, ${isLight ? p.accent : p.secondary} 56%, ${isLight ? p.accentDeep : mixHex(p.accentBright, p.secondary, 0.24)} 96%)`,
+    '--hakiaura-brand-star-glow': 'var(--hakiaura-brand-logo-glow)',
+    '--hakiaura-brand-star-fill': 'var(--hakiaura-brand-logo-fill)',
 
     // Composer thinking/streaming cancel button orbiting halo
     '--hakiaura-stop-orbit-bg': isLight
@@ -979,7 +997,7 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-ws-header-color': isLight ? p.accent : p.secondary,
     '--hakiaura-ws-header-icon-color': `color-mix(in srgb, var(--hakiaura-ws-header-color) 86%, transparent)`,
     '--hakiaura-selected-accent': isLight ? p.accent : p.accentBright,
-    '--hakiaura-thinking-row-color': isLight ? p.accent : p.accentBright,
+    '--hakiaura-thinking-row-color': isLight ? sem.success : p.secondary,
     '--hakiaura-tree-guide-color': rgba(tintRgb, isLight ? 0.14 : 0.09),
     '--hakiaura-tree-guide-active-color': rgba(accentRgb, isLight ? 0.50 : 0.45),
 
@@ -1323,7 +1341,7 @@ export function compileTheme(theme, options = {}) {
   const tileRules = Object.entries(resolvedTiles)
     .map(([el, t]) =>
       [
-        `.hakiaura-ps-theme-${el} {`,
+        `.hakiaura-ps-drawer .hakiaura-ps-theme-${el} {`,
         `  --tile-bg: ${t.bg};`,
         `  --tile-edge-lip: ${t.lip};`,
         `  --tile-symbol-ink: ${t.symbol};`,

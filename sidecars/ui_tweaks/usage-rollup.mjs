@@ -76,7 +76,7 @@ function classifyModel(rawModel) {
     return { key: 'gemini-4-argon', name: 'Gemini 4 Argon', tone: 'argon' };
   }
   if (/\bhelium\b/.test(lower)) {
-    return { key: 'gemini-4-helium', name: 'Gemini 4 Helium', tone: 'gemini' };
+    return { key: 'gemini-4-helium', name: 'Gemini Helium', tone: 'helium' };
   }
 
   // Claude family

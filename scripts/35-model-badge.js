@@ -7,10 +7,11 @@
   const observers = new Map();
 
   const GEMINI4_ELEMENT_NAMES = {
-    neon: 'Gemini 4 Neon',
-    carbon: 'Gemini 4 Carbon',
-    hydrogen: 'Gemini 4 Hydrogen',
-    argon: 'Gemini 4 Argon',
+    neon: 'Gemini Neon',
+    carbon: 'Gemini Carbon',
+    hydrogen: 'Gemini Hydrogen',
+    helium: 'Gemini Helium',
+    argon: 'Gemini Argon',
   };
 
   const EFFORT_DISPLAY = {
@@ -53,6 +54,7 @@
     const lower = String(text || '').toLowerCase();
     if (/\bneon\b/.test(lower)) return 'neon';
     if (/\bcarbon\b/.test(lower)) return 'carbon';
+    if (/\bhelium\b/.test(lower)) return 'helium';
     if (/\bhydrogen\b/.test(lower)) return 'hydrogen';
     if (/\bargon\b/.test(lower)) return 'argon';
     if (/\bopus\b/.test(lower)) return 'opus';

@@ -59,6 +59,7 @@ html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
 
 html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
   [data-testid="conversation-list-sidebar"],
+  [data-testid="sidebar-navigation-items"],
   .settings-modal-container,
   [data-hakiaura-settings-host="1"],
   [data-testid="settings-main-scroller"],

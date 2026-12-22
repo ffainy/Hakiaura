@@ -567,6 +567,7 @@ const AVATAR_SLOT_STEMS = {
   error: ['hakimi-error', 'agent-error'],
   neon: ['hakimi-neon', 'agent-neon'],
   carbon: ['hakimi-carbon', 'agent-carbon'],
+  helium: ['hakimi-helium', 'agent-helium'],
   hydrogen: ['hakimi-hydrogen', 'agent-hydrogen'],
   argon: ['hakimi-argon', 'agent-argon'],
   opus: ['hakimi-opus', 'agent-opus'],

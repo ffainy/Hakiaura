@@ -588,24 +588,40 @@ html body [data-side-panel-body="true"] .md-divider-spacing :not(pre) > code {
   border-radius: 4px !important;
 }
 
-html body [data-testid="agent-response"] pre,
-html body [data-testid="agent-response"] .code-block,
-html body [data-side-panel-body="true"] .md-divider-spacing pre > .md-code-surface,
-html body [data-side-panel-body="true"] .md-divider-spacing pre:not(:has(> .md-code-surface)) {
+/* Unwrap outer <pre> shell when it hosts an inner .md-code-surface card (prevents double-boxed backdrop) */
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) pre:has(> .md-code-surface) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+/* Single authoritative code block surface */
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) :is(
+  .md-code-surface,
+  pre:not(:has(> .md-code-surface)):not(.md-code-surface *),
+  .code-block:not(.md-code-surface *)
+) {
   background: var(--hakiaura-code-block-bg) !important;
   border: 1px solid var(--hakiaura-code-block-border) !important;
   border-radius: 10px !important;
 }
 
+/* Strip nested inner surface/border inside .md-code-surface or .code-block */
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .md-code-surface :is(.code-block, pre),
 html body [data-testid="agent-response"] .code-block pre {
-  border: none !important;
   background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
 }
 
-html body [data-testid="agent-response"] .md-code-surface > div:first-child,
-html body [data-side-panel-body="true"] .md-divider-spacing .md-code-surface > div:first-child {
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .md-code-surface:not(.p-3) > div:first-child {
   background: rgba(var(--hakiaura-tint-rgb), 0.035) !important;
   border-bottom-color: var(--hakiaura-border-subtle) !important;
+  border-top-left-radius: 9px !important;
+  border-top-right-radius: 9px !important;
   font-size: 12.5px !important;
 }
 

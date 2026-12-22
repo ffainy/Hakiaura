@@ -132,7 +132,10 @@
     if (tid === 'new-conversation-button' || tid === 'automations-button' || tid === 'plugins-button') {
       return true;
     }
-    return Boolean(el.querySelector(':scope > [data-testid="plugins-button"]'));
+    if (el.querySelector(':scope > [data-testid="plugins-button"]')) {
+      return !el.querySelector('[data-testid="plugins-nav-collapse-button"]');
+    }
+    return false;
   };
 
   const syncSidebarFooterDock = () => {

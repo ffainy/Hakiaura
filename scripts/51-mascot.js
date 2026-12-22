@@ -1900,7 +1900,7 @@
     const low = String(label || '').toLowerCase();
     if (!low) return '';
     if (/\b(claude|opus|sonnet|haiku|gpt|openai|anthropic|o1|o3|o4)\b/.test(low)) return 'rival';
-    if (/\b(gemini|neon|carbon|hydrogen|argon|orchestrator)\b/.test(low)) return 'gemini';
+    if (/\b(gemini|neon|carbon|hydrogen|helium|argon|orchestrator)\b/.test(low)) return 'gemini';
     return '';
   };
 
