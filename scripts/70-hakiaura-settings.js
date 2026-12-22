@@ -444,7 +444,7 @@
     appendPrefSwitchRow(expCard, 'codeBlockFold', true, '长代码块防跳折叠', '已完成输出的 ≥48 行长代码块支持吸顶一键折叠并补偿滚动视口。');
     appendPrefSwitchRow(expCard, 'singleTildeGuard', true, '单波浪线 (~) 误删修复', '自动视觉还原被误判为删除线的 ~100ms 范围与 ~/路径。');
     appendPrefSwitchRow(expCard, 'composerDrafts', true, '未发送草稿跨会话持久化', '按会话隔离保存输入框草稿，配编辑意图门禁防切换误清空。');
-    appendPrefSwitchRow(expCard, 'edgeAura', true, '首页与对话底边语义光晕', '纯 CSS 合成层底光，按运行 / 待审批 / 报错 / 完成自动变色。');
+    appendPrefSwitchRow(expCard, 'composerHalftone', true, '输入框 Halftone 呼吸点阵光晕', '单通道 WebGL2 U 形半色调点阵，全程跟随当前模型色系，焦/失焦自动明暗切换，思考时附带外推波纹。');
 
     // Segmented selector for conversation background particles
     const rowParticles = document.createElement('div');

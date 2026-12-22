@@ -2,106 +2,20 @@
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
 
-  const PREF_EDGE_AURA = 'edgeAura';
   const PREF_PARTICLES = 'convParticles'; // 'off' | 'light' | 'normal'
 
-  const AURA_CLASS = 'hakiaura-edge-aura';
   const PARTICLE_CLASS = 'hakiaura-conv-particles';
   const MAX_BACKING_PIXELS = 460800;
   const MAX_DPR = 1.25;
   const TARGET_FRAME_MS = 33; // ~30fps calm drift
 
-  let auraEnabled = Hakiaura.getPref(PREF_EDGE_AURA, true);
   let particleMode = Hakiaura.getPref(PREF_PARTICLES, 'light');
 
   const motionReduced = () =>
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ── 1. Bottom Edge Semantic Aura (Home + Conversation) ────────────────────
-  let wasRunning = false;
-  let runningStartedAt = 0;
-  let completeUntil = 0;
-  let errorUntil = 0;
-  let lastErrorCount = 0;
-  let phaseTimer = null;
-
-  const detectConvPhase = () => {
-    const now = Date.now();
-    const isRunning = Boolean(Hakiaura.queryHost('cancelButton'));
-    const hasAwaiting = Boolean(
-      document.querySelector('[data-testid="interaction-takeover-card"], .agy-takeover-card, [data-testid="side-question-panel"]'),
-    );
-    const errNodes = document.querySelectorAll('[data-testid="agent-error"], [role="alert"][data-error="true"]');
-    const errCount = errNodes.length;
-    if (errCount > lastErrorCount) {
-      errorUntil = now + 2800;
-    }
-    lastErrorCount = errCount;
-
-    if (isRunning && !wasRunning) {
-      runningStartedAt = now;
-      completeUntil = 0;
-    } else if (!isRunning && wasRunning) {
-      if (now - runningStartedAt >= 2500) {
-        completeUntil = now + 2400;
-      }
-      runningStartedAt = 0;
-    }
-    wasRunning = isRunning;
-
-    if (now < errorUntil) return { phase: 'error', nextCheckMs: errorUntil - now + 40 };
-    if (hasAwaiting) return { phase: 'awaiting', nextCheckMs: 0 };
-    if (isRunning) return { phase: 'running', nextCheckMs: 0 };
-    if (now < completeUntil) return { phase: 'complete', nextCheckMs: completeUntil - now + 40 };
-    return { phase: 'idle', nextCheckMs: 0 };
-  };
-
-  const ensureAuraInContainer = (container, phase) => {
-    if (!container || !container.isConnected) return;
-    let el = container.querySelector(`:scope > .${AURA_CLASS}`);
-    if (!auraEnabled) {
-      if (el) el.remove();
-      return;
-    }
-    if (!el) {
-      el = document.createElement('div');
-      el.className = AURA_CLASS;
-      el.setAttribute('data-hakiaura-own', '1');
-      el.setAttribute('aria-hidden', 'true');
-      container.appendChild(el);
-    }
-    if (el.getAttribute('data-phase') !== phase) {
-      el.setAttribute('data-phase', phase);
-    }
-  };
-
-  const syncEdgeAuras = () => {
-    if (Hakiaura.destroyed) return;
-    if (phaseTimer !== null) {
-      clearTimeout(phaseTimer);
-      phaseTimer = null;
-    }
-    const homeRoot = document.querySelector('.agy-home');
-    if (homeRoot) {
-      ensureAuraInContainer(homeRoot, 'idle');
-    }
-    const convViews = document.querySelectorAll('[data-testid="conversation-view"]');
-    if (convViews.length > 0) {
-      const { phase, nextCheckMs } = detectConvPhase();
-      for (let i = 0; i < convViews.length; i += 1) {
-        ensureAuraInContainer(convViews[i], phase);
-      }
-      if (nextCheckMs > 0 && auraEnabled && !Hakiaura.destroyed) {
-        phaseTimer = setTimeout(() => {
-          phaseTimer = null;
-          syncEdgeAuras();
-        }, nextCheckMs);
-      }
-    }
-  };
-
-  // ── 2. Lightweight Conversation Background Particle Field ─────────────────
+  // ── Lightweight Conversation Background Particle Field ────────────────────
   let pCanvas = null;
   let pCtx = null;
   let pHost = null;
@@ -336,10 +250,6 @@
     else syncParticles();
   };
   document.addEventListener('visibilitychange', onVisForParticles);
-  const unsubAuraPref = Hakiaura.onPrefChange(PREF_EDGE_AURA, (v) => {
-    auraEnabled = Boolean(v);
-    syncEdgeAuras();
-  });
   const unsubPartPref = Hakiaura.onPrefChange(PREF_PARTICLES, (v) => {
     particleMode = String(v || 'light');
     pParticles = [];
@@ -347,7 +257,6 @@
   });
 
   Hakiaura.subscribeSync(() => {
-    syncEdgeAuras();
     syncParticles();
   });
 
@@ -355,14 +264,8 @@
     unsubTheme();
     unsubSleep();
     document.removeEventListener('visibilitychange', onVisForParticles);
-    unsubAuraPref();
     unsubPartPref();
-    if (phaseTimer !== null) {
-      clearTimeout(phaseTimer);
-      phaseTimer = null;
-    }
     document.removeEventListener('pointermove', onPointerMove);
     unmountParticles();
-    document.querySelectorAll(`.${AURA_CLASS}`).forEach((el) => el.remove());
   });
 })();
