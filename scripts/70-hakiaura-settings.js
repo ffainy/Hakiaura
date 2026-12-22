@@ -500,7 +500,7 @@
     appendPrefSwitchRow(perfCard, 'perfOffscreenFreeze', true, '离屏历史动效冻结', '暂停滚出视口的历史轮次动画空转（始终保留最近 2 轮活跃区）。');
     appendPrefSwitchRow(perfCard, 'middleAutoscroll', true, '中键顺滑滚屏', '修复 Windows Chromium 下偶发卡顿的中键自由滚屏体验。');
     appendPrefSwitchRow(perfCard, 'sidebarFlip', true, '侧栏开合 FLIP 平滑过渡', 'Ctrl+B 切换侧栏时对正文区做合成层平移动画，告别瞬间硬跳。');
-    appendPrefSwitchRow(perfCard, 'iframeThemeBridge', true, '右侧插件 iframe 主题同步', '向 plugin:// 侧栏插件广播当前 Hakiaura 主题变量。');
+    appendPrefSwitchRow(perfCard, 'iframeThemeBridge', true, '插件与 MCP App 主题同步', '向 plugin:// 侧栏插件与已打开的 MCP App 实时广播当前 Hakiaura 主题。');
     appendPrefSwitchRow(perfCard, 'strictFocusGuard', false, '划词防抢焦守卫', '在正文划词复制期间拦截宿主静默把焦点强行拉回输入框。');
     perfSec.appendChild(perfCard);
     body.appendChild(perfSec);

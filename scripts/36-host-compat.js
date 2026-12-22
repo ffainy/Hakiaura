@@ -176,12 +176,16 @@
     }
   };
 
-  // ── 4. plugin://* Aux Pane Iframe Theme Variable Sync Bridge ──────────────
+  // ── 4. Plugin Sidecar & MCP App Iframe Theme Sync Bridge ──────────────────
+  const PLUGIN_IFRAME_SELECTOR =
+    'iframe[src^="plugin://"], iframe[data-testid="mcp-app-view"], iframe[src*="/antigravity-mcp-app/"]';
+
   const SYNC_VAR_NAMES = [
     '--background',
     '--foreground',
     '--card',
     '--card-foreground',
+    '--card-border',
     '--popover',
     '--popover-foreground',
     '--primary',
@@ -190,23 +194,115 @@
     '--secondary-foreground',
     '--muted',
     '--muted-foreground',
+    '--placeholder',
     '--border',
     '--ring',
+    '--error',
     '--hakiaura-canvas',
     '--hakiaura-sidebar-bg',
+    '--hakiaura-recessed',
     '--hakiaura-surface',
     '--hakiaura-surface-raised',
     '--hakiaura-fg',
+    '--hakiaura-fg-secondary',
+    '--hakiaura-fg-muted',
+    '--hakiaura-fg-placeholder',
     '--hakiaura-accent',
     '--hakiaura-accent-bright',
     '--hakiaura-gold',
     '--hakiaura-border-subtle',
     '--hakiaura-border-strong',
+    '--hakiaura-success',
+    '--hakiaura-warning',
+    '--hakiaura-danger',
+    '--hakiaura-info',
+    '--font-sans',
+    '--font-mono',
+    '--editor-font-family',
   ];
 
   const boundIframes = new WeakSet();
+  const pushedSigByIframe = new WeakMap();
 
-  const buildThemeVarPayload = () => {
+  const isMcpAppIframe = (iframe) => {
+    if (!iframe) return false;
+    if (iframe.getAttribute('data-testid') === 'mcp-app-view') return true;
+    const src = iframe.getAttribute('src') || '';
+    return src.includes('/antigravity-mcp-app/');
+  };
+
+  const firstVar = (vars, keys) => {
+    for (let i = 0; i < keys.length; i += 1) {
+      const val = vars[keys[i]];
+      if (val) return val;
+    }
+    return '';
+  };
+
+  const mixTint = (color) => (color ? `color-mix(in srgb, ${color} 15%, transparent)` : '');
+
+  const buildMcpStyleVariables = (vars) => {
+    const bgPrimary = firstVar(vars, ['--hakiaura-canvas', '--background']);
+    const bgSecondary = firstVar(vars, ['--hakiaura-surface', '--card', '--background']);
+    const bgTertiary = firstVar(vars, ['--hakiaura-surface-raised', '--secondary', '--muted']);
+    const bgDisabled = firstVar(vars, ['--muted', '--hakiaura-recessed', '--hakiaura-surface']);
+    const textPrimary = firstVar(vars, ['--hakiaura-fg', '--foreground']);
+    const textSecondary = firstVar(vars, ['--hakiaura-fg-secondary', '--secondary-foreground', '--muted-foreground']);
+    const textTertiary = firstVar(vars, ['--hakiaura-fg-muted', '--muted-foreground', '--hakiaura-fg-secondary']);
+    const textDisabled = firstVar(vars, ['--hakiaura-fg-placeholder', '--placeholder', '--muted-foreground']);
+    const borderPrimary = firstVar(vars, ['--card-border', '--hakiaura-border-subtle', '--border']);
+    const borderSecondary = firstVar(vars, ['--border', '--hakiaura-border-strong', '--hakiaura-border-subtle']);
+    const accent = firstVar(vars, ['--hakiaura-accent', '--primary']);
+    const info = firstVar(vars, ['--hakiaura-info', '--hakiaura-accent', '--primary']);
+    const danger = firstVar(vars, ['--hakiaura-danger', '--error']);
+    const success = firstVar(vars, ['--hakiaura-success', '--hakiaura-accent']);
+    const warning = firstVar(vars, ['--hakiaura-warning', '--hakiaura-gold']);
+    const fontSans = firstVar(vars, ['--font-sans']);
+    const fontMono = firstVar(vars, ['--font-mono', '--editor-font-family']);
+
+    const raw = {
+      '--color-background-primary': bgPrimary,
+      '--color-background-secondary': bgSecondary,
+      '--color-background-tertiary': bgTertiary,
+      '--color-background-inverse': textPrimary,
+      '--color-background-info': mixTint(info),
+      '--color-background-danger': mixTint(danger),
+      '--color-background-success': mixTint(success),
+      '--color-background-warning': mixTint(warning),
+      '--color-background-disabled': bgDisabled,
+      '--color-text-primary': textPrimary,
+      '--color-text-secondary': textSecondary,
+      '--color-text-tertiary': textTertiary,
+      '--color-text-inverse': bgPrimary,
+      '--color-text-info': info,
+      '--color-text-danger': danger,
+      '--color-text-success': success,
+      '--color-text-warning': warning,
+      '--color-text-disabled': textDisabled,
+      '--color-border-primary': borderPrimary,
+      '--color-border-secondary': borderSecondary,
+      '--color-border-inverse': textPrimary,
+      '--color-border-info': info,
+      '--color-border-danger': danger,
+      '--color-border-success': success,
+      '--color-border-warning': warning,
+      '--color-ring-primary': accent,
+      '--color-ring-info': info,
+      '--color-ring-danger': danger,
+      '--color-ring-success': success,
+      '--color-ring-warning': warning,
+      '--font-sans': fontSans,
+      '--font-mono': fontMono,
+    };
+
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (v) out[k] = v;
+    }
+    return out;
+  };
+
+  const buildThemePayloads = () => {
     const cs = getComputedStyle(document.documentElement);
     const vars = {};
     for (let i = 0; i < SYNC_VAR_NAMES.length; i += 1) {
@@ -215,34 +311,54 @@
       if (val) vars[name] = val;
     }
     const state = Hakiaura.getThemeState();
-    return {
+    const scheme = state.activeScheme === 'light' ? 'light' : 'dark';
+    const themeVarsPayload = {
       type: 'hakiaura-theme-vars',
       themeId: state.activeId,
-      scheme: state.activeScheme,
+      scheme,
       vars,
     };
+    const mcpContextPayload = {
+      jsonrpc: '2.0',
+      method: 'ui/notifications/host-context-changed',
+      params: {
+        theme: scheme,
+        styles: {
+          variables: buildMcpStyleVariables(vars),
+        },
+      },
+    };
+    const sig = `${state.activeId}|${scheme}|${vars['--hakiaura-canvas'] || vars['--background'] || ''}|${vars['--hakiaura-accent'] || vars['--primary'] || ''}|${vars['--hakiaura-fg'] || vars['--foreground'] || ''}|${vars['--font-sans'] || ''}`;
+    return { themeVarsPayload, mcpContextPayload, sig };
   };
 
-  const pushThemeToIframe = (iframe, payload) => {
+  const pushThemeToIframe = (iframe, bundle, force = false) => {
     if (!iframe || !iframe.contentWindow) return;
+    if (!force && pushedSigByIframe.get(iframe) === bundle.sig) return;
+    pushedSigByIframe.set(iframe, bundle.sig);
     try {
-      iframe.contentWindow.postMessage(payload, '*');
+      if (isMcpAppIframe(iframe)) {
+        // Send standard MCP Apps SEP-1865 notification first (benefits all third-party MCP Apps),
+        // then Hakiaura's rich token payload (for Hakiprism & Hakiaura-aware MCP Apps).
+        iframe.contentWindow.postMessage(bundle.mcpContextPayload, '*');
+      }
+      iframe.contentWindow.postMessage(bundle.themeVarsPayload, '*');
     } catch {}
   };
 
-  const syncPluginIframes = () => {
+  const syncPluginIframes = (force = false) => {
     if (!iframeBridgeEnabled || Hakiaura.destroyed) return;
-    const iframes = document.querySelectorAll('iframe[src^="plugin://"]');
+    const iframes = document.querySelectorAll(PLUGIN_IFRAME_SELECTOR);
     if (iframes.length === 0) return;
-    const payload = buildThemeVarPayload();
+    const bundle = buildThemePayloads();
     for (let i = 0; i < iframes.length; i += 1) {
       const iframe = iframes[i];
-      pushThemeToIframe(iframe, payload);
+      pushThemeToIframe(iframe, bundle, force);
       if (!boundIframes.has(iframe)) {
         boundIframes.add(iframe);
         iframe.addEventListener('load', () => {
           if (iframeBridgeEnabled && !Hakiaura.destroyed) {
-            pushThemeToIframe(iframe, buildThemeVarPayload());
+            pushThemeToIframe(iframe, buildThemePayloads(), true);
           }
         });
       }
@@ -272,11 +388,11 @@
   });
   const unsubBridge = Hakiaura.onPrefChange(PREF_IFRAME_BRIDGE, (v) => {
     iframeBridgeEnabled = Boolean(v);
-    if (iframeBridgeEnabled) syncPluginIframes();
+    if (iframeBridgeEnabled) syncPluginIframes(true);
   });
-  const unsubTheme = Hakiaura.onThemeChange(syncPluginIframes);
+  const unsubTheme = Hakiaura.onThemeChange(() => syncPluginIframes(true));
 
-  Hakiaura.subscribeSync(syncPluginIframes);
+  Hakiaura.subscribeSync(() => syncPluginIframes(false));
 
   Hakiaura.registerCleanup(() => {
     unsubMid();
