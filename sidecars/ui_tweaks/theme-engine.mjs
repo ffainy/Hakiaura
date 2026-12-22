@@ -242,7 +242,7 @@ function normalizeThemeSpec(raw, sourceInfo) {
   const secondarySurface = safeVal(p.secondarySurface, isLight ? mixHex(canvas, '#000000', 0.06) : mixHex(surfaceRaised, '#ffffff', 0.03));
   const mutedSurface = safeVal(p.mutedSurface, isLight ? mixHex(canvas, '#000000', 0.03) : surface);
   const composer = safeVal(p.composer, isLight ? surface : sidebar);
-  const userBubble = safeVal(p.userBubble, isLight ? mixHex(canvas, safeVal(p.accent, '#b86b35'), 0.09) : surfaceRaised);
+  const userBubble = safeVal(p.userBubble, isLight ? mixHex(canvas, safeVal(p.accent, '#544d96'), 0.06) : surfaceRaised);
 
   const fg = safeVal(p.fg, isLight ? '#2d2219' : '#dcead7');
   const fgSecondary = safeVal(p.fgSecondary, isLight ? mixHex(fg, canvas, 0.28) : mixHex(fg, canvas, 0.26));
@@ -252,10 +252,10 @@ function normalizeThemeSpec(raw, sourceInfo) {
   const fgOnAccent = safeVal(p.fgOnAccent, isLight ? '#fffaf3' : '#0c150e');
   const fgOnPrimaryBtn = safeVal(p.fgOnPrimaryBtn, isLight ? '#fffaf3' : '#eefbf2');
 
-  const accent = safeVal(p.accent, isLight ? '#b86b35' : '#57b885');
+  const accent = safeVal(p.accent, isLight ? '#544d96' : '#57b885');
   const accentBright = safeVal(p.accentBright, isLight ? mixHex(accent, '#ffffff', 0.14) : mixHex(accent, '#ffffff', 0.22));
   const accentDeep = safeVal(p.accentDeep, isLight ? mixHex(accent, '#000000', 0.22) : mixHex(accent, '#000000', 0.36));
-  const secondary = safeVal(p.secondary, isLight ? '#d4943a' : '#ebc975');
+  const secondary = safeVal(p.secondary, isLight ? '#c88332' : '#ebc975');
   const link = safeVal(p.link, accent);
 
   const tint = safeVal(p.tint, isLight ? fgSecondary : fg);
@@ -453,7 +453,7 @@ export function loadModelPaletteSpec(builtinThemesDir, userModelsFile = USER_MOD
           }
           if (entry.light && typeof entry.light === 'object') {
             if (entry.light.ink) nextLight.ink = safeVal(entry.light.ink, nextLight.ink || '#2d2219');
-            if (entry.light.dot) nextLight.dot = safeVal(entry.light.dot, nextLight.dot || '#b86b35');
+            if (entry.light.dot) nextLight.dot = safeVal(entry.light.dot, nextLight.dot || '#544d96');
             if (entry.light.aura) nextLight.aura = safeVal(entry.light.aura, nextLight.aura || nextLight.dot);
           }
           merged.models[key] = {
@@ -918,7 +918,7 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-primary-btn-shadow': primaryBtnShadow,
     '--hakiaura-primary-btn-hover-shadow': primaryBtnHoverShadow,
 
-    // Antigravity brand logo — theme dual-accent glaze (warm gold infused with moss green in dark; sunlit amber & roasted caramel in light)
+    // Antigravity brand logo — theme dual-accent glaze (warm gold infused with moss green in dark; sunlit amber infused with twilight indigo in light)
     '--hakiaura-brand-logo-base': isLight ? p.accent : p.secondary,
     '--hakiaura-brand-logo-fill': isLight
       ? [
@@ -997,7 +997,7 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-ws-header-color': isLight ? p.accent : p.secondary,
     '--hakiaura-ws-header-icon-color': `color-mix(in srgb, var(--hakiaura-ws-header-color) 86%, transparent)`,
     '--hakiaura-selected-accent': isLight ? p.accent : p.accentBright,
-    '--hakiaura-thinking-row-color': isLight ? sem.success : p.secondary,
+    '--hakiaura-thinking-row-color': p.secondary,
     '--hakiaura-tree-guide-color': rgba(tintRgb, isLight ? 0.14 : 0.09),
     '--hakiaura-tree-guide-active-color': rgba(accentRgb, isLight ? 0.50 : 0.45),
 
