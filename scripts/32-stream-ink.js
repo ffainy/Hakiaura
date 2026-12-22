@@ -28,6 +28,7 @@
   let streamObserver = null;
   let observedRoot = null;
   let tickTimer = null;
+  let flushRaf = 0;
   let buckets = BUCKET_NAMES.map(() => []);
   const textLens = new WeakMap();
 
@@ -36,6 +37,10 @@
     if (tickTimer !== null) {
       clearInterval(tickTimer);
       tickTimer = null;
+    }
+    if (flushRaf) {
+      cancelAnimationFrame(flushRaf);
+      flushRaf = 0;
     }
     if (!hasApi()) return;
     for (let i = 0; i < BUCKET_NAMES.length; i += 1) {
@@ -46,6 +51,10 @@
   };
 
   const flushHighlightsToCss = () => {
+    if (flushRaf) {
+      cancelAnimationFrame(flushRaf);
+      flushRaf = 0;
+    }
     if (!hasApi()) return;
     let total = 0;
     for (let i = 0; i < BUCKET_NAMES.length; i += 1) {
@@ -63,6 +72,18 @@
       clearInterval(tickTimer);
       tickTimer = null;
     }
+  };
+
+  // A streaming response fires many characterData mutation batches per frame.
+  // Rebuilding all five CSS.highlights registrations for each batch is wasted
+  // work: coalesce mutation-driven flushes into one per animation frame.
+  const scheduleFlush = () => {
+    if (flushRaf) return;
+    flushRaf = requestAnimationFrame(() => {
+      flushRaf = 0;
+      if (Hakiaura.destroyed || !enabled || Hakiaura.isWindowSleeping()) return;
+      flushHighlightsToCss();
+    });
   };
 
   const advanceBuckets = () => {
@@ -122,7 +143,7 @@
       range.setEnd(textNode, len);
       buckets[0].push(range);
       ensureTicker();
-      flushHighlightsToCss();
+      scheduleFlush();
     } catch {}
   };
 

@@ -18,6 +18,26 @@
 
   const triggerObservers = new Map();
   const resizeObservers = new Map();
+  const viewStates = new WeakMap();
+
+  const getViewState = (view) => {
+    let st = viewStates.get(view);
+    if (!st) {
+      st = {
+        backdrop: null,
+        viewportEl: null,
+        measured: false,
+        measuredWithSample: false,
+        visible: null,
+        lastTone: null,
+        lastAssetsSig: null,
+        settled: new WeakSet(), // non-latest agent responses already fully synced
+        userDone: new WeakSet(), // user frames already synced
+      };
+      viewStates.set(view, st);
+    }
+    return st;
+  };
 
   const USER_PLACEHOLDER_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M12 2.4L14.45 9.55L21.6 12L14.45 14.45L12 21.6L9.55 14.45L2.4 12L9.55 9.55L12 2.4Z" fill="currentColor" opacity="0.92"/>
@@ -74,9 +94,13 @@
     triggerObservers.set(trigger, obs);
   };
 
-  const ensureBackdrop = (view) => {
+  const ensureBackdrop = (view, st) => {
+    if (st.backdrop && st.backdrop.isConnected && st.backdrop.parentElement === view) return st.backdrop;
     let backdrop = view.querySelector(`:scope > .${BACKDROP_CLASS}`);
-    if (backdrop) return backdrop;
+    if (backdrop) {
+      st.backdrop = backdrop;
+      return backdrop;
+    }
 
     backdrop = document.createElement('div');
     backdrop.className = BACKDROP_CLASS;
@@ -91,19 +115,26 @@
 
     backdrop.append(glow, grid, vignette);
     view.appendChild(backdrop);
+    st.backdrop = backdrop;
     return backdrop;
   };
 
-  const measureViewLayout = (view) => {
-    if (!view || !view.isConnected) return;
+  const measureViewLayout = (view, st) => {
+    if (!view || !view.isConnected) return false;
     const viewport = view.querySelector(VIEWPORT_SEL);
     const vpRect = (viewport || view).getBoundingClientRect();
-    if (!vpRect || vpRect.width <= 0) return;
+    if (!vpRect || vpRect.width <= 0) {
+      if (st) st.visible = false;
+      return false;
+    }
+    if (st) st.visible = vpRect.height > 0;
 
     const sampleTurn =
       view.querySelector(AGENT_RESP_SEL) ||
       view.querySelector('[data-testid="user-message"]');
-    const colWidth = sampleTurn ? sampleTurn.getBoundingClientRect().width : Math.min(vpRect.width - 32, 960);
+    const sampleWidth = sampleTurn ? sampleTurn.getBoundingClientRect().width : 0;
+    const hasRealSample = sampleWidth > 0;
+    const colWidth = hasRealSample ? sampleWidth : Math.min(vpRect.width - 32, 960);
     const gutter = (vpRect.width - colWidth) / 2;
 
     const current = view.getAttribute('data-hakiaura-avatar-layout') || 'outer';
@@ -118,17 +149,31 @@
     } else if (!view.hasAttribute('data-hakiaura-avatar-layout')) {
       view.setAttribute('data-hakiaura-avatar-layout', next);
     }
+    if (st) {
+      st.measured = true;
+      st.measuredWithSample = hasRealSample;
+    }
+    return true;
   };
 
-  const ensureViewportObserved = (view) => {
+  const ensureViewportObserved = (view, st) => {
     const viewport = view.querySelector(VIEWPORT_SEL) || view;
-    if (!viewport || resizeObservers.has(view) || typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(() => {
+    if (!viewport || typeof ResizeObserver !== 'function') return;
+    if (resizeObservers.has(view) && st.viewportEl === viewport && viewport.isConnected) return;
+    const prev = resizeObservers.get(view);
+    if (prev) {
+      try { prev.disconnect(); } catch {}
+      resizeObservers.delete(view);
+    }
+    const ro = new ResizeObserver((entries) => {
       if (Hakiaura.destroyed) return;
-      measureViewLayout(view);
+      const rect = entries[0]?.contentRect;
+      if (rect) st.visible = rect.width > 0 && rect.height > 0;
+      measureViewLayout(view, st);
     });
     ro.observe(viewport);
     resizeObservers.set(view, ro);
+    st.viewportEl = viewport;
   };
 
   const getAvatarAssets = () => {
@@ -139,6 +184,17 @@
       if (typeof v === 'string' && v.trim()) out[k] = v.trim();
     }
     return out;
+  };
+
+  const computeAssetsSig = (assets) => {
+    const keys = Object.keys(assets).sort();
+    let sig = '';
+    for (let i = 0; i < keys.length; i += 1) {
+      const k = keys[i];
+      const v = assets[k];
+      sig += `${k}:${v.length}:${v.slice(0, 24)}:${v.slice(-16)}|`;
+    }
+    return sig;
   };
 
   const resolveAgentAvatarSrc = (assets, tone, isThinking, isError) => {
@@ -194,36 +250,49 @@
     return text.length > 0;
   };
 
-  const isViewRunning = (view) => {
+  const isViewRunning = (view, st) => {
     if (!view) return false;
     if (view.querySelector('[data-testid="input-cancel-button"]')) return true;
-    const isVisible = view.offsetParent !== null;
-    if (isVisible) {
-      const sidebarSpinner = document.querySelector(
-        '[data-testid="conversation-row-sidebar"][data-selected="true"] [data-testid="status-loading-spinner"]',
-      );
-      if (sidebarSpinner) return true;
-    }
-    return false;
+    const sidebarSpinner = document.querySelector(
+      '[data-testid="conversation-row-sidebar"][data-selected="true"] [data-testid="status-loading-spinner"]',
+    );
+    if (!sidebarSpinner) return false;
+    return st && st.visible !== null ? st.visible : view.offsetParent !== null;
   };
 
-  const syncConversationView = (view, assets) => {
+  const syncConversationView = (view, assets, assetsSig) => {
     if (!view || !view.isConnected) return;
+    const st = getViewState(view);
 
-    ensureBackdrop(view);
-    ensureViewportObserved(view);
-    measureViewLayout(view);
+    ensureBackdrop(view, st);
+    ensureViewportObserved(view, st);
+    const agentResponses = view.querySelectorAll(AGENT_RESP_SEL);
+    const userFrames = view.querySelectorAll(USER_FRAME_SEL);
+    if (!st.measured || (!st.measuredWithSample && (agentResponses.length > 0 || userFrames.length > 0))) {
+      measureViewLayout(view, st);
+    }
+
+    if (st.lastAssetsSig !== null && st.lastAssetsSig !== assetsSig) {
+      st.settled = new WeakSet();
+      st.userDone = new WeakSet();
+    }
+    st.lastAssetsSig = assetsSig;
 
     // 1. Sync Model-Linked Aura Tone (backdrop + Hakimi avatar border + thinking halo)
     const trigger = resolveModelTriggerForView(view);
     if (trigger) ensureTriggerObserved(trigger);
     const tone = resolveToneFromTrigger(trigger);
+    if (st.lastTone !== null && st.lastTone !== tone) {
+      // Model tone changed: every avatar needs a fresh src/state pass.
+      st.settled = new WeakSet();
+    }
+    st.lastTone = tone;
     if (view.getAttribute('data-hakiaura-aura-tone') !== tone) {
       view.setAttribute('data-hakiaura-aura-tone', tone);
     }
 
     // 2. Sync Running / Thinking state
-    const running = isViewRunning(view);
+    const running = isViewRunning(view, st);
     if (running) {
       if (view.getAttribute('data-hakiaura-conv-thinking') !== '1') {
         view.setAttribute('data-hakiaura-conv-thinking', '1');
@@ -233,9 +302,9 @@
     }
 
     // 3. Sync User Bubble Outer Top-Right Avatars
-    const userFrames = view.querySelectorAll(USER_FRAME_SEL);
     for (let i = 0; i < userFrames.length; i += 1) {
       const frame = userFrames[i];
+      if (st.userDone.has(frame) && frame.querySelector(`:scope > .${AVATAR_CLASS}.is-user`)) continue;
       const bubble = frame.querySelector(`:scope > ${USER_BUBBLE_SEL}`);
       const existing = frame.querySelector(`:scope > .${AVATAR_CLASS}.is-user`);
       const hasContent = Boolean(bubble && bubble.childNodes.length > 0 && (bubble.textContent || '').trim().length + bubble.querySelectorAll('img, svg').length > 0);
@@ -251,16 +320,21 @@
         frame.appendChild(avatar);
       }
       renderAvatarContent(avatar, 'user', assets.user);
+      st.userDone.add(frame);
     }
 
     // 4. Sync Agent Response Outer Top-Left Avatars (1 per turn, sticky follow, model + state linked)
     const viewHasError = !running && hasErrorMarker(view);
-    const agentResponses = Array.from(view.querySelectorAll(AGENT_RESP_SEL));
     const activeResponses = [];
     for (let i = 0; i < agentResponses.length; i += 1) {
       const resp = agentResponses[i];
-      const existingRail = resp.querySelector(`:scope > .${RAIL_CLASS}`);
       const isLastAndRunning = running && i === agentResponses.length - 1;
+      const isLatest = i === agentResponses.length - 1;
+      if (!isLatest && st.settled.has(resp) && resp.querySelector(`:scope > .${RAIL_CLASS}`)) {
+        activeResponses.push(resp);
+        continue;
+      }
+      const existingRail = resp.querySelector(`:scope > .${RAIL_CLASS}`);
       if (!hasVisibleAgentContent(resp) && !isLastAndRunning) {
         if (existingRail) existingRail.remove();
         resp.removeAttribute('data-hakiaura-has-avatar');
@@ -293,8 +367,9 @@
     for (let i = 0; i < activeResponses.length; i += 1) {
       const resp = activeResponses[i];
       const isLatest = resp === latestActive;
+      if (!isLatest && st.settled.has(resp)) continue;
       const isThinking = running && isLatest;
-      const isError = hasErrorMarker(resp) || (isLatest && viewHasError);
+      const isError = isLatest ? (hasErrorMarker(resp) || viewHasError) : hasErrorMarker(resp);
 
       if (isThinking) {
         if (resp.getAttribute('data-hakiaura-agent-thinking') !== '1') {
@@ -317,6 +392,7 @@
         const src = resolveAgentAvatarSrc(assets, tone, isThinking, isError);
         renderAvatarContent(avatar, 'hakimi', src);
       }
+      if (!isLatest) st.settled.add(resp);
     }
   };
 
@@ -337,9 +413,10 @@
     }
 
     const assets = getAvatarAssets();
+    const assetsSig = computeAssetsSig(assets);
     const views = document.querySelectorAll(VIEW_SEL);
     for (let i = 0; i < views.length; i += 1) {
-      syncConversationView(views[i], assets);
+      syncConversationView(views[i], assets, assetsSig);
     }
   };
 

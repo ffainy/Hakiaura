@@ -4,6 +4,11 @@
   const INK_TEXT_ATTR = 'data-hakiaura-ink-text';
   const PREF_PREFIX = 'hakiaura-pref-';
   const BLUR_SLEEP_DELAY_MS = 1200;
+  const SYNC_BASE_MS = 120;        // fastest cadence: one sync per ~8 frames
+  const SYNC_BACKOFF_MS = 220;     // sustained-burst cadence (long streaming answers)
+  const SYNC_BLUR_MS = 800;        // low-frequency cadence when blurred but still visible (multi-monitor)
+  const SYNC_BURST_THRESHOLD = 8;  // consecutive fast syncs before backing off
+  const SYNC_BURST_RESET_MS = 400; // idle gap that resets the burst counter
 
   const cleanups = [];
   const syncSubscribers = [];
@@ -26,6 +31,9 @@
   let syncRaf = 0;
   let syncTimer = null;
   let lastSyncAt = 0;
+  let syncPendingWhileSleep = false;
+  let syncBurstCount = 0;
+  let syncMinGapMs = SYNC_BASE_MS;
   let bodyObserver = null;
 
   // FastDOM two-phase batcher (measure -> mutate in single rAF)
@@ -356,9 +364,33 @@
     if (val === isSleeping) return;
     isSleeping = val;
     if (val) {
+      // Only drop pending syncs completely when truly hidden; on multi-monitor
+      // blur the window can still be visible, so keep a low-frequency cadence.
+      if (document.hidden) {
+        if (syncRaf || syncTimer !== null) syncPendingWhileSleep = true;
+        if (syncRaf) {
+          cancelAnimationFrame(syncRaf);
+          syncRaf = 0;
+        }
+        if (syncTimer !== null) {
+          clearTimeout(syncTimer);
+          syncTimer = null;
+        }
+      }
       document.documentElement?.setAttribute?.(SLEEP_ATTR, '1');
     } else {
+      syncBurstCount = 0;
+      syncMinGapMs = SYNC_BASE_MS;
       document.documentElement?.removeAttribute?.(SLEEP_ATTR);
+      const hadSlowTimer = syncTimer !== null;
+      if (hadSlowTimer) {
+        clearTimeout(syncTimer);
+        syncTimer = null;
+      }
+      if (syncPendingWhileSleep || hadSlowTimer) {
+        syncPendingWhileSleep = false;
+        scheduleSync();
+      }
     }
     for (let i = 0; i < sleepListeners.length; i += 1) {
       try {
@@ -377,9 +409,21 @@
         clearTimeout(blurSleepTimer);
         blurSleepTimer = null;
       }
+      if (syncRaf || syncTimer !== null) syncPendingWhileSleep = true;
+      if (syncRaf) {
+        cancelAnimationFrame(syncRaf);
+        syncRaf = 0;
+      }
+      if (syncTimer !== null) {
+        clearTimeout(syncTimer);
+        syncTimer = null;
+      }
       updateSleepState(true);
     } else if (!winBlurred) {
       updateSleepState(false);
+    } else if (syncPendingWhileSleep) {
+      syncPendingWhileSleep = false;
+      scheduleSync();
     }
   };
 
@@ -606,17 +650,14 @@
       const urlMatch = pathname.match(/\/(?:conversation|conversations|c)\/([a-zA-Z0-9_-]{8,})/i);
       if (urlMatch && urlMatch[1]) return urlMatch[1].trim();
     } catch {}
-    try {
-      const views = document.querySelectorAll('[data-testid="conversation-view"]');
-      for (let i = 0; i < views.length; i += 1) {
-        const el = views[i];
-        const r = el.getBoundingClientRect?.();
-        if (r && r.width > 0 && r.height > 0) {
-          const cid = String(el.getAttribute('data-cascade-id') || '').trim();
-          if (cid) return cid;
-        }
-      }
-    } catch {}
+    const views = document.querySelectorAll('[data-testid="conversation-view"]');
+    if (views.length === 1) {
+      const cid = String(views[0].getAttribute('data-cascade-id') || '').trim();
+      if (cid) return cid;
+    }
+    // Prefer cached Redux store over DOM getBoundingClientRect() to avoid a
+    // forced layout read on every sync tick.
+    let reduxId = '';
     try {
       const store = findHostReduxStore();
       const st = store?.getState?.();
@@ -627,9 +668,25 @@
       ];
       for (let i = 0; i < candidates.length; i += 1) {
         const raw = String(candidates[i] || '').trim();
-        if (raw && UUID_RE.test(raw)) return raw;
+        if (raw && UUID_RE.test(raw)) {
+          reduxId = raw;
+          break;
+        }
       }
     } catch {}
+    if (reduxId) return reduxId;
+    if (views.length > 1) {
+      try {
+        for (let i = 0; i < views.length; i += 1) {
+          const el = views[i];
+          const r = el.getBoundingClientRect?.();
+          if (r && r.width > 0 && r.height > 0) {
+            const cid = String(el.getAttribute('data-cascade-id') || '').trim();
+            if (cid) return cid;
+          }
+        }
+      } catch {}
+    }
     const fromDom = document.querySelector('[data-cascade-id]')?.getAttribute('data-cascade-id');
     return fromDom ? String(fromDom).trim() : '';
   };
@@ -787,9 +844,26 @@
     scheduleSync();
   };
 
+  const getEffectiveSyncGapMs = () => (isSleeping ? SYNC_BLUR_MS : syncMinGapMs);
+
   const runSync = () => {
     if (destroyed) return;
-    lastSyncAt = Date.now();
+    if (document.hidden) {
+      syncPendingWhileSleep = true;
+      return;
+    }
+    const now = Date.now();
+    const gap = now - lastSyncAt;
+    lastSyncAt = now;
+    if (!isSleeping && gap < SYNC_BURST_RESET_MS) {
+      syncBurstCount += 1;
+      if (syncBurstCount >= SYNC_BURST_THRESHOLD && syncMinGapMs < SYNC_BACKOFF_MS) {
+        syncMinGapMs = SYNC_BACKOFF_MS;
+      }
+    } else {
+      syncBurstCount = 0;
+      syncMinGapMs = SYNC_BASE_MS;
+    }
     reportPresence();
     for (let i = 0; i < syncSubscribers.length; i += 1) {
       try {
@@ -802,8 +876,13 @@
 
   const scheduleSync = () => {
     if (destroyed) return;
+    if (document.hidden) {
+      syncPendingWhileSleep = true;
+      return;
+    }
+    const minGap = getEffectiveSyncGapMs();
     const elapsed = Date.now() - lastSyncAt;
-    if (elapsed >= 120) {
+    if (elapsed >= minGap) {
       if (syncRaf) return;
       syncRaf = requestAnimationFrame(() => {
         syncRaf = 0;
@@ -815,11 +894,15 @@
     syncTimer = setTimeout(() => {
       syncTimer = null;
       if (destroyed || syncRaf) return;
+      if (document.hidden) {
+        syncPendingWhileSleep = true;
+        return;
+      }
       syncRaf = requestAnimationFrame(() => {
         syncRaf = 0;
         runSync();
       });
-    }, Math.max(16, 120 - elapsed));
+    }, Math.max(16, minGap - elapsed));
   };
 
   const registerCleanup = (fn) => {
@@ -858,7 +941,8 @@
       });
       bodyObserver.observe(target, { childList: true, subtree: true });
     }
-    runSync();
+    if (document.hidden) syncPendingWhileSleep = true;
+    else runSync();
   };
 
   const api = {
@@ -935,6 +1019,9 @@
       clearTimeout(syncTimer);
       syncTimer = null;
     }
+    syncPendingWhileSleep = false;
+    syncBurstCount = 0;
+    syncMinGapMs = SYNC_BASE_MS;
     if (blurSleepTimer !== null) {
       clearTimeout(blurSleepTimer);
       blurSleepTimer = null;

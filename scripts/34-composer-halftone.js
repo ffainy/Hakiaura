@@ -531,6 +531,7 @@
       unsubResize: null,
       unsubPaneResize: null,
       paneEl: null,
+      visible: true,
       isLight: false,
       colorSig: '',
       lastModelKey: '',
@@ -572,7 +573,15 @@
     const syncGeometry = () => {
       if (!card.isConnected) return;
       const rect = card.getBoundingClientRect();
-      if (rect.width < 120 || rect.height < 40) return;
+      if (rect.width < 120 || rect.height < 40) {
+        if (inst.visible) {
+          inst.visible = false;
+          ensureLoop();
+        }
+        return;
+      }
+      const wasHidden = !inst.visible;
+      inst.visible = true;
 
       const gaps = computeAvailableGaps(card, rect);
       const padX = gaps.padX;
@@ -613,6 +622,7 @@
         inst.bufH = bufH;
         inst.glState.gl.viewport(0, 0, inst.bufW, inst.bufH);
       }
+      if (wasHidden) ensureLoop();
     };
     inst.syncGeometry = syncGeometry;
 
@@ -644,9 +654,10 @@
     };
     inst.syncColors = syncColors;
 
-    const bindTriggerObserver = () => {
+    const bindTriggerObserver = (syncOnChange = false) => {
       const trigger = resolveTriggerForCard(card);
       if (trigger === inst.trigger && inst.triggerObs) return;
+      const changed = trigger !== inst.trigger;
       if (inst.triggerObs) {
         try { inst.triggerObs.disconnect(); } catch {}
         inst.triggerObs = null;
@@ -662,6 +673,9 @@
           attributeFilter: ['data-hakiaura-model-tone', 'data-hakiaura-model-sig', 'data-hakiaura-orchestrator', 'data-model-label'],
         });
         inst.triggerObs = obs;
+      }
+      if (syncOnChange && changed && trigger) {
+        syncColors(false, true);
       }
     };
     inst.bindTriggerObserver = bindTriggerObserver;
@@ -728,13 +742,23 @@
 
     inst.unsubResize = observeTarget(card, () => syncGeometry());
     // Also watch the bounding pane so opening/closing/resizing sidebars immediately reclamps padX
-    const paneEl = findBoundingPane(card);
-    if (paneEl && paneEl !== card && paneEl !== document.body) {
-      inst.paneEl = paneEl;
-      inst.unsubPaneResize = observeTarget(paneEl, () => syncGeometry());
-    }
+    const bindPaneObserver = () => {
+      if (inst.paneEl && inst.paneEl.isConnected) return;
+      if (inst.unsubPaneResize) {
+        try { inst.unsubPaneResize(); } catch {}
+        inst.unsubPaneResize = null;
+      }
+      inst.paneEl = null;
+      const paneEl = findBoundingPane(card);
+      if (paneEl && paneEl !== card && paneEl !== document.body) {
+        inst.paneEl = paneEl;
+        inst.unsubPaneResize = observeTarget(paneEl, () => syncGeometry());
+      }
+    };
+    inst.bindPaneObserver = bindPaneObserver;
+    bindPaneObserver();
 
-    bindTriggerObserver();
+    bindTriggerObserver(false);
     syncGeometry();
     syncColors(true, false);
     inst.thinking = detectThinkingForCard(card);
@@ -830,8 +854,15 @@
     }
   }
 
+  function hasVisibleInstance() {
+    for (const inst of instances.values()) {
+      if (inst.visible && inst.card.isConnected) return true;
+    }
+    return false;
+  }
+
   function shouldRun() {
-    return enabled && !Hakiaura.destroyed && instances.size > 0 && !document.hidden && !Hakiaura.isWindowSleeping?.();
+    return enabled && !Hakiaura.destroyed && hasVisibleInstance() && !document.hidden && !Hakiaura.isWindowSleeping?.();
   }
 
   function tick(now) {
@@ -847,7 +878,7 @@
     const nowSec = now * 0.001;
     const reduced = motionReduced();
     for (const inst of instances.values()) {
-      if (!inst.card.isConnected) continue;
+      if (!inst.visible || !inst.card.isConnected) continue;
       drawInstance(inst, dt, nowSec, reduced);
     }
   }
@@ -879,22 +910,26 @@
 
     for (let i = 0; i < cards.length; i += 1) {
       const card = cards[i];
-      if (!isCardEligible(card)) continue;
-      validSet.add(card);
-
       let inst = instances.get(card);
-      if (!inst) {
-        inst = createInstance(card);
-        if (inst) instances.set(card, inst);
-      } else {
+      if (inst) {
+        // Geometry is kept fresh by the ResizeObservers created in createInstance,
+        // and palettes by the trigger MutationObserver / theme hook. Re-measuring
+        // (getBoundingClientRect + getComputedStyle) on every sync would force
+        // layout/style flushes while the host is streaming tokens.
+        if (!card.isConnected || card.closest(EXCLUDE_ANCESTOR_SEL)) continue;
+        validSet.add(card);
         if (!inst.canvas.isConnected) {
           card.appendChild(inst.canvas);
         }
-        inst.bindTriggerObserver();
-        inst.syncGeometry();
-        inst.syncColors(false, true);
+        inst.bindPaneObserver();
+        inst.bindTriggerObserver(true);
         inst.thinking = detectThinkingForCard(card);
+        continue;
       }
+      if (!isCardEligible(card)) continue;
+      validSet.add(card);
+      inst = createInstance(card);
+      if (inst) instances.set(card, inst);
     }
 
     for (const [card, inst] of instances.entries()) {

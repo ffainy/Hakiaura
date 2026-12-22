@@ -173,6 +173,7 @@
     const editor = Hakiaura.queryHost('editor');
     if (!editor || !text) return false;
     try {
+      Hakiaura.allowEditorFocus?.();
       editor.focus();
       const dt = new DataTransfer();
       dt.setData('text/plain', text);
@@ -189,6 +190,7 @@
       return true;
     } catch {
       try {
+        Hakiaura.allowEditorFocus?.();
         editor.focus();
         return Boolean(document.execCommand?.('insertText', false, text));
       } catch {

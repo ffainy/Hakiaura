@@ -34,6 +34,7 @@
   const insertIntoEditor = (editor, text) => {
     if (!editor || !text) return;
     try {
+      Hakiaura.allowEditorFocus?.();
       editor.focus();
       const dt = new DataTransfer();
       dt.setData('text/plain', text);
@@ -45,6 +46,7 @@
       editor.dispatchEvent(pasteEvent);
     } catch {
       try {
+        Hakiaura.allowEditorFocus?.();
         editor.focus();
         document.execCommand?.('insertText', false, text);
       } catch {}
@@ -203,6 +205,7 @@
       menu.appendChild(
         makeMenuBtn('全选', 'Ctrl+A', () => {
           if (!editor) return;
+          Hakiaura.allowEditorFocus?.();
           editor.focus();
           const range = document.createRange();
           range.selectNodeContents(editor);

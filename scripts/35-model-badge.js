@@ -261,7 +261,11 @@
     return '';
   };
 
-  const syncCardToneAttrs = (btn, parsed) => {
+  const mirroredCards = new WeakMap();
+  const mirroredBtns = new WeakMap();
+  let themeEpoch = 0;
+
+  const syncCardToneAttrs = (btn, parsed, force = false) => {
     const card = btn.closest('.surface-composer-card');
     if (!card) return;
     if (card.getAttribute('data-hakiaura-model-tone') !== parsed.tone) {
@@ -274,6 +278,10 @@
     } else if (card.hasAttribute('data-hakiaura-orchestrator')) {
       card.removeAttribute('data-hakiaura-orchestrator');
     }
+    const mirrorKey = `${parsed.tone}|${parsed.isOrchestrator ? 1 : 0}|${themeEpoch}`;
+    if (!force && mirroredCards.get(card) === mirrorKey && mirroredBtns.get(btn) === mirrorKey) return;
+    mirroredCards.set(card, mirrorKey);
+    mirroredBtns.set(btn, mirrorKey);
     // Live bridge: mirror trigger's compiled --hakiaura-model-dot onto the card & trigger RGB var
     // so hot-reload works immediately even before the sidecar process restarts
     queueMicrotask(() => {
@@ -300,9 +308,8 @@
     const existingOrch = btn.querySelector(`:scope > .${ORCH_CLASS}`);
     const parsed = parseModelTriggerLabel(raw);
 
-    syncCardToneAttrs(btn, parsed);
-
     if (btn.dataset.hakiauraModelSig === raw && existingDisplay && Boolean(existingOrch) === parsed.isOrchestrator) {
+      syncCardToneAttrs(btn, parsed);
       return;
     }
 
@@ -341,6 +348,7 @@
     } else {
       btn.removeAttribute('data-hakiaura-orchestrator');
     }
+    syncCardToneAttrs(btn, parsed);
   };
 
   const ensureTriggerObserved = (btn) => {
@@ -596,11 +604,12 @@
   };
 
   const unsubTheme = Hakiaura.onThemeChange?.(() => {
+    themeEpoch += 1;
     const triggers = document.querySelectorAll(TRIGGER_SELECTOR);
     for (let i = 0; i < triggers.length; i += 1) {
       const btn = triggers[i];
       const raw = getRawLabel(btn);
-      if (raw) syncCardToneAttrs(btn, parseModelTriggerLabel(raw));
+      if (raw) syncCardToneAttrs(btn, parseModelTriggerLabel(raw), true);
     }
   });
 

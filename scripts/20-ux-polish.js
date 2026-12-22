@@ -15,7 +15,6 @@
   const THOUGHT_EXPAND_BATCH = 6;
 
   const caretPrevState = new WeakMap();
-  const emptyCaretProbeCache = new WeakMap();
   const thoughtUserCollapsed = new WeakSet();
   const thoughtExpandState = new WeakMap();
   const thoughtProgrammaticClicks = new WeakSet();
@@ -35,15 +34,36 @@
     return !isBlockTag(n) && Boolean(n.querySelector?.(DECORATOR_SEL));
   };
 
+  const parseCssPx = (val, fallback = 0) => {
+    const n = parseFloat(val);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const isPlainEmptyEditor = (ed) => {
+    if (String(ed.textContent || '').replace(/[\u200b\ufeff]/g, '').length > 0) return false;
+    if (ed.querySelector?.(DECORATOR_SEL)) return false;
+    if (ed.querySelector?.('ul, ol, li, blockquote, pre, table, img, svg, hr')) return false;
+    const blocks = ed.querySelectorAll?.('p, div, h1, h2, h3, h4, h5, h6');
+    if (blocks && blocks.length > 1) return false;
+    return true;
+  };
+
+  const isStartAlignedLtr = (cs) => {
+    if (!cs) return true;
+    if (cs.direction === 'rtl') return false;
+    const align = cs.textAlign;
+    return align !== 'center' && align !== 'right' && align !== 'end';
+  };
+
   const measureEditorCaretBox = (ed) => {
     if (!ed) return null;
     const edRect = ed.getBoundingClientRect();
     const cs = typeof getComputedStyle === 'function' ? getComputedStyle(ed) : null;
-    const padL = parseFloat(cs?.paddingLeft || '8') || 8;
-    const padR = parseFloat(cs?.paddingRight || '8') || 8;
-    const padT = parseFloat(cs?.paddingTop || '8') || 8;
-    const fontSize = parseFloat(cs?.fontSize || '14') || 14;
-    const lineH = parseFloat(cs?.lineHeight || '22') || fontSize * 1.5 || 22;
+    const padL = parseCssPx(cs?.paddingLeft, 0);
+    const padR = parseCssPx(cs?.paddingRight, 0);
+    const padT = parseCssPx(cs?.paddingTop, 0);
+    const fontSize = parseCssPx(cs?.fontSize, 14) || 14;
+    const lineH = parseCssPx(cs?.lineHeight, fontSize * 1.5) || fontSize * 1.5 || 22;
     const estGlyphH = Math.max(16, Math.min(24, Math.round(fontSize * 1.28)));
     const defaultH = Math.max(16, Math.min(28, lineH));
     const estEmptyTopOffset = padT + Math.max(0, Math.round((defaultH - estGlyphH) / 2));
@@ -86,19 +106,44 @@
       return null;
     };
 
-    const cacheEmptyProbe = (boxRect) => {
-      if (boxRect && boxRect.height > 0 && boxRect.height < 36 && edRect.height > 0) {
-        emptyCaretProbeCache.set(ed, {
-          dx: boxRect.left - edRect.left,
-          dy: boxRect.top - edRect.top,
-          height: boxRect.height,
-        });
+    const measurePlainEmptyBox = () => {
+      const firstBlock = ed.firstElementChild;
+      if (firstBlock && isBlockTag(firstBlock) && typeof firstBlock.getBoundingClientRect === 'function') {
+        const blockRect = firstBlock.getBoundingClientRect();
+        const blockCs = typeof getComputedStyle === 'function' ? getComputedStyle(firstBlock) : null;
+        if (blockRect && blockRect.width > 0 && isStartAlignedLtr(blockCs)) {
+          const left = blockRect.left + parseCssPx(blockCs?.paddingLeft, 0);
+          const br = firstBlock.querySelector?.('br');
+          const brRect = br && typeof br.getBoundingClientRect === 'function' ? br.getBoundingClientRect() : null;
+          if (brRect && brRect.height > 0 && brRect.height < 36 && (brRect.left > 0 || brRect.top > 0)) {
+            return checkScrollBounds({ collapsed: true, left, top: brRect.top, height: brRect.height });
+          }
+          const h = Math.min(estGlyphH, blockRect.height || estGlyphH);
+          const top = blockRect.top + Math.max(0, (blockRect.height - h) / 2);
+          return checkScrollBounds({ collapsed: true, left, top, height: h });
+        }
       }
+      return checkScrollBounds({
+        collapsed: true,
+        left: edRect.left + padL,
+        top: edRect.top + estEmptyTopOffset,
+        height: estGlyphH,
+      });
     };
 
     const sel = document.getSelection?.();
+    if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+      return { collapsed: false };
+    }
+
+    // For a truly empty single-line LTR editor, anchor directly to the empty
+    // block's content-box start instead of trusting stale caches or transient
+    // collapsed-range / <br> horizontal rects.
+    if (isPlainEmptyEditor(ed) && isStartAlignedLtr(cs)) {
+      return measurePlainEmptyBox();
+    }
+
     if (sel && sel.rangeCount > 0) {
-      if (!sel.isCollapsed) return { collapsed: false };
       const range = sel.getRangeAt(0);
       if (ed.contains?.(range.startContainer)) {
         const rects = range.getClientRects?.() || [];
@@ -127,7 +172,6 @@
         if (sc?.nodeName === 'BR' && typeof sc.getBoundingClientRect === 'function') {
           const brRect = sc.getBoundingClientRect();
           if (brRect && brRect.height > 0 && (brRect.left > 0 || brRect.top > 0)) {
-            if (!ed.textContent) cacheEmptyProbe(brRect);
             return checkScrollBounds({ collapsed: true, left: brRect.left, top: brRect.top, height: brRect.height });
           }
         }
@@ -136,8 +180,15 @@
           if (childAt?.nodeName === 'BR' && typeof childAt.getBoundingClientRect === 'function') {
             const brRect = childAt.getBoundingClientRect();
             if (brRect && brRect.height > 0 && (brRect.left > 0 || brRect.top > 0)) {
-              if (sc.childNodes.length <= 1 && !ed.textContent) cacheEmptyProbe(brRect);
-              return checkScrollBounds({ collapsed: true, left: brRect.left, top: brRect.top, height: brRect.height });
+              let lineLeft = brRect.left;
+              if (so === 0 && sc.childNodes.length === 1 && sc !== ed && isBlockTag(sc)) {
+                const scRect = sc.getBoundingClientRect?.();
+                const scCs = typeof getComputedStyle === 'function' ? getComputedStyle(sc) : null;
+                if (scRect && scRect.left > 0 && isStartAlignedLtr(scCs)) {
+                  lineLeft = scRect.left + parseCssPx(scCs?.paddingLeft, 0);
+                }
+              }
+              return checkScrollBounds({ collapsed: true, left: lineLeft, top: brRect.top, height: brRect.height });
             }
           }
           const childPrev = so > 0 ? sc.childNodes?.[so - 1] : null;
@@ -146,11 +197,12 @@
             if (brRect && brRect.height > 0 && (brRect.left > 0 || brRect.top > 0)) {
               const isManagedEmptyLine = Boolean(childPrev.hasAttribute?.('data-lexical-managed-linebreak')) || sc.childNodes.length === 1;
               const scRect = sc.getBoundingClientRect?.();
-              const lineLeft = scRect && scRect.left > 0 ? scRect.left : brRect.left;
+              const scCs = sc !== ed && typeof getComputedStyle === 'function' ? getComputedStyle(sc) : null;
+              const lineLeft = scRect && scRect.left > 0
+                ? scRect.left + parseCssPx(scCs?.paddingLeft, 0)
+                : brRect.left;
               const lineTop = isManagedEmptyLine ? brRect.top : brRect.bottom;
-              const box = { collapsed: true, left: lineLeft, top: lineTop, height: brRect.height };
-              if (isManagedEmptyLine && sc.childNodes.length <= 1 && !ed.textContent) cacheEmptyProbe(box);
-              return checkScrollBounds(box);
+              return checkScrollBounds({ collapsed: true, left: lineLeft, top: lineTop, height: brRect.height });
             }
           }
           if (chipBeforeEl) {
@@ -160,9 +212,10 @@
           if (sc !== ed && typeof sc.getBoundingClientRect === 'function') {
             const scRect = sc.getBoundingClientRect();
             if (scRect && (scRect.left > 0 || scRect.top > 0)) {
+              const scCs = typeof getComputedStyle === 'function' ? getComputedStyle(sc) : null;
               return checkScrollBounds({
                 collapsed: true,
-                left: scRect.left,
+                left: scRect.left + parseCssPx(scCs?.paddingLeft, 0),
                 top: scRect.top,
                 height: Math.min(estGlyphH, scRect.height || estGlyphH),
               });
@@ -176,22 +229,7 @@
       return { collapsed: false };
     }
 
-    const cached = emptyCaretProbeCache.get(ed);
-    if (cached) {
-      return checkScrollBounds({
-        collapsed: true,
-        left: edRect.left + cached.dx,
-        top: edRect.top + cached.dy,
-        height: cached.height,
-      });
-    }
-
-    return checkScrollBounds({
-      collapsed: true,
-      left: edRect.left + padL,
-      top: edRect.top + estEmptyTopOffset,
-      height: estGlyphH,
-    });
+    return measurePlainEmptyBox();
   };
 
   const snapDevicePx = (v) => {
@@ -262,8 +300,10 @@
         caret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         caret.style.height = `${h}px`;
         const targetCaret = caret;
-        Hakiaura.mutate(() => {
-          if (targetCaret.isConnected) targetCaret.style.transition = '';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (!Hakiaura.destroyed && targetCaret.isConnected) targetCaret.style.transition = '';
+          });
         });
       } else if (!prev || prev.x !== x || prev.y !== y || prev.h !== h) {
         caret.style.transform = `translate3d(${x}px, ${y}px, 0)`;

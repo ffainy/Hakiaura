@@ -91,12 +91,25 @@
   };
 
   // ── 2. Offscreen Historical Turn Animation Freeze ─────────────────────────
+  const TURN_SEL = '[data-testid="agent-response"], [data-testid="user-message"]';
+  const ACTIVE_MARKER_SEL = '[data-testid="input-cancel-button"], [data-testid="thinking-collapsible-trigger"] .shimmer-active';
   const observedTurns = new Map();
   let offscreenEnabled = Hakiaura.getPref(FREEZE_PREF, true);
+  let lastTurns = [];
+  let lastActiveTurns = new Set();
+  let lastTurnsValid = false;
 
-  const isActiveTurn = (el) => Boolean(
-    el.querySelector?.('[data-testid="input-cancel-button"], [data-testid="thinking-collapsible-trigger"] .shimmer-active'),
-  );
+  const isActiveTurn = (el) => Boolean(el.querySelector?.(ACTIVE_MARKER_SEL));
+
+  const collectActiveTurns = () => {
+    const active = new Set();
+    const markers = document.querySelectorAll(ACTIVE_MARKER_SEL);
+    for (let i = 0; i < markers.length; i += 1) {
+      const turn = markers[i].closest?.(TURN_SEL);
+      if (turn) active.add(turn);
+    }
+    return active;
+  };
 
   const unobserveAllTurns = () => {
     for (const [el, unsub] of observedTurns.entries()) {
@@ -104,18 +117,39 @@
       if (el.isConnected) el.removeAttribute(OFFSCREEN_ATTR);
     }
     observedTurns.clear();
+    lastTurns = [];
+    lastActiveTurns = new Set();
+    lastTurnsValid = false;
+  };
+
+  const sameTurns = (a, b) => {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i += 1) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  };
+
+  const sameSet = (a, b) => {
+    if (a.size !== b.size) return false;
+    for (const item of a) {
+      if (!b.has(item)) return false;
+    }
+    return true;
   };
 
   const syncOffscreenTurns = () => {
     if (Hakiaura.destroyed) return;
     if (!offscreenEnabled) {
-      if (observedTurns.size > 0) unobserveAllTurns();
+      if (observedTurns.size > 0 || lastTurnsValid) unobserveAllTurns();
       return;
     }
 
-    const turns = Array.from(
-      document.querySelectorAll('[data-testid="agent-response"], [data-testid="user-message"]'),
-    );
+    const turns = Array.from(document.querySelectorAll(TURN_SEL));
+    const activeTurns = collectActiveTurns();
+    // Skip the reconcile pass only when both the turn list and the active-turn
+    // set (which can toggle on non-tail turns in multi-pane layouts) are unchanged.
+    if (lastTurnsValid && sameTurns(lastTurns, turns) && sameSet(lastActiveTurns, activeTurns)) return;
     const liveSet = new Set(turns);
     const exemptStart = Math.max(0, turns.length - 2);
     const exemptSet = new Set(turns.slice(exemptStart));
@@ -130,7 +164,7 @@
     for (let i = 0; i < turns.length; i += 1) {
       const turn = turns[i];
       if (Hakiaura.isOwnNode(turn)) continue;
-      if (exemptSet.has(turn) || isActiveTurn(turn)) {
+      if (exemptSet.has(turn) || activeTurns.has(turn)) {
         if (turn.hasAttribute(OFFSCREEN_ATTR)) turn.removeAttribute(OFFSCREEN_ATTR);
         if (observedTurns.has(turn)) {
           try { observedTurns.get(turn)(); } catch {}
@@ -154,6 +188,9 @@
         observedTurns.set(turn, unsub);
       }
     }
+    lastTurns = turns;
+    lastActiveTurns = activeTurns;
+    lastTurnsValid = true;
   };
 
   // ── 3. Async Decoding for Static Host Conversation Images ─────────────────

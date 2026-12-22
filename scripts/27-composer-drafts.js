@@ -89,6 +89,7 @@
 
     restoring = true;
     try {
+      Hakiaura.allowEditorFocus?.();
       editor.focus();
       const dt = new DataTransfer();
       dt.setData('text/plain', saved);
@@ -103,6 +104,7 @@
       }
     } catch {
       try {
+        Hakiaura.allowEditorFocus?.();
         editor.focus();
         document.execCommand?.('insertText', false, saved);
       } catch {}

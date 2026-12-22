@@ -9,7 +9,7 @@
 
   let middleScrollEnabled = Hakiaura.getPref(PREF_MIDDLE_SCROLL, true);
   let sidebarFlipEnabled = Hakiaura.getPref(PREF_SIDEBAR_FLIP, true);
-  let strictFocusEnabled = Hakiaura.getPref(PREF_STRICT_FOCUS, false);
+  let strictFocusEnabled = Hakiaura.getPref(PREF_STRICT_FOCUS, true);
   let iframeBridgeEnabled = Hakiaura.getPref(PREF_IFRAME_BRIDGE, true);
 
   const motionReduced = () =>
@@ -133,38 +133,133 @@
     });
   };
 
-  // ── 3. Programmatic Focus-Steal Guard (Opt-in) ────────────────────────────
+  // ── 3. Composer Focus Guard (Click Outside to Blur, Manual Click to Refocus) ─
+  const COMPOSER_CARD_SEL = '[data-testid="agent-input-box"], .surface-composer-card';
+  const NAV_CONV_TRIGGER_SEL =
+    '[data-testid="conversation-row-sidebar"], [data-testid="app-icon-new-conversation-button"], [data-testid*="new-conversation" i], [data-testid="new-conversation-button"]';
+
   let lastLegitFocusIntentAt = 0;
+  let internalFocusAllowUntil = 0;
+  let outsideBlurLocked = false;
+  let lockedConvSig = '';
+  let lockedEditorEl = null;
   const origFocus = HTMLElement.prototype.focus;
   let focusPatched = false;
 
-  const markLegitFocus = (ev) => {
-    if (ev.type === 'pointerdown') {
-      if (ev.target?.closest?.('[data-testid="agent-input-box"], .surface-composer-card')) {
-        lastLegitFocusIntentAt = Date.now();
-      }
-    } else if (ev.type === 'keydown') {
-      const isNavKey =
-        ev.key === 'Tab' ||
-        ev.key === '/' ||
-        ((ev.ctrlKey || ev.metaKey) && /^[lki]$/i.test(ev.key));
-      if (isNavKey) lastLegitFocusIntentAt = Date.now();
+  const isComposerEditor = (el) => Boolean(
+    el &&
+    el.getAttribute?.('contenteditable') === 'true' &&
+    el.closest?.(COMPOSER_CARD_SEL),
+  );
+
+  const getConvFocusSig = () => {
+    const isHome = Boolean(document.querySelector('.agy-home'));
+    const path = String(location.pathname || '');
+    const cid = typeof Hakiaura.resolveActiveCascadeId === 'function'
+      ? Hakiaura.resolveActiveCascadeId()
+      : '';
+    return `${isHome ? 'home' : 'conv'}|${path}|${cid}`;
+  };
+
+  const unlockOutsideBlur = () => {
+    outsideBlurLocked = false;
+    lockedConvSig = '';
+    lockedEditorEl = null;
+  };
+
+  const allowEditorFocus = (windowMs = 450) => {
+    unlockOutsideBlur();
+    const now = Date.now();
+    lastLegitFocusIntentAt = now;
+    internalFocusAllowUntil = Math.max(internalFocusAllowUntil, now + Math.max(100, windowMs));
+  };
+  Hakiaura.allowEditorFocus = allowEditorFocus;
+
+  const hasConversationSwitched = (targetEditor) => {
+    if (!outsideBlurLocked) return false;
+    if (getConvFocusSig() !== lockedConvSig) return true;
+    if (lockedEditorEl && !lockedEditorEl.isConnected && targetEditor && targetEditor !== lockedEditorEl) {
+      return true;
     }
+    return false;
+  };
+
+  const onFocusGuardPointerDown = (ev) => {
+    if (!strictFocusEnabled || Hakiaura.destroyed) return;
+    const rawTarget = ev.target;
+    const target = rawTarget?.nodeType === 1 ? rawTarget : rawTarget?.parentElement;
+    if (!target || typeof target.closest !== 'function') return;
+
+    // Clicking inside the composer card explicitly grants focus intent.
+    if (target.closest(COMPOSER_CARD_SEL)) {
+      unlockOutsideBlur();
+      lastLegitFocusIntentAt = Date.now();
+      return;
+    }
+
+    // Switching / creating a conversation allows the host's auto-focus.
+    if (target.closest(NAV_CONV_TRIGGER_SEL)) {
+      unlockOutsideBlur();
+      lastLegitFocusIntentAt = Date.now();
+      return;
+    }
+
+    // Keep Hakiaura context menu clicks neutral (items like Quote call allowEditorFocus).
+    if (target.closest('.hakiaura-ctx-menu')) return;
+
+    // Clicking anywhere outside the composer locks out programmatic refocus
+    // until the user clicks back into the composer or switches conversations.
+    const active = document.activeElement;
+    const activeEditor = isComposerEditor(active) ? active : null;
+    outsideBlurLocked = true;
+    lockedConvSig = getConvFocusSig();
+    lockedEditorEl = activeEditor || Hakiaura.queryHost('editor');
+    lastLegitFocusIntentAt = 0;
+
+    if (activeEditor) {
+      try {
+        activeEditor.blur();
+      } catch {}
+    }
+  };
+
+  const onFocusInGuard = (ev) => {
+    if (!strictFocusEnabled || Hakiaura.destroyed) return;
+    if (!outsideBlurLocked) return;
+    const target = ev.target;
+    if (!isComposerEditor(target)) return;
+    const now = Date.now();
+    if (now <= internalFocusAllowUntil || now - lastLegitFocusIntentAt < 450) return;
+    if (hasConversationSwitched(target)) {
+      unlockOutsideBlur();
+      return;
+    }
+    // Fallback if host bypassed HTMLElement.prototype.focus or used autofocus.
+    try {
+      target.blur();
+    } catch {}
   };
 
   const applyFocusPatch = () => {
     if (strictFocusEnabled && !focusPatched) {
       focusPatched = true;
       HTMLElement.prototype.focus = function hakiauraGuardedFocus(...args) {
-        if (strictFocusEnabled && !Hakiaura.destroyed) {
-          const isEditor =
-            this?.getAttribute?.('contenteditable') === 'true' &&
-            Boolean(this.closest?.('[data-testid="agent-input-box"]'));
-          if (isEditor) {
-            const selText = String(window.getSelection?.()?.toString() || '').trim();
-            const recentIntent = Date.now() - lastLegitFocusIntentAt < 450;
-            if (selText.length > 0 && !recentIntent) {
-              return;
+        if (strictFocusEnabled && !Hakiaura.destroyed && isComposerEditor(this)) {
+          const now = Date.now();
+          const isInternal = now <= internalFocusAllowUntil;
+          const recentIntent = now - lastLegitFocusIntentAt < 450;
+          if (!isInternal && !recentIntent) {
+            if (outsideBlurLocked) {
+              if (hasConversationSwitched(this)) {
+                unlockOutsideBlur();
+              } else {
+                return;
+              }
+            } else {
+              const selText = String(window.getSelection?.()?.toString() || '').trim();
+              if (selText.length > 0) {
+                return;
+              }
             }
           }
         }
@@ -172,6 +267,7 @@
       };
     } else if (!strictFocusEnabled && focusPatched) {
       focusPatched = false;
+      unlockOutsideBlur();
       HTMLElement.prototype.focus = origFocus;
     }
   };
@@ -369,8 +465,8 @@
   document.addEventListener('mousemove', onMiddleMouseMove, { passive: true });
   document.addEventListener('keydown', onMiddleKeyDown, true);
   document.addEventListener('keydown', onSidebarToggleKey, true);
-  document.addEventListener('pointerdown', markLegitFocus, { passive: true, capture: true });
-  document.addEventListener('keydown', markLegitFocus, { passive: true, capture: true });
+  document.addEventListener('pointerdown', onFocusGuardPointerDown, { passive: true, capture: true });
+  document.addEventListener('focusin', onFocusInGuard, true);
   window.addEventListener('blur', stopMiddleScroll);
 
   applyFocusPatch();
@@ -405,12 +501,16 @@
       focusPatched = false;
       HTMLElement.prototype.focus = origFocus;
     }
+    unlockOutsideBlur();
+    if (Hakiaura.allowEditorFocus === allowEditorFocus) {
+      delete Hakiaura.allowEditorFocus;
+    }
     document.removeEventListener('mousedown', onMiddleMouseDown, true);
     document.removeEventListener('mousemove', onMiddleMouseMove);
     document.removeEventListener('keydown', onMiddleKeyDown, true);
     document.removeEventListener('keydown', onSidebarToggleKey, true);
-    document.removeEventListener('pointerdown', markLegitFocus, true);
-    document.removeEventListener('keydown', markLegitFocus, true);
+    document.removeEventListener('pointerdown', onFocusGuardPointerDown, true);
+    document.removeEventListener('focusin', onFocusInGuard, true);
     window.removeEventListener('blur', stopMiddleScroll);
   });
 })();

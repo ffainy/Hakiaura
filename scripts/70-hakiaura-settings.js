@@ -509,7 +509,7 @@
     appendPrefSwitchRow(perfCard, 'middleAutoscroll', true, '中键顺滑滚屏', '修复 Windows Chromium 下偶发卡顿的中键自由滚屏体验。');
     appendPrefSwitchRow(perfCard, 'sidebarFlip', true, '侧栏开合 FLIP 平滑过渡', 'Ctrl+B 切换侧栏时对正文区做合成层平移动画，告别瞬间硬跳。');
     appendPrefSwitchRow(perfCard, 'iframeThemeBridge', true, '插件与 MCP App 主题同步', '向 plugin:// 侧栏插件与已打开的 MCP App 实时广播当前 Hakiaura 主题。');
-    appendPrefSwitchRow(perfCard, 'strictFocusGuard', false, '划词防抢焦守卫', '在正文划词复制期间拦截宿主静默把焦点强行拉回输入框。');
+    appendPrefSwitchRow(perfCard, 'strictFocusGuard', true, '防输入框抢焦（点击外部正常失焦）', '点击输入框外时正常失焦并拦截宿主强行拉回焦点，需手动点回输入框或切换对话才重新聚焦。');
     perfSec.appendChild(perfCard);
     body.appendChild(perfSec);
 

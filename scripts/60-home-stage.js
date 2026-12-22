@@ -91,6 +91,12 @@
   const REST_HEIGHT = 0.003;
   const MOVE_THROTTLE_MS = 55;
   const MOVE_MIN_DIST_SQ = 28 * 28;
+  // While ripples / glows are alive the layer used to run a full 60 fps rAF loop,
+  // even though the glyph tick only advances at RIPPLE.changeRate (2 Hz) and the
+  // glow decays exponentially. ~30 fps is visually indistinguishable and halves
+  // the rAF + CPU vertex-fill + GPU upload cost of every pointer disturbance.
+  // Keep a small tolerance below 33.3ms so 60Hz displays don't jitter down to 20fps.
+  const RIPPLE_ACTIVE_FRAME_MS = 30.5;
 
   const HAKIMI_CFG = {
     maskW: 384,
@@ -385,6 +391,10 @@ void main() {
     let atlasTexture = null;
     let uniforms = {};
     let atlasKey = '';
+    // Reallocating a texture with texImage2D on every frame is unnecessary once
+    // its size is fixed (columns x rows never change for a given renderer).
+    // Upload into the existing storage with texSubImage2D instead.
+    let cellAllocated = false;
 
     const compileShader = (type, src) => {
       const sh = gl.createShader(type);
@@ -435,6 +445,7 @@ void main() {
       gl.uniform1i(uniforms.cells, 0);
       gl.uniform1i(uniforms.atlas, 1);
       atlasKey = '';
+      cellAllocated = false;
     };
 
     const buildAtlas = (font, dpr) => {
@@ -478,7 +489,12 @@ void main() {
         gl.uniform3f(uniforms.crest, palette.crest[0] / 255, palette.crest[1] / 255, palette.crest[2] / 255);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, cellTexture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, columns, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        if (cellAllocated) {
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, columns, rows, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        } else {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, columns, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+          cellAllocated = true;
+        }
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -492,6 +508,7 @@ void main() {
         program = null;
         cellTexture = null;
         atlasTexture = null;
+        cellAllocated = false;
         atlasCanvas.width = 0;
         atlasCanvas.height = 0;
       },
@@ -516,6 +533,7 @@ void main() {
     const cloudColumns = new Map();
     let lastTick = -1;
     let lastDraw = 0;
+    let lastActivePaint = 0;
     let glowing = false;
     let stale = true;
     let previous = performance.now();
@@ -535,11 +553,19 @@ void main() {
         fontFamily: codeFont.trim(),
       };
     };
+    // The palette only changes with the theme; reading it via getComputedStyle on
+    // every drawn frame forced a style recalc while the host was streaming tokens.
+    let paletteCache = null;
+    const palette = () => {
+      if (!paletteCache) paletteCache = readPalette();
+      return paletteCache;
+    };
 
     const onContextLost = (e) => e.preventDefault();
     const onContextRestored = () => {
       try {
         renderer?.build();
+        paletteCache = null;
         stale = true;
         wake();
       } catch {
@@ -606,6 +632,7 @@ void main() {
       }
       lastTick = -1;
       glowing = false;
+      paletteCache = null;
       stale = true;
     };
 
@@ -648,7 +675,7 @@ void main() {
         }
       }
 
-      renderer.draw(readPalette(), dpr);
+      renderer.draw(palette(), dpr);
       glowing = brightest > 0;
       lastTick = tick;
       lastDraw = now;
@@ -665,12 +692,20 @@ void main() {
     const frame = (now) => {
       rafId = 0;
       if (disposed || paused || document.hidden || webglDead) return;
-      if (canvas.width === 0 || canvas.height === 0) restoreBackingStore();
+      if (canvas.width === 0 || canvas.height === 0) {
+        if (restoreBackingStore()) stale = true;
+      }
       const still = motionReduced();
+      const isActive = waves.active() || glowing;
+      if (!stale && !still && isActive && now - lastActivePaint < RIPPLE_ACTIVE_FRAME_MS) {
+        wake();
+        return;
+      }
       waves.advance(still ? 0 : (now - previous) / 1000);
       previous = now;
-      if (renderer && (stale || waves.active() || glowing || tickAt(now, still) !== lastTick)) {
+      if (renderer && (stale || isActive || tickAt(now, still) !== lastTick)) {
         drawFrame(now, still);
+        if (waves.active() || glowing) lastActivePaint = now;
       }
       if ((waves.active() || glowing) && !still) {
         wake();
@@ -699,6 +734,7 @@ void main() {
       const localY = ((clientY - rect.top) / rect.height) * totalH;
       const col = Math.floor(localX / RIPPLE.cellWidth);
       const row = Math.floor(localY / RIPPLE.cellHeight);
+      if (!waves.active() && !glowing) lastActivePaint = 0;
       previous = performance.now();
       waves.disturb(col, row, mode);
       wake();
@@ -712,13 +748,15 @@ void main() {
     };
 
     const restoreBackingStore = () => {
-      if (webglDead || columns <= 0 || rows <= 0) return;
+      if (webglDead || columns <= 0 || rows <= 0) return false;
       const targetW = Math.round(columns * RIPPLE.cellWidth * dpr);
       const targetH = Math.round(rows * RIPPLE.cellHeight * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
+        return true;
       }
+      return false;
     };
 
     const setHidden = (sleeping, releaseVram = document.hidden) => {
@@ -760,6 +798,7 @@ void main() {
       setHidden,
       refreshTheme() {
         if (disposed || webglDead || !renderer) return;
+        paletteCache = null;
         stale = true;
         previous = performance.now();
         wake();
@@ -1037,10 +1076,15 @@ void main() {
     let activeEntry = null;
     let splashed = false;
     let disposed = false;
+    // Cached until the theme actually changes (refreshTheme -> rebuildLettering
+    // forces a re-read). Reading these CSS custom properties every painted frame
+    // meant a getComputedStyle() per frame for the whole 4.8s animation.
+    let themeCache = null;
 
-    const readTheme = () => {
+    const readTheme = (force = false) => {
+      if (themeCache && !force) return themeCache;
       const cs = getComputedStyle(canvas);
-      return {
+      themeCache = {
         fontFamily: (cs.getPropertyValue('--font-mono') || cs.fontFamily || 'monospace').trim(),
         canvasBg: (cs.getPropertyValue('--hakiaura-canvas') || '#131a14').trim(),
         codeInk: (cs.getPropertyValue('--hakiaura-home-hakimi-ink') || '#5ea37c').trim(),
@@ -1052,11 +1096,12 @@ void main() {
         crestInk: (cs.getPropertyValue('--hakiaura-home-ripple-crest') || '#ebc975').trim(),
         accentGlow: (cs.getPropertyValue('--hakiaura-accent') || '#57b885').trim(),
       };
+      return themeCache;
     };
 
     const rebuildLettering = () => {
       if (!letterBaseCtx || !letterHiCtx || !letterGoldCtx || sceneWidth <= 0 || sceneHeight <= 0) return;
-      const theme = readTheme();
+      const theme = readTheme(true);
       const cw = Math.ceil(sceneWidth * dpr);
       const ch = Math.ceil(sceneHeight * dpr);
 
@@ -1388,7 +1433,10 @@ void main() {
     return {
       canvas,
       layout,
-      refreshTheme: rebuildLettering,
+      refreshTheme() {
+        themeCache = null;
+        rebuildLettering();
+      },
       play,
       setHidden,
       renderPreview,
