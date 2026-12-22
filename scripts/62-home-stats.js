@@ -235,8 +235,8 @@
       if (!cardEl || !heroEl || !isOpen) return;
       const heroRect = heroEl.getBoundingClientRect();
       const naturalH = cardEl.scrollHeight || cardEl.offsetHeight || 360;
-      const topMargin = 54;
-      const bottomMargin = 20;
+      const topMargin = 56;
+      const bottomMargin = 24;
       const availAbove = heroRect.bottom - topMargin;
       const maxViewportH = Math.max(240, window.innerHeight - topMargin - bottomMargin);
 

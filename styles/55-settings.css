@@ -51,8 +51,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem 0.875rem;
+  gap: var(--hakiaura-space-3);
+  padding: var(--hakiaura-space-4) var(--hakiaura-space-6);
   background: var(--hakiaura-glass-sidebar-bg);
   border-bottom: 1px solid var(--hakiaura-border-subtle);
   flex-shrink: 0;
@@ -61,13 +61,13 @@
 .hakiaura-settings-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--hakiaura-space-3);
   min-width: 0;
 }
 
 .hakiaura-settings-brand-icon {
-  width: 2.125rem;
-  height: 2.125rem;
+  width: 36px;
+  height: 36px;
   border-radius: var(--hakiaura-radius-sm);
   display: inline-flex;
   align-items: center;
@@ -88,7 +88,7 @@
 .hakiaura-settings-title-wrap {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: var(--hakiaura-space-1);
   min-width: 0;
 }
 
@@ -109,7 +109,7 @@
 .hakiaura-settings-header-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--hakiaura-space-1);
   flex-shrink: 0;
 }
 
@@ -145,24 +145,24 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 1.125rem 1.25rem 1.25rem;
+  padding: var(--hakiaura-space-6);
   background: var(--hakiaura-glass-content-bg);
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--hakiaura-space-6);
 }
 
 .hakiaura-settings-section {
   display: flex;
   flex-direction: column;
-  gap: 0.6875rem;
+  gap: var(--hakiaura-space-3);
 }
 
 .hakiaura-settings-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--hakiaura-space-3);
 }
 
 .hakiaura-settings-section-title {
@@ -173,7 +173,7 @@
   color: var(--hakiaura-section-title-color);
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--hakiaura-space-2);
 }
 
 .hakiaura-settings-section-title::before {
@@ -187,8 +187,8 @@
 .hakiaura-settings-filter-group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  gap: var(--hakiaura-space-1);
+  padding: var(--hakiaura-space-1);
   border-radius: var(--hakiaura-radius-sm);
   background: var(--hakiaura-glass-control-bg);
   border: 1px solid var(--hakiaura-border-subtle);
@@ -201,7 +201,8 @@
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 500;
-  padding: 0.25rem 0.625rem;
+  min-height: 24px;
+  padding: 0 var(--hakiaura-space-3);
   border-radius: var(--hakiaura-radius-xs);
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
@@ -221,15 +222,15 @@
 .hakiaura-theme-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
-  gap: 0.75rem;
+  gap: var(--hakiaura-space-3);
 }
 
 .hakiaura-theme-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
-  padding: 0.75rem;
+  gap: var(--hakiaura-space-3);
+  padding: var(--hakiaura-space-3);
   border-radius: var(--hakiaura-radius-md);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
@@ -280,10 +281,10 @@
 .hakiaura-theme-preview-rail {
   background: color-mix(in srgb, var(--preview-bg) 88%, var(--preview-fg));
   border-right: 1px solid color-mix(in srgb, var(--preview-fg) 12%, transparent);
-  padding: 0.5rem 0.375rem;
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-1);
   display: flex;
   flex-direction: column;
-  gap: 0.3125rem;
+  gap: var(--hakiaura-space-1);
 }
 
 .hakiaura-theme-preview-bar {
@@ -302,7 +303,7 @@
 }
 
 .hakiaura-theme-preview-main {
-  padding: 0.5rem 0.625rem;
+  padding: var(--hakiaura-space-2);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -325,7 +326,7 @@
 .hakiaura-theme-preview-lines {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--hakiaura-space-1);
 }
 
 .hakiaura-theme-preview-line {
@@ -341,10 +342,10 @@
 
 .hakiaura-theme-preview-dots {
   position: absolute;
-  top: 7px;
-  right: 8px;
+  top: var(--hakiaura-space-2);
+  right: var(--hakiaura-space-2);
   display: inline-flex;
-  gap: 4px;
+  gap: var(--hakiaura-space-1);
 }
 
 .hakiaura-theme-dot {
@@ -357,14 +358,14 @@
 .hakiaura-theme-meta {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--hakiaura-space-1);
 }
 
 .hakiaura-theme-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--hakiaura-space-2);
 }
 
 .hakiaura-theme-name {
@@ -373,7 +374,7 @@
   color: var(--foreground);
   display: inline-flex;
   align-items: baseline;
-  gap: 0.4375rem;
+  gap: var(--hakiaura-space-2);
 }
 
 .hakiaura-theme-subname {
@@ -385,7 +386,7 @@
 .hakiaura-theme-badges {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--hakiaura-space-1);
   flex-shrink: 0;
 }
 
@@ -393,7 +394,7 @@
   font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, "Maple Mono NF CN", ui-monospace, monospace));
   font-size: 0.6875rem;
   font-weight: 600;
-  padding: 0.125rem 0.4375rem;
+  padding: var(--hakiaura-space-05) var(--hakiaura-space-2);
   border-radius: 999px;
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-control-bg);
@@ -428,8 +429,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1rem;
+  gap: var(--hakiaura-space-4);
+  padding: var(--hakiaura-space-3) var(--hakiaura-space-4);
 }
 
 .hakiaura-settings-row + .hakiaura-settings-row {
@@ -439,7 +440,7 @@
 .hakiaura-settings-row-text {
   display: flex;
   flex-direction: column;
-  gap: 0.1875rem;
+  gap: var(--hakiaura-space-1);
   min-width: 0;
 }
 
@@ -457,8 +458,8 @@
 }
 
 .hakiaura-settings-action-btn {
-  min-height: 2rem;
-  padding: 0 0.8125rem;
+  min-height: 32px;
+  padding: 0 var(--hakiaura-space-3);
   border-radius: var(--hakiaura-radius-sm);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-control-bg);
@@ -486,8 +487,8 @@
 .hakiaura-settings-seg {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px;
+  gap: var(--hakiaura-space-1);
+  padding: var(--hakiaura-space-1);
   border-radius: var(--hakiaura-radius-sm);
   background: var(--hakiaura-glass-control-bg);
   border: 1px solid var(--hakiaura-border-subtle);
@@ -495,8 +496,8 @@
 }
 
 .hakiaura-settings-seg-btn {
-  min-height: 1.75rem;
-  padding: 0 0.75rem;
+  min-height: 28px;
+  padding: 0 var(--hakiaura-space-3);
   border: 0;
   border-radius: var(--hakiaura-radius-xs);
   background: transparent;
@@ -556,13 +557,13 @@
 }
 
 .hakiaura-settings-footer {
-  padding: 0.6875rem 1.25rem;
+  padding: var(--hakiaura-space-3) var(--hakiaura-space-6);
   background: var(--hakiaura-glass-sidebar-bg);
   border-top: 1px solid var(--hakiaura-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--hakiaura-space-3);
   font-size: 0.75rem;
   color: var(--muted-foreground);
   flex-shrink: 0;

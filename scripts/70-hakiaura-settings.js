@@ -401,20 +401,7 @@
       body.appendChild(mascotSec);
     }
 
-    // Section 3: Experience & Enhancements (Phase 0–4 modular switches)
-    const expSec = document.createElement('section');
-    expSec.className = 'hakiaura-settings-section';
-    const expHead = document.createElement('div');
-    expHead.className = 'hakiaura-settings-section-head';
-    const expTitle = document.createElement('div');
-    expTitle.className = 'hakiaura-settings-section-title';
-    expTitle.textContent = '阅读、氛围与效率增强';
-    expHead.appendChild(expTitle);
-    expSec.appendChild(expHead);
-
-    const expCard = document.createElement('div');
-    expCard.className = 'hakiaura-settings-card';
-
+    // Section 3: Experience & Enhancements (grouped by proximity: reading / atmosphere / tools)
     const appendPrefSwitchRow = (parentCard, prefKey, defaultVal, titleText, descText) => {
       const row = document.createElement('div');
       row.className = 'hakiaura-settings-row';
@@ -438,13 +425,34 @@
       parentCard.appendChild(row);
     };
 
-    appendPrefSwitchRow(expCard, 'inkTextRender', true, '墨水屏纸墨文字润色', '采用 C 方案双层微渗墨、墨色光学补偿与对话静态微纸纹（代码与小字自动豁免）。');
-    appendPrefSwitchRow(expCard, 'streamInk', true, '流式文字水墨淡入', '基于浏览器原生 CSS.highlights 分阶淡入，零 DOM 包裹、零回流。');
-    appendPrefSwitchRow(expCard, 'readingLock', true, '上滚阅读锁与新输出胶囊', 'AI 长输出时上滚查看前文不被强行拽回底部，并提供排队消息撤回编辑。');
-    appendPrefSwitchRow(expCard, 'codeBlockFold', true, '长代码块防跳折叠', '已完成输出的 ≥48 行长代码块支持吸顶一键折叠并补偿滚动视口。');
-    appendPrefSwitchRow(expCard, 'singleTildeGuard', true, '单波浪线 (~) 误删修复', '自动视觉还原被误判为删除线的 ~100ms 范围与 ~/路径。');
-    appendPrefSwitchRow(expCard, 'composerDrafts', true, '未发送草稿跨会话持久化', '按会话隔离保存输入框草稿，配编辑意图门禁防切换误清空。');
-    appendPrefSwitchRow(expCard, 'composerHalftone', true, '输入框 Halftone 呼吸点阵光晕', '单通道 WebGL2 U 形半色调点阵，全程跟随当前模型色系，焦/失焦自动明暗切换，思考时附带外推波纹。');
+    const createSettingsSection = (titleText) => {
+      const sec = document.createElement('section');
+      sec.className = 'hakiaura-settings-section';
+      const head = document.createElement('div');
+      head.className = 'hakiaura-settings-section-head';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'hakiaura-settings-section-title';
+      titleEl.textContent = titleText;
+      head.appendChild(titleEl);
+      sec.appendChild(head);
+      const card = document.createElement('div');
+      card.className = 'hakiaura-settings-card';
+      sec.appendChild(card);
+      body.appendChild(sec);
+      return card;
+    };
+
+    // Group 3a: Reading & Typography
+    const readingCard = createSettingsSection('阅读与正文排版');
+    appendPrefSwitchRow(readingCard, 'inkTextRender', true, '墨水屏纸墨文字润色', '采用 C 方案双层微渗墨、墨色光学补偿与对话静态微纸纹（代码与小字自动豁免）。');
+    appendPrefSwitchRow(readingCard, 'streamInk', true, '流式文字水墨淡入', '基于浏览器原生 CSS.highlights 分阶淡入，零 DOM 包裹、零回流。');
+    appendPrefSwitchRow(readingCard, 'readingLock', true, '上滚阅读锁与新输出胶囊', 'AI 长输出时上滚查看前文不被强行拽回底部，并提供排队消息撤回编辑。');
+    appendPrefSwitchRow(readingCard, 'codeBlockFold', true, '长代码块防跳折叠', '已完成输出的 ≥48 行长代码块支持吸顶一键折叠并补偿滚动视口。');
+    appendPrefSwitchRow(readingCard, 'singleTildeGuard', true, '单波浪线 (~) 误删修复', '自动视觉还原被误判为删除线的 ~100ms 范围与 ~/路径。');
+
+    // Group 3b: Atmosphere & Visual Effects
+    const atmosphereCard = createSettingsSection('氛围与视觉动效');
+    appendPrefSwitchRow(atmosphereCard, 'composerHalftone', true, '输入框 Halftone 呼吸点阵光晕', '单通道 WebGL2 U 形半色调点阵，全程跟随当前模型色系，焦/失焦自动明暗切换，思考时附带外推波纹。');
 
     // Segmented selector for conversation background particles
     const rowParticles = document.createElement('div');
@@ -474,14 +482,14 @@
       partSeg.appendChild(pBtn);
     }
     rowParticles.append(rowPartTxt, partSeg);
-    expCard.appendChild(rowParticles);
+    atmosphereCard.appendChild(rowParticles);
 
-    appendPrefSwitchRow(expCard, 'homeStatsCard', true, '首页星标用量统计卡片', '点击首页四角星原位展开用量概览、模型分布、热力图与配额，点卡片返回或 Esc 收起。');
-    appendPrefSwitchRow(expCard, 'contextMenu', true, '四区右键增强菜单', '提供复制 / 引用 / 侧边 /btw 追问与 Lexical 兼容操作（Shift+右键呼出原生）。');
-    appendPrefSwitchRow(expCard, 'outlineNav', true, '提问大纲与 Alt+↑/↓ 跳轮次', '顶栏按需扫描当前对话提问目录，支持快捷跳转与一键折叠历史步骤。');
-
-    expSec.appendChild(expCard);
-    body.appendChild(expSec);
+    // Group 3c: Efficiency & Interaction Tools
+    const toolsCard = createSettingsSection('效率与交互工具');
+    appendPrefSwitchRow(toolsCard, 'composerDrafts', true, '未发送草稿跨会话持久化', '按会话隔离保存输入框草稿，配编辑意图门禁防切换误清空。');
+    appendPrefSwitchRow(toolsCard, 'homeStatsCard', true, '首页星标用量统计卡片', '点击首页四角星原位展开用量概览、模型分布、热力图与配额，点卡片返回或 Esc 收起。');
+    appendPrefSwitchRow(toolsCard, 'contextMenu', true, '四区右键增强菜单', '提供复制 / 引用 / 侧边 /btw 追问与 Lexical 兼容操作（Shift+右键呼出原生）。');
+    appendPrefSwitchRow(toolsCard, 'outlineNav', true, '提问大纲与 Alt+↑/↓ 跳轮次', '顶栏按需扫描当前对话提问目录，支持快捷跳转与一键折叠历史步骤。');
 
     // Section 4: Performance & Host Compatibility
     const perfSec = document.createElement('section');

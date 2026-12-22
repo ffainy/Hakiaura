@@ -13,6 +13,17 @@
   --hakiaura-radius-overlay-lg: 18px;
   --hakiaura-radius-pill: 9999px;
 
+  /* 4px Base Spacing Scale (Proximity & Spatial Rhythm) */
+  --hakiaura-space-0: 0px;
+  --hakiaura-space-05: 2px;
+  --hakiaura-space-1: 4px;
+  --hakiaura-space-2: 8px;
+  --hakiaura-space-3: 12px;
+  --hakiaura-space-4: 16px;
+  --hakiaura-space-6: 24px;
+  --hakiaura-space-8: 32px;
+  --hakiaura-space-12: 48px;
+
   /* Layout & Surface Opacity Proportions */
   --hakiaura-sidebar-peek-width: 320px;
   --hakiaura-sidebar-peek-opacity: 88%;
@@ -28,6 +39,7 @@
   /* Conversation Avatar Geometry */
   --hakiaura-avatar-size: 34px;
   --hakiaura-avatar-radius: 11px;
+  --hakiaura-avatar-gap: var(--hakiaura-space-3);
 }
 
 html[data-hakiaura] ::selection {

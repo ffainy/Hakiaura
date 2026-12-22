@@ -84,8 +84,8 @@ html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-
   content: "";
   position: absolute;
   top: 0;
-  left: 14px;
-  right: 14px;
+  left: var(--hakiaura-space-4);
+  right: var(--hakiaura-space-4);
   height: 1px;
   background: var(--hakiaura-divider-fade);
   pointer-events: none;

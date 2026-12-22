@@ -16,11 +16,11 @@
 }
 
 [data-testid="title-menu-bar"] > div:has(> [data-testid="title-menu-bar-item"]):first-child {
-  padding-left: 11px !important;
+  padding-left: var(--hakiaura-space-3) !important;
 }
 
 [data-testid="title-menu-bar"] > div:has(> [data-testid="title-menu-bar-item"]):last-child {
-  padding-right: 16px !important;
+  padding-right: var(--hakiaura-space-4) !important;
 }
 
 [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"] {
@@ -236,39 +236,39 @@ div[data-hakiaura-nav-empty="1"] + div.h-px {
 }
 
 div[data-hakiaura-nav-empty="1"] + div.h-px + div {
-  padding-top: 6px !important;
+  padding-top: var(--hakiaura-space-2) !important;
 }
 
 div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) {
-  padding: 2px 8px 0 !important;
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-2) 0 !important;
 }
 
 div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) > [data-testid="sidebar-navigation-items"] {
-  gap: 3px !important;
+  gap: var(--hakiaura-space-1) !important;
 }
 
 div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) + div.h-px {
   height: 0 !important;
-  margin: 8px 0 0 !important;
+  margin: var(--hakiaura-space-2) 0 0 !important;
   background: transparent !important;
 }
 
 div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) + div.h-px + div {
-  padding-top: 6px !important;
+  padding-top: var(--hakiaura-space-2) !important;
 }
 
 /* Mirror "Projects" section header on the top inline "Plugins" header when plugin apps exist */
 html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has(> [data-testid="plugins-button"]):has([data-testid="plugins-nav-collapse-button"]) {
-  padding: 2px 0 6px !important;
-  margin-bottom: 2px !important;
+  padding: var(--hakiaura-space-1) 0 var(--hakiaura-space-2) !important;
+  margin-bottom: var(--hakiaura-space-1) !important;
   border-bottom: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
 html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"] {
-  min-height: 26px !important;
-  height: 26px !important;
-  padding: 3px 44px 3px 8px !important;
-  gap: 6px !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-12) var(--hakiaura-space-1) var(--hakiaura-space-2) !important;
+  gap: var(--hakiaura-space-2) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   background: transparent !important;
   font-size: 16px !important;
@@ -300,17 +300,17 @@ html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has([dat
 }
 
 html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > div {
-  right: 4px !important;
+  right: var(--hakiaura-space-1) !important;
   top: calc(50% - 2px) !important;
-  gap: 2px !important;
+  gap: var(--hakiaura-space-1) !important;
 }
 
 html[data-hakiaura] body [data-testid="sidebar-navigation-items"] :is(
   [data-testid="plugins-nav-collapse-button"],
   [data-testid="plugins-nav-more-button"]
 ) {
-  width: 22px !important;
-  height: 22px !important;
+  width: 24px !important;
+  height: 24px !important;
   border-radius: var(--hakiaura-radius-xs) !important;
   color: var(--hakiaura-control-ink) !important;
   transition:
@@ -339,10 +339,10 @@ html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
   [data-testid="plugin-sidebar-item"]
 ) {
   position: relative !important;
-  height: 29px !important;
-  min-height: 29px !important;
-  padding: 4px 8px !important;
-  gap: 6px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-2) !important;
+  gap: var(--hakiaura-space-2) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   font-size: 14px !important;
   font-weight: 500 !important;
@@ -467,9 +467,9 @@ html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
 }
 
 html[data-hakiaura] body [data-testid="plugin-nav-items"] [data-testid="plugin-sidebar-more-button"] {
-  width: 22px !important;
-  height: 22px !important;
-  right: 4px !important;
+  width: 24px !important;
+  height: 24px !important;
+  right: var(--hakiaura-space-1) !important;
   border-radius: var(--hakiaura-radius-xs) !important;
   color: var(--hakiaura-control-ink) !important;
   transition:
@@ -485,7 +485,7 @@ html[data-hakiaura] body [data-testid="plugin-nav-items"] [data-testid="plugin-s
 }
 
 html[data-hakiaura] body [data-testid="plugin-sidebar-drag-placeholder"] {
-  height: 29px !important;
+  height: 32px !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   border-color: color-mix(in srgb, var(--hakiaura-accent) 45%, var(--hakiaura-border-subtle)) !important;
   background: color-mix(in srgb, var(--hakiaura-accent) 8%, transparent) !important;
@@ -496,8 +496,8 @@ div:has(> [data-testid="settings-button"]) {
   flex-direction: row !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 4px !important;
-  padding: 6px 8px 2px !important;
+  gap: var(--hakiaura-space-1) !important;
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-2) var(--hakiaura-space-1) !important;
   border-top: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
@@ -510,8 +510,8 @@ button[data-hakiaura-footer-proxy] {
   flex: 1 1 0 !important;
   min-width: 0 !important;
   width: auto !important;
-  height: 30px !important;
-  min-height: 30px !important;
+  height: 32px !important;
+  min-height: 32px !important;
   padding: 0 !important;
   gap: 0 !important;
   display: inline-flex !important;
@@ -585,16 +585,16 @@ button[data-hakiaura-footer-proxy]:active svg {
 }
 
 [data-testid="conversation-list-sidebar"] > div {
-  padding-bottom: 18px !important;
+  padding-bottom: var(--hakiaura-space-6) !important;
   box-sizing: content-box !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div[data-index]:not(:first-child):not([style*="position: sticky"]) {
-  top: 16px !important;
+  top: var(--hakiaura-space-4) !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) {
-  padding: 2px 0 6px !important;
+  padding: var(--hakiaura-space-1) 0 var(--hakiaura-space-2) !important;
   background: color-mix(in srgb, var(--hakiaura-sidebar-bg) 88%, transparent) !important;
   backdrop-filter: blur(10px) !important;
   -webkit-backdrop-filter: blur(10px) !important;
@@ -603,8 +603,8 @@ button[data-hakiaura-footer-proxy]:active svg {
 
 [data-testid="section-header"] > div {
   background: transparent !important;
-  padding: 3px 6px 3px 8px !important;
-  min-height: 26px !important;
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-2) !important;
+  min-height: 28px !important;
 }
 
 html body [data-testid="section-header"] h2 {
@@ -636,21 +636,21 @@ html body [data-testid="section-header"] h2 {
 }
 
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="project-header-container"]) {
-  padding-top: 5px !important;
-  padding-bottom: 1px !important;
+  padding-top: var(--hakiaura-space-2) !important;
+  padding-bottom: 0 !important;
   border-top: 1px solid rgba(var(--hakiaura-tint-rgb), 0.08) !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) + div:has(> [data-testid="project-header-container"]) {
-  padding-top: 2px !important;
-  padding-bottom: 1px !important;
+  padding-top: var(--hakiaura-space-1) !important;
+  padding-bottom: 0 !important;
   border-top: none !important;
 }
 
 html body button[data-testid="project-header"] {
-  height: 27px !important;
-  min-height: 27px !important;
-  padding: 2px 8px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-2) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   background: transparent !important;
   color: var(--hakiaura-ws-header-color) !important;
@@ -674,7 +674,7 @@ html body button[data-testid="project-header"]:hover [data-testid="project-heade
 [data-testid="conversation-list-sidebar"] > div > div.pl-5::before {
   content: "";
   position: absolute;
-  left: 15px;
+  left: var(--hakiaura-space-4);
   top: 0;
   bottom: 0;
   width: 1px;
@@ -694,8 +694,8 @@ html body button[data-testid="project-header"]:hover [data-testid="project-heade
 
 html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) {
   position: relative !important;
-  padding-top: 5px !important;
-  padding-bottom: 5px !important;
+  padding-top: var(--hakiaura-space-1) !important;
+  padding-bottom: var(--hakiaura-space-1) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   box-shadow: none !important;
   transition:
@@ -949,14 +949,14 @@ html[data-hakiaura] body :is([data-testid="fastpick"], .quick-input-widget) :is(
 
 [data-testid="fastpick"] > .box-border > div {
   height: auto !important;
-  min-height: 3.35rem !important;
-  padding: 0.625rem 0.875rem !important;
-  gap: 0.625rem !important;
+  min-height: 52px !important;
+  padding: var(--hakiaura-space-3) var(--hakiaura-space-4) !important;
+  gap: var(--hakiaura-space-3) !important;
 }
 
 [data-testid="fastpick"] [data-testid="fastpick-prefix-trigger"] {
-  height: 1.9rem !important;
-  padding: 0 0.6875rem !important;
+  height: 32px !important;
+  padding: 0 var(--hakiaura-space-3) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   font-size: 0.8125rem !important;
   font-weight: 500 !important;
@@ -979,7 +979,7 @@ html[data-hakiaura] body [data-testid="fastpick"] [data-testid="fastpick-input"]
   outline: none !important;
   font-size: 0.9375rem !important;
   line-height: 1.45 !important;
-  padding: 0.25rem 0.375rem !important;
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-2) !important;
   color: var(--foreground) !important;
 }
 
@@ -988,8 +988,8 @@ html[data-hakiaura] body [data-testid="fastpick"] [data-testid="fastpick-input"]
 }
 
 [data-testid="fastpick"] [data-testid="conversations-palette-filter-trigger"] {
-  width: 1.85rem !important;
-  height: 1.85rem !important;
+  width: 32px !important;
+  height: 32px !important;
   border-radius: var(--hakiaura-radius-sm) !important;
 }
 
@@ -1000,25 +1000,25 @@ html[data-hakiaura] body [data-testid="fastpick"] [data-testid="fastpick-input"]
 }
 
 [data-testid="fastpick"] [role="listbox"] {
-  padding: 0.5rem 0.625rem 0.875rem !important;
-  gap: 0.375rem !important;
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-3) var(--hakiaura-space-4) !important;
+  gap: var(--hakiaura-space-3) !important;
 }
 
 [data-testid="fastpick"] [role="group"] {
-  gap: 0.1875rem !important;
+  gap: var(--hakiaura-space-1) !important;
 }
 
 [data-testid="fastpick"] [role="option"] {
   position: relative !important;
-  min-height: 2.5rem !important;
-  padding: 0.5rem 0.75rem !important;
+  min-height: 40px !important;
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-3) !important;
   border-radius: 10px !important;
   font-size: 0.875rem !important;
   transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease !important;
 }
 
 [data-testid="fastpick"] [role="option"] > div:first-child {
-  gap: 10px !important;
+  gap: var(--hakiaura-space-3) !important;
 }
 
 [data-testid="fastpick"] [role="option"] > div:first-child > svg {
@@ -1108,7 +1108,7 @@ html[data-hakiaura] body [data-testid="fastpick"] [data-testid="fastpick-input"]
 
 [data-testid="fastpick"] kbd {
   font-size: 11.5px !important;
-  padding: 2px 6px !important;
+  padding: var(--hakiaura-space-05) var(--hakiaura-space-2) !important;
   border-radius: var(--hakiaura-radius-xs) !important;
   border: 1px solid var(--hakiaura-border-subtle) !important;
   background: var(--hakiaura-item-hover-bg) !important;
@@ -1136,13 +1136,13 @@ html body [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) {
 }
 
 [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) [role="listbox"] {
-  padding: 5px !important;
-  gap: 2px !important;
+  padding: var(--hakiaura-space-1) !important;
+  gap: var(--hakiaura-space-05) !important;
 }
 
 [data-select-popup] [data-testid^="fastpick-prefix-option-"] {
   min-height: 32px !important;
-  padding: 6px 10px !important;
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-3) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   font-size: 13.5px !important;
   transition: background-color 140ms ease, color 140ms ease !important;
@@ -1216,14 +1216,14 @@ html body [data-side-panel-strip="true"] {
 }
 
 html body [data-side-panel-strip="true"] > div:first-child {
-  gap: 4px !important;
-  padding-block: 5px !important;
+  gap: var(--hakiaura-space-1) !important;
+  padding-block: var(--hakiaura-space-1) !important;
 }
 
 html body [data-side-panel-strip="true"] .agy-aux-tab {
   position: relative !important;
   border-radius: 9px !important;
-  height: 29px !important;
+  height: 28px !important;
   transition:
     background-color 150ms ease,
     box-shadow 150ms ease,
@@ -1284,7 +1284,7 @@ html body [data-side-panel-strip="true"] [data-testid="side-panel-new-tab-button
 html body [data-side-panel-body="true"] .group\/file-row {
   background: color-mix(in srgb, var(--hakiaura-sidebar-bg) 46%, transparent) !important;
   border-bottom-color: var(--hakiaura-border-subtle) !important;
-  padding: 6px 12px !important;
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-3) !important;
 }
 
 html body [data-side-panel-body="true"] .group\/file-row button {
@@ -1310,7 +1310,7 @@ html body [data-side-panel-body="true"] .file-viewer-root .line-number {
   font-size: 13px !important;
   line-height: 24px !important;
   opacity: 0.52 !important;
-  padding-right: 12px !important;
+  padding-right: var(--hakiaura-space-3) !important;
 }
 
 html body [data-side-panel-body="true"] .file-viewer-root .line-content {
@@ -1331,8 +1331,8 @@ html[data-hakiaura] [data-testid="suggested-actions-section"] {
 .hakiaura-toolbar-pin-group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  margin-right: 2px;
+  gap: var(--hakiaura-space-1);
+  margin-right: var(--hakiaura-space-1);
   flex-shrink: 0;
   -webkit-app-region: no-drag;
   app-region: no-drag;
@@ -1411,14 +1411,14 @@ html[data-hakiaura] [data-testid="suggested-actions-section"] {
 }
 
 html[data-hakiaura] [role="menuitem"][data-hakiaura-has-pin="1"] {
-  gap: 8px;
-  padding-right: 4px !important;
+  gap: var(--hakiaura-space-2);
+  padding-right: var(--hakiaura-space-1) !important;
 }
 
 .hakiaura-menu-pin-btn {
   margin-left: auto;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--hakiaura-radius-xs);

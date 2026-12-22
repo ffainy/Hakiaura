@@ -859,7 +859,9 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-gold-rgb': rgbStr(secondaryRgb),
     '--hakiaura-tint': p.tint,
     '--hakiaura-tint-rgb': rgbStr(tintRgb),
+    '--hakiaura-highlight': p.highlight,
     '--hakiaura-highlight-rgb': rgbStr(highlightRgb),
+    '--hakiaura-shadow': p.shadow,
     '--hakiaura-shadow-rgb': rgbStr(shadowRgb),
 
     '--hakiaura-success': sem.success,
@@ -953,6 +955,20 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-stop-square-bg': isLight ? p.accentDeep : mixHex(p.fg, p.secondary, 0.24),
     '--hakiaura-stop-square-hover-bg': isLight ? sem.danger : '#ffffff',
     '--hakiaura-stop-shadow': `0 0 14px -2px ${rgba(accentRgb, isLight ? 0.34 : 0.46)}, 0 2px 6px ${rgba(shadowRgb, isLight ? 0.16 : 0.42)}`,
+
+    // Composer footer instrument tokens (Orchestrator pill, recording indicator, voice orb)
+    '--hakiaura-orch-pill-ink': isLight ? mixHex(p.secondary, p.fg, 0.32) : p.secondary,
+    '--hakiaura-rec-dot': isLight ? mixHex(sem.danger, '#d63b3b', 0.45) : mixHex(sem.danger, '#ff5555', 0.45),
+    '--hakiaura-rec-dot-glow': rgba(
+      mixRgb(dangerRgb, isLight ? [214, 59, 59] : [255, 85, 85], 0.45),
+      isLight ? 0.45 : 0.85,
+    ),
+    '--hakiaura-rec-pill-fg': mixHex(sem.danger, p.fg, isLight ? 0.14 : 0.22),
+    '--hakiaura-voice-orb-base': isLight
+      ? `linear-gradient(165deg, ${rgba(highlightRgb, 0.92)}, ${rgba(surfaceRaisedRgb, 0.82)})`
+      : `linear-gradient(165deg, ${rgba(highlightRgb, 0.09)}, ${rgba(highlightRgb, 0.02)})`,
+    '--hakiaura-voice-orb-rim': rgba(highlightRgb, isLight ? 0.95 : 0.22),
+    '--hakiaura-voice-orb-hover-rim': rgba(highlightRgb, isLight ? 0.95 : 0.28),
 
     // Locked brand quota tokens (accent-independent across all dark/light themes)
     '--hakiaura-quota-gemini-ink': isLight ? '#236e49' : '#78e0a8',

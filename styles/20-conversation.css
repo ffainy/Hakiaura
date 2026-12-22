@@ -13,7 +13,7 @@ div:has(> [data-testid="conversation-navigator"]) {
 }
 
 [data-testid="conversation-navigator"] > div {
-  transform: translateX(calc(100cqi + 48px - 100% - 14px)) !important;
+  transform: translateX(calc(100cqi + 48px - 100% - 16px)) !important;
 }
 
 [data-hover-card-popup]:has([data-testid="conversation-navigator-card"])[data-side="right"],
@@ -30,7 +30,7 @@ body:has([data-testid="conversation-navigator"]:focus-within) [data-hover-card-p
 
 html body [data-hover-card-popup]:has([data-testid="conversation-navigator-card"]) {
   width: 316px !important;
-  padding: 13px 15px !important;
+  padding: var(--hakiaura-space-4) !important;
   border-radius: var(--hakiaura-radius-overlay-md) !important;
   background: var(--hakiaura-glass-float-surface) !important;
   backdrop-filter: var(--hakiaura-glass-float-blur) !important;
@@ -66,7 +66,7 @@ html body [data-testid="conversation-navigator-card"] {
   margin: 0 !important;
   padding: 0 !important;
   width: 100% !important;
-  gap: 8px !important;
+  gap: var(--hakiaura-space-2) !important;
   background: transparent !important;
 }
 
@@ -86,8 +86,8 @@ html body [data-testid="conversation-navigator-card"] > span:nth-child(2) {
 }
 
 html body [data-testid="conversation-navigator-card"] > span:nth-child(3) {
-  margin-top: 2px !important;
-  padding-top: 7px !important;
+  margin-top: var(--hakiaura-space-1) !important;
+  padding-top: var(--hakiaura-space-2) !important;
   border-top: 1px solid var(--hakiaura-border-subtle) !important;
   font-size: 11.5px !important;
 }
@@ -208,7 +208,7 @@ html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-conv-thinkin
   background-image:
     linear-gradient(to right, var(--hakiaura-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--hakiaura-grid-line) 1px, transparent 1px);
-  background-size: 36px 36px;
+  background-size: 32px 32px;
   -webkit-mask-image: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0.90) 0%,
@@ -272,7 +272,7 @@ html body .agy-user-bubble-frame {
 html body [data-testid="user-message-bubble"] {
   position: relative !important;
   overflow: visible !important;
-  padding-right: 16px !important;
+  padding-right: var(--hakiaura-space-4) !important;
   background: var(--hakiaura-user-bubble-bg) !important;
   border: 1px solid var(--hakiaura-user-bubble-border) !important;
   border-right-color: transparent !important;
@@ -300,8 +300,8 @@ html body [data-testid="user-message-bubble"]::after {
     var(--hakiaura-accent-bright) 92%
   ) border-box;
   mask:
-    linear-gradient(#000 0 0) padding-box,
-    linear-gradient(#000 0 0) border-box;
+    linear-gradient(rgba(0, 0, 0, 1) 0 0) padding-box,
+    linear-gradient(rgba(0, 0, 0, 1) 0 0) border-box;
   mask-composite: exclude;
   clip-path: inset(0 0 0 calc(100% - 12px));
   opacity: 0.94;
@@ -349,7 +349,7 @@ html[data-hakiaura] [data-testid="agent-response"] {
 .hakiaura-msg-avatar.is-user {
   position: absolute;
   top: 0;
-  right: calc((var(--hakiaura-avatar-size, 34px) + 12px) * -1);
+  right: calc((var(--hakiaura-avatar-size, 34px) + var(--hakiaura-avatar-gap, 12px)) * -1);
   pointer-events: auto;
 }
 
@@ -357,7 +357,7 @@ html[data-hakiaura] [data-testid="agent-response"] {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc((var(--hakiaura-avatar-size, 34px) + 14px) * -1);
+  left: calc((var(--hakiaura-avatar-size, 34px) + var(--hakiaura-avatar-gap, 12px)) * -1);
   width: var(--hakiaura-avatar-size, 34px);
   pointer-events: none;
   z-index: 3;
@@ -365,7 +365,7 @@ html[data-hakiaura] [data-testid="agent-response"] {
 
 .hakiaura-msg-avatar.is-agent {
   position: sticky;
-  top: 18px;
+  top: var(--hakiaura-space-4);
   pointer-events: auto;
 }
 
@@ -487,22 +487,22 @@ html[data-hakiaura] [data-testid="agent-response"][data-hakiaura-agent-error="1"
 
 /* Narrow / Aux-Pane Responsive Fallback: gracefully tuck avatars inline-top */
 html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-avatar-layout="inline"] .agy-user-bubble-frame {
-  margin-top: 28px !important;
+  margin-top: var(--hakiaura-space-8) !important;
 }
 
 html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-avatar-layout="inline"] .hakiaura-msg-avatar.is-user {
-  top: -28px;
-  right: 2px;
-  width: 22px;
-  height: 22px;
+  top: -32px;
+  right: 0;
+  width: 24px;
+  height: 24px;
 }
 
 html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-avatar-layout="inline"] .hakiaura-msg-avatar.is-user .hakiaura-msg-avatar-inner {
-  border-radius: 7px;
+  border-radius: var(--hakiaura-radius-sm);
 }
 
 html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-avatar-layout="inline"] [data-testid="agent-response"][data-hakiaura-has-avatar="1"] {
-  padding-top: 30px !important;
+  padding-top: var(--hakiaura-space-8) !important;
 }
 
 html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-avatar-layout="inline"] .hakiaura-msg-avatar-rail {
@@ -513,7 +513,7 @@ html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-avatar-layou
   height: 24px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--hakiaura-space-2);
 }
 
 html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-avatar-layout="inline"] .hakiaura-msg-avatar.is-agent {
@@ -562,8 +562,8 @@ html body :is([data-testid="agent-response"], [data-testid="user-message"], [dat
   color: var(--hakiaura-file-link-fg, var(--hakiaura-link-color)) !important;
   background: var(--hakiaura-file-link-bg, rgba(var(--hakiaura-accent-rgb), 0.11)) !important;
   border: 1px solid var(--hakiaura-file-link-border, rgba(var(--hakiaura-accent-rgb), 0.32)) !important;
-  padding: 1px 8px 1px 6px !important;
-  gap: 4px !important;
+  padding: var(--hakiaura-space-05) var(--hakiaura-space-2) !important;
+  gap: var(--hakiaura-space-1) !important;
   line-height: 1.32 !important;
   vertical-align: baseline !important;
   border-radius: var(--hakiaura-radius-pill, 9999px) !important;
@@ -589,7 +589,7 @@ html body [data-side-panel-body="true"] .md-divider-spacing :not(pre) > code {
   background: var(--hakiaura-inline-code-bg) !important;
   border: 1px solid var(--hakiaura-inline-code-border) !important;
   color: var(--hakiaura-inline-code-color) !important;
-  padding: 0.5px 5px !important;
+  padding: 1px var(--hakiaura-space-1) !important;
   line-height: 1.35 !important;
   border-radius: 4px !important;
 }
@@ -638,41 +638,41 @@ html body [data-side-panel-body="true"] .md-divider-spacing pre :is(.code-line, 
 
 html body [data-testid="agent-response"] h1:not(.sr-only),
 html body [data-side-panel-body="true"] .md-divider-spacing h1:not(.sr-only) {
-  margin-top: 22px !important;
-  margin-bottom: 10px !important;
+  margin-top: var(--hakiaura-space-6) !important;
+  margin-bottom: var(--hakiaura-space-3) !important;
 }
 
 html body [data-testid="agent-response"] h2:not(.sr-only),
 html body [data-side-panel-body="true"] .md-divider-spacing h2:not(.sr-only) {
-  margin-top: 20px !important;
-  margin-bottom: 8px !important;
+  margin-top: var(--hakiaura-space-6) !important;
+  margin-bottom: var(--hakiaura-space-2) !important;
 }
 
 html body [data-testid="agent-response"] h3:not(.sr-only),
 html body [data-side-panel-body="true"] .md-divider-spacing h3:not(.sr-only) {
-  margin-top: 18px !important;
-  margin-bottom: 8px !important;
+  margin-top: var(--hakiaura-space-4) !important;
+  margin-bottom: var(--hakiaura-space-2) !important;
 }
 
 html body [data-testid="agent-response"] h4:not(.sr-only),
 html body [data-side-panel-body="true"] .md-divider-spacing h4:not(.sr-only) {
-  margin-top: 14px !important;
-  margin-bottom: 6px !important;
+  margin-top: var(--hakiaura-space-4) !important;
+  margin-bottom: var(--hakiaura-space-1) !important;
 }
 
 html body [data-testid="agent-response"] blockquote,
 html body [data-side-panel-body="true"] .md-divider-spacing blockquote {
   border-left: 3px solid color-mix(in srgb, var(--hakiaura-accent) 60%, transparent) !important;
   background: color-mix(in srgb, var(--hakiaura-accent) 7%, transparent) !important;
-  padding: 8px 14px !important;
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-4) !important;
   border-radius: 0 var(--hakiaura-radius-sm) var(--hakiaura-radius-sm) 0 !important;
-  margin: 10px 0 !important;
+  margin: var(--hakiaura-space-3) 0 !important;
 }
 
 html body [data-testid="agent-response"] hr,
 html body [data-side-panel-body="true"] .md-divider-spacing hr {
   border-color: var(--hakiaura-border-subtle) !important;
-  margin: 16px 0 !important;
+  margin: var(--hakiaura-space-6) 0 !important;
 }
 
 html body [data-testid="agent-response"] :is(.agy-md-table, .md-table-frame),
@@ -702,7 +702,7 @@ html[data-hakiaura] body .task-list-item input[type="checkbox"] {
   -webkit-appearance: none !important;
   width: 14px !important;
   height: 14px !important;
-  margin: 0 7px 0 0 !important;
+  margin: 0 var(--hakiaura-space-2) 0 0 !important;
   vertical-align: -2px !important;
   border-radius: 4px !important;
   border: 1.25px solid var(--hakiaura-border-strong) !important;
@@ -741,7 +741,8 @@ html body [data-side-panel-body="true"] .md-divider-spacing tbody tr:hover td {
 /* Harmonized GitHub Markdown Alerts */
 html body .markdown-alert {
   border-radius: 0 var(--hakiaura-radius-sm) var(--hakiaura-radius-sm) 0 !important;
-  padding: 10px 14px !important;
+  padding: var(--hakiaura-space-3) var(--hakiaura-space-4) !important;
+  margin: var(--hakiaura-space-3) 0 !important;
   border-left-width: 3px !important;
 }
 
@@ -785,7 +786,7 @@ html body .markdown-alert-caution {
 
 [data-hakiaura-thought-card="1"] {
   border-left: 2px solid color-mix(in srgb, var(--hakiaura-accent) 55%, transparent) !important;
-  padding-left: 10px !important;
+  padding-left: var(--hakiaura-space-3) !important;
   border-radius: 0 var(--hakiaura-radius-sm) var(--hakiaura-radius-sm) 0 !important;
   transition: border-color 180ms ease, background-color 180ms ease !important;
 }
@@ -834,8 +835,8 @@ html[data-hakiaura] [data-testid="tool-group-collapsible"]:hover {
 
 html[data-hakiaura] [data-testid="tool-group-collapsible"][aria-expanded="true"] + .overflow-y-auto {
   border-left: 1.5px solid var(--hakiaura-border-subtle) !important;
-  margin-left: 7px !important;
-  padding-left: 8px !important;
+  margin-left: var(--hakiaura-space-2) !important;
+  padding-left: var(--hakiaura-space-3) !important;
 }
 
 html[data-hakiaura] [data-testid="step-plan"] {
@@ -917,9 +918,9 @@ html body [data-testid="changed-files-card"] > div.relative.w-full > div.rounded
   z-index: 60;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--hakiaura-space-2);
   height: 28px;
-  padding: 0 12px;
+  padding: 0 var(--hakiaura-space-3);
   border-radius: var(--hakiaura-radius-pill);
   border: 1px solid var(--hakiaura-glass-float-border);
   background: var(--hakiaura-glass-float-surface);
@@ -982,7 +983,7 @@ html body [data-testid="changed-files-card"] > div.relative.w-full > div.rounded
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 4px 10px;
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-3);
   background: color-mix(in srgb, var(--hakiaura-code-block-bg) 92%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -992,9 +993,9 @@ html body [data-testid="changed-files-card"] > div.relative.w-full > div.rounded
 .hakiaura-code-fold-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 22px;
-  padding: 0 9px;
+  gap: var(--hakiaura-space-1);
+  height: 24px;
+  padding: 0 var(--hakiaura-space-2);
   border-radius: var(--hakiaura-radius-pill);
   border: 1px solid var(--hakiaura-control-border);
   background: var(--hakiaura-control-bg);
