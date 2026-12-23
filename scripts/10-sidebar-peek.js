@@ -1,6 +1,8 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const EDGE_FAST_X = 18;
   const EDGE_TRIGGER_X = 36;
@@ -40,12 +42,12 @@
     {
       key: 'automations',
       selector: '[data-testid="automations-button"]',
-      fallbackLabel: 'Automations',
+      fallbackLabelKey: 'sidebarPeek.automations',
     },
     {
       key: 'plugins',
       selector: '[data-testid="plugins-button"]',
-      fallbackLabel: 'Plugins',
+      fallbackLabelKey: 'sidebarPeek.plugins',
       isRouteActive: () => window.location.pathname.startsWith('/customizations'),
     },
   ];
@@ -163,7 +165,7 @@
     if (!('hakiauraOrigAriaLabel' in settingsBtn.dataset)) {
       settingsBtn.dataset.hakiauraOrigAriaLabel = settingsBtn.getAttribute('aria-label') ?? '__NONE__';
     }
-    const settingsLabel = getButtonLabelText(settingsBtn, 'Settings');
+    const settingsLabel = getButtonLabelText(settingsBtn, t('sidebarPeek.settings'));
     if (!settingsBtn.getAttribute('title')) {
       settingsBtn.setAttribute('title', settingsLabel);
     }
@@ -201,7 +203,7 @@
         }
       }
 
-      const label = getButtonLabelText(targetEl, item.fallbackLabel);
+      const label = getButtonLabelText(targetEl, t(item.fallbackLabelKey));
       if (proxyBtn.getAttribute('title') !== label) {
         proxyBtn.setAttribute('title', label);
       }
@@ -331,7 +333,7 @@
     if (!resizer) {
       resizer = document.createElement('div');
       resizer.setAttribute(PEEK_RESIZER_ATTR, 'true');
-      resizer.setAttribute('title', 'Drag to resize width, double-click to reset');
+      resizer.setAttribute('title', t('sidebarPeek.resizerTitle'));
       resizer.addEventListener('mousedown', (e) => {
         if (e.button !== 0 || Hakiaura.destroyed || !peekReady || peekState !== 'open') return;
         e.preventDefault();
@@ -350,6 +352,8 @@
     } else if (resizer.parentElement !== inner) {
       inner.appendChild(resizer);
     }
+    const nextTitle = t('sidebarPeek.resizerTitle');
+    if (resizer.getAttribute('title') !== nextTitle) resizer.setAttribute('title', nextTitle);
   };
 
   const setPeekState = (next) => {
@@ -691,8 +695,13 @@
   window.addEventListener('blur', onWindowBlur);
   window.addEventListener('resize', onWindowResize);
   window.addEventListener('popstate', scheduleFooterSync);
+  const unsubLocale = I18n?.onLocaleChange?.(() => {
+    ensurePeekResizer();
+    scheduleFooterSync();
+  }) || null;
 
   Hakiaura.registerCleanup(() => {
+    unsubLocale?.();
     clearOpenTimer();
     clearCloseTimer();
     clearSettleTimer();

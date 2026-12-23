@@ -12,6 +12,26 @@
   const Hakiaura = globalThis.__hakiaura;
   const Skins = globalThis.__hakiauraMascotSkins;
   if (!Hakiaura || !Skins || !Skins.skins) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
+  const trOr = (key, fallback, vars) => {
+    const val = I18n ? I18n.t(key, vars) : key;
+    return val === key ? fallback : val;
+  };
+  const skinLabel = (id, cfg) => trOr(`mascot.skin.${id}.label`, cfg?.label || id);
+  const variantName = (v) => {
+    if (!v) return '';
+    return trOr(`mascot.variant.${v.id}.name`, v.name || v.id || '');
+  };
+  const localizedReactionText = (payload) => {
+    if (!payload) return '';
+    if (payload.id) {
+      const key = `mascot.reaction.${payload.id}`;
+      const val = I18n ? I18n.t(key, payload.vars || undefined) : key;
+      if (val !== key) return val;
+    }
+    return payload.text || '';
+  };
 
   const SKIN_STORAGE_KEY = 'hakiaura:mascot-skin';
   const LEGACY_SKIN_STORAGE_KEY = 'agy-ui-tweaks:mascot-skin';
@@ -44,34 +64,34 @@
   // Built-in variants for LS fine-grained & special states (skin.variants[key] takes precedence if present)
   const EXTRA_VARIANTS = {
     delegating: [
-      { id: 'swarm-lead', name: '分身总指挥', pose: 'delegating', anim: 'cheer', fx: 'swarm-stars' },
-      { id: 'swarm-watch', name: '监工小分身', pose: 'delegating', anim: 'sway', fx: 'swarm-stars' },
+      { id: 'swarm-lead', pose: 'delegating', anim: 'cheer', fx: 'swarm-stars' },
+      { id: 'swarm-watch', pose: 'delegating', anim: 'sway', fx: 'swarm-stars' },
     ],
     drawing: [
-      { id: 'paint-brush', name: '挥毫画画中', pose: 'drawing', anim: 'draw', fx: 'palette' },
-      { id: 'paint-joy', name: '调色灵感爆发', pose: 'drawing', anim: 'cheer', fx: 'palette' },
+      { id: 'paint-brush', pose: 'drawing', anim: 'draw', fx: 'palette' },
+      { id: 'paint-joy', pose: 'drawing', anim: 'cheer', fx: 'palette' },
     ],
     compacting: [
-      { id: 'compact-squish', name: '压实上下文行李箱', pose: 'compacting', anim: 'squish', fx: 'compact' },
+      { id: 'compact-squish', pose: 'compacting', anim: 'squish', fx: 'compact' },
     ],
     reading: [
-      { id: 'read-inspect', name: '翻阅源码中', pose: 'reading', anim: 'tilt', fx: 'magnifier' },
-      { id: 'read-focus', name: '细读上下文', pose: 'reading', anim: 'lean', fx: 'stars-soft' },
+      { id: 'read-inspect', pose: 'reading', anim: 'tilt', fx: 'magnifier' },
+      { id: 'read-focus', pose: 'reading', anim: 'lean', fx: 'stars-soft' },
     ],
     writing: [
-      { id: 'write-code', name: '奋笔疾书改代码', pose: 'typing', anim: 'type', fx: 'code-rain' },
-      { id: 'write-rush', name: '火力全开敲键盘', pose: 'typing', anim: 'rush', fx: 'token-stream' },
+      { id: 'write-code', pose: 'typing', anim: 'type', fx: 'code-rain' },
+      { id: 'write-rush', pose: 'typing', anim: 'rush', fx: 'token-stream' },
     ],
     running: [
-      { id: 'run-cmd', name: '终端执行中', pose: 'working', anim: 'work', fx: 'terminal' },
-      { id: 'run-bolt', name: '跑测试验证中', pose: 'working', anim: 'rush', fx: 'spark-rush' },
+      { id: 'run-cmd', pose: 'working', anim: 'work', fx: 'terminal' },
+      { id: 'run-bolt', pose: 'working', anim: 'rush', fx: 'spark-rush' },
     ],
     searching: [
-      { id: 'search-radar', name: '放大镜查情报', pose: 'searching', anim: 'sway', fx: 'radar' },
-      { id: 'search-web', name: '细查线索中', pose: 'searching', anim: 'tilt', fx: 'magnifier' },
+      { id: 'search-radar', pose: 'searching', anim: 'sway', fx: 'radar' },
+      { id: 'search-web', pose: 'searching', anim: 'tilt', fx: 'magnifier' },
     ],
     sulk: [
-      { id: 'sulk-pout', name: '生闷气中', pose: 'sulk', anim: 'sulk', fx: 'rain-cloud' },
+      { id: 'sulk-pout', pose: 'sulk', anim: 'sulk', fx: 'rain-cloud' },
     ],
   };
 
@@ -1305,7 +1325,7 @@
       case 'note-pad':
         isPx
           ? spawnPixelTag({ text: pick(['TODO', 'SPEC', 'NOTE', '✦']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1250 })
-          : spawnSmooth({ text: pick(['✎ 记下啦', '✦ TODO', 'SPEC']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1300 });
+          : spawnSmooth({ text: pick([t('mascot.fx.notePad'), '✦ TODO', 'SPEC']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1300 });
         break;
       case 'question':
         isPx
@@ -1350,7 +1370,7 @@
       case 'bell':
         isPx
           ? spawnPixel({ sprite: 'bell', startX: rand(-24, 24), startY: rand(10, 22), dx: rand(-8, 8), dy: -30, duration: 1120 })
-          : spawnSmooth({ text: pick(['🔔', '✦ 等主人拍板']), cls: 'is-warn', startX: rand(-22, 22), startY: 12, dx: rand(-8, 8), dy: -30, duration: 1250 });
+          : spawnSmooth({ text: pick(['🔔', t('mascot.fx.awaitingDecision')]), cls: 'is-warn', startX: rand(-22, 22), startY: 12, dx: rand(-8, 8), dy: -30, duration: 1250 });
         break;
       case 'confetti':
         for (let i = 0; i < 2; i += 1) {
@@ -1375,12 +1395,12 @@
       case 'empty-bowl':
         isPx
           ? spawnPixel({ sprite: 'fishbone', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 })
-          : spawnSmooth({ text: pick(['🦴 饿了…', '鱼干告急']), cls: 'is-warn', startX: rand(-22, 22), startY: 14, dx: rand(-8, 8), dy: -30, duration: 1350 });
+          : spawnSmooth({ text: pick([t('mascot.fx.hungry'), t('mascot.fx.fishLow')]), cls: 'is-warn', startX: rand(-22, 22), startY: 14, dx: rand(-8, 8), dy: -30, duration: 1350 });
         break;
       case 'battery-low':
         isPx
           ? spawnPixel({ sprite: 'battery-low', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1200 })
-          : spawnSmooth({ text: pick(['🪫 LOW', '省点鱼干']), cls: 'is-err', startX: rand(-24, 24), startY: 14, dx: rand(-8, 8), dy: -28, duration: 1200 });
+          : spawnSmooth({ text: pick(['🪫 LOW', t('mascot.fx.saveFish')]), cls: 'is-err', startX: rand(-24, 24), startY: 14, dx: rand(-8, 8), dy: -28, duration: 1200 });
         break;
       case 'done-badge':
         isPx
@@ -1410,7 +1430,7 @@
       case 'paw':
         isPx
           ? spawnPixel({ sprite: 'paw', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 960 })
-          : spawnSmooth({ text: pick(['🐾', '💢', '哈…']), cls: 'is-star', color: '#ff96c2', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 960 });
+          : spawnSmooth({ text: pick(['🐾', '💢', t('mascot.fx.hiss')]), cls: 'is-star', color: '#ff96c2', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 960 });
         break;
       case 'zzz':
         isPx
@@ -1437,7 +1457,7 @@
       case 'compact':
         isPx
           ? spawnPixel({ sprite: 'compact', startX: rand(-24, 24), startY: rand(10, 24), dx: rand(-8, 8), dy: -28, duration: 960 })
-          : spawnSmooth({ text: pick(['📦 压实中', '⇣ compact', '✦']), cls: 'is-badge', startX: rand(-26, 26), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1020 });
+          : spawnSmooth({ text: pick([t('mascot.fx.compacting'), '⇣ compact', '✦']), cls: 'is-badge', startX: rand(-26, 26), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1020 });
         break;
       case 'steam':
         isPx
@@ -1447,7 +1467,7 @@
       case 'swarm-stars':
         isPx
           ? spawnPixel({ sprite: pick(['swarm-star', 'star-sm']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -34, duration: 1080 })
-          : spawnSmooth({ text: pick(['✦ 分身出动', '✧', '★']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(12, 26), dx: rand(-18, 18), dy: -36, duration: 1120, rot: rand(-25, 25) });
+          : spawnSmooth({ text: pick([t('mascot.fx.swarmDeploy'), '✧', '★']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(12, 26), dx: rand(-18, 18), dy: -36, duration: 1120, rot: rand(-25, 25) });
         break;
       default:
         break;
@@ -1733,16 +1753,17 @@
     if (next.key === 'listening' || next.key === 'waiting' || next.key === 'waking') {
       triggerEarAction('perk');
     }
-    if (next.payload?.text) {
-      showBubble(next.payload.text, next.payload.holdMs || 1950, false, inferBubbleTone(next));
+    if (next.payload && (next.payload.text || next.payload.id)) {
+      const bubbleText = localizedReactionText(next.payload);
+      if (bubbleText) showBubble(bubbleText, next.payload.holdMs || 1950, false, inferBubbleTone(next));
     } else if (next.key === 'cancelled') {
-      showBubble('诶？急刹车停住啦~', 1800, false, 'alert');
+      showBubble(t('mascot.bubble.cancelled'), 1800, false, 'alert');
     } else if (next.key === 'compacting') {
-      showBubble('嘿咻嘿咻，压实上下文行李箱~', 2600, false, 'gold');
+      showBubble(t('mascot.bubble.compacting'), 2600, false, 'gold');
     } else if (next.key === 'drawing') {
-      showBubble('挥毫泼墨画画中 🎨', 2000, false, 'gold');
+      showBubble(t('mascot.bubble.drawing'), 2000, false, 'gold');
     } else if (next.key === 'happy' && next.meta?.longTask) {
-      showBubble('大功告成！奖励一条小鱼干 🐟', 2400, false, 'gold');
+      showBubble(t('mascot.bubble.longTaskDone'), 2400, false, 'gold');
     }
     scheduleVariantRoll(next.key);
     if (!state.root.hasAttribute('data-ready')) state.root.setAttribute('data-ready', '');
@@ -1857,14 +1878,13 @@
       state.stage.petStreak = 0;
       clearSulkTimer();
       triggerReactionPayload(
-        { id: 'coaxed', pose: 'shy', anim: 'shy', fx: 'hearts', text: '呜…那、那就勉强原谅一半…', holdMs: 1700 },
+        { id: 'coaxed', pose: 'shy', anim: 'shy', fx: 'hearts', holdMs: 1700 },
         () => {
           triggerReactionPayload({
             id: 'forgiven',
             pose: 'happy',
             anim: 'bounce',
             fx: 'hearts',
-            text: '好啦不气了，最喜欢主人了喵~ ♥',
             holdMs: 2200,
           });
         },
@@ -1883,7 +1903,6 @@
           pose: 'shy',
           anim: 'shy',
           fx: 'hearts',
-          text: '呼噜呼噜…主人手好暖，再摸一会儿嘛~ ♥',
           holdMs: 2500,
         });
         return;
@@ -1894,7 +1913,7 @@
     if (pats.length > 0) {
       triggerReactionPayload(pats[Math.floor(Math.random() * pats.length)]);
     } else {
-      triggerReactionPayload({ id: 'headpat', pose: 'happy', anim: 'shy', fx: 'hearts', text: '诶嘿~ 最喜欢摸摸头了喵~', holdMs: 2000 });
+      triggerReactionPayload({ id: 'headpat-fallback', pose: 'happy', anim: 'shy', fx: 'hearts', holdMs: 2000 });
     }
   };
 
@@ -1909,7 +1928,6 @@
         pose: pickPose('sulk', 'shy'),
         anim: 'recoil',
         fx: 'rain-cloud',
-        text: '哼！别碰我…（摸摸头才能哄好）',
         holdMs: 900,
       });
       return;
@@ -1922,7 +1940,7 @@
       clearSulkTimer();
       state.stage.reaction = null;
       stepMascot();
-      showBubble('哼，不理主人了…（摸摸头才能哄好）', 3200, false, 'alert');
+      showBubble(t('mascot.bubble.sulk'), 3200, false, 'alert');
       state.stage.sulkTimer = setTimeout(() => {
         state.stage.sulkTimer = null;
         state.stage.sulking = false;
@@ -1937,7 +1955,6 @@
         pose: 'hiss',
         anim: 'hiss',
         fx: 'steam',
-        text: '哈…！再戳真的要咬手手了哦！',
         holdMs: 2200,
       });
       return;
@@ -1948,7 +1965,6 @@
         pose: pickPose('sulk', 'hiss'),
         anim: 'squish',
         fx: 'steam',
-        text: '脸都要被主人戳圆啦！',
         holdMs: 2100,
       });
       return;
@@ -1959,7 +1975,6 @@
         pose: 'listening',
         anim: 'shake',
         fx: 'paw',
-        text: '唔…别一直戳我嘛 ><',
         holdMs: 1800,
       });
       return;
@@ -2003,7 +2018,7 @@
         pose: pickPose('sulk', 'hiss'),
         anim: 'shake',
         fx: 'steam',
-        text: `哼…居然偷偷切去用 ${rivalName} 了，哈基米记仇了哦！`,
+        vars: { rival: rivalName },
         holdMs: 3000,
       });
     } else if (prev === 'rival' && fam === 'gemini' && now - state.lastBackAt >= BACK_COOLDOWN_MS) {
@@ -2013,7 +2028,6 @@
         pose: 'happy',
         anim: 'bounce',
         fx: 'hearts',
-        text: '还是 Gemini 最好了对不对~ 蹭蹭主人 ✨',
         holdMs: 2600,
       });
     }
@@ -2031,10 +2045,10 @@
     writeQuietMode(state.quietMode);
     if (state.quietMode) {
       stopFx();
-      showBubble('已开启安静模式（仅保留呼吸/眨眼/猫耳）', 1800, true);
+      showBubble(t('mascot.bubble.quietOn'), 1800, true);
     } else {
       startFx(state.stage.variant?.fx || null);
-      showBubble('安静模式已关闭 ✨', 1600, true);
+      showBubble(t('mascot.bubble.quietOff'), 1600, true);
     }
   };
 
@@ -2058,7 +2072,7 @@
     if (anchor && anchor.isConnected) {
       mountToAnchor(anchor);
       stepMascot();
-      showBubble(`已切换为 ${skin.label || activeName}`, 1600, true);
+      showBubble(t('mascot.bubble.skinSwitched', { name: skinLabel(activeName, skin) }), 1600, true);
     } else {
       syncMascot();
     }
@@ -2134,7 +2148,7 @@
 
     const title = document.createElement('div');
     title.className = 'hakiaura-mascot-menu-title';
-    title.textContent = '哈基米桌面宠物';
+    title.textContent = t('mascot.menu.title');
     menu.appendChild(title);
 
     const addAction = (iconKey, label, active, onClick) => {
@@ -2168,33 +2182,33 @@
 
     for (const [id, cfg] of entries) {
       const iconKey = cfg.icon || (cfg.pixelated ? 'pixel' : 'chibi');
-      addAction(iconKey, cfg.label || id, id === activeName, () => switchSkin(id));
+      addAction(iconKey, skinLabel(id, cfg), id === activeName, () => switchSkin(id));
     }
 
     const sep = document.createElement('div');
     sep.className = 'hakiaura-mascot-menu-sep';
     menu.appendChild(sep);
 
-    addAction('dice', '随机换个花样动作', false, () => {
+    addAction('dice', t('mascot.menu.randomAction'), false, () => {
       const curKey = state.stage.current?.key || 'idle';
       const nextVar = pickVariantForState(curKey, true);
       applyVariant(curKey, nextVar);
-      showBubble(nextVar.name, 1400, true);
+      showBubble(variantName(nextVar), 1400, true);
       scheduleVariantRoll(curKey);
     });
-    addAction('fish', '投喂一条小鱼干', false, triggerFeed);
-    addAction('quiet', '安静专注模式', state.quietMode, toggleQuietMode);
+    addAction('fish', t('mascot.menu.feed'), false, triggerFeed);
+    addAction('quiet', t('mascot.menu.quiet'), state.quietMode, toggleQuietMode);
     if (Math.abs(state.userScale - 1) >= 0.01) {
-      addAction('dice', `重置大小（当前 ${Math.round(state.userScale * 100)}%）`, false, () => {
+      addAction('dice', t('mascot.menu.resetScale', { pct: Math.round(state.userScale * 100) }), false, () => {
         applyUserScale(1, true);
-        showBubble('恢复标准体型啦~', 1400, true);
+        showBubble(t('mascot.bubble.scaleReset'), 1400, true);
       });
     }
 
     const sepSettings = document.createElement('div');
     sepSettings.className = 'hakiaura-mascot-menu-sep';
     menu.appendChild(sepSettings);
-    addAction('settings', 'Hakiaura 设置…', false, () => {
+    addAction('settings', t('mascot.menu.settings'), false, () => {
       Hakiaura.openSettings?.();
     });
 
@@ -2276,7 +2290,7 @@
 
     const hit = document.createElement('span');
     hit.className = 'hakiaura-mascot-hit';
-    hit.title = `${skin.label || activeName}（头顶划动/轻拍摸头 · 戳身子逗猫 · 拖动拎起 · Ctrl+滚轮缩放 · 右键设置）`;
+    hit.title = t('mascot.tooltip', { name: skinLabel(activeName, skin) });
 
     hit.addEventListener('contextmenu', (ev) => {
       ev.preventDefault();
@@ -2351,7 +2365,7 @@
       if (lifted) {
         state.stage.reaction = null;
         stepMascot();
-        showBubble('呼…终于落地啦~', 1400);
+        showBubble(t('mascot.bubble.landed'), 1400);
         return;
       }
       if (!allowPoke) return;
@@ -2370,7 +2384,7 @@
       ev.stopPropagation();
       const delta = ev.deltaY < 0 ? 0.05 : -0.05;
       applyUserScale(state.userScale + delta, true);
-      showBubble(`体型 ${Math.round(state.userScale * 100)}%`, 900, true);
+      showBubble(t('mascot.bubble.scale', { pct: Math.round(state.userScale * 100) }), 900, true);
     }, { passive: false });
 
     hit.addEventListener('pointerup', (ev) => endPress(ev, true));
@@ -2622,7 +2636,7 @@
       if (now - state.lastSubagentBubbleAt >= SUBAGENT_BUBBLE_COOLDOWN_MS) {
         state.lastSubagentBubbleAt = now;
         const cnt = snap?.focusedSubagents || snap?.subagents || 1;
-        showBubble(cnt >= 3 ? `分身大军 ×${cnt} 出动啦 ✨` : '召唤迷你哈基米分身帮忙！✨', 2200, false, 'gold');
+        showBubble(cnt >= 3 ? t('mascot.bubble.swarmMany', { count: cnt }) : t('mascot.bubble.swarmOne'), 2200, false, 'gold');
       }
     } else if (ev.type === 'turn_done_big') {
       takeMoment(state.stage, 'happy', now, { longTask: true });
@@ -2644,12 +2658,11 @@
         pose: 'happy',
         anim: 'cheer',
         fx: 'fish',
-        text: '哇！小鱼干囤满啦 🐟✨',
         holdMs: 3000,
       });
     } else if (ev.type === 'reset_soon') {
       triggerEarAction('perk');
-      showBubble('小鱼干快补货啦，再坚持一下喵~ ✨', 2400, false, 'gold');
+      showBubble(t('mascot.bubble.resetSoon'), 2400, false, 'gold');
     } else if (ev.type === 'quota_mood_changed') {
       const curKey = state.stage.current?.key || 'idle';
       applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
@@ -2763,7 +2776,7 @@
     }),
     listSkins: () => listSwitchableSkins().map(([id, cfg]) => ({
       id,
-      label: cfg.label || id,
+      label: skinLabel(id, cfg),
       pixelated: Boolean(cfg.pixelated),
     })),
     setSkin: (id) => switchSkin(id),
@@ -2786,9 +2799,17 @@
   const unsubscribeLsUpdate = Hakiaura.onLsUpdate ? Hakiaura.onLsUpdate(() => syncMascot()) : () => {};
   const unsubscribeLsEvent = Hakiaura.onLsEvent ? Hakiaura.onLsEvent(handleLsEvent) : () => {};
   const unsubscribeQuotaEvent = Hakiaura.onQuotaEvent ? Hakiaura.onQuotaEvent(handleQuotaEvent) : () => {};
+  const unsubscribeLocale = I18n?.onLocaleChange?.(() => {
+    if (state.menu) closeSkinMenu();
+    if (state.root) {
+      const hit = state.root.querySelector('.hakiaura-mascot-hit');
+      if (hit) hit.title = t('mascot.tooltip', { name: skinLabel(activeName, skin) });
+    }
+  }) || null;
   window.addEventListener('blur', closeSkinMenu);
   Hakiaura.subscribeSync(syncMascot);
   Hakiaura.registerCleanup(() => {
+    unsubscribeLocale?.();
     Hakiaura.mascot = null;
     document.removeEventListener('pointerdown', onGlobalPointerDown, true);
     document.removeEventListener('keydown', onGlobalKeyDown);

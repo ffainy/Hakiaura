@@ -37,6 +37,7 @@ const PLUGIN_NAME = 'hakiaura';
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
 const STYLES_DIR = join(PLUGIN_ROOT, 'styles');
 const SCRIPTS_DIR = join(PLUGIN_ROOT, 'scripts');
+const LOCALES_DIR = join(PLUGIN_ROOT, 'locales');
 const THEMES_DIR = join(PLUGIN_ROOT, 'presets');
 const TOOLBAR_ICON_OVERRIDES_DIR = join(PLUGIN_ROOT, 'assets', 'toolbar-icons');
 const AVATARS_DIR = join(PLUGIN_ROOT, 'assets', 'avatars');
@@ -304,6 +305,25 @@ function readJs() {
   } catch {
     return '';
   }
+}
+
+function readLocales() {
+  const bundles = {};
+  if (!existsSync(LOCALES_DIR)) return bundles;
+  for (const name of readSortedDirFiles(LOCALES_DIR, '.json')) {
+    try {
+      const raw = readFileSync(join(LOCALES_DIR, name), 'utf8').replace(/^\uFEFF/, '');
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue;
+      const meta = parsed._meta && typeof parsed._meta === 'object' ? parsed._meta : {};
+      const id = String(meta.id || name.replace(/\.json$/i, '')).trim();
+      if (!id) continue;
+      bundles[id] = parsed;
+    } catch (err) {
+      console.warn(`[${PLUGIN_NAME}] failed to parse locale ${name}: ${err?.message || err}`);
+    }
+  }
+  return bundles;
 }
 
 function resolveTypographyFile() {
@@ -729,8 +749,8 @@ class CdpSession {
   }
 }
 
-function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pluginAssets = null) {
-  const jsHash = computeHash(js);
+function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pluginAssets = null, locales = {}) {
+  const jsHash = computeHash(js + '\n---locales---\n' + JSON.stringify(locales));
   const themeCss = themeBundle?.hostCss || '';
   const themeManifest = themeBundle?.manifest || { activeId: DEFAULT_THEME_ID, activeScheme: 'dark', themes: [] };
   const logoIcons = pluginAssets?.logoIcons && typeof pluginAssets.logoIcons === 'object' ? pluginAssets.logoIcons : {};
@@ -757,6 +777,7 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
     const pluginIcons = ${JSON.stringify(logoIcons)};
     const toolbarSvgs = ${JSON.stringify(toolbarSvgs)};
     const avatars = ${JSON.stringify(avatars)};
+    const localeBundles = ${JSON.stringify(locales)};
     const hasHostMarker = () => Boolean(
       window.electronNative ||
       window.nativeStorage ||
@@ -870,6 +891,7 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
         globalThis.__hakiauraPluginIcons = pluginIcons;
         globalThis.__hakiauraToolbarSvgs = toolbarSvgs;
         globalThis.__hakiauraAvatars = avatars;
+        globalThis.__hakiauraLocaleBundles = localeBundles;
         globalThis.__hakiauraThemeState = themeManifest;
         try { globalThis.__hakiaura?.notifyThemeUpdated?.(themeManifest); } catch {}
         try { globalThis.__hakiaura?.scheduleSync?.(); } catch {}
@@ -879,6 +901,7 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
       globalThis.__hakiauraPluginIcons = pluginIcons;
       globalThis.__hakiauraToolbarSvgs = toolbarSvgs;
       globalThis.__hakiauraAvatars = avatars;
+      globalThis.__hakiauraLocaleBundles = localeBundles;
       globalThis.__hakiauraThemeState = themeManifest;
       globalThis.__hakiauraRuntimeHash = jsHash;
       ${runtimeBlock}
@@ -977,7 +1000,7 @@ const REMOVE_EXPRESSION = `(() => {
     hadRuntime = true;
     try { globalThis.__agyUiTweaksCleanup(); } catch {}
   }
-  for (const attr of ['data-hakiaura', 'data-hakiaura-theme', 'data-hakiaura-scheme', 'data-agy-ui-tweaks']) {
+  for (const attr of ['data-hakiaura', 'data-hakiaura-theme', 'data-hakiaura-scheme', 'data-hakiaura-locale', 'data-agy-ui-tweaks']) {
     if (document.documentElement?.hasAttribute?.(attr)) {
       hadRuntime = true;
       document.documentElement.removeAttribute(attr);
@@ -988,6 +1011,7 @@ const REMOVE_EXPRESSION = `(() => {
     '__hakiauraPluginIcons',
     '__hakiauraToolbarSvgs',
     '__hakiauraAvatars',
+    '__hakiauraLocaleBundles',
     '__hakiauraThemeState',
     '__agyUiTweaksRuntimeHash',
     '__agyUiTweaksPluginIcons',
@@ -1378,7 +1402,7 @@ async function runCli(mode, extraArg = '') {
         ? buildInspectFontsExpression(ZONE_DEFINITIONS)
         : mode === 'set-theme'
           ? buildThemeOnlyExpression(themeBundle)
-          : buildInjectExpression(themeBundle, readCss(), readJs(), allTypo.hostCss, pluginAssets);
+          : buildInjectExpression(themeBundle, readCss(), readJs(), allTypo.hostCss, pluginAssets, readLocales());
     tasks.push({ target, kind: 'host', expr });
   }
   for (const target of gitTreeTargets) {
@@ -1481,6 +1505,8 @@ function startDaemon() {
   let currentTypo = readAllTypographyCss();
   let currentPluginAssets = collectPluginToolbarAssets();
   let currentPluginAssetsHash = computeHash(JSON.stringify(currentPluginAssets));
+  let currentLocales = readLocales();
+  let currentLocalesHash = computeHash(JSON.stringify(currentLocales));
   const sessions = new Map();
   const targetStates = new Map(); // id -> { state, url, deferredCount, cooldownUntil }
   const sessionPresence = new Map(); // id -> { sleeping, cascadeId }
@@ -1629,7 +1655,7 @@ function startDaemon() {
           ? buildIframeStyleInjectExpression(currentThemeBundle.swarmCss, SWARM_STYLE_ID, LEGACY_STYLE_IDS)
           : themeOnly
             ? buildThemeOnlyExpression(currentThemeBundle)
-            : buildInjectExpression(currentThemeBundle, currentCss, currentJs, currentTypo.hostCss, currentPluginAssets);
+            : buildInjectExpression(currentThemeBundle, currentCss, currentJs, currentTypo.hostCss, currentPluginAssets, currentLocales);
     try {
       const res = await entry.session.evaluate(expr);
       const status = res?.status || '';
@@ -1881,13 +1907,16 @@ function startDaemon() {
       const nextTypo = readAllTypographyCss(currentTypo);
       const nextPluginAssets = collectPluginToolbarAssets();
       const nextPluginAssetsHash = computeHash(JSON.stringify(nextPluginAssets));
+      const nextLocales = readLocales();
+      const nextLocalesHash = computeHash(JSON.stringify(nextLocales));
 
       const themeChanged = nextThemeSig !== currentThemeSig;
       const hostFullChanged =
         nextCss !== currentCss ||
         nextJs !== currentJs ||
         nextTypo.hostCss !== currentTypo.hostCss ||
-        nextPluginAssetsHash !== currentPluginAssetsHash;
+        nextPluginAssetsHash !== currentPluginAssetsHash ||
+        nextLocalesHash !== currentLocalesHash;
       const gitTreeChanged = nextTypo.gitTreeCss !== currentTypo.gitTreeCss;
 
       if (themeChanged || hostFullChanged || gitTreeChanged) {
@@ -1898,6 +1927,8 @@ function startDaemon() {
         currentTypo = nextTypo;
         currentPluginAssets = nextPluginAssets;
         currentPluginAssetsHash = nextPluginAssetsHash;
+        currentLocales = nextLocales;
+        currentLocalesHash = nextLocalesHash;
 
         for (const entry of sessions.values()) {
           if (entry.kind === 'git-tree' && (gitTreeChanged || themeChanged)) {
@@ -1937,6 +1968,7 @@ function startDaemon() {
 
   addDirWatcher(STYLES_DIR, (name) => name.toLowerCase().endsWith('.css'));
   addDirWatcher(SCRIPTS_DIR, (name) => name.toLowerCase().endsWith('.js'));
+  addDirWatcher(LOCALES_DIR, (name) => name.toLowerCase().endsWith('.json'));
   addDirWatcher(THEMES_DIR, (name) => /\.(jsonc|json)$/i.test(name));
   addDirWatcher(USER_THEMES_DIR, (name) => /\.(jsonc|json)$/i.test(name));
   const userConfigWatchFiles = new Set([

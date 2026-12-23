@@ -1,6 +1,8 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const PREF_READING_LOCK = 'readingLock';
   const PREF_CODE_FOLD = 'codeBlockFold';
@@ -42,11 +44,12 @@
     btn.type = 'button';
     btn.className = PILL_CLASS;
     btn.setAttribute('data-hakiaura-own', '1');
-    btn.setAttribute('aria-label', '滚动到底部查看最新输出');
+    btn.setAttribute('aria-label', t('readingFlow.scrollAria'));
     const dot = document.createElement('span');
     dot.className = 'hakiaura-reading-pill-dot';
     const label = document.createElement('span');
-    label.textContent = '↓ 新输出';
+    label.className = 'hakiaura-reading-pill-label';
+    label.textContent = t('readingFlow.newOutput');
     btn.append(dot, label);
     btn.addEventListener('click', () => {
       readingLocked = false;
@@ -217,8 +220,8 @@
       editBtn.type = 'button';
       editBtn.className = 'hakiaura-queued-recall-btn';
       editBtn.setAttribute('data-hakiaura-own', '1');
-      editBtn.title = '撤回并放回输入框编辑';
-      editBtn.setAttribute('aria-label', '撤回并放回输入框编辑');
+      editBtn.title = t('readingFlow.recallQueued');
+      editBtn.setAttribute('aria-label', t('readingFlow.recallQueued'));
       editBtn.innerHTML =
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>';
       editBtn.addEventListener('click', (ev) => {
@@ -264,10 +267,9 @@
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
         toggleBtn.className = 'hakiaura-code-fold-btn';
+        toggleBtn.setAttribute('data-hakiaura-code-lines', String(lineCount));
         const setLabel = (collapsed) => {
-          toggleBtn.textContent = collapsed
-            ? `展开完整代码 · ${lineCount} 行`
-            : `收起长代码 · ${lineCount} 行`;
+          toggleBtn.textContent = t(collapsed ? 'readingFlow.expandCode' : 'readingFlow.collapseCode', { lines: lineCount });
         };
         setLabel(false);
 
@@ -359,6 +361,27 @@
     }
   });
 
+  const refreshReadingFlowLocale = () => {
+    if (readingPill) {
+      readingPill.setAttribute('aria-label', t('readingFlow.scrollAria'));
+      const lbl = readingPill.querySelector('.hakiaura-reading-pill-label');
+      if (lbl) lbl.textContent = t('readingFlow.newOutput');
+    }
+    document.querySelectorAll('.hakiaura-queued-recall-btn').forEach((btn) => {
+      btn.title = t('readingFlow.recallQueued');
+      btn.setAttribute('aria-label', t('readingFlow.recallQueued'));
+    });
+    document.querySelectorAll('.hakiaura-code-fold-btn').forEach((btn) => {
+      const lines = btn.getAttribute('data-hakiaura-code-lines');
+      if (!lines) return;
+      const bar = btn.closest(`.${CODE_BAR_CLASS}`);
+      const pre = bar?.nextElementSibling;
+      const collapsed = pre?.getAttribute(CODE_COLLAPSED_ATTR) === '1';
+      btn.textContent = t(collapsed ? 'readingFlow.expandCode' : 'readingFlow.collapseCode', { lines });
+    });
+  };
+  const unsubLocale = I18n?.onLocaleChange?.(refreshReadingFlowLocale) || null;
+
   Hakiaura.subscribeSync(() => {
     syncReadingLock();
     syncQueuedRecall();
@@ -370,6 +393,7 @@
     unsubLock();
     unsubFold();
     unsubTilde();
+    unsubLocale?.();
     document.removeEventListener('keydown', onUserScrollIntent);
     detachScroller();
     if (readingPill) {

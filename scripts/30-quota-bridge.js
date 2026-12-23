@@ -7,6 +7,8 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const MIN_UPDATE_INTERVAL_MS = 2000;
 
@@ -34,19 +36,23 @@
     }
   };
 
-  const formatResetZh = (resetTime) => {
+  const formatResetText = (resetTime) => {
     const ms = parseResetMs(resetTime);
     if (ms == null) return '';
     const mins = Math.max(1, Math.round(ms / 60000));
-    if (mins < 60) return `${mins} 分钟后重置`;
+    if (mins < 60) return t('quota.resetMinutes', { mins });
     const totalHours = Math.floor(mins / 60);
     const remMins = mins % 60;
     if (totalHours < 24) {
-      return remMins > 0 ? `${totalHours} 小时 ${remMins} 分后重置` : `${totalHours} 小时后重置`;
+      return remMins > 0
+        ? t('quota.resetHoursMinutes', { hours: totalHours, mins: remMins })
+        : t('quota.resetHours', { hours: totalHours });
     }
     const days = Math.floor(totalHours / 24);
     const remHours = totalHours % 24;
-    return remHours > 0 ? `${days} 天 ${remHours} 小时后重置` : `${days} 天后重置`;
+    return remHours > 0
+      ? t('quota.resetDaysHours', { days, hours: remHours })
+      : t('quota.resetDays', { days });
   };
 
   const extractPct = (bucket) => {
@@ -180,8 +186,8 @@
       modelsText,
       pct5h,
       pctWeek,
-      reset5hText: formatResetZh(b5h?.resetTime ?? b5h?.reset_time),
-      resetWeekText: bWeek && bWeek !== b5h ? formatResetZh(bWeek?.resetTime ?? bWeek?.reset_time) : '',
+      reset5hText: formatResetText(b5h?.resetTime ?? b5h?.reset_time),
+      resetWeekText: bWeek && bWeek !== b5h ? formatResetText(bWeek?.resetTime ?? bWeek?.reset_time) : '',
       reset5hMs,
       resetWeekMs,
       limitingPct,
@@ -261,7 +267,7 @@
           name: String(hit.label || 'Model'),
           pct5h: pct,
           pctWeek: null,
-          reset5hText: formatResetZh(hit.quotaInfo.resetTime),
+          reset5hText: formatResetText(hit.quotaInfo.resetTime),
           resetWeekText: '',
           reset5hMs: parseResetMs(hit.quotaInfo.resetTime),
           resetWeekMs: null,

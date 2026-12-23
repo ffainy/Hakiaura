@@ -10,6 +10,16 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
+  const localizeEffortDisplay = (display) => {
+    const raw = String(display || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!raw) return '';
+    const id = raw === 'extra high' ? 'extraHigh' : raw;
+    const key = `periodic.effort.${id}`;
+    const val = I18n ? I18n.t(key) : key;
+    return val === key ? display : val;
+  };
 
   const TRIGGER_SELECTOR = '[data-testid="model-selector-trigger"]';
   const MIC_SELECTOR = '.agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]';
@@ -195,7 +205,7 @@
     svg.append(e1, e2, core);
 
     const lbl = document.createElement('span');
-    lbl.textContent = 'ORCH';
+    lbl.textContent = t('modelBadge.orchestrator');
 
     pill.append(svg, lbl);
     return pill;
@@ -227,7 +237,7 @@
       if (parsed.effortTier) {
         gems.setAttribute('data-effort-tier', parsed.effortTier);
       }
-      gems.setAttribute('title', `Effort: ${parsed.effortDisplay}`);
+      gems.setAttribute('title', t('modelBadge.effortTitle', { level: localizeEffortDisplay(parsed.effortDisplay) }));
       for (let i = 0; i < 4; i += 1) {
         const pip = document.createElement('i');
         if (i < parsed.effortLit) pip.className = 'is-lit';
@@ -613,9 +623,21 @@
     }
   });
 
+  const unsubLocale = I18n?.onLocaleChange?.(() => {
+    themeEpoch += 1;
+    document.querySelectorAll(`.${ORCH_CLASS} > span`).forEach((el) => {
+      el.textContent = t('modelBadge.orchestrator');
+    });
+    document.querySelectorAll(TRIGGER_SELECTOR).forEach((btn) => {
+      btn.removeAttribute('data-hakiaura-model-sig');
+      renderTrigger(btn);
+    });
+  }) || null;
+
   Hakiaura.subscribeSync(syncAll);
   Hakiaura.registerCleanup(() => {
     try { unsubTheme?.(); } catch {}
+    unsubLocale?.();
     for (const obs of triggerObservers.values()) {
       try { obs.disconnect(); } catch {}
     }

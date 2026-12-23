@@ -2,6 +2,17 @@
   const Hakiaura = globalThis.__hakiaura;
   const Core = globalThis.__hakiauraPeriodicCore;
   if (!Hakiaura || !Core) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
+  const trOr = (key, fallback) => {
+    const val = I18n ? I18n.t(key) : key;
+    return val === key ? fallback : val;
+  };
+  const effortLabel = (variant) => {
+    const raw = variant?.effortDisplay || variant?.label || '';
+    if (!variant?.effortId) return raw;
+    return trOr(`periodic.effort.${variant.effortId}`, raw);
+  };
 
   let backdropEl = null;
   let drawerEl = null;
@@ -150,9 +161,9 @@
         const specsEl = saddleEl.querySelector('.hakiaura-ps-saddle-specs');
         const atomEl = saddleEl.querySelector('.hakiaura-ps-atom-box');
         if (wm) wm.textContent = 'Ge';
-        if (meta) meta.textContent = 'PERIODIC TABLE OF MODELS';
+        if (meta) meta.textContent = t('periodic.tableOfModels');
         if (titleEl) titleEl.textContent = 'Gemini';
-        if (specsEl) specsEl.innerHTML = `<span class="hakiaura-ps-spec-tag">${litCount} ELEMENTS LIT</span>`;
+        if (specsEl) specsEl.innerHTML = `<span class="hakiaura-ps-spec-tag">${esc(t('periodic.elementsLit', { count: litCount }))}</span>`;
         if (atomEl && lastAtomKey !== 'default') {
           atomEl.innerHTML = buildBohrSvg('Ne', [2, 8]);
           lastAtomKey = 'default';
@@ -161,8 +172,8 @@
       if (previewEl) {
         previewEl.innerHTML =
           '<div class="hakiaura-ps-ctrl-desc">' +
-          '  <div class="hakiaura-ps-ctrl-meta"><b>SELECT AN ELEMENT</b><span>Hover or click a lit crystal tile</span></div>' +
-          '  <p class="hakiaura-ps-preview-desc">Click an element to switch models with your remembered effort level, or choose a specific effort below.</p>' +
+          `  <div class="hakiaura-ps-ctrl-meta"><b>${esc(t('periodic.selectElement'))}</b><span>${esc(t('periodic.hoverOrClick'))}</span></div>` +
+          `  <p class="hakiaura-ps-preview-desc">${esc(t('periodic.defaultDesc'))}</p>` +
           '</div>';
       }
       return;
@@ -173,10 +184,15 @@
     const themeName = tile.theme || 'neon';
     const title = fam?.baseName || spec?.title || tile.name;
     const slug = fam?.modelIdBase || spec?.slug || '';
-    const desc = fam?.tagDescription || spec?.desc || 'Available model in Antigravity';
+    const rawDesc = spec ? (spec.desc || fam?.tagDescription || '') : (fam?.tagDescription || '');
+    const desc = (spec ? trOr(`periodic.spec.${tile.symbol}.desc`, rawDesc) : rawDesc) || t('periodic.availableModel');
     const shells = Array.isArray(tile.shells) && tile.shells.length ? tile.shells : [2, 8];
     const numStr = tile.num !== '' ? String(tile.num).padStart(2, '0') : '--';
-    const metaParts = [`ATOMIC NO. ${numStr}`, tile.series || 'ELEMENT'];
+    const rawSeries = tile.series || '';
+    const seriesLabel = (spec && rawSeries)
+      ? trOr(`periodic.spec.${tile.symbol}.series`, rawSeries)
+      : (rawSeries || t('periodic.element'));
+    const metaParts = [t('periodic.atomicNo', { num: numStr }), seriesLabel];
     if (tile.mass) metaParts.push(tile.mass);
 
     drawerEl.setAttribute('data-active-theme', themeName);
@@ -201,8 +217,8 @@
         const specTags = [];
         if (spec?.context) specTags.push(`<span class="hakiaura-ps-spec-tag">${esc(spec.context)}</span>`);
         specTags.push(`<span class="hakiaura-ps-spec-tag">e⁻ ${esc(shells.join(' · '))}</span>`);
-        if (tile.isNew) specTags.push('<span class="hakiaura-ps-spec-badge is-new">NEW</span>');
-        else if (tile.isPreviewOnly) specTags.push('<span class="hakiaura-ps-spec-badge is-locked">UNAVAILABLE</span>');
+        if (tile.isNew) specTags.push(`<span class="hakiaura-ps-spec-badge is-new">${esc(t('periodic.badgeNew'))}</span>`);
+        else if (tile.isPreviewOnly) specTags.push(`<span class="hakiaura-ps-spec-badge is-locked">${esc(t('periodic.badgeUnavailable'))}</span>`);
         specsEl.innerHTML = specTags.join('');
       }
 
@@ -220,17 +236,17 @@
         : Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
 
       const stateLabel = tile.isSelected
-        ? '● EQUIPPED'
+        ? t('periodic.stateEquipped')
         : tile.isPreviewOnly
-          ? '◌ UNAVAILABLE'
-          : '○ PREVIEWING';
+          ? t('periodic.stateUnavailable')
+          : t('periodic.statePreviewing');
 
       const effortHtml =
         variants.length > 1
-          ? `<div class="hakiaura-ps-effort-rack"><span class="hakiaura-ps-effort-lbl">Effort</span>${variants
+          ? `<div class="hakiaura-ps-effort-rack"><span class="hakiaura-ps-effort-lbl">${esc(t('periodic.effort'))}</span>${variants
               .map((v, idx) => {
                 const isAct = activeVariant && v === activeVariant;
-                const lbl = v.effortDisplay || v.label;
+                const lbl = effortLabel(v);
                 return (
                   `<button type="button" class="hakiaura-ps-effort-btn${isAct ? ' is-active' : ''}" data-effort-idx="${idx}">` +
                   buildEffortBarsHtml(idx, variants.length) +
@@ -247,7 +263,7 @@
         `    <b class="hakiaura-ps-ctrl-state${tile.isSelected ? ' is-equipped' : ''}">${stateLabel}</b>` +
         (slug ? `<span class="hakiaura-ps-preview-slug">${esc(slug)}</span>` : '') +
         `    <span class="hakiaura-ps-ctrl-sep">·</span>` +
-        `    <span class="hakiaura-ps-ctrl-shell">Shells ${esc(shells.join(', '))}</span>` +
+        `    <span class="hakiaura-ps-ctrl-shell">${esc(t('periodic.shells', { shells: shells.join(', ') }))}</span>` +
         `  </div>` +
         `  <p class="hakiaura-ps-preview-desc">${esc(desc)}</p>` +
         `</div>` +
@@ -377,10 +393,10 @@
       null;
 
     const tabs = [
-      { id: 'periodic', label: 'Periodic Table' },
-      { id: 'all', label: `All Models (${grouped.families.length})` },
-      { id: 'claude', label: 'Claude' },
-      { id: 'orchestrator', label: 'Orchestrator' },
+      { id: 'periodic', label: t('periodic.tab.periodic') },
+      { id: 'all', label: t('periodic.tab.all', { count: grouped.families.length }) },
+      { id: 'claude', label: t('periodic.tab.claude') },
+      { id: 'orchestrator', label: t('periodic.tab.orchestrator') },
     ];
 
     let contentHtml = '';
@@ -417,8 +433,8 @@
         grouped.otherFamilies.length > 0
           ? `<div class="hakiaura-ps-other-dock">` +
             `  <div class="hakiaura-ps-dock-head">` +
-            `    <span>Other Available Models</span>` +
-            `    <span>ALT+CLICK FOR NATIVE MENU</span>` +
+            `    <span>${esc(t('periodic.otherModels'))}</span>` +
+            `    <span>${esc(t('periodic.altClickHint'))}</span>` +
             `  </div>` +
             `  <div class="hakiaura-ps-dock-grid">${grouped.otherFamilies
               .map((fam) => {
@@ -427,7 +443,7 @@
                   `<button type="button" class="hakiaura-ps-dock-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}" data-hakiaura-model-tone="${esc(fam.modelTone || 'neon')}">` +
                   `  <span class="hakiaura-ps-fam-dot" aria-hidden="true"></span>` +
                   `  <span class="hakiaura-ps-dock-meta">` +
-                  `    <b>${esc(fam.baseName)}${fam.isSelected ? ' · Active' : ''}</b>` +
+                  `    <b>${esc(fam.baseName)}${fam.isSelected ? ` · ${esc(t('periodic.active'))}` : ''}</b>` +
                   `    <span>${esc(v?.label || fam.modelIdBase)}</span>` +
                   `  </span>` +
                   `</button>`
@@ -445,7 +461,7 @@
         `      <div class="hakiaura-ps-eyebrow"><span class="hakiaura-ps-eyebrow-dot" aria-hidden="true"></span><span class="hakiaura-ps-eyebrow-text"></span></div>` +
         `      <h3 class="hakiaura-ps-board-title"></h3>` +
         `      <div class="hakiaura-ps-saddle-specs"></div>` +
-        `      <div class="hakiaura-ps-legend">${litElements.length} elements lit · Alt+Click for native menu</div>` +
+        `      <div class="hakiaura-ps-legend">${esc(t('periodic.legend', { count: litElements.length }))}</div>` +
         `    </div>` +
         `    <div class="hakiaura-ps-atom-box" aria-hidden="true"></div>` +
         `  </div>` +
@@ -471,7 +487,7 @@
                           return (
                             `<span class="hakiaura-ps-effort-btn${isAct ? ' is-active' : ''}" data-list-fam="${esc(fam.id)}" data-list-var="${idx}">` +
                             buildEffortBarsHtml(idx, fam.variants.length) +
-                            `<span>${esc(item.effortDisplay || item.label)}</span>` +
+                            `<span>${esc(effortLabel(item))}</span>` +
                             `</span>`
                           );
                         })
@@ -482,7 +498,7 @@
                   `  <div class="hakiaura-ps-preview-head">` +
                   `    <span class="hakiaura-ps-fam-dot" aria-hidden="true"></span>` +
                   `    <span class="hakiaura-ps-preview-title">${esc(fam.baseName)}</span>` +
-                  (fam.isSelected ? '<span class="hakiaura-ps-badge is-new">Active</span>' : '') +
+                  (fam.isSelected ? `<span class="hakiaura-ps-badge is-new">${esc(t('periodic.active'))}</span>` : '') +
                   `  </div>` +
                   `  <span class="hakiaura-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
                   effs +
@@ -490,20 +506,20 @@
                 );
               })
               .join('')}</div>`
-          : '<div class="hakiaura-ps-preview"><div class="hakiaura-ps-preview-title">No models in this category</div></div>';
+          : `<div class="hakiaura-ps-preview"><div class="hakiaura-ps-preview-title">${esc(t('periodic.noModels'))}</div></div>`;
     }
 
     drawerEl.innerHTML =
       `<div class="hakiaura-ps-header">` +
       `  <div class="hakiaura-ps-head-left">` +
-      `    <div class="hakiaura-ps-title"><span class="hakiaura-ps-status-dot" aria-hidden="true"></span>Select Model</div>` +
+      `    <div class="hakiaura-ps-title"><span class="hakiaura-ps-status-dot" aria-hidden="true"></span>${esc(t('periodic.selectModel'))}</div>` +
       `    <div class="hakiaura-ps-tabs">${tabs
         .map((tab) => `<button type="button" class="hakiaura-ps-chip${activeTab === tab.id ? ' is-active' : ''}" data-tab-id="${tab.id}">${esc(tab.label)}</button>`)
         .join('')}</div>` +
       `  </div>` +
       `  <div class="hakiaura-ps-head-right">` +
-      `    <span class="hakiaura-ps-hint">ESC TO CLOSE</span>` +
-      `    <button type="button" class="hakiaura-ps-close" aria-label="Close">&times;</button>` +
+      `    <span class="hakiaura-ps-hint">${esc(t('periodic.escToClose'))}</span>` +
+      `    <button type="button" class="hakiaura-ps-close" aria-label="${esc(t('periodic.close'))}">&times;</button>` +
       `  </div>` +
       `</div>` +
       `<div class="hakiaura-ps-body">${contentHtml}</div>`;
@@ -579,7 +595,7 @@
     drawerEl.className = 'hakiaura-ps-drawer';
     drawerEl.setAttribute('role', 'dialog');
     drawerEl.setAttribute('aria-modal', 'true');
-    drawerEl.setAttribute('aria-label', 'Select Model');
+    drawerEl.setAttribute('aria-label', t('periodic.selectModel'));
     drawerEl.setAttribute('data-active-theme', 'neon');
 
     document.body.appendChild(backdropEl);
@@ -647,8 +663,22 @@
   document.addEventListener('mousedown', onCaptureMouseDown, true);
   document.addEventListener('click', onCaptureClick, true);
   document.addEventListener('keydown', onKeyDown, true);
+  const unsubLocale = I18n?.onLocaleChange?.(() => {
+    if (!drawerEl || !activeModelBtn) return;
+    const btn = activeModelBtn;
+    const tab = activeTab;
+    const hovered = hoveredTile;
+    closeDrawer();
+    if (btn.isConnected) {
+      openDrawer(btn);
+      activeTab = tab;
+      hoveredTile = hovered;
+      renderDrawer();
+    }
+  }) || null;
 
   Hakiaura.registerCleanup(() => {
+    unsubLocale?.();
     document.removeEventListener('pointerdown', onCapturePointerDown, true);
     document.removeEventListener('mousedown', onCaptureMouseDown, true);
     document.removeEventListener('click', onCaptureClick, true);

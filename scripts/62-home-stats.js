@@ -8,6 +8,8 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const PREF_KEY = 'homeStatsCard';
   const CARD_CLASS = 'hakiaura-home-stats';
@@ -25,22 +27,22 @@
       const fish = Math.max(1, Math.round(r.totalTokens / 100_000));
       const freeFish = Math.round(r.cacheReadTokens / 100_000);
       return freeFish > 0
-        ? `哈基米啃掉 ${fish.toLocaleString('en-US')} 条小鱼干，${freeFish.toLocaleString('en-US')} 条靠缓存白嫖 🐟`
-        : `哈基米美美啃掉 ${fish.toLocaleString('en-US')} 条小鱼干，耳朵竖得笔直 🐟`;
+        ? t('stats.quip.0.free', { fish: fish.toLocaleString('en-US'), freeFish: freeFish.toLocaleString('en-US') })
+        : t('stats.quip.0.normal', { fish: fish.toLocaleString('en-US') });
     },
     // 1: 干废机械键盘
     (r) => {
       const kbs = (r.totalTokens * 2.5) / 50_000_000;
       return kbs >= 0.5
-        ? `全靠手敲的话，已经干废 ${formatQuipNum(kbs)} 把机械键盘.`
-        : `全靠手敲的话，轴体寿命已经磨掉 ${Math.max(1, Math.round(kbs * 100))}%.`;
+        ? t('stats.quip.1.broken', { kbs: formatQuipNum(kbs) })
+        : t('stats.quip.1.worn', { pct: Math.max(1, Math.round(kbs * 100)) });
     },
     // 2: 缓存摸鱼复读
     (r) => {
       const pct = r.cacheHitRate != null ? Math.round(r.cacheHitRate) : 0;
       return r.cacheReadTokens > 0
-        ? `缓存挡掉 ${formatTokens(r.cacheReadTokens)} 重复上下文，${pct}% 脑细胞在摸鱼.`
-        : `这批对话全靠硬算，缓存今天连班都没上.`;
+        ? t('stats.quip.2.cached', { tokens: formatTokens(r.cacheReadTokens), pct })
+        : t('stats.quip.2.none');
     },
     // 3: A4 纸楼高
     (r) => {
@@ -48,8 +50,8 @@
       const meters = sheets * 0.0001;
       const floors = meters / 3;
       return floors >= 1
-        ? `双面印成 A4 纸，摞起来足有 ${formatQuipNum(floors)} 层楼高.`
-        : `双面印成 A4 纸，已经摞出 ${Math.max(1, Math.round(meters * 100))} 厘米厚一沓.`;
+        ? t('stats.quip.3.tall', { floors: formatQuipNum(floors) })
+        : t('stats.quip.3.short', { cm: Math.max(1, Math.round(meters * 100)) });
     },
     // 4: 不眠不休朗读
     (r) => {
@@ -57,49 +59,49 @@
       const years = mins / 525_600;
       if (years >= 1) {
         const endYear = new Date().getFullYear() + Math.round(years);
-        return `按正常语速不停朗读，得从今天一直念到 ${endYear} 年.`;
+        return t('stats.quip.4.years', { year: endYear });
       }
       const days = Math.max(1, Math.round(mins / 1440));
-      return `按正常语速不停朗读，够你连续念叨 ${days.toLocaleString('en-US')} 天.`;
+      return t('stats.quip.4.days', { days: days.toLocaleString('en-US') });
     },
     // 5: 冰美式续命
     (r) => {
       const cups = Math.max(1, Math.round(r.totalTokens / 500_000));
-      return `折算成冰美式，已经灌下 ${cups.toLocaleString('en-US')} 杯特浓续命水 ☕`;
+      return t('stats.quip.5', { cups: cups.toLocaleString('en-US') });
     },
     // 6: 哈基米猫耳发电
     (r) => {
       const days = Math.max(1, Math.round(r.totalTokens / 2_400_000));
-      return `吞下的算力够哈基米猫耳发光 ${days.toLocaleString('en-US')} 天不带闪烁 ✨`;
+      return t('stats.quip.6', { days: days.toLocaleString('en-US') });
     },
     // 7: 输出成书
     (r) => {
       const books = r.outputTokens / 300_000;
       return books >= 1
-        ? `AI 吐出 ${formatTokens(r.outputTokens)} 回答，够攒 ${formatQuipNum(books)} 本厚重技术砖.`
-        : `AI 已经吐出 ${formatTokens(r.outputTokens)} 回答，正在连载你的第一本技术册.`;
+        ? t('stats.quip.7.books', { tokens: formatTokens(r.outputTokens), books: formatQuipNum(books) })
+        : t('stats.quip.7.one', { tokens: formatTokens(r.outputTokens) });
     },
     // 8: 话密指数
     (r) => {
       const perMsg = r.messages > 0 ? Math.round(r.totalTokens / r.messages) : 0;
-      return `平均每条消息携带 ${formatTokens(perMsg)} 上下文，主打一个话密.`;
+      return t('stats.quip.8', { tokens: formatTokens(perMsg) });
     },
     // 9: 排成直线里程
     (r) => {
       const km = (r.totalTokens * 0.0025) / 1000;
       return km >= 1
-        ? `字排成一行足有 ${formatQuipNum(km)} 公里，够跨省兜风了.`
-        : `字排成一行已经有 ${Math.max(1, Math.round(km * 1000))} 米长.`;
+        ? t('stats.quip.9.km', { km: formatQuipNum(km) })
+        : t('stats.quip.9.meters', { meters: Math.max(1, Math.round(km * 1000)) });
     },
     // 10: 赛博加班
     (r) => {
       const hrs = Math.max(1, Math.round(r.totalTokens / 1_440_000));
-      return `按人类码字效率算，AI 已经替你加了 ${hrs.toLocaleString('en-US')} 小时赛博班.`;
+      return t('stats.quip.10', { hours: hrs.toLocaleString('en-US') });
     },
     // 11: 苔藓星尘
     (r) => {
       const days = Math.max(1, r.activeDays || 1);
-      return `${formatTokens(r.totalTokens)} 颗星尘落进苔藓林，点亮了 ${days} 个灵感日夜.`;
+      return t('stats.quip.11', { tokens: formatTokens(r.totalTokens), days });
     },
   ];
 
@@ -154,7 +156,7 @@
 
   const formatTokenQuip = (r) => {
     if (!r || !r.totalTokens || r.totalTokens <= 0) {
-      return '哈基米端着空碗等开饭，开启一次新对话喂它小鱼干吧 🐟';
+      return t('stats.quip.empty');
     }
     const fn = TOKEN_QUIPS[quipIdx] || TOKEN_QUIPS[0];
     return fn(r);
@@ -305,10 +307,10 @@
       const empty = document.createElement('div');
       empty.className = 'hakiaura-stats-empty';
       empty.textContent = bridgeStale
-        ? '新版 Sidecar 统计桥尚未重载，请在 Plugins Manager 关闭再开启 Hakiaura（或重启 Antigravity）。'
+        ? t('stats.empty.bridgeStale')
         : loading
-          ? '正在汇总本机历史用量…'
-          : '暂未读取到用量数据，点击右上角刷新重试。';
+          ? t('stats.empty.loading')
+          : t('stats.empty.none');
       bodyEl.appendChild(empty);
       return;
     }
@@ -316,22 +318,26 @@
     const grid = document.createElement('div');
     grid.className = 'hakiaura-stats-kpi-grid';
 
-    const sessionSub = r.subagentSessions > 0 ? `主会话 ${formatInt(r.mainSessions)} · 子代理 ${formatInt(r.subagentSessions)}` : '全部为主会话';
-    const tokenSub = r.totalTokens > 0 ? `主会话 ${r.mainPct}% · 子代理 ${r.subagentPct}%` : '暂无消耗';
+    const sessionSub = r.subagentSessions > 0
+      ? t('stats.kpi.sessionsSub.mixed', { main: formatInt(r.mainSessions), sub: formatInt(r.subagentSessions) })
+      : t('stats.kpi.sessionsSub.allMain');
+    const tokenSub = r.totalTokens > 0
+      ? t('stats.kpi.tokensSub', { mainPct: r.mainPct, subPct: r.subagentPct })
+      : t('stats.kpi.tokensSub.none');
     const cacheVal = r.cacheHitRate != null ? `${r.cacheHitRate.toFixed(1)}%` : '—';
-    const cacheSub = r.cacheReadTokens > 0 ? `命中 ${formatTokens(r.cacheReadTokens)}` : '';
-    const daysSub = activeRange === '7d' ? '最近 7 天' : activeRange === '30d' ? '最近 30 天' : '累计活跃';
+    const cacheSub = r.cacheReadTokens > 0 ? t('stats.kpi.cacheSub', { tokens: formatTokens(r.cacheReadTokens) }) : '';
+    const daysSub = activeRange === '7d' ? t('stats.kpi.daysSub.7d') : activeRange === '30d' ? t('stats.kpi.daysSub.30d') : t('stats.kpi.daysSub.all');
     const topName = r.topModel?.name || '—';
     const topTone = r.topModel?.tone || '';
-    const topSub = r.models?.[0]?.sharePct ? `占比 ${r.models[0].sharePct}%` : '';
+    const topSub = r.models?.[0]?.sharePct ? t('stats.kpi.topSub', { pct: r.models[0].sharePct }) : '';
 
     grid.append(
-      buildKpiCard('会话数', formatInt(r.sessions), sessionSub),
-      buildKpiCard('消息数', formatInt(r.messages)),
-      buildKpiCard('Token 总量', formatTokens(r.totalTokens), tokenSub),
-      buildKpiCard('活跃天数', formatInt(r.activeDays), daysSub),
-      buildKpiCard('缓存命中率', cacheVal, cacheSub),
-      buildKpiCard('最常用模型', topName, topSub, topTone),
+      buildKpiCard(t('stats.kpi.sessions'), formatInt(r.sessions), sessionSub),
+      buildKpiCard(t('stats.kpi.messages'), formatInt(r.messages)),
+      buildKpiCard(t('stats.kpi.tokens'), formatTokens(r.totalTokens), tokenSub),
+      buildKpiCard(t('stats.kpi.activeDays'), formatInt(r.activeDays), daysSub),
+      buildKpiCard(t('stats.kpi.cacheHit'), cacheVal, cacheSub),
+      buildKpiCard(t('stats.kpi.topModel'), topName, topSub, topTone),
     );
     bodyEl.appendChild(grid);
 
@@ -352,8 +358,8 @@
         const tip = c.future
           ? c.date
           : c.total > 0
-            ? `${c.date} · ${formatTokens(c.total)} Tokens · ${c.sessions} 会话`
-            : `${c.date} · 无活动`;
+            ? t('stats.heatmap.tip', { date: c.date, tokens: formatTokens(c.total), sessions: c.sessions })
+            : t('stats.heatmap.tipEmpty', { date: c.date });
         cell.title = tip;
         if (!c.future) {
           cell.addEventListener('pointerenter', () => {
@@ -388,7 +394,7 @@
     textSpan.className = 'hakiaura-stats-analogy-text';
     textSpan.textContent = formatTokenQuip(r);
     analogy.appendChild(textSpan);
-    analogy.title = '点击随机换一条趣闻';
+    analogy.title = t('stats.analogy.title');
     analogy.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (quipAnimTimer !== null) {
@@ -420,11 +426,11 @@
     if (report?.pendingBackfill > 0) {
       const bf = document.createElement('span');
       bf.className = 'hakiaura-stats-backfill';
-      bf.textContent = '补全早期记录中…';
+      bf.textContent = t('stats.backfill');
       legend.appendChild(bf);
     }
     const less = document.createElement('span');
-    less.textContent = '少';
+    less.textContent = t('stats.legend.less');
     legend.appendChild(less);
     for (let lv = 0; lv <= 4; lv += 1) {
       const sw = document.createElement('span');
@@ -433,7 +439,7 @@
       legend.appendChild(sw);
     }
     const more = document.createElement('span');
-    more.textContent = '多';
+    more.textContent = t('stats.legend.more');
     legend.appendChild(more);
     defaultLegendEl = legend;
 
@@ -448,7 +454,7 @@
     if (models.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'hakiaura-stats-empty';
-      empty.textContent = loading ? '正在加载模型消耗分布…' : '当前时间范围内暂无模型调用记录。';
+      empty.textContent = loading ? t('stats.models.emptyLoading') : t('stats.models.empty');
       bodyEl.appendChild(empty);
       return;
     }
@@ -497,10 +503,10 @@
 
       const subRow = document.createElement('div');
       subRow.className = 'hakiaura-stats-model-sub';
-      const parts = [`调用 ${formatInt(m.calls)} 次`];
-      if (m.cacheHitRate != null) parts.push(`缓存命中 ${m.cacheHitRate.toFixed(1)}%`);
-      parts.push(`输入 ${formatTokens(m.input)}`);
-      parts.push(`输出 ${formatTokens(m.output)}`);
+      const parts = [t('stats.models.calls', { count: formatInt(m.calls) })];
+      if (m.cacheHitRate != null) parts.push(t('stats.models.cacheHit', { pct: m.cacheHitRate.toFixed(1) }));
+      parts.push(t('stats.models.input', { tokens: formatTokens(m.input) }));
+      parts.push(t('stats.models.output', { tokens: formatTokens(m.output) }));
       subRow.textContent = parts.join(' · ');
 
       item.append(topRow, barTrack, subRow);
@@ -513,7 +519,7 @@
     foot.className = 'hakiaura-stats-footer';
     const note = document.createElement('span');
     note.className = 'hakiaura-stats-analogy';
-    note.textContent = `共 ${models.length} 个模型 · 合计 ${formatTokens(r.totalTokens)} Tokens`;
+    note.textContent = t('stats.models.note', { count: models.length, tokens: formatTokens(r.totalTokens) });
     foot.appendChild(note);
     bodyEl.appendChild(foot);
   };
@@ -535,8 +541,8 @@
     right.textContent = resetText
       ? `${pct}% · ${resetText}`
       : pct >= 100
-        ? '100% · 满额'
-        : `剩余 ${pct}%`;
+        ? t('stats.quota.full')
+        : t('stats.quota.remaining', { pct });
     meta.append(left, right);
 
     const track = document.createElement('div');
@@ -556,7 +562,7 @@
     if (groups.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'hakiaura-stats-empty';
-      empty.textContent = '正在同步 Gemini 与 Claude 模型池配额…';
+      empty.textContent = t('stats.quota.loading');
       bodyEl.appendChild(empty);
       return;
     }
@@ -590,10 +596,10 @@
       }
 
       if (g.pct5h !== null) {
-        item.appendChild(buildQuotaBarRow('5 小时窗口', g.pct5h, g.reset5hText, g.poolKey));
+        item.appendChild(buildQuotaBarRow(t('stats.quota.window5h'), g.pct5h, g.reset5hText, g.poolKey));
       }
       if (g.pctWeek !== null) {
-        item.appendChild(buildQuotaBarRow('每周窗口', g.pctWeek, g.resetWeekText, g.poolKey));
+        item.appendChild(buildQuotaBarRow(t('stats.quota.windowWeek'), g.pctWeek, g.resetWeekText, g.poolKey));
       }
       list.appendChild(item);
     }
@@ -604,7 +610,7 @@
     foot.className = 'hakiaura-stats-footer';
     const note = document.createElement('span');
     note.className = 'hakiaura-stats-analogy';
-    note.textContent = '各模型池独立计费，同时受 5 小时窗口与每周额度约束。';
+    note.textContent = t('stats.quota.note');
     foot.appendChild(note);
     bodyEl.appendChild(foot);
   };
@@ -624,9 +630,9 @@
     tabs.className = 'hakiaura-stats-tabs';
     tabs.setAttribute('role', 'tablist');
     for (const [key, label] of [
-      ['overview', '概览'],
-      ['models', '模型'],
-      ['quota', '模型配额'],
+      ['overview', t('stats.tab.overview')],
+      ['models', t('stats.tab.models')],
+      ['quota', t('stats.tab.quota')],
     ]) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -657,9 +663,9 @@
       const ranges = document.createElement('div');
       ranges.className = 'hakiaura-stats-ranges';
       for (const [rKey, rLabel] of [
-        ['all', '全部'],
-        ['30d', '30 天'],
-        ['7d', '7 天'],
+        ['all', t('stats.range.all')],
+        ['30d', t('stats.range.30d')],
+        ['7d', t('stats.range.7d')],
       ]) {
         const rbtn = document.createElement('button');
         rbtn.type = 'button';
@@ -684,8 +690,8 @@
     const refreshBtn = document.createElement('button');
     refreshBtn.type = 'button';
     refreshBtn.className = `hakiaura-stats-icon-btn${loading ? ' is-spinning' : ''}`;
-    refreshBtn.title = activeTab === 'quota' ? '同步最新配额' : '刷新用量统计';
-    refreshBtn.setAttribute('aria-label', '刷新');
+    refreshBtn.title = t(activeTab === 'quota' ? 'stats.refresh.quota' : 'stats.refresh.usage');
+    refreshBtn.setAttribute('aria-label', t('stats.refresh.aria'));
     refreshBtn.innerHTML = REFRESH_SVG;
     refreshBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -700,8 +706,8 @@
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'hakiaura-stats-icon-btn is-return';
-    closeBtn.title = '返回首页名言 (Esc)';
-    closeBtn.setAttribute('aria-label', '返回首页名言');
+    closeBtn.title = t('stats.close.title');
+    closeBtn.setAttribute('aria-label', t('stats.close.aria'));
     closeBtn.innerHTML = STAR_RETURN_SVG;
     closeBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -770,7 +776,7 @@
       el.className = CARD_CLASS;
       el.setAttribute('data-hakiaura-own', '1');
       el.setAttribute('data-open', isOpen ? '1' : '0');
-      el.setAttribute('aria-label', 'Antigravity 用量统计');
+      el.setAttribute('aria-label', t('stats.card.aria'));
       el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
       el.addEventListener('click', (ev) => ev.stopPropagation());
       heroEl.appendChild(el);
@@ -887,6 +893,13 @@
   const unsubTheme = Hakiaura.onThemeChange(() => {
     if (isOpen && cardEl) renderCard();
   });
+  const unsubLocale = I18n?.onLocaleChange?.(() => {
+    if (cardEl) cardEl.setAttribute('aria-label', t('stats.card.aria'));
+    if (isOpen && cardEl) {
+      renderCard();
+      adjustCardViewportFit();
+    }
+  }) || null;
 
   document.addEventListener('pointerdown', onOutsidePointerDown, true);
   document.addEventListener('keydown', onKeyDown, true);
@@ -914,6 +927,7 @@
     unsubQuotaSummary();
     unsubPref();
     unsubTheme();
+    unsubLocale?.();
     document.removeEventListener('pointerdown', onOutsidePointerDown, true);
     document.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('resize', onWindowResize);

@@ -1,6 +1,8 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const PREF_KEY = 'contextMenu';
   const MENU_CLASS = 'hakiaura-ctx-menu';
@@ -180,10 +182,10 @@
 
     if (zone === 'composer') {
       const editor = target.closest('[contenteditable="true"]');
-      menu.appendChild(makeMenuBtn('复制', 'Ctrl+C', () => copyText(selText), !selText));
+      menu.appendChild(makeMenuBtn(t('contextMenu.copy'), 'Ctrl+C', () => copyText(selText), !selText));
       menu.appendChild(
         makeMenuBtn(
-          '剪切',
+          t('contextMenu.cut'),
           'Ctrl+X',
           () => {
             if (!selText) return;
@@ -194,7 +196,7 @@
         ),
       );
       menu.appendChild(
-        makeMenuBtn('粘贴', 'Ctrl+V', async () => {
+        makeMenuBtn(t('contextMenu.paste'), 'Ctrl+V', async () => {
           try {
             const clip = await navigator.clipboard.readText();
             if (clip) insertIntoEditor(editor, clip);
@@ -203,7 +205,7 @@
       );
       menu.appendChild(makeSep());
       menu.appendChild(
-        makeMenuBtn('全选', 'Ctrl+A', () => {
+        makeMenuBtn(t('contextMenu.selectAll'), 'Ctrl+A', () => {
           if (!editor) return;
           Hakiaura.allowEditorFocus?.();
           editor.focus();
@@ -219,10 +221,10 @@
       const rail = document.createElement('div');
       rail.className = 'hakiaura-ctx-rail';
       rail.append(
-        makeRailBtn('复制', ICONS.copy, () => copyText(primaryText), !primaryText),
-        makeRailBtn('引用到输入框', ICONS.quote, () => quoteToComposer(selText || msgText), !primaryText),
-        makeRailBtn('侧边追问 /btw', ICONS.btw, () => askBtwWithQuote(selText || codeText || msgText), !primaryText),
-        makeRailBtn('滚到底部', ICONS.bottom, () => {
+        makeRailBtn(t('contextMenu.copy'), ICONS.copy, () => copyText(primaryText), !primaryText),
+        makeRailBtn(t('contextMenu.quoteToComposer'), ICONS.quote, () => quoteToComposer(selText || msgText), !primaryText),
+        makeRailBtn(t('contextMenu.askBtw'), ICONS.btw, () => askBtwWithQuote(selText || codeText || msgText), !primaryText),
+        makeRailBtn(t('contextMenu.scrollBottom'), ICONS.bottom, () => {
           const sc = Hakiaura.queryHost('conversationScroll');
           if (sc) sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' });
         }),
@@ -231,31 +233,31 @@
       menu.appendChild(makeSep());
 
       if (selText) {
-        menu.appendChild(makeMenuBtn('复制选中内容', 'Ctrl+C', () => copyText(selText)));
-        menu.appendChild(makeMenuBtn('引用选中内容到输入框', '', () => quoteToComposer(selText)));
-        menu.appendChild(makeMenuBtn('用 /btw 侧边追问选中片段', '/btw', () => askBtwWithQuote(selText)));
+        menu.appendChild(makeMenuBtn(t('contextMenu.copySelection'), 'Ctrl+C', () => copyText(selText)));
+        menu.appendChild(makeMenuBtn(t('contextMenu.quoteSelection'), '', () => quoteToComposer(selText)));
+        menu.appendChild(makeMenuBtn(t('contextMenu.askBtwSelection'), '/btw', () => askBtwWithQuote(selText)));
       } else if (msgText) {
-        menu.appendChild(makeMenuBtn('复制整段消息文本', '', () => copyText(msgText)));
-        menu.appendChild(makeMenuBtn('引用本段到输入框', '', () => quoteToComposer(msgText.slice(0, 600))));
+        menu.appendChild(makeMenuBtn(t('contextMenu.copyMessage'), '', () => copyText(msgText)));
+        menu.appendChild(makeMenuBtn(t('contextMenu.quoteMessage'), '', () => quoteToComposer(msgText.slice(0, 600))));
       }
 
       if (codeText) {
         menu.appendChild(makeSep());
-        menu.appendChild(makeMenuBtn('复制整个代码块', '', () => copyText(codeText)));
+        menu.appendChild(makeMenuBtn(t('contextMenu.copyCodeBlock'), '', () => copyText(codeText)));
       }
 
       if (linkHref) {
         menu.appendChild(makeSep());
-        menu.appendChild(makeMenuBtn('复制链接地址', '', () => copyText(linkHref)));
+        menu.appendChild(makeMenuBtn(t('contextMenu.copyLink'), '', () => copyText(linkHref)));
         if (/^https?:\/\//i.test(linkHref)) {
-          menu.appendChild(makeMenuBtn('在新窗口打开链接', '', () => window.open(linkHref, '_blank', 'noopener')));
+          menu.appendChild(makeMenuBtn(t('contextMenu.openLink'), '', () => window.open(linkHref, '_blank', 'noopener')));
         }
       }
 
       menu.appendChild(makeSep());
       const hintRow = document.createElement('div');
       hintRow.className = 'hakiaura-ctx-foot';
-      hintRow.textContent = '按住 Shift + 右键 可呼出原生菜单';
+      hintRow.textContent = t('contextMenu.shiftHint');
       menu.appendChild(hintRow);
     }
 
@@ -320,9 +322,11 @@
     enabled = Boolean(v);
     if (!enabled) closeMenu();
   });
+  const unsubLocale = I18n?.onLocaleChange?.(() => closeMenu()) || null;
 
   Hakiaura.registerCleanup(() => {
     unsubPref();
+    unsubLocale?.();
     closeMenu();
     document.removeEventListener('contextmenu', onContextMenu, true);
     document.removeEventListener('mousedown', onMouseDown, true);
