@@ -25,6 +25,11 @@ html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"][data-hakiaura-star-h
   pointer-events: none;
   user-select: none;
   contain: strict;
+  background-color: var(--hakiaura-home-star-bg-base, var(--hakiaura-canvas));
+}
+
+.hakiaura-home-star-canvas {
+  background-color: var(--hakiaura-home-star-bg-base, var(--hakiaura-canvas));
 }
 
 .hakiaura-home-star-canvas,

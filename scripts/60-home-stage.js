@@ -1388,6 +1388,7 @@
     let disposed = false;
     let webglDead = !glBg || !glPt;
     let drawnOnce = false;
+    let bufferDirty = false;
 
     const fx = {
       mouseX: -9999,
@@ -1617,17 +1618,21 @@
     };
 
     const applyBufferSize = (W, H) => {
-      if (webglDead || W <= 0 || H <= 0) return;
+      if (webglDead || W <= 0 || H <= 0) return false;
+      let resized = false;
       if (bgCanvas.width !== W || bgCanvas.height !== H) {
         bgCanvas.width = W;
         bgCanvas.height = H;
         glBg.viewport(0, 0, W, H);
+        resized = true;
       }
       if (ptCanvas.width !== W || ptCanvas.height !== H) {
         ptCanvas.width = W;
         ptCanvas.height = H;
         glPt.viewport(0, 0, W, H);
+        resized = true;
       }
+      return resized;
     };
 
     const releaseBackingStore = () => {
@@ -1681,12 +1686,14 @@
       canvasScale = nextScale;
       bufW = W;
       bufH = H;
-      if (!document.hidden) {
-        applyBufferSize(W, H);
-      }
+      const resized = !document.hidden ? applyBufferSize(W, H) : false;
+      if (resized) bufferDirty = true;
       syncAnchorGeometry();
-      if ((isMotionReduced || paused) && !document.hidden) {
+      // Resizing a WebGL2 (alpha: false) canvas immediately clears its buffer to solid black;
+      // repaint synchronously in the same layout/resize tick so no black frame is ever presented.
+      if (!document.hidden && (resized || bufferDirty || isMotionReduced || paused)) {
         drawSingleFrame(0);
+        lastPaint = performance.now();
       }
     };
 
@@ -1790,16 +1797,17 @@
       }
 
       drawnOnce = true;
+      bufferDirty = false;
     };
 
     const frame = (now) => {
       rafId = 0;
       if (disposed || paused || document.hidden || webglDead) return;
       if (isMotionReduced) {
-        if (!drawnOnce) drawSingleFrame(0);
+        if (!drawnOnce || bufferDirty) drawSingleFrame(0);
         return;
       }
-      if (lastPaint > 0 && now - lastPaint < ACTIVE_FRAME_MS) {
+      if (!bufferDirty && lastPaint > 0 && now - lastPaint < ACTIVE_FRAME_MS) {
         rafId = requestAnimationFrame(frame);
         return;
       }
@@ -1899,13 +1907,16 @@
         stopLoop();
         if (releaseVram) releaseBackingStore();
       } else {
-        if (bufW > 0 && bufH > 0) applyBufferSize(bufW, bufH);
+        const resized = bufW > 0 && bufH > 0 ? applyBufferSize(bufW, bufH) : false;
+        if (resized) bufferDirty = true;
         syncAnchorGeometry();
         lastNow = performance.now();
         lastPaint = 0;
-        if (isMotionReduced) {
+        if (!document.hidden && (resized || bufferDirty || isMotionReduced)) {
           drawSingleFrame(0);
-        } else {
+          lastPaint = lastNow;
+        }
+        if (!isMotionReduced) {
           wake();
         }
       }
@@ -1957,11 +1968,11 @@
 
     if (!webglDead) {
       buildGlResources();
-      layout();
       bindModelObserver();
+      layout();
       if (!paused && !isMotionReduced) {
         wake();
-      } else if (!document.hidden) {
+      } else if (!document.hidden && !drawnOnce) {
         drawSingleFrame(0);
       }
     }
@@ -1991,7 +2002,7 @@
         paletteCache = null;
         modelCache = null;
         readModelAccent();
-        if (!document.hidden && (paused || isMotionReduced)) {
+        if (!document.hidden && bufW > 0 && bufH > 0) {
           drawSingleFrame(0);
         }
       },
