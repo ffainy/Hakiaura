@@ -1474,10 +1474,65 @@ html, body {
 ::-webkit-scrollbar-thumb:hover { background: ${rgba(accentRgb, 0.48)}; }
 `;
 
+  // Standard host + VS Code CSS variables mirrored onto non-swarm plugin:// Aux Pane iframes
+  // (e.g. agy-git-tree, Hakiprism). Uses !important to override inline host styles set at iframe load.
+  const pluginCssTokens = {
+    'color-scheme': theme.scheme,
+    '--background': p.canvas,
+    '--foreground': p.fg,
+    '--primary': p.accent,
+    '--primary-foreground': p.fgOnAccent,
+    '--accent': p.accent,
+    '--secondary': p.secondarySurface,
+    '--secondary-foreground': p.fgSecondary,
+    '--muted': p.mutedSurface,
+    '--muted-foreground': p.fgMuted,
+    '--placeholder': p.fgPlaceholder,
+    '--sidebar': p.sidebar,
+    '--sidebar-secondary': p.secondarySurface,
+    '--sidebar-muted': p.mutedSurface,
+    '--content': p.canvas,
+    '--card': p.surface,
+    '--card-border': p.cardBorderSolid,
+    '--border': p.borderSolid,
+    '--code-foreground': isLight ? p.fg : mixHex(p.fg, '#ffffff', 0.12),
+    '--error': sem.danger,
+    '--warning': sem.warning,
+    '--success': sem.success,
+    '--link': p.link,
+    '--vscode-foreground': p.fg,
+    '--vscode-editor-background': p.canvas,
+    '--vscode-descriptionForeground': p.fgMuted,
+    '--vscode-disabledForeground': p.fgMuted,
+    '--vscode-errorForeground': sem.danger,
+    '--vscode-icon-foreground': p.fg,
+    '--vscode-widget-border': p.borderSolid,
+    '--vscode-focusBorder': p.accent,
+    '--vscode-textLink-foreground': p.link,
+    '--vscode-button-background': p.accent,
+    '--vscode-button-foreground': p.fgOnAccent,
+    '--vscode-button-secondaryBackground': p.secondarySurface,
+    '--vscode-input-background': p.secondarySurface,
+    '--vscode-input-foreground': p.fg,
+    '--vscode-input-border': p.borderSolid,
+    '--vscode-editorWidget-background': p.surface,
+    '--vscode-textCodeBlock-background': p.surface,
+    '--vscode-editorGroupHeader-tabsBackground': p.sidebar,
+    '--vscode-button-hoverBackground': 'color-mix(in srgb, var(--primary) 85%, var(--foreground))',
+    '--vscode-toolbar-hoverBackground': 'color-mix(in srgb, var(--foreground) 10%, transparent)',
+  };
+
+  const pluginCss = `/* Hakiaura Plugin Iframe Theme Bridge (${theme.id} / ${theme.scheme}) */
+:root {
+${fmtDecls(pluginCssTokens, true)}
+}
+`;
+
   return {
     theme,
     hostCss,
     swarmCss,
+    pluginCss,
     warnings: checkThemeContrast(theme),
   };
 }
