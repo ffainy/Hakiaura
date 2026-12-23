@@ -1073,6 +1073,7 @@
     delete globalThis.__hakiauraPluginIcons;
     delete globalThis.__hakiauraToolbarSvgs;
     delete globalThis.__hakiauraAvatars;
+    delete globalThis.__hakiauraLocaleBundles;
     delete globalThis.__hakiauraThemeState;
     delete globalThis.__hakiauraCleanup;
     delete globalThis.__hakiauraRuntimeHash;

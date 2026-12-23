@@ -1,6 +1,8 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const PINNED_STORAGE_KEY = 'hakiaura:toolbar-pinned-plugins';
   const LEGACY_PINNED_STORAGE_KEY = 'agy-ui-tweaks:toolbar-pinned-plugins';
@@ -1096,7 +1098,7 @@
   function updateMenuPinBtnVisual(btn, sidecarId, pinned) {
     const nextPinnedStr = pinned ? '1' : '0';
     const nextPressed = pinned ? 'true' : 'false';
-    const label = pinned ? 'Unpin from toolbar' : 'Pin to toolbar';
+    const label = pinned ? t('toolbarPins.unpin') : t('toolbarPins.pin');
 
     if (btn.getAttribute('data-hakiaura-pin-sidecar') !== sidecarId) {
       btn.setAttribute('data-hakiaura-pin-sidecar', sidecarId);
@@ -1235,8 +1237,10 @@
 
   window.addEventListener('storage', onStorageChange);
   window.addEventListener('popstate', onRouteChange);
+  const unsubLocale = I18n?.onLocaleChange?.(() => syncAll()) || null;
 
   Hakiaura.registerCleanup(() => {
+    unsubLocale?.();
     clearTrackedTimers();
     if (activeRefreshRaf) {
       cancelAnimationFrame(activeRefreshRaf);

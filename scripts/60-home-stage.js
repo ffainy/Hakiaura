@@ -16,6 +16,8 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const STAGE_CLASS = 'hakiaura-home-stage';
   const STAR_CANVAS_CLASS = 'hakiaura-home-star-canvas';
@@ -75,42 +77,28 @@
     ],
   };
 
-  const HOME_QUOTES = [
-    { text: 'Talk is cheap. Show me the code.', author: 'Linus Torvalds', category: 'dev' },
-    { text: '计算机科学里只有两大难题：缓存失效，以及给变量起名。', author: 'Phil Karlton', category: 'dev' },
-    { text: '如果调试是移除 Bug 的过程，那写代码一定就是放进 Bug 的过程。', author: 'Edsger Dijkstra', category: 'dev' },
-    { text: '我喜欢截止日期——尤其是它们呼啸着从耳边飞过去时的声音。', author: 'Douglas Adams', category: 'humor' },
-    { text: '理论上，理论和实践没有区别；实践上，区别大了去了。', author: 'Yogi Berra', category: 'humor' },
-    { text: '代码和笑话一样：一旦需要靠注释解释，通常就不太妙了。', author: 'Cory House', category: 'dev' },
-    { text: '在我电脑上明明能跑啊——那就把你的电脑发给用户吧。', author: 'Docker 精神起源', category: 'dev' },
-    { text: '任何你以为「临时写一下」的代码，最终都会在生产环境活过五年。', author: '程序员第一定律', category: 'dev' },
-    { text: '别担心代码里还有没发现的 Bug，用户总能在上线五分钟内精准踩中。', author: '线上玄学', category: 'dev' },
-    { text: '九成的软件工程都在做同一件事：和昨天的自己对线。', author: 'git blame 受害者', category: 'dev' },
-    { text: '重构前：这坨代码谁写的？重构后：哦，能跑就行。', author: '架构师的顿悟', category: 'dev' },
-    { text: '过早优化是万恶之源——但先把代码跑起来再说。', author: 'Donald Knuth · 摸鱼版', category: 'dev' },
-    { text: '一个无法被复现的 Bug，在量子力学里等于已经修好了。', author: '薛定谔的测试', category: 'dev' },
-    { text: 'AI 不会取代你，但很会干活的赛博猫娘能帮你早点下班。', author: 'Hakimi · 摸鱼指南', category: 'hakimi' },
-    { text: '上下文快满时 /compact，就像出门前用力坐上塞满的行李箱。', author: 'Antigravity 生存法则', category: 'ai' },
-    { text: '如果 AI 突然说「你说的完全正确」，请先检查你的前提有没有写反。', author: '赛博防忽悠手册', category: 'ai' },
-    { text: '缓存命中率 90% 的秘密：人类其实反复在问差不多的问题。', author: 'KV Cache 真相', category: 'ai' },
-    { text: '遇到离谱报错先别慌，深呼吸，把完整堆栈原封不动丢给 AI。', author: '现代排障心法', category: 'ai' },
-    { text: '星光算力满格待命，今天准备用几条小鱼干换几个新功能？', author: 'Hakimi · Gemini', category: 'hakimi' },
-    { text: '代码写得越优雅，哈基米耳朵晃得越开心；写炸了就先小声哈一口气。', author: 'Hakimi · Gemini', category: 'hakimi' },
-    { text: '两颗星，一片苔藓林，以及永远差最后一行就写完的 TODO。', author: 'Shuangyao · Gemini', category: 'hakimi' },
-    { text: '重启解决 90% 的玄学，清缓存解决 9%，剩下 1% 靠多摸两下猫头。', author: '赛博玄学定律', category: 'hakimi' },
-    { text: '别光盯着屏幕发呆啦，好灵感经常藏在喝完半杯水之后的那一秒。', author: 'Hakiaura · 摸鱼提醒', category: 'hakimi' },
-    { text: '世界上最动听的三句话：编译过了，测试全绿，配额刚满。', author: '开发者幸福指南', category: 'dev' },
+  const HOME_QUOTE_CATEGORIES = [
+    'dev', 'dev', 'dev', 'humor', 'humor', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev',
+    'dev', 'hakimi', 'ai', 'ai', 'ai', 'ai', 'hakimi', 'hakimi', 'hakimi', 'hakimi', 'hakimi', 'dev',
   ];
+  const getHomeQuotePoolSize = () => HOME_QUOTE_CATEGORIES.length;
+  const getHomeQuotes = () =>
+    HOME_QUOTE_CATEGORIES.map((category, idx) => ({
+      text: t(`home.quote.${idx}.text`),
+      author: t(`home.quote.${idx}.author`),
+      category,
+    }));
 
   let lastQuoteIdx = -1;
   const pickNextQuote = () => {
-    if (HOME_QUOTES.length <= 1) return HOME_QUOTES[0];
-    let idx = Math.floor(Math.random() * HOME_QUOTES.length);
+    const pool = getHomeQuotes();
+    if (pool.length <= 1) return pool[0];
+    let idx = Math.floor(Math.random() * pool.length);
     if (idx === lastQuoteIdx) {
-      idx = (idx + 1 + Math.floor(Math.random() * (HOME_QUOTES.length - 1))) % HOME_QUOTES.length;
+      idx = (idx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
     }
     lastQuoteIdx = idx;
-    return HOME_QUOTES[idx];
+    return pool[idx];
   };
 
   // Cached prefers-reduced-motion watcher
@@ -2050,6 +2038,8 @@
     let quoteTextEl = null;
     let caretEl = null;
     let authorEl = null;
+    let starHintEl = null;
+    let eggBadgeEl = null;
     let revealTimer = 0;
     let typeTimer = 0;
     let holdTimer = 0;
@@ -2267,14 +2257,14 @@
       const starHint = document.createElement('span');
       starHint.className = 'hakiaura-home-star-hint';
       starHint.setAttribute('aria-hidden', 'true');
-      starHint.textContent = '✦ 点击星芒查看用量统计';
+      starHint.textContent = t('home.starHint');
 
       main.append(eyebrow, quote, author, starHint);
 
       const eggBadge = document.createElement('div');
       eggBadge.className = 'hakiaura-home-hero-egg-badge';
       eggBadge.setAttribute('aria-hidden', 'true');
-      eggBadge.textContent = '✦ Rare Chibi Shuangyao Appeared';
+      eggBadge.textContent = t('home.eggBadge');
 
       hero.append(starAnchor, main, eggBadge);
 
@@ -2284,6 +2274,8 @@
       quoteTextEl = textSpan;
       caretEl = caret;
       authorEl = author;
+      starHintEl = starHint;
+      eggBadgeEl = eggBadge;
       return hero;
     };
 
@@ -2303,6 +2295,8 @@
       quoteTextEl = null;
       caretEl = null;
       authorEl = null;
+      starHintEl = null;
+      eggBadgeEl = null;
     };
 
     const sync = () => {
@@ -2321,6 +2315,17 @@
         startTypingQuote(currentQuote);
         if (typeof onAnchorMounted === 'function') onAnchorMounted();
       }
+    };
+
+    const refreshLocale = () => {
+      if (starHintEl) starHintEl.textContent = t('home.starHint');
+      if (eggBadgeEl) eggBadgeEl.textContent = t('home.eggBadge');
+      if (!heroEl) return;
+      if (stageActive) {
+        currentQuote = pickNextQuote();
+        return;
+      }
+      startTypingQuote(pickNextQuote());
     };
 
     const setStageActive = (playing, meta) => {
@@ -2372,6 +2377,7 @@
       getStarAnchor: () => anchorEl,
       setStageActive,
       setPaused,
+      refreshLocale,
       getStatus: () => ({
         heroMounted: Boolean(heroEl && heroEl.isConnected),
         quote: currentQuote,
@@ -2635,7 +2641,7 @@
             hakimi: mounted.hakimi.getStatus(),
             hero: mounted.hero.getStatus(),
           }
-        : { mounted: false, quotePoolSize: HOME_QUOTES.length },
+        : { mounted: false, quotePoolSize: getHomeQuotePoolSize() },
     renderPreview: async (mode = 'code', progress = 0.48, assetId = 'catgirl') => {
       if (mounted) return mounted.hakimi.renderPreview(mode, progress, assetId);
       const dummy = document.createElement('div');
@@ -2681,6 +2687,10 @@
     mounted.stage.refreshTheme();
     mounted.hakimi.refreshTheme();
   });
+  const unsubscribeLocale = I18n?.onLocaleChange?.(() => {
+    if (!mounted) return;
+    mounted.hero.refreshLocale?.();
+  }) || null;
 
   const unsubscribeSleep = Hakiaura.onSleepChange(onSleepChange);
   document.addEventListener('visibilitychange', onVisibilityChange);
@@ -2688,6 +2698,7 @@
   Hakiaura.registerCleanup(() => {
     try { reducedMql?.removeEventListener?.('change', onReducedMotionChange); } catch {}
     unsubscribeTheme();
+    unsubscribeLocale?.();
     unsubscribeSleep();
     document.removeEventListener('visibilitychange', onVisibilityChange);
     unmountHomeStage();

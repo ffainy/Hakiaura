@@ -7,6 +7,18 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
+  const trOr = (key, fallback) => {
+    const val = I18n ? I18n.t(key) : key;
+    return val === key ? fallback : val;
+  };
+  const localizeThemeLabel = (theme) =>
+    theme ? trOr(`theme.${theme.id}.label`, theme.label || theme.name || theme.id) : '';
+  const localizeThemeDesc = (theme) => {
+    if (!theme) return '';
+    return trOr(`theme.${theme.id}.description`, theme.description || '');
+  };
 
   const TRIGGER_CLASS = 'hakiaura-settings-trigger';
   const FOOTER_BTN_ATTR = 'data-hakiaura-footer-proxy';
@@ -70,6 +82,17 @@
     return btn;
   };
 
+  const setRowCopy = (container, titleText, descText) => {
+    container.replaceChildren();
+    const titleEl = document.createElement('div');
+    titleEl.className = 'hakiaura-settings-row-title';
+    titleEl.textContent = titleText;
+    const descEl = document.createElement('div');
+    descEl.className = 'hakiaura-settings-row-desc';
+    descEl.textContent = descText;
+    container.append(titleEl, descEl);
+  };
+
   const renderDrawerContent = () => {
     if (!drawerEl || !isOpen) return;
     const themeState = Hakiaura.getThemeState();
@@ -97,10 +120,13 @@
     titleWrap.className = 'hakiaura-settings-title-wrap';
     const title = document.createElement('div');
     title.className = 'hakiaura-settings-title';
-    title.textContent = 'Hakiaura 设置';
+    title.textContent = t('settings.title');
     const subtitle = document.createElement('div');
     subtitle.className = 'hakiaura-settings-subtitle';
-    subtitle.textContent = `当前配色：${activeTheme.label || activeTheme.name}（${activeTheme.scheme === 'light' ? '浅色' : '暗色'}）`;
+    subtitle.textContent = t('settings.subtitle', {
+      theme: localizeThemeLabel(activeTheme),
+      scheme: t(activeTheme.scheme === 'light' ? 'settings.scheme.light' : 'settings.scheme.dark'),
+    });
     titleWrap.append(title, subtitle);
     brand.append(brandIcon, titleWrap);
 
@@ -110,8 +136,8 @@
     const reloadBtn = document.createElement('button');
     reloadBtn.type = 'button';
     reloadBtn.className = 'hakiaura-settings-icon-btn';
-    reloadBtn.title = '重新扫描主题目录';
-    reloadBtn.setAttribute('aria-label', '重新扫描主题目录');
+    reloadBtn.title = t('settings.reloadThemes');
+    reloadBtn.setAttribute('aria-label', t('settings.reloadThemes'));
     reloadBtn.innerHTML = REFRESH_SVG;
     reloadBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -121,8 +147,8 @@
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'hakiaura-settings-icon-btn';
-    closeBtn.title = '关闭 (Esc)';
-    closeBtn.setAttribute('aria-label', '关闭设置');
+    closeBtn.title = t('settings.closeTitle');
+    closeBtn.setAttribute('aria-label', t('settings.closeAria'));
     closeBtn.textContent = '×';
     closeBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -136,6 +162,59 @@
     const body = document.createElement('div');
     body.className = 'hakiaura-settings-body';
 
+    // Section 0: Language
+    if (I18n) {
+      const langSec = document.createElement('section');
+      langSec.className = 'hakiaura-settings-section';
+      const langHead = document.createElement('div');
+      langHead.className = 'hakiaura-settings-section-head';
+      const langHeadTitle = document.createElement('div');
+      langHeadTitle.className = 'hakiaura-settings-section-title';
+      langHeadTitle.textContent = t('settings.language.section');
+      langHead.appendChild(langHeadTitle);
+      langSec.appendChild(langHead);
+
+      const langCard = document.createElement('div');
+      langCard.className = 'hakiaura-settings-card';
+      const langRow = document.createElement('div');
+      langRow.className = 'hakiaura-settings-row';
+      const langTxt = document.createElement('div');
+      langTxt.className = 'hakiaura-settings-row-text';
+      const langTitle = document.createElement('div');
+      langTitle.className = 'hakiaura-settings-row-title';
+      langTitle.textContent = t('settings.language.title');
+      const langDesc = document.createElement('div');
+      langDesc.className = 'hakiaura-settings-row-desc';
+      langDesc.textContent = t('settings.language.desc');
+      langTxt.append(langTitle, langDesc);
+
+      const langSeg = document.createElement('div');
+      langSeg.className = 'hakiaura-settings-seg';
+      const prefLocale = I18n.getPrefLocale();
+      const localeOptions = [
+        { id: 'auto', label: t('settings.language.auto') },
+        ...I18n.getLocales().map((loc) => ({ id: loc.id, label: loc.label })),
+      ];
+      for (const opt of localeOptions) {
+        const lbtn = document.createElement('button');
+        lbtn.type = 'button';
+        lbtn.className = `hakiaura-settings-seg-btn${prefLocale === opt.id ? ' is-active' : ''}`;
+        lbtn.textContent = opt.label;
+        lbtn.setAttribute('data-locale-pref', opt.id);
+        lbtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (I18n.getPrefLocale() === opt.id) return;
+          I18n.setLocale(opt.id);
+          renderDrawerContent();
+        });
+        langSeg.appendChild(lbtn);
+      }
+      langRow.append(langTxt, langSeg);
+      langCard.appendChild(langRow);
+      langSec.appendChild(langCard);
+      body.appendChild(langSec);
+    }
+
     // Section 1: Color Themes
     const themeSec = document.createElement('section');
     themeSec.className = 'hakiaura-settings-section';
@@ -144,14 +223,14 @@
     themeHead.className = 'hakiaura-settings-section-head';
     const themeTitle = document.createElement('div');
     themeTitle.className = 'hakiaura-settings-section-title';
-    themeTitle.textContent = '配色方案';
+    themeTitle.textContent = t('settings.section.themes');
 
     const filterGroup = document.createElement('div');
     filterGroup.className = 'hakiaura-settings-filter-group';
     for (const [key, text] of [
-      ['all', `全部 (${allThemes.length})`],
-      ['dark', '暗色'],
-      ['light', '浅色'],
+      ['all', t('settings.filter.all', { count: allThemes.length })],
+      ['dark', t('settings.filter.dark')],
+      ['light', t('settings.filter.light')],
     ]) {
       const fbtn = document.createElement('button');
       fbtn.type = 'button';
@@ -170,16 +249,16 @@
     const grid = document.createElement('div');
     grid.className = 'hakiaura-theme-grid';
 
-    for (const t of filteredThemes) {
-      const isActive = t.id === themeState.activeId;
-      const previewColors = Array.isArray(t.preview) && t.preview.length >= 4
-        ? t.preview
+    for (const theme of filteredThemes) {
+      const isActive = theme.id === themeState.activeId;
+      const previewColors = Array.isArray(theme.preview) && theme.preview.length >= 4
+        ? theme.preview
         : ['#131a14', '#57b885', '#ebc975', '#dcead7'];
 
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `hakiaura-theme-card${isActive ? ' is-active' : ''}`;
-      card.setAttribute('data-theme-id', t.id);
+      card.setAttribute('data-theme-id', theme.id);
 
       const preview = document.createElement('div');
       preview.className = 'hakiaura-theme-preview';
@@ -228,13 +307,14 @@
       const headRow = document.createElement('div');
       headRow.className = 'hakiaura-theme-head';
 
+      const localizedName = localizeThemeLabel(theme);
       const nameEl = document.createElement('div');
       nameEl.className = 'hakiaura-theme-name';
-      nameEl.textContent = t.label || t.name;
-      if (t.label && t.name && t.label !== t.name) {
+      nameEl.textContent = localizedName;
+      if (theme.name && theme.name !== localizedName) {
         const sub = document.createElement('span');
         sub.className = 'hakiaura-theme-subname';
-        sub.textContent = t.name;
+        sub.textContent = theme.name;
         nameEl.appendChild(sub);
       }
 
@@ -242,38 +322,39 @@
       badges.className = 'hakiaura-theme-badges';
       const schemePill = document.createElement('span');
       schemePill.className = 'hakiaura-theme-pill';
-      schemePill.textContent = t.scheme === 'light' ? 'Light' : 'Dark';
+      schemePill.textContent = t(theme.scheme === 'light' ? 'settings.pill.light' : 'settings.pill.dark');
       badges.appendChild(schemePill);
-      if (t.source === 'user') {
+      if (theme.source === 'user') {
         const userPill = document.createElement('span');
         userPill.className = 'hakiaura-theme-pill';
-        userPill.textContent = '自定义';
+        userPill.textContent = t('settings.pill.custom');
         badges.appendChild(userPill);
       }
       if (isActive) {
         const activePill = document.createElement('span');
         activePill.className = 'hakiaura-theme-pill is-active';
-        activePill.textContent = '✓ 使用中';
+        activePill.textContent = t('settings.pill.active');
         badges.appendChild(activePill);
       }
 
       headRow.append(nameEl, badges);
       meta.appendChild(headRow);
 
-      if (t.description) {
+      const localizedDesc = localizeThemeDesc(theme);
+      if (localizedDesc) {
         const desc = document.createElement('p');
         desc.className = 'hakiaura-theme-desc';
-        desc.textContent = t.description;
+        desc.textContent = localizedDesc;
         meta.appendChild(desc);
       }
 
       card.append(preview, meta);
       card.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        if (t.id !== themeState.activeId) {
-          const sent = Hakiaura.setTheme(t.id);
+        if (theme.id !== themeState.activeId) {
+          const sent = Hakiaura.setTheme(theme.id);
           if (!sent && subtitle.isConnected) {
-            subtitle.textContent = '请重启 Antigravity 以激活新版 Sidecar 实时主题切换桥';
+            subtitle.textContent = t('settings.restartBridgeTheme');
           }
         }
       });
@@ -289,15 +370,13 @@
     rowModelMode.className = 'hakiaura-settings-row';
     const rowModelTxt = document.createElement('div');
     rowModelTxt.className = 'hakiaura-settings-row-text';
-    rowModelTxt.innerHTML =
-      '<div class="hakiaura-settings-row-title">模型标识配色</div>' +
-      '<div class="hakiaura-settings-row-desc">独立维护的模型色表，可选择随当前主题调和或保持鲜明固定标志色。</div>';
+    setRowCopy(rowModelTxt, t('settings.modelMode.title'), t('settings.modelMode.desc'));
     const curModelMode = themeState.modelColorMode === 'vivid' ? 'vivid' : 'harmonized';
     const modeSeg = document.createElement('div');
     modeSeg.className = 'hakiaura-settings-seg';
     for (const [mKey, mLabel] of [
-      ['harmonized', '随主题调和'],
-      ['vivid', '鲜明固定色'],
+      ['harmonized', t('settings.modelMode.harmonized')],
+      ['vivid', t('settings.modelMode.vivid')],
     ]) {
       const mBtn = document.createElement('button');
       mBtn.type = 'button';
@@ -308,7 +387,7 @@
         if (curModelMode !== mKey) {
           const sent = Hakiaura.setModelColorMode(mKey);
           if (!sent && subtitle.isConnected) {
-            subtitle.textContent = '请重启 Antigravity 以激活新版 Sidecar 实时切换桥';
+            subtitle.textContent = t('settings.restartBridgeSwitch');
           }
         }
       });
@@ -329,7 +408,7 @@
       mHead.className = 'hakiaura-settings-section-head';
       const mTitle = document.createElement('div');
       mTitle.className = 'hakiaura-settings-section-title';
-      mTitle.textContent = '哈基米桌面宠物';
+      mTitle.textContent = t('settings.mascot.section');
       mHead.appendChild(mTitle);
       mascotSec.appendChild(mHead);
 
@@ -341,12 +420,10 @@
       rowShow.className = 'hakiaura-settings-row';
       const rowShowTxt = document.createElement('div');
       rowShowTxt.className = 'hakiaura-settings-row-text';
-      rowShowTxt.innerHTML =
-        '<div class="hakiaura-settings-row-title">显示哈基米状态小宠</div>' +
-        '<div class="hakiaura-settings-row-desc">停靠在输入框右上角，随思考/执行/报错自动变换状态。</div>';
+      setRowCopy(rowShowTxt, t('settings.mascot.show.title'), t('settings.mascot.show.desc'));
       rowShow.append(
         rowShowTxt,
-        createSwitch(!mascotState.hidden, '显示哈基米状态小宠', (nextVisible) => {
+        createSwitch(!mascotState.hidden, t('settings.mascot.show.title'), (nextVisible) => {
           mascotApi.setHidden(!nextVisible);
           renderDrawerContent();
         }),
@@ -359,9 +436,7 @@
         rowSkin.className = 'hakiaura-settings-row';
         const rowSkinTxt = document.createElement('div');
         rowSkinTxt.className = 'hakiaura-settings-row-text';
-        rowSkinTxt.innerHTML =
-          '<div class="hakiaura-settings-row-title">宠物外观风格</div>' +
-          '<div class="hakiaura-settings-row-desc">在硬边像素版与平滑 Q 版立绘之间随时切换。</div>';
+        setRowCopy(rowSkinTxt, t('settings.mascot.skin.title'), t('settings.mascot.skin.desc'));
         const seg = document.createElement('div');
         seg.className = 'hakiaura-settings-seg';
         for (const s of mascotSkins) {
@@ -385,12 +460,10 @@
       rowQuiet.className = 'hakiaura-settings-row';
       const rowQuietTxt = document.createElement('div');
       rowQuietTxt.className = 'hakiaura-settings-row-text';
-      rowQuietTxt.innerHTML =
-        '<div class="hakiaura-settings-row-title">安静专注模式</div>' +
-        '<div class="hakiaura-settings-row-desc">关闭自动气泡与头顶飘字特效，只保留安静陪伴。</div>';
+      setRowCopy(rowQuietTxt, t('settings.mascot.quiet.title'), t('settings.mascot.quiet.desc'));
       rowQuiet.append(
         rowQuietTxt,
-        createSwitch(Boolean(mascotState.quietMode), '安静专注模式', (nextQuiet) => {
+        createSwitch(Boolean(mascotState.quietMode), t('settings.mascot.quiet.title'), (nextQuiet) => {
           mascotApi.setQuiet(nextQuiet);
           renderDrawerContent();
         }),
@@ -443,23 +516,23 @@
     };
 
     // Group 3a: Reading & Typography
-    const readingCard = createSettingsSection('阅读与正文排版');
-    appendPrefSwitchRow(readingCard, 'inkTextRender', true, '墨水屏纸墨文字润色', '采用 C 方案双层微渗墨与墨色光学补偿（代码与小字自动豁免）。');
-    appendPrefSwitchRow(readingCard, 'streamInk', true, '流式文字水墨淡入', '基于浏览器原生 CSS.highlights 分阶淡入，零 DOM 包裹、零回流。');
-    appendPrefSwitchRow(readingCard, 'readingLock', true, '上滚阅读锁与新输出胶囊', 'AI 长输出时上滚查看前文不被强行拽回底部，并提供排队消息撤回编辑。');
-    appendPrefSwitchRow(readingCard, 'codeBlockFold', true, '长代码块防跳折叠', '已完成输出的 ≥48 行长代码块支持吸顶一键折叠并补偿滚动视口。');
-    appendPrefSwitchRow(readingCard, 'singleTildeGuard', true, '单波浪线 (~) 误删修复', '自动视觉还原被误判为删除线的 ~100ms 范围与 ~/路径。');
+    const readingCard = createSettingsSection(t('settings.section.reading'));
+    appendPrefSwitchRow(readingCard, 'inkTextRender', true, t('settings.pref.inkTextRender.title'), t('settings.pref.inkTextRender.desc'));
+    appendPrefSwitchRow(readingCard, 'streamInk', true, t('settings.pref.streamInk.title'), t('settings.pref.streamInk.desc'));
+    appendPrefSwitchRow(readingCard, 'readingLock', true, t('settings.pref.readingLock.title'), t('settings.pref.readingLock.desc'));
+    appendPrefSwitchRow(readingCard, 'codeBlockFold', true, t('settings.pref.codeBlockFold.title'), t('settings.pref.codeBlockFold.desc'));
+    appendPrefSwitchRow(readingCard, 'singleTildeGuard', true, t('settings.pref.singleTildeGuard.title'), t('settings.pref.singleTildeGuard.desc'));
 
     // Group 3b: Atmosphere & Visual Effects
-    const atmosphereCard = createSettingsSection('氛围与视觉动效');
-    appendPrefSwitchRow(atmosphereCard, 'composerHalftone', true, '输入框 Halftone 呼吸点阵光晕', '单通道 WebGL2 U 形半色调点阵，全程跟随当前模型色系，焦/失焦自动明暗切换，思考时附带外推波纹。');
+    const atmosphereCard = createSettingsSection(t('settings.section.atmosphere'));
+    appendPrefSwitchRow(atmosphereCard, 'composerHalftone', true, t('settings.pref.composerHalftone.title'), t('settings.pref.composerHalftone.desc'));
 
     // Group 3c: Efficiency & Interaction Tools
-    const toolsCard = createSettingsSection('效率与交互工具');
-    appendPrefSwitchRow(toolsCard, 'composerDrafts', true, '未发送草稿跨会话持久化', '按会话隔离保存输入框草稿，配编辑意图门禁防切换误清空。');
-    appendPrefSwitchRow(toolsCard, 'homeStatsCard', true, '首页四角星用量统计卡片', '点击首页背景四角星原位展开用量概览、模型分布、热力图与配额，点返回、空白处或 Esc 收起。');
-    appendPrefSwitchRow(toolsCard, 'contextMenu', true, '四区右键增强菜单', '提供复制 / 引用 / 侧边 /btw 追问与 Lexical 兼容操作（Shift+右键呼出原生）。');
-    appendPrefSwitchRow(toolsCard, 'outlineNav', true, '提问大纲与 Alt+↑/↓ 跳轮次', '顶栏按需扫描当前对话提问目录，支持快捷跳转与一键折叠历史步骤。');
+    const toolsCard = createSettingsSection(t('settings.section.tools'));
+    appendPrefSwitchRow(toolsCard, 'composerDrafts', true, t('settings.pref.composerDrafts.title'), t('settings.pref.composerDrafts.desc'));
+    appendPrefSwitchRow(toolsCard, 'homeStatsCard', true, t('settings.pref.homeStatsCard.title'), t('settings.pref.homeStatsCard.desc'));
+    appendPrefSwitchRow(toolsCard, 'contextMenu', true, t('settings.pref.contextMenu.title'), t('settings.pref.contextMenu.desc'));
+    appendPrefSwitchRow(toolsCard, 'outlineNav', true, t('settings.pref.outlineNav.title'), t('settings.pref.outlineNav.desc'));
 
     // Section 4: Performance & Host Compatibility
     const perfSec = document.createElement('section');
@@ -468,18 +541,18 @@
     perfHead.className = 'hakiaura-settings-section-head';
     const perfTitle = document.createElement('div');
     perfTitle.className = 'hakiaura-settings-section-title';
-    perfTitle.textContent = '性能治理与宿主兼容';
+    perfTitle.textContent = t('settings.section.perf');
     perfHead.appendChild(perfTitle);
     perfSec.appendChild(perfHead);
 
     const perfCard = document.createElement('div');
     perfCard.className = 'hakiaura-settings-card';
-    appendPrefSwitchRow(perfCard, 'perfTailwindReindex', true, 'Tailwind 样式重索引加速', '运行时优化宿主 .group 通配选择器，显著降低界面 hover 掉帧。');
-    appendPrefSwitchRow(perfCard, 'perfOffscreenFreeze', true, '离屏历史动效冻结', '暂停滚出视口的历史轮次动画空转（始终保留最近 2 轮活跃区）。');
-    appendPrefSwitchRow(perfCard, 'middleAutoscroll', true, '中键顺滑滚屏', '修复 Windows Chromium 下偶发卡顿的中键自由滚屏体验。');
-    appendPrefSwitchRow(perfCard, 'sidebarFlip', true, '侧栏开合 FLIP 平滑过渡', 'Ctrl+B 切换侧栏时对正文区做合成层平移动画，告别瞬间硬跳。');
-    appendPrefSwitchRow(perfCard, 'iframeThemeBridge', true, '插件与 MCP App 主题同步', '向 plugin:// 侧栏插件与已打开的 MCP App 实时广播当前 Hakiaura 主题。');
-    appendPrefSwitchRow(perfCard, 'strictFocusGuard', true, '防输入框抢焦（点击外部正常失焦）', '点击输入框外时正常失焦并拦截宿主强行拉回焦点，需手动点回输入框或切换对话才重新聚焦。');
+    appendPrefSwitchRow(perfCard, 'perfTailwindReindex', true, t('settings.pref.perfTailwindReindex.title'), t('settings.pref.perfTailwindReindex.desc'));
+    appendPrefSwitchRow(perfCard, 'perfOffscreenFreeze', true, t('settings.pref.perfOffscreenFreeze.title'), t('settings.pref.perfOffscreenFreeze.desc'));
+    appendPrefSwitchRow(perfCard, 'middleAutoscroll', true, t('settings.pref.middleAutoscroll.title'), t('settings.pref.middleAutoscroll.desc'));
+    appendPrefSwitchRow(perfCard, 'sidebarFlip', true, t('settings.pref.sidebarFlip.title'), t('settings.pref.sidebarFlip.desc'));
+    appendPrefSwitchRow(perfCard, 'iframeThemeBridge', true, t('settings.pref.iframeThemeBridge.title'), t('settings.pref.iframeThemeBridge.desc'));
+    appendPrefSwitchRow(perfCard, 'strictFocusGuard', true, t('settings.pref.strictFocusGuard.title'), t('settings.pref.strictFocusGuard.desc'));
     perfSec.appendChild(perfCard);
     body.appendChild(perfSec);
 
@@ -490,7 +563,7 @@
     wsHead.className = 'hakiaura-settings-section-head';
     const wsTitle = document.createElement('div');
     wsTitle.className = 'hakiaura-settings-section-title';
-    wsTitle.textContent = '界面与快捷操作';
+    wsTitle.textContent = t('settings.section.workspace');
     wsHead.appendChild(wsTitle);
     wsSec.appendChild(wsHead);
 
@@ -501,22 +574,20 @@
     rowPeek.className = 'hakiaura-settings-row';
     const rowPeekTxt = document.createElement('div');
     rowPeekTxt.className = 'hakiaura-settings-row-text';
-    rowPeekTxt.innerHTML =
-      '<div class="hakiaura-settings-row-title">重置悬浮侧栏宽度</div>' +
-      '<div class="hakiaura-settings-row-desc">将左侧自动呼出抽屉恢复为默认 320px 宽度。</div>';
+    setRowCopy(rowPeekTxt, t('settings.resetPeek.title'), t('settings.resetPeek.desc'));
     const resetPeekBtn = document.createElement('button');
     resetPeekBtn.type = 'button';
     resetPeekBtn.className = 'hakiaura-settings-action-btn';
-    resetPeekBtn.textContent = '恢复默认';
+    resetPeekBtn.textContent = t('settings.resetPeek.button');
     resetPeekBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       try {
         localStorage.removeItem('hakiaura:peek-width');
         document.documentElement.style.removeProperty('--hakiaura-sidebar-peek-width-override');
       } catch {}
-      resetPeekBtn.textContent = '已恢复 ✓';
+      resetPeekBtn.textContent = t('settings.resetPeek.done');
       setTimeout(() => {
-        if (resetPeekBtn.isConnected) resetPeekBtn.textContent = '恢复默认';
+        if (resetPeekBtn.isConnected) resetPeekBtn.textContent = t('settings.resetPeek.button');
       }, 1200);
     });
     rowPeek.append(rowPeekTxt, resetPeekBtn);
@@ -531,10 +602,10 @@
     const pathSpan = document.createElement('span');
     pathSpan.className = 'hakiaura-settings-path';
     const userDir = themeState.userThemesDir || '~/.gemini/config/hakiaura/themes';
-    pathSpan.textContent = `自定义主题目录：${userDir}`;
-    pathSpan.title = `将自定义 .jsonc 主题文件放入 ${userDir} 即可自动热加载`;
+    pathSpan.textContent = t('settings.footer.themeDir', { dir: userDir });
+    pathSpan.title = t('settings.footer.themeDirTip', { dir: userDir });
     const shortcutHint = document.createElement('span');
-    shortcutHint.textContent = '快捷键 Ctrl+Shift+H';
+    shortcutHint.textContent = t('settings.footer.shortcut');
     footer.append(pathSpan, shortcutHint);
 
     drawerEl.append(header, body, footer);
@@ -556,7 +627,7 @@
     drawerEl.className = DRAWER_CLASS;
     drawerEl.setAttribute('role', 'dialog');
     drawerEl.setAttribute('aria-modal', 'true');
-    drawerEl.setAttribute('aria-label', 'Hakiaura 设置');
+    drawerEl.setAttribute('aria-label', t('settings.trigger.aria'));
     drawerEl.addEventListener('click', (ev) => ev.stopPropagation());
 
     document.body.append(backdropEl, drawerEl);
@@ -586,8 +657,6 @@
       toolbarBtnEl.type = 'button';
       toolbarBtnEl.className = TRIGGER_CLASS;
       toolbarBtnEl.setAttribute('data-testid', TRIGGER_CLASS);
-      toolbarBtnEl.setAttribute('aria-label', 'Hakiaura 设置');
-      toolbarBtnEl.title = 'Hakiaura 设置 (Ctrl+Shift+H)';
       toolbarBtnEl.innerHTML = STAR_SVG;
       toolbarBtnEl.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -595,6 +664,8 @@
         toggleSettings();
       });
     }
+    toolbarBtnEl.setAttribute('aria-label', t('settings.trigger.aria'));
+    toolbarBtnEl.title = t('settings.trigger.title');
     const pinGroup = toolbar.querySelector(':scope > .hakiaura-toolbar-pin-group');
     const refNode = pinGroup || toolbar.lastElementChild || null;
     if (toolbarBtnEl.parentElement !== toolbar || (refNode && toolbarBtnEl.nextElementSibling !== refNode)) {
@@ -620,8 +691,6 @@
       existing = document.createElement('button');
       existing.type = 'button';
       existing.setAttribute(FOOTER_BTN_ATTR, FOOTER_KEY);
-      existing.setAttribute('aria-label', 'Hakiaura 设置');
-      existing.title = 'Hakiaura 设置 (Ctrl+Shift+H)';
       existing.innerHTML = STAR_SVG;
       existing.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -630,6 +699,8 @@
       });
       footer.appendChild(existing);
     }
+    existing.setAttribute('aria-label', t('settings.trigger.aria'));
+    existing.title = t('settings.trigger.title');
     footerBtnEl = existing;
     updateTriggerActiveState();
   };
@@ -666,10 +737,16 @@
     if (isOpen) renderDrawerContent();
   });
 
+  const unsubscribeLocale = I18n?.onLocaleChange?.(() => {
+    if (isOpen) renderDrawerContent();
+    syncEntries();
+  }) || null;
+
   document.addEventListener('keydown', onKeyDown, true);
   Hakiaura.subscribeSync(syncEntries);
   Hakiaura.registerCleanup(() => {
     unsubscribeTheme();
+    unsubscribeLocale?.();
     document.removeEventListener('keydown', onKeyDown, true);
     closeSettings();
     toolbarBtnEl?.remove();

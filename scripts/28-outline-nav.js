@@ -1,6 +1,8 @@
 (() => {
   const Hakiaura = globalThis.__hakiaura;
   if (!Hakiaura) return;
+  const I18n = Hakiaura.i18n;
+  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const PREF_KEY = 'outlineNav';
   const TRIGGER_CLASS = 'hakiaura-outline-trigger';
@@ -98,19 +100,19 @@
     panel.className = PANEL_CLASS;
     panel.setAttribute('data-hakiaura-own', '1');
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', '提问大纲');
+    panel.setAttribute('aria-label', t('outline.aria'));
 
     const head = document.createElement('div');
     head.className = 'hakiaura-outline-head';
     const title = document.createElement('span');
     title.className = 'hakiaura-outline-title';
-    title.textContent = `提问大纲 (${turns.length})`;
+    title.textContent = t('outline.title', { count: turns.length });
 
     const collapseBtn = document.createElement('button');
     collapseBtn.type = 'button';
     collapseBtn.className = 'hakiaura-outline-action';
-    collapseBtn.textContent = '折叠步骤';
-    collapseBtn.title = '一键折叠当前对话中已展开的思考与工具步骤';
+    collapseBtn.textContent = t('outline.collapseSteps');
+    collapseBtn.title = t('outline.collapseStepsTitle');
     collapseBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       collapseHistorySteps();
@@ -122,14 +124,14 @@
     const search = document.createElement('input');
     search.type = 'search';
     search.className = 'hakiaura-outline-search hakiaura-own-input';
-    search.placeholder = '筛选提问… (Alt+↑/↓ 快捷跳转)';
+    search.placeholder = t('outline.searchPlaceholder');
 
     const list = document.createElement('div');
     list.className = 'hakiaura-outline-list';
 
     const items = turns.map((el, idx) => {
       const raw = String(el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
-      return { el, idx: idx + 1, text: raw || `第 ${idx + 1} 轮提问` };
+      return { el, idx: idx + 1, text: raw || t('outline.untitledTurn', { num: idx + 1 }) };
     });
 
     const renderList = (query = '') => {
@@ -138,7 +140,7 @@
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'hakiaura-outline-empty';
-        empty.textContent = items.length === 0 ? '当前对话暂无提问' : '没有匹配的提问';
+        empty.textContent = t(items.length === 0 ? 'outline.emptyNoTurns' : 'outline.emptyNoMatch');
         list.replaceChildren(empty);
         return;
       }
@@ -213,8 +215,6 @@
       triggerBtn.type = 'button';
       triggerBtn.className = TRIGGER_CLASS;
       triggerBtn.setAttribute('data-hakiaura-own', '1');
-      triggerBtn.setAttribute('aria-label', '提问大纲');
-      triggerBtn.title = '提问大纲 (Alt+O · Alt+↑/↓ 跳轮次)';
       triggerBtn.innerHTML = OUTLINE_SVG;
       triggerBtn.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -222,6 +222,8 @@
         togglePanel();
       });
     }
+    triggerBtn.setAttribute('aria-label', t('outline.aria'));
+    triggerBtn.title = t('outline.triggerTitle');
     const settingsBtn = toolbar.querySelector('.hakiaura-settings-trigger');
     const pinGroup = toolbar.querySelector(':scope > .hakiaura-toolbar-pin-group');
     const refNode = settingsBtn || pinGroup || toolbar.lastElementChild || null;
@@ -271,10 +273,17 @@
     enabled = Boolean(v);
     syncOutlineTrigger();
   });
+  const unsubLocale = I18n?.onLocaleChange?.(() => {
+    const wasOpen = isOpen;
+    closePanel();
+    syncOutlineTrigger();
+    if (wasOpen) openPanel();
+  }) || null;
 
   Hakiaura.subscribeSync(syncOutlineTrigger);
   Hakiaura.registerCleanup(() => {
     unsubPref();
+    unsubLocale?.();
     if (pulseTimer !== null) clearTimeout(pulseTimer);
     closePanel();
     triggerBtn?.remove();
