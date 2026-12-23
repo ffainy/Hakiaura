@@ -20,8 +20,13 @@ html[data-hakiaura] body :is(
 
 /* Full-Page Settings Container */
 html[data-hakiaura] body [data-hakiaura-settings-fullpage="1"],
-html[data-hakiaura] body [data-testid="settings-main-scroller"] {
+html[data-hakiaura] body [data-hakiaura-settings-fullpage="1"] [data-testid="settings-main-scroller"] {
   background: var(--hakiaura-canvas) !important;
+}
+
+/* Modal Settings: keep scroller transparent so frosted glass surface shows through */
+html[data-hakiaura] body :is(.settings-modal-container:not([class*="rounded-none"]), [data-hakiaura-settings-host="1"]:not([data-hakiaura-settings-fullpage="1"])) [data-testid="settings-main-scroller"] {
+  background: transparent !important;
 }
 
 /* Left Rail: Frosted Translucent Navigation Sidebar */
