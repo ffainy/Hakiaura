@@ -103,6 +103,6 @@
     "heroAuthor": "rgba(182, 214, 180, 0.80)"
   },
 
-  // 可选：如确需打破全局 themes/_models.jsonc 配色，可在此写局部 models / periodicTiles / overrides
+  // 可选：如确需打破全局 presets/_models.jsonc 配色，可在此写局部 models / periodicTiles / overrides
   "overrides": {}
 }

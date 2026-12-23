@@ -282,7 +282,7 @@
 
     themeSec.appendChild(grid);
 
-    // Model color harmonization mode selector (powered by themes/_models.jsonc)
+    // Model color harmonization mode selector (powered by presets/_models.jsonc)
     const modelModeCard = document.createElement('div');
     modelModeCard.className = 'hakiaura-settings-card';
     const rowModelMode = document.createElement('div');
