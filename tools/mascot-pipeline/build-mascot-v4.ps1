@@ -1121,15 +1121,27 @@ public static class MascotV4Builder {
 
     var earLRoot = new Dictionary<string, double[]> {
       { "normal", new[] { 0.72, 0.80 } },
-      { "droop",  new[] { 0.75, 0.75 } },
+      { "droop",  new[] { 0.69, 1.00 } },
       { "perk",   new[] { 0.72, 0.82 } },
-      { "flat",   new[] { 0.78, 0.73 } }
+      { "flat",   new[] { 0.67, 1.09 } }
     };
     var earRRoot = new Dictionary<string, double[]> {
       { "normal", new[] { 0.28, 0.80 } },
-      { "droop",  new[] { 0.25, 0.75 } },
+      { "droop",  new[] { 0.31, 1.00 } },
       { "perk",   new[] { 0.28, 0.82 } },
-      { "flat",   new[] { 0.22, 0.67 } }
+      { "flat",   new[] { 0.33, 1.00 } }
+    };
+    var chibiEarLRoot = new Dictionary<string, double[]> {
+      { "normal", new[] { 0.72, 0.80 } },
+      { "droop",  new[] { 0.625, 0.917 } },
+      { "perk",   new[] { 0.72, 0.82 } },
+      { "flat",   new[] { 0.611, 1.00 } }
+    };
+    var chibiEarRRoot = new Dictionary<string, double[]> {
+      { "normal", new[] { 0.28, 0.80 } },
+      { "droop",  new[] { 0.375, 0.917 } },
+      { "perk",   new[] { 0.28, 0.82 } },
+      { "flat",   new[] { 0.389, 0.917 } }
     };
     var tailRoot = new Dictionary<string, double[]> {
       { "idle",    new[] { 0.14, 0.82 } },
@@ -1360,6 +1372,24 @@ public static class MascotV4Builder {
       string comma = (++pk < partDims.Count) ? "," : "";
       metaSb.AppendLine(string.Format("    \"{0}\": {{ \"w\": {1}, \"h\": {2}, \"rx\": {3}, \"ry\": {4} }}{5}",
         kv.Key, kv.Value[0], kv.Value[1], kv.Value[2], kv.Value[3], comma));
+    }
+    metaSb.AppendLine("  },");
+    metaSb.AppendLine("  \"chibiParts\": {");
+    int cpk = 0;
+    foreach (var kv in partDims) {
+      string comma = (++cpk < partDims.Count) ? "," : "";
+      int crx = kv.Value[2], cry = kv.Value[3];
+      if (kv.Key.StartsWith("earL_")) {
+        string st = kv.Key.Substring(5);
+        crx = (int)Math.Round(kv.Value[0] * chibiEarLRoot[st][0]);
+        cry = (int)Math.Round(kv.Value[1] * chibiEarLRoot[st][1]);
+      } else if (kv.Key.StartsWith("earR_")) {
+        string st = kv.Key.Substring(5);
+        crx = (int)Math.Round(kv.Value[0] * chibiEarRRoot[st][0]);
+        cry = (int)Math.Round(kv.Value[1] * chibiEarRRoot[st][1]);
+      }
+      metaSb.AppendLine(string.Format("    \"{0}\": {{ \"w\": {1}, \"h\": {2}, \"rx\": {3}, \"ry\": {4} }}{5}",
+        kv.Key, kv.Value[0], kv.Value[1], crx, cry, comma));
     }
     metaSb.AppendLine("  },");
     metaSb.AppendLine("  \"anchors\": {");

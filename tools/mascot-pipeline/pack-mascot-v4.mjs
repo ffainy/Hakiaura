@@ -316,7 +316,8 @@ const js = `/*
   });
 
   const OPEN_EYE_POSES = ${JSON.stringify([...OPEN_EYE_POSES])};
-  const PART_META = ${JSON.stringify(rigMeta.parts)};
+  const PIXEL_PART_META = ${JSON.stringify(rigMeta.parts)};
+  const CHIBI_PART_META = ${JSON.stringify(rigMeta.chibiParts || rigMeta.parts)};
   const PIXEL_ANCHORS = ${JSON.stringify(rigMeta.anchors)};
   const CHIBI_ANCHORS = ${JSON.stringify(rigMeta.chibiAnchors || rigMeta.anchors)};
   const PIXEL_BODIES = ${JSON.stringify(pixelBodies)};
@@ -341,7 +342,7 @@ const js = `/*
     openEyePoses: OPEN_EYE_POSES,
     bodies: PIXEL_BODIES,
     parts: PIXEL_PARTS,
-    partMeta: PART_META,
+    partMeta: PIXEL_PART_META,
     anchors: PIXEL_ANCHORS,
     variants: VARIANTS,
     reactions: REACTIONS,
@@ -362,7 +363,7 @@ const js = `/*
     openEyePoses: OPEN_EYE_POSES,
     bodies: CHIBI_BODIES,
     parts: CHIBI_PARTS,
-    partMeta: PART_META,
+    partMeta: CHIBI_PART_META,
     anchors: CHIBI_ANCHORS,
     variants: VARIANTS,
     reactions: REACTIONS,
