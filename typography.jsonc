@@ -1,13 +1,27 @@
 {
   // ============================================================================
-  // Hakiaura — 分区域排版 & 中英文混排配置文件
+  // Hakiaura — 字体角色与区域排版配置文件（两层模型）
+  //
+  // 第一层 families = 字体角色（可复用的字体配方，共 7 个）：
+  //   ui / prose / heading / code / stats / composerInput / rightPane
+  //   每个角色定义 拉丁主字体 + 中文主字体 + 兜底字体 + 高级项（按字重映射 / CJK 缩放与基线）。
+  //
+  // 第二层 zones = 应用区域（按界面位置分 6 组）：
+  //   全局 / 顶栏与侧栏 / 对话 / 输入栏 / 右侧栏 / 弹层与辅助。
+  //   每个区域只需按需覆盖 family / size / weight / lineHeight / letterSpacing 等字段，
+  //   未填写（null 或省略）即不生成 CSS，按以下优先级继承：
+  //     区域显式覆盖 → 全局同名字段 → 宿主原生样式
   //
   // 用法说明：
   // 1. 保存本文件后，后台 sidecar 会在约 150ms 内自动编译并热重载到所有 AGY 窗口。
-  // 2. 任何字段保持 null / "" 时都不会生成对应 CSS（完全继承原生或上级设置）。
-  // 3. 个人修改请写到 .config/typography.json（已 gitignore）：只需写要覆盖的字段，
+  // 2. null / "" 表示「不覆盖、不生成该字段 CSS」，交由上层或宿主继承。
+  // 3. 个人修改请写到 .config/typography.json（已 gitignore）：只需写差异字段，
   //    会与本文档深度合并并热重载；运行 --init-config 可生成模板。
-  // 4. 常用辅助命令（在插件根目录执行）：
+  // 4. 修改角色主字体时，字重映射 latinWeights / cjkWeights 会优先生效；设置界面修改主字体
+  //    会自动将对应字重映射置空以确保新字体生效，需要按字重细分时请手动保留或直接编辑本文件。
+  // 5. 区域路径支持常见别名兼容（如 conversation.heading → conversation.headings、
+  //    conversation.body → conversation.prose、composer.editor → composer.input），旧配置无需迁移。
+  // 6. 常用辅助命令（在插件根目录执行）：
   //    - node sidecars/ui_tweaks/main.mjs --print-css      预览当前编译出的 CSS
   //    - node sidecars/ui_tweaks/main.mjs --inspect-fonts  查看各区域命中数量与当前生效字体
   //
@@ -21,7 +35,9 @@
   "enabled": true,
 
   // ----------------------------------------------------------------------------
-  // 第一层：命名字体族（支持单字体简写字符串，或 latin + cjk 混排结构化对象）
+  // 第一层：字体角色 Font Roles（支持单字体简写字符串，或 latin + cjk 混排结构化对象）
+  //   - 角色只描述「用什么字体」，与具体界面位置解耦；
+  //   - 区域通过 family 字段引用角色键名（如 "prose" / "heading"）。
   //
   // 结构化字段说明：
   // - latin / cjk      : 英文与中文字体名（字符串或字符串数组）
@@ -175,16 +191,24 @@
   },
 
   // ----------------------------------------------------------------------------
-  // 第二层：分区域细粒度排版设定（AGY UI 与 会话正文 彻底分离）
+  // 第二层：应用区域 Zones（AGY UI 与 会话正文 彻底分离）
+  //   分组：global 全局 / titlebar+sidebar 顶栏与侧栏 / conversation 对话 /
+  //         composer 输入栏 / rightPane 右侧栏 / overlays 弹层与辅助。
+  //
+  // 继承优先级：区域显式覆盖 → 全局同名字段（global.ui / global.code）→ 宿主原生。
+  // null 或省略 = 不覆盖，不生成对应字段 CSS。
   //
   // 每个区支持字段：
-  // - family        : 填上方 families 里的键名（如 "ui" / "prose" / "heading" / "code" / "stats"），
+  // - family        : 填上方 families 里的角色键名（如 "ui" / "prose" / "heading" / "code" / "stats"），
   //                   也可以直接写原生 CSS font-family 字符串
   // - size          : 字号（如 "14px" / "0.92em"）
   // - weight        : 字重（如 "400" / "500" / "600" / "700"）
   // - lineHeight    : 行高（如 "1.65" / "24px"）
   // - letterSpacing : 字距（如 "-0.01em" / "0.02em"）
   // - fontVariantNumeric : 可选，如 "tabular-nums"（等宽数字防跳动）
+  //
+  // 说明：conversation.headings 为 h1–h6 标题总控，h1–h4 在其之上逐级微调；
+  // 未在 h1–h4 显式覆盖的字段自动继承 headings 的总控设置。
   // ----------------------------------------------------------------------------
   "zones": {
     // 1. 全局底座

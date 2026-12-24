@@ -777,6 +777,37 @@ function getByPath(obj, dotPath) {
   return cur;
 }
 
+/**
+ * Backward-compatible zone path aliases.
+ * Canonical path -> list of accepted alternative paths (old or intuitive names).
+ * Exact canonical keys always win; aliases are only consulted when the canonical
+ * zone is absent, so existing `.config/typography.json` overrides keep working.
+ */
+export const ZONE_PATH_ALIASES = {
+  'global.ui': ['global.interface'],
+  'global.code': ['global.mono'],
+  'sidebar.conversationRows': ['sidebar.rows'],
+  'conversation.prose': ['conversation.body', 'conversation.text'],
+  'conversation.headings': ['conversation.heading'],
+  'composer.input': ['composer.editor'],
+  'rightPane.gitTreeList': ['rightPane.gitTree'],
+  'overlays.menus': ['overlay.menus', 'overlays.menu'],
+  'overlays.dialogs': ['overlay.dialogs', 'overlays.dialog'],
+  'overlays.hoverCards': ['overlay.hoverCards'],
+  'overlays.editor': ['editor.monaco'],
+  'overlays.terminal': ['terminal.xterm'],
+};
+
+function getZoneConfig(zonesObj, dotPath) {
+  const direct = getByPath(zonesObj, dotPath);
+  if (direct && typeof direct === 'object') return direct;
+  for (const alias of ZONE_PATH_ALIASES[dotPath] || []) {
+    const aliased = getByPath(zonesObj, alias);
+    if (aliased && typeof aliased === 'object') return aliased;
+  }
+  return undefined;
+}
+
 function resolveFamilyValue(rawFamily, compiledFamilies) {
   if (!isNonEmptyValue(rawFamily)) return '';
   const text = String(rawFamily).trim();
@@ -849,7 +880,7 @@ function compileZoneBlocks(config, definitions, compiledFamilies) {
   const zonesObj = config.zones && typeof config.zones === 'object' ? config.zones : {};
 
   for (const def of definitions) {
-    const zoneCfg = getByPath(zonesObj, def.path);
+    const zoneCfg = getZoneConfig(zonesObj, def.path);
     if (!zoneCfg || typeof zoneCfg !== 'object') continue;
 
     if (def.mode === 'global-ui') {
@@ -945,7 +976,7 @@ export function compileGitTreeTypography(config) {
   const usedFamilyKeys = new Set();
 
   for (const def of GIT_TREE_ZONE_DEFINITIONS) {
-    const zoneCfg = getByPath(zonesObj, def.path);
+    const zoneCfg = getZoneConfig(zonesObj, def.path);
     if (!zoneCfg || typeof zoneCfg !== 'object') continue;
     if (isNonEmptyValue(zoneCfg.family)) {
       const famName = String(zoneCfg.family).trim();

@@ -613,6 +613,19 @@
   color: var(--foreground);
 }
 
+.hakiaura-settings-font-family-sample {
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-2);
+  border-radius: var(--hakiaura-radius-sm);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-control-bg);
+  color: var(--secondary-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .hakiaura-settings-font-field,
 .hakiaura-settings-font-zone-field {
   display: flex;
@@ -624,6 +637,25 @@
 .hakiaura-settings-font-field-label {
   font-size: 0.6875rem;
   color: var(--muted-foreground);
+  transition: color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-field.is-overridden > .hakiaura-settings-font-field-label,
+.hakiaura-settings-font-zone-field.is-overridden > .hakiaura-settings-font-field-label {
+  color: var(--hakiaura-selected-accent);
+}
+
+.hakiaura-settings-font-field.is-overridden > .hakiaura-settings-font-field-label::after,
+.hakiaura-settings-font-zone-field.is-overridden > .hakiaura-settings-font-field-label::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  vertical-align: middle;
+  opacity: 0.85;
 }
 
 .hakiaura-settings-input,
@@ -703,44 +735,183 @@
 
 .hakiaura-settings-font-zones {
   margin: 0 var(--hakiaura-space-4) var(--hakiaura-space-3);
-  border-radius: var(--hakiaura-radius-md);
+  border-radius: var(--hakiaura-radius-lg);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
   overflow: hidden;
 }
 
 .hakiaura-settings-font-zones > summary {
-  padding: var(--hakiaura-space-3);
+  padding: var(--hakiaura-space-3) var(--hakiaura-space-4);
   cursor: pointer;
   font-size: 0.8125rem;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--foreground);
   user-select: none;
+  list-style: none;
   transition: color var(--hakiaura-dur-fast) ease, background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-zones > summary::-webkit-details-marker,
+.hakiaura-settings-font-zone-group-summary::-webkit-details-marker,
+.hakiaura-settings-font-zone-summary::-webkit-details-marker {
+  display: none;
 }
 
 .hakiaura-settings-font-zones > summary:hover {
   background: var(--hakiaura-row-hover-bg);
 }
 
-.hakiaura-settings-font-zone {
-  padding: var(--hakiaura-space-3);
+.hakiaura-settings-font-zone-intro {
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-4) var(--hakiaura-space-3);
   border-top: 1px solid var(--hakiaura-border-subtle);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.hakiaura-settings-font-zone-group {
+  border-top: 1px solid var(--hakiaura-border-subtle);
+}
+
+.hakiaura-settings-font-zone-group-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hakiaura-space-3);
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-4);
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+  user-select: none;
+  transition: background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-zone-group-summary:hover {
+  background: var(--hakiaura-row-hover-bg);
+}
+
+.hakiaura-settings-font-zone-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hakiaura-space-2);
+}
+
+.hakiaura-settings-font-zone-group-title::before {
+  content: "›";
+  display: inline-block;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  line-height: 1;
+  transition: transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-settings-font-zone-group[open] > .hakiaura-settings-font-zone-group-summary .hakiaura-settings-font-zone-group-title::before {
+  transform: rotate(90deg);
+}
+
+.hakiaura-settings-font-zone-group-count {
+  flex-shrink: 0;
+  padding: 1px var(--hakiaura-space-2);
+  border-radius: 999px;
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-control-bg);
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.hakiaura-settings-font-zone-group-count.is-active {
+  color: var(--hakiaura-selected-accent);
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.30);
+  background: rgba(var(--hakiaura-accent-rgb), 0.12);
+}
+
+.hakiaura-settings-font-zone-group-body {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  padding: 0 var(--hakiaura-space-2) var(--hakiaura-space-2);
+}
+
+.hakiaura-settings-font-zone {
+  margin: 0;
+  border: 0;
+  border-radius: var(--hakiaura-radius-md);
+  background: transparent;
+  transition: background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-zone[open] {
+  background: var(--hakiaura-glass-control-bg);
+  box-shadow: inset 0 0 0 1px var(--hakiaura-border-subtle);
+  margin-bottom: 4px;
+}
+
+.hakiaura-settings-font-zone-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--hakiaura-space-2);
+  padding: 7px var(--hakiaura-space-2);
+  border-radius: var(--hakiaura-radius-sm);
+  cursor: pointer;
+  list-style: none;
+  transition: background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-zone-summary:hover {
+  background: var(--hakiaura-row-hover-bg);
 }
 
 .hakiaura-settings-font-zone-title {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 550;
   color: var(--secondary-foreground);
+}
+
+.hakiaura-settings-font-zone-meta {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.hakiaura-settings-font-zone.is-overridden > .hakiaura-settings-font-zone-summary .hakiaura-settings-font-zone-title {
+  color: var(--hakiaura-selected-accent);
+}
+
+.hakiaura-settings-font-zone.is-overridden > .hakiaura-settings-font-zone-summary .hakiaura-settings-font-zone-meta {
+  color: var(--hakiaura-selected-accent);
+  font-weight: 550;
 }
 
 .hakiaura-settings-font-zone-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: var(--hakiaura-space-2);
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-3) var(--hakiaura-space-1);
+}
+
+.hakiaura-settings-font-zone-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--hakiaura-space-2) var(--hakiaura-space-2);
+}
+
+.hakiaura-settings-font-zone-reset {
+  min-height: 26px;
+  padding: 0 var(--hakiaura-space-2);
+  font-size: 0.75rem;
+}
+
+.hakiaura-settings-font-zone-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
 }
 
 .hakiaura-settings-font-reset-row {
