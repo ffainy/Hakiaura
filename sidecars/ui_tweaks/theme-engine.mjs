@@ -760,6 +760,16 @@ export function compileTheme(theme, options = {}) {
   const glassFloatShadow = isLight
     ? `inset 0 1px 0 var(--hakiaura-glass-float-highlight), 0 16px 40px -16px ${rgba(shadowRgb, 0.14)}, 0 2px 6px -1px ${rgba(shadowRgb, 0.06)}`
     : `inset 0 1px 0 var(--hakiaura-glass-float-highlight), 0 18px 50px -18px ${rgba(shadowRgb, 0.42)}, 0 2px 8px -1px ${rgba(shadowRgb, 0.16)}`;
+
+  // Composer glass: L2 frosted material with slightly higher fill so typed text stays crisp
+  const composerGlassBg = rgba(glassFloatBase, isLight ? 0.72 : 0.60);
+  const composerGlassSurface = `linear-gradient(155deg, ${rgba(highlightRgb, isLight ? 0.60 : 0.08)} 0%, ${rgba(highlightRgb, 0)} 46%), ${composerGlassBg}`;
+  const composerGlassBorder = rgba(tintRgb, isLight ? 0.16 : 0.13);
+  const composerGlassBlur = isLight ? 'blur(26px) saturate(1.35)' : 'blur(26px) saturate(1.45)';
+  const composerGlassShadow = isLight
+    ? `inset 0 1px 0 ${rgba(highlightRgb, 0.74)}, 0 14px 36px -16px ${rgba(shadowRgb, 0.14)}, 0 2px 8px -2px ${rgba(shadowRgb, 0.06)}`
+    : `inset 0 1px 0 ${rgba(highlightRgb, 0.10)}, 0 16px 44px -18px ${rgba(shadowRgb, 0.44)}, 0 3px 10px -2px ${rgba(shadowRgb, 0.18)}`;
+  const composerGlassFocusShadow = `inset 0 1px 0 ${rgba(highlightRgb, isLight ? 0.78 : 0.12)}, 0 0 0 2px ${rgba(accentRgb, isLight ? 0.16 : 0.18)}, 0 0 24px -8px ${rgba(accentRgb, isLight ? 0.26 : 0.30)}, 0 16px 44px -18px ${rgba(shadowRgb, isLight ? 0.14 : 0.44)}`;
   const glassModalShadow = isLight
     ? `inset 0 1px 0 var(--hakiaura-glass-modal-highlight), 0 24px 64px -20px ${rgba(shadowRgb, 0.18)}, 0 6px 16px -4px ${rgba(shadowRgb, 0.07)}`
     : `inset 0 1px 0 var(--hakiaura-glass-modal-highlight), 0 28px 80px -24px ${rgba(shadowRgb, 0.55)}, 0 6px 18px -4px ${rgba(shadowRgb, 0.20)}`;
@@ -916,6 +926,12 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-glass-modal-border': glassModalBorder,
     '--hakiaura-glass-modal-highlight': glassModalHighlight,
     '--hakiaura-glass-modal-shadow': glassModalShadow,
+    '--hakiaura-glass-composer-bg': composerGlassBg,
+    '--hakiaura-glass-composer-surface': composerGlassSurface,
+    '--hakiaura-glass-composer-blur': composerGlassBlur,
+    '--hakiaura-glass-composer-border': composerGlassBorder,
+    '--hakiaura-glass-composer-shadow': composerGlassShadow,
+    '--hakiaura-glass-composer-focus-shadow': composerGlassFocusShadow,
     '--hakiaura-glass-sidebar-bg': glassSidebarBg,
     '--hakiaura-glass-content-bg': glassContentBg,
     '--hakiaura-glass-inner-bg': glassInnerBg,
