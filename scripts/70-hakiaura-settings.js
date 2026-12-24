@@ -57,6 +57,34 @@
   let subtitleEl = null;
   const navButtons = new Map();
   const pageScrollTops = new Map();
+  let avatarPendingSlot = '';
+  let avatarNotice = null;
+  let avatarNoticeTimer = null;
+  const AVATAR_SLOT_ORDER = [
+    'user', 'hakimi', 'happy', 'thinking', 'error',
+    'neon', 'carbon', 'helium', 'hydrogen', 'argon',
+    'opus', 'sonnet', 'haiku', 'gemini',
+  ];
+
+  const slotLabel = (slot) => t(`settings.avatars.slot.${slot}`);
+  const clearAvatarNoticeTimer = () => {
+    if (avatarNoticeTimer !== null) {
+      clearTimeout(avatarNoticeTimer);
+      avatarNoticeTimer = null;
+    }
+  };
+  const setAvatarNotice = (text, isError = false) => {
+    clearAvatarNoticeTimer();
+    avatarNotice = text ? { text, isError } : null;
+    if (isOpen) renderActiveTab();
+    if (text) {
+      avatarNoticeTimer = setTimeout(() => {
+        avatarNoticeTimer = null;
+        avatarNotice = null;
+        if (isOpen && activeTab === 'identity') renderActiveTab();
+      }, 4000);
+    }
+  };
 
   const loadSavedTab = () => {
     try {
@@ -350,6 +378,140 @@
   // Tab: Identity (avatars + mascot)
   // ---------------------------------------------------------------------------
 
+  const readFileAsBase64 = (file) =>
+    new Promise((resolvePromise, rejectPromise) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const comma = result.indexOf(',');
+        resolvePromise(comma >= 0 ? result.slice(comma + 1) : result);
+      };
+      reader.onerror = () => rejectPromise(reader.error || new Error('Failed to read file'));
+      reader.readAsDataURL(file);
+    });
+
+  const renderAvatarsSection = (page) => {
+    const snapshot = Hakiaura.getLocalConfig?.() || null;
+    const overridePaths = snapshot?.avatarOverridePaths || {};
+    const effectiveAvatars = globalThis.__hakiauraAvatars || {};
+    const slots = Array.isArray(snapshot?.avatarSlots) && snapshot.avatarSlots.length > 0
+      ? snapshot.avatarSlots
+      : AVATAR_SLOT_ORDER;
+    const { card } = createSection(page, t('settings.avatars.section'));
+
+    card.appendChild(createTextEl('div', 'hakiaura-settings-avatar-hint', t('settings.avatars.hint')));
+    if (avatarNotice) {
+      const notice = createTextEl(
+        'div',
+        `hakiaura-settings-avatar-notice${avatarNotice.isError ? ' is-error' : ''}`,
+        avatarNotice.text,
+      );
+      notice.setAttribute('role', avatarNotice.isError ? 'alert' : 'status');
+      card.appendChild(notice);
+    }
+
+    const grid = createTextEl('div', 'hakiaura-settings-avatar-grid');
+    for (const slot of slots) {
+      const hasOverride = Object.prototype.hasOwnProperty.call(overridePaths, slot);
+      const isHidden = hasOverride && overridePaths[slot] === null;
+      const src = isHidden ? '' : effectiveAvatars[slot] || '';
+      const label = slotLabel(slot);
+
+      const cardEl = createTextEl('div', 'hakiaura-settings-avatar-card');
+      cardEl.setAttribute('data-avatar-slot', slot);
+
+      const preview = createTextEl('div', 'hakiaura-settings-avatar-preview');
+      if (src) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = label;
+        img.draggable = false;
+        preview.appendChild(img);
+      } else {
+        preview.appendChild(createTextEl('span', 'hakiaura-settings-avatar-empty', isHidden ? t('settings.avatars.hidden') : '—'));
+      }
+
+      const meta = createTextEl('div', 'hakiaura-settings-avatar-meta');
+      meta.append(
+        createTextEl('div', 'hakiaura-settings-avatar-name', label),
+        createTextEl(
+          'div',
+          'hakiaura-settings-avatar-source',
+          isHidden
+            ? t('settings.avatars.source.hidden')
+            : hasOverride
+              ? t('settings.avatars.source.local')
+              : src
+                ? t('settings.avatars.source.default')
+                : t('settings.avatars.source.none'),
+        ),
+      );
+
+      const actions = createTextEl('div', 'hakiaura-settings-avatar-actions');
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/webp,image/png,image/jpeg,image/gif,image/svg+xml,.webp,.png,.jpg,.jpeg,.gif,.svg';
+      fileInput.hidden = true;
+
+      const uploadBtn = createTextEl('button', 'hakiaura-settings-avatar-btn', t('settings.avatars.action.upload'));
+      uploadBtn.type = 'button';
+      uploadBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        fileInput.click();
+      });
+
+      const resetBtn = createTextEl('button', 'hakiaura-settings-avatar-btn', t('settings.avatars.action.reset'));
+      resetBtn.type = 'button';
+      resetBtn.disabled = !hasOverride;
+      resetBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        avatarPendingSlot = slot;
+        if (!Hakiaura.setAvatarSlot(slot, 'reset')) {
+          avatarPendingSlot = '';
+          setAvatarNotice(t('settings.avatars.bridgeUnavailable'), true);
+        }
+      });
+
+      const hideBtn = createTextEl('button', 'hakiaura-settings-avatar-btn', t('settings.avatars.action.hide'));
+      hideBtn.type = 'button';
+      hideBtn.disabled = isHidden;
+      hideBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        avatarPendingSlot = slot;
+        if (!Hakiaura.setAvatarSlot(slot, 'hide')) {
+          avatarPendingSlot = '';
+          setAvatarNotice(t('settings.avatars.bridgeUnavailable'), true);
+        }
+      });
+
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files && fileInput.files[0];
+        fileInput.value = '';
+        if (!file) return;
+        if (file.size > 1536 * 1024) {
+          setAvatarNotice(t('settings.avatars.tooLarge'), true);
+          return;
+        }
+        try {
+          const dataBase64 = await readFileAsBase64(file);
+          avatarPendingSlot = slot;
+          if (!Hakiaura.uploadAvatar(slot, { fileName: file.name, dataBase64 })) {
+            avatarPendingSlot = '';
+            setAvatarNotice(t('settings.avatars.bridgeUnavailable'), true);
+          }
+        } catch (err) {
+          avatarPendingSlot = '';
+          setAvatarNotice(t('settings.avatars.updateFailed', { error: err?.message || String(err) }), true);
+        }
+      });
+
+      actions.append(uploadBtn, resetBtn, hideBtn);
+      cardEl.append(preview, meta, actions, fileInput);
+      grid.appendChild(cardEl);
+    }
+    card.appendChild(grid);
+  };
+
   const renderMascotSection = (page) => {
     const mascotApi = Hakiaura.mascot;
     const mascotState = mascotApi?.getState?.();
@@ -389,6 +551,7 @@
   };
 
   const renderIdentityTab = (page) => {
+    renderAvatarsSection(page);
     renderMascotSection(page);
   };
 
@@ -440,14 +603,15 @@
 
   const renderAboutTab = (page) => {
     const themeState = Hakiaura.getThemeState();
+    const snapshot = Hakiaura.getLocalConfig?.() || null;
     const userDir = themeState.userThemesDir || '~/.gemini/config/hakiaura/themes';
+    const configDir = snapshot?.configDir || '.config';
     const { card } = createSection(page, t('settings.section.about'));
 
-    const localConfigPath = joinPluginPath('.config');
     card.appendChild(createRow(
       t('settings.about.localConfig.title'),
-      t('settings.about.localConfig.desc', { dir: localConfigPath }),
-      createTextEl('code', 'hakiaura-settings-code', localConfigPath),
+      t('settings.about.localConfig.desc', { dir: configDir }),
+      createTextEl('code', 'hakiaura-settings-code', '.config'),
     ));
     card.appendChild(createRow(
       t('settings.about.userThemes.title'),
@@ -459,11 +623,13 @@
       t('settings.about.shortcut.desc'),
       createTextEl('span', 'hakiaura-settings-kbd', 'Ctrl+Shift+H'),
     ));
-  };
-
-  const joinPluginPath = (subPath) => {
-    const root = Hakiaura.getThemeState()?.pluginRoot;
-    return root ? `${root}/${subPath}` : subPath;
+    if (snapshot?.version) {
+      card.appendChild(createRow(
+        t('settings.about.version.title'),
+        t('settings.about.version.desc'),
+        createTextEl('span', 'hakiaura-settings-kbd', `v${snapshot.version}`),
+      ));
+    }
   };
 
   const TAB_RENDERERS = {
@@ -712,11 +878,29 @@
     syncEntries();
   }) || null;
 
+  const unsubscribeLocalConfig = Hakiaura.onLocalConfigUpdate?.((payload) => {
+    if (!isOpen) return;
+    if (payload?.error) {
+      avatarPendingSlot = '';
+      setAvatarNotice(payload.error, true);
+      return;
+    }
+    if (avatarPendingSlot) {
+      const updatedSlot = avatarPendingSlot;
+      avatarPendingSlot = '';
+      setAvatarNotice(t('settings.avatars.updated', { slot: slotLabel(updatedSlot) }), false);
+      return;
+    }
+    renderActiveTab();
+  }) || null;
+
   document.addEventListener('keydown', onKeyDown, true);
   Hakiaura.subscribeSync(syncEntries);
   Hakiaura.registerCleanup(() => {
     unsubscribeTheme();
     unsubscribeLocale?.();
+    unsubscribeLocalConfig?.();
+    clearAvatarNoticeTimer();
     document.removeEventListener('keydown', onKeyDown, true);
     closeSettings();
     toolbarBtnEl?.remove();

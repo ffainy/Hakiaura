@@ -19,11 +19,16 @@
   const quotaEventListeners = [];
   const usageStatsListeners = [];
   const quotaSummaryListeners = [];
+  const localConfigListeners = [];
   const prefListeners = new Map();
 
   let lsState = null;
   let usageStatsState = null;
   let quotaSummaryState = null;
+  let localConfigState =
+    globalThis.__hakiauraLocalConfig && typeof globalThis.__hakiauraLocalConfig === 'object'
+      ? globalThis.__hakiauraLocalConfig
+      : null;
   let lastPresenceSig = '';
 
   let started = false;
@@ -641,6 +646,52 @@
 
   const reloadThemes = () => sendBridge({ action: 'reloadThemes' });
 
+  const getLocalConfig = () => localConfigState;
+
+  const onLocalConfigUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    localConfigListeners.push(cb);
+    return () => {
+      const idx = localConfigListeners.indexOf(cb);
+      if (idx >= 0) localConfigListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveLocalConfig = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    localConfigState = payload;
+    for (let i = 0; i < localConfigListeners.length; i += 1) {
+      try {
+        localConfigListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] local config listener error:', err);
+      }
+    }
+  };
+
+  const requestLocalConfig = () => sendBridge({ action: 'getLocalConfig' });
+
+  const setTypographyOverride = (override) => {
+    if (!override || typeof override !== 'object' || Array.isArray(override)) return false;
+    return sendBridge({ action: 'setTypographyOverride', override });
+  };
+
+  const setAvatarSlot = (slot, mode, path = '') => {
+    const action = String(mode || '').trim();
+    if (!slot || (action !== 'reset' && action !== 'hide' && action !== 'path')) return false;
+    return sendBridge({ action: 'setAvatarSlot', slot: String(slot), mode: action, path: String(path || '') });
+  };
+
+  const uploadAvatar = (slot, file) => {
+    if (!slot || !file || typeof file.fileName !== 'string' || typeof file.dataBase64 !== 'string') return false;
+    return sendBridge({
+      action: 'uploadAvatar',
+      slot: String(slot),
+      fileName: file.fileName,
+      dataBase64: file.dataBase64,
+    });
+  };
+
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   const resolveActiveCascadeId = () => {
@@ -991,6 +1042,13 @@
     setTheme,
     setModelColorMode,
     reloadThemes,
+    getLocalConfig,
+    onLocalConfigUpdate,
+    receiveLocalConfig,
+    requestLocalConfig,
+    setTypographyOverride,
+    setAvatarSlot,
+    uploadAvatar,
     onThemeChange,
     notifyThemeUpdated,
     registerSettingsController,
@@ -1053,9 +1111,11 @@
     quotaEventListeners.length = 0;
     usageStatsListeners.length = 0;
     quotaSummaryListeners.length = 0;
+    localConfigListeners.length = 0;
     lsState = null;
     usageStatsState = null;
     quotaSummaryState = null;
+    localConfigState = null;
     lastPresenceSig = '';
     prefListeners.clear();
     settingsController = null;
@@ -1073,6 +1133,7 @@
     delete globalThis.__hakiauraPluginIcons;
     delete globalThis.__hakiauraToolbarSvgs;
     delete globalThis.__hakiauraAvatars;
+    delete globalThis.__hakiauraLocalConfig;
     delete globalThis.__hakiauraLocaleBundles;
     delete globalThis.__hakiauraThemeState;
     delete globalThis.__hakiauraCleanup;
