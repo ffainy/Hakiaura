@@ -414,5 +414,19 @@
   "mascot.fx.saveFish": "省点鱼干",
   "mascot.fx.hiss": "哈…",
   "mascot.fx.compacting": "📦 压实中",
-  "mascot.fx.swarmDeploy": "✦ 分身出动"
+  "mascot.fx.swarmDeploy": "✦ 分身出动",
+  "settings.tab.appearance": "外观",
+  "settings.tab.identity": "头像与角色",
+  "settings.tab.reading": "阅读与输入",
+  "settings.tab.atmosphere": "氛围与首页",
+  "settings.tab.performance": "性能与兼容",
+  "settings.tab.about": "配置与关于",
+  "settings.section.interface": "界面与侧栏",
+  "settings.section.about": "本地配置与快捷键",
+  "settings.about.localConfig.title": "本地字体与头像配置",
+  "settings.about.localConfig.desc": "位于 {dir}，已加入 gitignore，升级时保留。",
+  "settings.about.userThemes.title": "用户主题目录",
+  "settings.about.userThemes.desc": "在此放入自定义 JSONC 主题，保存后自动热重载。",
+  "settings.about.shortcut.title": "设置中心快捷键",
+  "settings.about.shortcut.desc": "任意窗口下按 Ctrl+Shift+H 打开或关闭设置中心。"
 }

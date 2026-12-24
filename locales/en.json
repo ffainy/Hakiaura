@@ -414,5 +414,19 @@
   "mascot.fx.saveFish": "Ration the fish",
   "mascot.fx.hiss": "Hiss…",
   "mascot.fx.compacting": "📦 Compacting",
-  "mascot.fx.swarmDeploy": "✦ Clones deployed"
+  "mascot.fx.swarmDeploy": "✦ Clones deployed",
+  "settings.tab.appearance": "Appearance",
+  "settings.tab.identity": "Avatars & Mascot",
+  "settings.tab.reading": "Reading & Input",
+  "settings.tab.atmosphere": "Atmosphere & Home",
+  "settings.tab.performance": "Performance & Compatibility",
+  "settings.tab.about": "Config & About",
+  "settings.section.interface": "Interface & Sidebar",
+  "settings.section.about": "Local Config & Shortcuts",
+  "settings.about.localConfig.title": "Local Font & Avatar Config",
+  "settings.about.localConfig.desc": "Stored under {dir}; gitignored and preserved across plugin updates.",
+  "settings.about.userThemes.title": "User Themes Directory",
+  "settings.about.userThemes.desc": "Drop custom JSONC themes here for automatic hot reload.",
+  "settings.about.shortcut.title": "Settings Shortcut",
+  "settings.about.shortcut.desc": "Press Ctrl+Shift+H anywhere to open or close the settings center."
 }
