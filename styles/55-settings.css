@@ -244,6 +244,99 @@
   background: color-mix(in srgb, var(--destructive, #e5484d) 12%, transparent);
 }
 
+.hakiaura-settings-font-status {
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-4);
+  border-bottom: 1px solid var(--hakiaura-border-subtle);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.hakiaura-settings-font-status-text.is-error {
+  color: color-mix(in srgb, var(--destructive, #e5484d) 82%, var(--foreground));
+}
+
+.hakiaura-font-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.hakiaura-font-picker-input {
+  padding-right: 1.75rem;
+}
+
+.hakiaura-font-picker-toggle {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--hakiaura-radius-xs);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hakiaura-font-picker-toggle:hover {
+  color: var(--foreground);
+  background: var(--hakiaura-glass-inner-hover-bg);
+}
+
+.hakiaura-font-picker-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: var(--hakiaura-space-1);
+  border-radius: var(--hakiaura-radius-sm);
+  border: 1px solid var(--hakiaura-glass-modal-border);
+  background: var(--hakiaura-glass-modal-surface);
+  box-shadow: var(--hakiaura-glass-modal-shadow);
+  backdrop-filter: var(--hakiaura-glass-modal-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur);
+}
+
+.hakiaura-font-picker-option {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 var(--hakiaura-space-2);
+  border: 0;
+  border-radius: var(--hakiaura-radius-xs);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.hakiaura-font-picker-option:hover,
+.hakiaura-font-picker-option:focus-visible {
+  background: rgba(var(--hakiaura-accent-rgb), 0.16);
+  outline: none;
+}
+
+.hakiaura-font-picker-empty {
+  padding: var(--hakiaura-space-2);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
 .hakiaura-settings-font-preview {
   margin: var(--hakiaura-space-3) var(--hakiaura-space-4);
   padding: var(--hakiaura-space-4);

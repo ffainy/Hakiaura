@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, watch, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
@@ -77,6 +78,9 @@ const BUILTIN_PLUGINS_DIR = join(homedir(), '.gemini', 'antigravity', 'builtin',
 const PLUGIN_ICON_MAX_BYTES = 64 * 1024;
 const AVATAR_IMAGE_MAX_BYTES = 1536 * 1024;
 const LOCAL_CONFIG_MAX_BYTES = 256 * 1024;
+const SYSTEM_FONTS_CACHE_VERSION = 1;
+const SYSTEM_FONTS_CACHE_FILE = join(LOCAL_CONFIG_DIR, 'fonts-cache.json');
+const SYSTEM_FONTS_TIMEOUT_MS = 15000;
 const TOOLBAR_SVG_REL_PATH = 'assets/toolbar-icon.svg';
 const TOOLBAR_SVG_MAX_BYTES = 16 * 1024;
 const UNSAFE_SVG_RE = /<\s*(?:script|foreignObject|iframe|object|embed|style)\b|\bon[a-z]+\s*=|javascript:|data:|expression\s*\(|url\s*\(|@import|xlink:href\s*=\s*["']?\s*https?:|href\s*=\s*["']?\s*https?:/i;
@@ -730,6 +734,160 @@ function writeLocalFileAtomic(filePath, content) {
 
 function writeLocalJsonFile(filePath, data) {
   writeLocalFileAtomic(filePath, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+function execFontCommand(command, args) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    execFile(
+      command,
+      args,
+      {
+        timeout: SYSTEM_FONTS_TIMEOUT_MS,
+        maxBuffer: 8 * 1024 * 1024,
+        encoding: 'utf8',
+        windowsHide: true,
+      },
+      (err, stdout, stderr) => {
+        if (err) {
+          if (stderr) err.stderr = String(stderr);
+          rejectPromise(err);
+          return;
+        }
+        resolvePromise(String(stdout || ''));
+      },
+    );
+  });
+}
+
+function normalizeFontNames(list) {
+  const seen = new Set();
+  const fonts = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const name = String(raw ?? '').replace(/\0/g, '').trim();
+    if (!name || name.length > 200) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    fonts.push(name);
+  }
+  fonts.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  return fonts;
+}
+
+function extractMacSystemFontNames(payload) {
+  const names = [];
+  const visit = (node) => {
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    for (const key of ['family', 'typeface_family']) {
+      if (typeof node[key] === 'string') names.push(node[key]);
+    }
+    if (typeof node._name === 'string' && !node._name.includes('/') && !/\.[a-z0-9]{2,5}$/i.test(node._name)) {
+      names.push(node._name);
+    }
+    for (const value of Object.values(node)) {
+      if (value && typeof value === 'object') visit(value);
+    }
+  };
+  visit(payload);
+  return names;
+}
+
+async function enumerateSystemFonts() {
+  if (process.platform === 'win32') {
+    const script = [
+      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;',
+      'Add-Type -AssemblyName System.Drawing;',
+      '(New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }',
+    ].join(' ');
+    const encoded = Buffer.from(script, 'utf16le').toString('base64');
+    const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded];
+    let stdout;
+    try {
+      stdout = await execFontCommand('powershell.exe', args);
+    } catch (err) {
+      if (err?.code === 'ENOENT') stdout = await execFontCommand('pwsh.exe', args);
+      else throw err;
+    }
+    return normalizeFontNames(stdout.split(/\r?\n/));
+  }
+  if (process.platform === 'darwin') {
+    try {
+      const stdout = await execFontCommand('system_profiler', ['SPFontsDataType', '-json']);
+      const parsed = JSON.parse(stdout);
+      const names = normalizeFontNames(extractMacSystemFontNames(parsed));
+      if (names.length > 0) return names;
+    } catch {}
+    const stdout = await execFontCommand('fc-list', [':', 'family']);
+    const names = [];
+    for (const line of stdout.split(/\r?\n/)) {
+      const cleaned = line.split(':')[0];
+      for (const part of cleaned.split(',')) names.push(part);
+    }
+    return normalizeFontNames(names);
+  }
+  const stdout = await execFontCommand('fc-list', ['--format=%{family}\n']);
+  const names = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    for (const part of line.split(',')) names.push(part);
+  }
+  return normalizeFontNames(names);
+}
+
+function readSystemFontsCache() {
+  const res = readLocalJsonObject(SYSTEM_FONTS_CACHE_FILE);
+  if (!res.ok) return null;
+  const data = res.data;
+  if (!data || data.version !== SYSTEM_FONTS_CACHE_VERSION || data.platform !== process.platform) return null;
+  if (!Array.isArray(data.fonts)) return null;
+  const fonts = normalizeFontNames(data.fonts);
+  if (fonts.length === 0) return null;
+  return {
+    ok: true,
+    fonts,
+    platform: data.platform,
+    updatedAt: Number(data.updatedAt) || 0,
+    cached: true,
+  };
+}
+
+let systemFontsInFlight = null;
+
+async function collectSystemFonts(force = false) {
+  if (!force) {
+    const cached = readSystemFontsCache();
+    if (cached) return cached;
+  }
+  if (!force && systemFontsInFlight) return systemFontsInFlight;
+  const task = (async () => {
+    try {
+      const fonts = await enumerateSystemFonts();
+      if (fonts.length === 0) throw new Error('No installed fonts were returned by the system query');
+      const updatedAt = Date.now();
+      try {
+        writeLocalJsonFile(SYSTEM_FONTS_CACHE_FILE, {
+          version: SYSTEM_FONTS_CACHE_VERSION,
+          platform: process.platform,
+          fonts,
+          updatedAt,
+        });
+      } catch {}
+      return { ok: true, fonts, platform: process.platform, updatedAt, cached: false };
+    } catch (err) {
+      const cached = readSystemFontsCache();
+      if (cached) return { ...cached, warning: err?.message || String(err) };
+      return { ok: false, fonts: [], platform: process.platform, error: err?.message || String(err) };
+    }
+  })();
+  systemFontsInFlight = task;
+  try {
+    return await task;
+  } finally {
+    if (systemFontsInFlight === task) systemFontsInFlight = null;
+  }
 }
 
 function collectLocalConfigSnapshot() {
@@ -1850,6 +2008,22 @@ function startDaemon() {
     }
   };
 
+  const pushSystemFonts = (payload, onlyEntry = null) => {
+    if (!payload || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receiveSystemFonts?.(${JSON.stringify(payload)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
   const broadcastUsageStats = (report, onlyEntry = null) => {
     if (!report || stopping) return;
     const expr = `try { globalThis.__hakiaura?.receiveUsageStats?.(${JSON.stringify(report)}); } catch {}`;
@@ -2108,6 +2282,11 @@ function startDaemon() {
       } catch (err) {
         pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
       }
+    } else if (msg.action === 'getSystemFonts') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      void collectSystemFonts(Boolean(msg.force)).then((payload) => {
+        pushSystemFonts(payload, targetEntry);
+      });
     }
   };
 

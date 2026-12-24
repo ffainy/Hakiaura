@@ -496,5 +496,14 @@
   "settings.fonts.resetDone": "已清除本地字体覆盖",
   "settings.fonts.bridgeUnavailable": "无法连接 Hakiaura sidecar",
   "settings.fonts.unavailable": "本地配置快照尚未就绪，请在窗口重载后重试。",
-  "settings.fonts.saveFailed": "字体保存失败：{error}"
+  "settings.fonts.saveFailed": "字体保存失败：{error}",
+  "settings.fonts.refresh": "刷新系统字体",
+  "settings.fonts.systemIdle": "尚未读取系统字体",
+  "settings.fonts.systemLoading": "正在读取系统字体…",
+  "settings.fonts.systemRefreshing": "正在刷新系统字体…",
+  "settings.fonts.systemLoaded": "已加载 {count} 个系统字体",
+  "settings.fonts.systemError": "系统字体读取失败，已回退到内置建议列表",
+  "settings.fonts.pickerPlaceholder": "输入或选择字体",
+  "settings.fonts.pickerToggle": "展开字体列表",
+  "settings.fonts.noMatches": "没有匹配的字体"
 }

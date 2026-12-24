@@ -63,6 +63,9 @@
   let typographyNotice = null;
   let typographyNoticeTimer = null;
   let typographyDraft = null;
+  let activeFontPicker = null;
+  let fontStatusEl = null;
+  let systemFontsRequested = false;
   const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats', 'composerInput', 'rightPane'];
   const FONT_PRESETS = [
     'Inter', 'Inter 18pt', 'Inter Tight', 'Segoe UI', 'MiSans', 'HarmonyOS Sans SC',
@@ -222,6 +225,7 @@
 
   const closeSettings = () => {
     if (!isOpen) return;
+    closeActiveFontPicker();
     isOpen = false;
     backdropEl?.remove();
     drawerEl?.remove();
@@ -455,9 +459,216 @@
     themeSec.appendChild(createRow(t('settings.modelMode.title'), t('settings.modelMode.desc'), modeSeg));
   };
 
+  const closeActiveFontPicker = () => {
+    if (activeFontPicker?.close) activeFontPicker.close();
+  };
+
+  const getSystemFontsState = () => Hakiaura.getSystemFonts?.() || null;
+
+  const refreshFontStatus = () => {
+    if (fontStatusEl) {
+      const state = getSystemFontsState();
+      if (state?.ok && Array.isArray(state.fonts)) {
+        fontStatusEl.textContent = t('settings.fonts.systemLoaded', { count: state.fonts.length });
+        fontStatusEl.classList.remove('is-error');
+        fontStatusEl.title = '';
+      } else if (state && state.ok === false) {
+        fontStatusEl.textContent = t('settings.fonts.systemError');
+        fontStatusEl.classList.add('is-error');
+        fontStatusEl.title = state.error || '';
+      } else {
+        fontStatusEl.textContent = systemFontsRequested
+          ? t('settings.fonts.systemLoading')
+          : t('settings.fonts.systemIdle');
+        fontStatusEl.classList.remove('is-error');
+        fontStatusEl.title = '';
+      }
+    }
+    activeFontPicker?.refresh?.();
+  };
+
+  const requestSystemFonts = (force = false) => {
+    if (!Hakiaura.requestSystemFonts) {
+      if (fontStatusEl) {
+        fontStatusEl.textContent = t('settings.fonts.systemError');
+        fontStatusEl.classList.add('is-error');
+      }
+      return;
+    }
+    systemFontsRequested = true;
+    if (fontStatusEl) {
+      fontStatusEl.textContent = force
+        ? t('settings.fonts.systemRefreshing')
+        : t('settings.fonts.systemLoading');
+      fontStatusEl.classList.remove('is-error');
+    }
+    const sent = Hakiaura.requestSystemFonts(Boolean(force));
+    if (sent === false) {
+      systemFontsRequested = false;
+      if (fontStatusEl) {
+        fontStatusEl.textContent = t('settings.fonts.systemError');
+        fontStatusEl.classList.add('is-error');
+      }
+    }
+  };
+
+  const createFontPicker = ({ value, onInput, onChange }) => {
+    const wrap = createTextEl('div', 'hakiaura-font-picker');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'hakiaura-settings-input hakiaura-font-picker-input';
+    input.value = value || '';
+    input.spellcheck = false;
+    input.autocomplete = 'off';
+    input.placeholder = t('settings.fonts.pickerPlaceholder');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-expanded', 'false');
+
+    const toggle = createTextEl('button', 'hakiaura-font-picker-toggle', '▾');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-label', t('settings.fonts.pickerToggle'));
+
+    const menu = createTextEl('div', 'hakiaura-font-picker-menu');
+    menu.setAttribute('role', 'listbox');
+    menu.hidden = true;
+
+    wrap.append(input, toggle, menu);
+
+    let isOpen = false;
+    let filtering = false;
+    let filteredFonts = [];
+    let instance = null;
+
+    const getAvailableFonts = () => {
+      const state = getSystemFontsState();
+      const installed = state?.ok && Array.isArray(state.fonts) ? state.fonts : [];
+      const merged = [];
+      const seen = new Set();
+      for (const rawName of [...installed, ...FONT_PRESETS]) {
+        const name = String(rawName ?? '').trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(name);
+      }
+      return merged;
+    };
+
+    const close = () => {
+      if (!isOpen) return;
+      isOpen = false;
+      menu.hidden = true;
+      menu.replaceChildren();
+      input.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', onDocPointerDown, true);
+      if (activeFontPicker === instance) activeFontPicker = null;
+    };
+
+    const onDocPointerDown = (ev) => {
+      if (!wrap.contains?.(ev.target)) close();
+    };
+
+    const choose = (name) => {
+      input.value = name;
+      filtering = false;
+      close();
+      if (typeof onInput === 'function') onInput(name);
+      if (typeof onChange === 'function') onChange(name);
+    };
+
+    const renderList = () => {
+      if (!isOpen) return;
+      const query = filtering ? input.value.trim().toLowerCase() : '';
+      const allFonts = getAvailableFonts();
+      filteredFonts = query ? allFonts.filter((name) => name.toLowerCase().includes(query)) : allFonts;
+      menu.replaceChildren();
+      if (filteredFonts.length === 0) {
+        menu.appendChild(createTextEl('div', 'hakiaura-font-picker-empty', t('settings.fonts.noMatches')));
+        return;
+      }
+      for (const name of filteredFonts) {
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'hakiaura-font-picker-option';
+        opt.setAttribute('role', 'option');
+        opt.textContent = name;
+        opt.style.fontFamily = `"${String(name).replace(/"/g, '\\"')}", sans-serif`;
+        opt.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          choose(name);
+        });
+        menu.appendChild(opt);
+      }
+    };
+
+    const open = (shouldFilter) => {
+      if (isOpen) {
+        filtering = Boolean(shouldFilter);
+        renderList();
+        return;
+      }
+      if (!getSystemFontsState()) requestSystemFonts(false);
+      closeActiveFontPicker();
+      isOpen = true;
+      filtering = Boolean(shouldFilter);
+      menu.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      instance = { close, refresh: renderList };
+      activeFontPicker = instance;
+      document.addEventListener('pointerdown', onDocPointerDown, true);
+      renderList();
+    };
+
+    input.addEventListener('focus', () => open(false));
+    input.addEventListener('input', () => {
+      if (typeof onInput === 'function') onInput(input.value);
+      if (!isOpen) open(true);
+      else {
+        filtering = true;
+        renderList();
+      }
+    });
+    input.addEventListener('change', () => {
+      if (typeof onChange === 'function') onChange(input.value);
+    });
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && isOpen) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        close();
+        return;
+      }
+      if (ev.key === 'ArrowDown' && !isOpen) {
+        ev.preventDefault();
+        open(false);
+        return;
+      }
+      if (ev.key === 'Enter' && isOpen) {
+        ev.preventDefault();
+        const wanted = input.value.trim().toLowerCase();
+        const exact = filteredFonts.find((name) => name.toLowerCase() === wanted);
+        if (exact) choose(exact);
+        else if (filteredFonts.length > 0) choose(filteredFonts[0]);
+        else close();
+      }
+    });
+    toggle.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (isOpen) {
+        close();
+      } else {
+        input.focus();
+        open(true);
+      }
+    });
+
+    return { el: wrap, input, close };
+  };
+
   const renderTypographySection = (page) => {
     const snapshot = Hakiaura.getLocalConfig?.() || null;
-    const { card } = createSection(page, t('settings.section.typography'));
+    const { head, card } = createSection(page, t('settings.section.typography'));
     card.classList.add('hakiaura-settings-font-editor');
     if (!snapshot || !isPlainObject(snapshot.typographyBase)) {
       card.appendChild(createTextEl('div', 'hakiaura-settings-font-hint', t('settings.fonts.unavailable')));
@@ -470,8 +681,23 @@
         : {};
     }
 
+    const refreshFontsBtn = createTextEl('button', 'hakiaura-settings-action-btn', t('settings.fonts.refresh'));
+    refreshFontsBtn.type = 'button';
+    refreshFontsBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      requestSystemFonts(true);
+    });
+    head.appendChild(refreshFontsBtn);
+
     const hintText = t('settings.fonts.hint', { file: snapshot.typographyFile || '.config/typography.json' });
     card.appendChild(createTextEl('div', 'hakiaura-settings-font-hint', hintText));
+
+    const statusRow = createTextEl('div', 'hakiaura-settings-font-status');
+    fontStatusEl = createTextEl('span', 'hakiaura-settings-font-status-text');
+    statusRow.appendChild(fontStatusEl);
+    card.appendChild(statusRow);
+    refreshFontStatus();
+
     if (typographyNotice) {
       const notice = createTextEl(
         'div',
@@ -481,15 +707,6 @@
       notice.setAttribute('role', typographyNotice.isError ? 'alert' : 'status');
       card.appendChild(notice);
     }
-
-    const datalist = document.createElement('datalist');
-    datalist.id = 'hakiaura-font-presets';
-    for (const preset of FONT_PRESETS) {
-      const opt = document.createElement('option');
-      opt.value = preset;
-      datalist.appendChild(opt);
-    }
-    card.appendChild(datalist);
 
     // Live preview
     const previewBox = createTextEl('div', 'hakiaura-settings-font-preview');
@@ -575,20 +792,11 @@
           isPlainObject(overrideFam) && Object.prototype.hasOwnProperty.call(overrideFam, field);
         const displayValue = normalizeFontValue(overrideHasField ? overrideFam[field] : baseFam[field]);
 
-        const row = createTextEl('label', 'hakiaura-settings-font-field');
+        const row = createTextEl('div', 'hakiaura-settings-font-field');
         row.appendChild(createTextEl('span', 'hakiaura-settings-font-field-label', t(labelKey)));
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'hakiaura-settings-input';
-        input.value = displayValue;
-        input.setAttribute('list', 'hakiaura-font-presets');
-        input.spellcheck = false;
-        input.autocomplete = 'off';
-        row.appendChild(input);
-        famCard.appendChild(row);
 
-        const handleChange = (commit) => {
-          const nextVal = parseFontInput(input.value);
+        const handleChange = (rawText, commit) => {
+          const nextVal = parseFontInput(rawText);
           const baseWeights = baseFam[weightKey];
           const hasBaseWeights = isPlainObject(baseWeights) && Object.keys(baseWeights).length > 0;
           const equalsBase = normalizeFontValue(nextVal) === normalizeFontValue(baseFam[field]);
@@ -606,8 +814,14 @@
           updatePreview();
           if (commit) saveTypographyDraft();
         };
-        input.addEventListener('input', () => handleChange(false));
-        input.addEventListener('change', () => handleChange(true));
+
+        const picker = createFontPicker({
+          value: displayValue,
+          onInput: (rawText) => handleChange(rawText, false),
+          onChange: (rawText) => handleChange(rawText, true),
+        });
+        row.appendChild(picker.el);
+        famCard.appendChild(row);
       }
       familiesWrap.appendChild(famCard);
     }
@@ -1021,6 +1235,8 @@
 
   const renderActiveTab = () => {
     if (!contentEl) return;
+    closeActiveFontPicker();
+    fontStatusEl = null;
     pageScrollTops.set(activeTab, contentEl.scrollTop);
     contentEl.replaceChildren();
     const renderer = TAB_RENDERERS[activeTab] || TAB_RENDERERS.appearance;
@@ -1043,6 +1259,7 @@
 
   const renderDrawerContent = () => {
     if (!drawerEl || !isOpen) return;
+    closeActiveFontPicker();
     const themeState = Hakiaura.getThemeState();
     const activeTheme = Hakiaura.getTheme();
 
@@ -1135,6 +1352,7 @@
     }
     typographyDraft = null;
     isOpen = true;
+    if (!getSystemFontsState()) requestSystemFonts(false);
 
     backdropEl = createTextEl('div', BACKDROP_CLASS);
     backdropEl.addEventListener('click', closeSettings);
@@ -1280,12 +1498,20 @@
     renderActiveTab();
   }) || null;
 
+  const unsubscribeSystemFonts = Hakiaura.onSystemFontsUpdate?.((payload) => {
+    systemFontsRequested = false;
+    if (payload?.ok) refreshFontStatus();
+    else if (isOpen && activeTab === 'appearance') refreshFontStatus();
+  }) || null;
+
   document.addEventListener('keydown', onKeyDown, true);
   Hakiaura.subscribeSync(syncEntries);
   Hakiaura.registerCleanup(() => {
     unsubscribeTheme();
     unsubscribeLocale?.();
     unsubscribeLocalConfig?.();
+    unsubscribeSystemFonts?.();
+    closeActiveFontPicker();
     clearAvatarNoticeTimer();
     clearTypographyNoticeTimer();
     document.removeEventListener('keydown', onKeyDown, true);

@@ -20,6 +20,7 @@
   const usageStatsListeners = [];
   const quotaSummaryListeners = [];
   const localConfigListeners = [];
+  const systemFontsListeners = [];
   const prefListeners = new Map();
 
   let lsState = null;
@@ -29,6 +30,7 @@
     globalThis.__hakiauraLocalConfig && typeof globalThis.__hakiauraLocalConfig === 'object'
       ? globalThis.__hakiauraLocalConfig
       : null;
+  let systemFontsState = null;
   let lastPresenceSig = '';
 
   let started = false;
@@ -671,6 +673,32 @@
 
   const requestLocalConfig = () => sendBridge({ action: 'getLocalConfig' });
 
+  const getSystemFonts = () => systemFontsState;
+
+  const onSystemFontsUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    systemFontsListeners.push(cb);
+    return () => {
+      const idx = systemFontsListeners.indexOf(cb);
+      if (idx >= 0) systemFontsListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveSystemFonts = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    systemFontsState = payload;
+    for (let i = 0; i < systemFontsListeners.length; i += 1) {
+      try {
+        systemFontsListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] system fonts listener error:', err);
+      }
+    }
+  };
+
+  const requestSystemFonts = (force = false) =>
+    sendBridge({ action: 'getSystemFonts', force: Boolean(force) });
+
   const setTypographyOverride = (override) => {
     if (!override || typeof override !== 'object' || Array.isArray(override)) return false;
     return sendBridge({ action: 'setTypographyOverride', override });
@@ -1046,6 +1074,10 @@
     onLocalConfigUpdate,
     receiveLocalConfig,
     requestLocalConfig,
+    getSystemFonts,
+    onSystemFontsUpdate,
+    receiveSystemFonts,
+    requestSystemFonts,
     setTypographyOverride,
     setAvatarSlot,
     uploadAvatar,
@@ -1112,10 +1144,12 @@
     usageStatsListeners.length = 0;
     quotaSummaryListeners.length = 0;
     localConfigListeners.length = 0;
+    systemFontsListeners.length = 0;
     lsState = null;
     usageStatsState = null;
     quotaSummaryState = null;
     localConfigState = null;
+    systemFontsState = null;
     lastPresenceSig = '';
     prefListeners.clear();
     settingsController = null;

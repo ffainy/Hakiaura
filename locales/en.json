@@ -496,5 +496,14 @@
   "settings.fonts.resetDone": "Local font overrides cleared",
   "settings.fonts.bridgeUnavailable": "Hakiaura sidecar bridge unavailable",
   "settings.fonts.unavailable": "Local config snapshot is not ready yet; reload the window and try again.",
-  "settings.fonts.saveFailed": "Failed to save fonts: {error}"
+  "settings.fonts.saveFailed": "Failed to save fonts: {error}",
+  "settings.fonts.refresh": "Refresh system fonts",
+  "settings.fonts.systemIdle": "System fonts not loaded",
+  "settings.fonts.systemLoading": "Loading system fonts…",
+  "settings.fonts.systemRefreshing": "Refreshing system fonts…",
+  "settings.fonts.systemLoaded": "Loaded {count} system fonts",
+  "settings.fonts.systemError": "Failed to read system fonts; using built-in suggestions",
+  "settings.fonts.pickerPlaceholder": "Type or pick a font",
+  "settings.fonts.pickerToggle": "Open font list",
+  "settings.fonts.noMatches": "No matching fonts"
 }
