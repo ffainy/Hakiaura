@@ -69,6 +69,12 @@
   let activeFontPicker = null;
   let fontStatusEl = null;
   let systemFontsRequested = false;
+  let searchInput = null;
+  let searchQuery = '';
+  let searchDebounce = null;
+  let pendingSearchHighlight = '';
+  let lastSearchResults = [];
+  let searchHighlightTimer = null;
   const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats', 'composerInput', 'rightPane'];
   const FONT_PRESETS = [
     'Inter', 'Inter 18pt', 'Inter Tight', 'Segoe UI', 'MiSans', 'HarmonyOS Sans SC',
@@ -248,6 +254,18 @@
   const closeSettings = () => {
     if (!isOpen) return;
     closeActiveFontPicker();
+    if (searchDebounce !== null) {
+      clearTimeout(searchDebounce);
+      searchDebounce = null;
+    }
+    if (searchHighlightTimer !== null) {
+      clearTimeout(searchHighlightTimer);
+      searchHighlightTimer = null;
+    }
+    searchQuery = '';
+    searchInput = null;
+    pendingSearchHighlight = '';
+    lastSearchResults = [];
     isOpen = false;
     backdropEl?.remove();
     drawerEl?.remove();
@@ -636,7 +654,7 @@
       filtering = Boolean(shouldFilter);
       menu.hidden = false;
       input.setAttribute('aria-expanded', 'true');
-      instance = { close, refresh: renderList };
+      instance = { close, refresh: renderList, isOpen: () => isOpen };
       activeFontPicker = instance;
       document.addEventListener('pointerdown', onDocPointerDown, true);
       renderList();
@@ -1466,6 +1484,10 @@
 
   const renderActiveTab = () => {
     if (!contentEl) return;
+    if (searchQuery.trim()) {
+      renderSearchResults();
+      return;
+    }
     closeActiveFontPicker();
     fontStatusEl = null;
     pageScrollTops.set(activeTab, contentEl.scrollTop);
@@ -1473,18 +1495,167 @@
     const renderer = TAB_RENDERERS[activeTab] || TAB_RENDERERS.appearance;
     renderer(contentEl);
     contentEl.scrollTop = pageScrollTops.get(activeTab) || 0;
+    if (pendingSearchHighlight) {
+      const query = pendingSearchHighlight;
+      pendingSearchHighlight = '';
+      highlightSearchMatch(query);
+    }
   };
 
-  const setActiveTab = (tabId) => {
-    if (!TABS.some((tab) => tab.id === tabId) || tabId === activeTab) return;
-    if (contentEl) pageScrollTops.set(activeTab, contentEl.scrollTop);
-    activeTab = tabId;
-    saveTabPreference(activeTab);
+  const collectNodeText = (el) => {
+    const parts = [el.textContent || ''];
+    const visitInputs = (node) => {
+      const cls = String(node.className || '');
+      if (cls.split(/\s+/).includes('hakiaura-settings-input') ||
+          cls.split(/\s+/).includes('hakiaura-settings-select') ||
+          cls.split(/\s+/).includes('hakiaura-settings-textarea')) {
+        if (node.value) parts.push(String(node.value));
+      }
+      for (const child of Array.from(node.children || [])) visitInputs(child);
+    };
+    visitInputs(el);
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  };
+
+  const SEARCH_CANDIDATE_CLASSES = new Set([
+    'hakiaura-settings-row',
+    'hakiaura-theme-card',
+    'hakiaura-settings-avatar-card',
+    'hakiaura-settings-font-family-card',
+  ]);
+
+  const collectSearchResults = (rawQuery) => {
+    const query = String(rawQuery || '').trim().toLowerCase();
+    if (!query) return [];
+    const results = [];
+    const seen = new Set();
+    const prevFontStatusEl = fontStatusEl;
+    const prevPicker = activeFontPicker;
+    activeFontPicker = null;
+    try {
+      for (const tab of TABS) {
+        const renderer = TAB_RENDERERS[tab.id];
+        if (!renderer) continue;
+        const holder = document.createElement('div');
+        renderer(holder);
+        const walk = (node) => {
+          const classes = String(node.className || '').split(/\s+/);
+          if (classes.some((cls) => SEARCH_CANDIDATE_CLASSES.has(cls))) {
+            const text = collectNodeText(node);
+            if (text && text.toLowerCase().includes(query)) {
+              const key = `${tab.id}|${text}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                results.push({
+                  tab: tab.id,
+                  tabLabel: t(tab.labelKey),
+                  text: text.length > 140 ? `${text.slice(0, 137)}…` : text,
+                });
+              }
+            }
+            return;
+          }
+          for (const child of Array.from(node.children || [])) walk(child);
+        };
+        walk(holder);
+        if (results.length >= 80) break;
+      }
+    } finally {
+      fontStatusEl = prevFontStatusEl;
+      activeFontPicker = prevPicker;
+      refreshFontStatus();
+    }
+    return results;
+  };
+
+  const highlightSearchMatch = (query) => {
+    if (!contentEl) return;
+    const needle = String(query || '').trim().toLowerCase();
+    if (!needle) return;
+    let target = null;
+    const walk = (node) => {
+      if (target) return;
+      const classes = String(node.className || '').split(/\s+/);
+      if (classes.some((cls) => SEARCH_CANDIDATE_CLASSES.has(cls))) {
+        if (collectNodeText(node).toLowerCase().includes(needle)) {
+          target = node;
+          return;
+        }
+      }
+      for (const child of Array.from(node.children || [])) walk(child);
+    };
+    walk(contentEl);
+    if (!target) return;
+    target.classList.add('is-search-match');
+    target.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    if (searchHighlightTimer !== null) clearTimeout(searchHighlightTimer);
+    searchHighlightTimer = setTimeout(() => {
+      searchHighlightTimer = null;
+      try { target.classList.remove('is-search-match'); } catch {}
+    }, 2200);
+  };
+
+  const renderSearchResults = () => {
+    if (!contentEl) return;
+    const query = searchQuery.trim();
+    if (!query) {
+      renderActiveTab();
+      return;
+    }
+    closeActiveFontPicker();
+    fontStatusEl = null;
+    const results = collectSearchResults(query);
+    lastSearchResults = results;
+    contentEl.replaceChildren();
+    contentEl.scrollTop = 0;
+    const { card } = createSection(contentEl, t('settings.search.results'));
+    if (results.length === 0) {
+      card.appendChild(createTextEl('div', 'hakiaura-settings-backup-hint', t('settings.search.noResults')));
+      return;
+    }
+    const list = createTextEl('div', 'hakiaura-settings-search-results');
+    for (const result of results) {
+      const item = createTextEl('button', 'hakiaura-settings-search-result');
+      item.type = 'button';
+      item.setAttribute('data-result-tab', result.tab);
+      const tabPill = createTextEl('span', 'hakiaura-settings-search-tab', result.tabLabel);
+      const textEl = createTextEl('span', 'hakiaura-settings-search-text', result.text);
+      item.append(tabPill, textEl);
+      item.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const jumpQuery = query;
+        searchQuery = '';
+        if (searchInput) searchInput.value = '';
+        pendingSearchHighlight = jumpQuery;
+        activeTab = result.tab;
+        saveTabPreference(activeTab);
+        updateNavState();
+        renderActiveTab();
+      });
+      list.appendChild(item);
+    }
+    card.appendChild(list);
+  };
+
+  const updateNavState = () => {
     for (const [id, btn] of navButtons.entries()) {
       const isActive = id === activeTab;
       btn.classList.toggle('is-active', isActive);
       btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     }
+  };
+
+  const setActiveTab = (tabId) => {
+    if (!TABS.some((tab) => tab.id === tabId)) return;
+    if (tabId === activeTab && !searchQuery.trim()) return;
+    if (contentEl) pageScrollTops.set(activeTab, contentEl.scrollTop);
+    activeTab = tabId;
+    saveTabPreference(activeTab);
+    if (searchQuery) {
+      searchQuery = '';
+      if (searchInput) searchInput.value = '';
+    }
+    updateNavState();
     renderActiveTab();
   };
 
@@ -1514,6 +1685,51 @@
     brand.append(brandIcon, titleWrap);
 
     const headerActions = createTextEl('div', 'hakiaura-settings-header-actions');
+    const searchWrap = createTextEl('label', 'hakiaura-settings-search-wrap');
+    searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.className = 'hakiaura-settings-search-input';
+    searchInput.placeholder = t('settings.search.placeholder');
+    searchInput.setAttribute('aria-label', t('settings.search.placeholder'));
+    searchInput.value = searchQuery;
+    searchInput.autocomplete = 'off';
+    searchInput.spellcheck = false;
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      closeActiveFontPicker();
+      if (searchDebounce !== null) clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => {
+        searchDebounce = null;
+        if (!isOpen) return;
+        if (searchQuery.trim()) renderSearchResults();
+        else renderActiveTab();
+      }, 100);
+    });
+    searchInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && searchQuery.trim()) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (searchDebounce !== null) {
+          clearTimeout(searchDebounce);
+          searchDebounce = null;
+          renderSearchResults();
+        }
+        if (lastSearchResults.length > 0) {
+          const first = lastSearchResults[0];
+          const jumpQuery = searchQuery.trim();
+          searchQuery = '';
+          searchInput.value = '';
+          pendingSearchHighlight = jumpQuery;
+          activeTab = first.tab;
+          saveTabPreference(activeTab);
+          updateNavState();
+          renderActiveTab();
+        }
+      }
+    });
+    searchWrap.appendChild(searchInput);
+    headerActions.appendChild(searchWrap);
+
     const reloadBtn = createTextEl('button', 'hakiaura-settings-icon-btn');
     reloadBtn.type = 'button';
     reloadBtn.title = t('settings.reloadThemes');
@@ -1568,7 +1784,8 @@
 
     drawerEl.append(header, main, footer);
     pageScrollTops.set(activeTab, pageScrollTops.get(activeTab) || 0);
-    renderActiveTab();
+    if (searchQuery.trim()) renderSearchResults();
+    else renderActiveTab();
   };
 
   const openSettings = (tabId) => {
@@ -1677,6 +1894,24 @@
 
   const onKeyDown = (ev) => {
     if (Hakiaura.destroyed) return;
+    if (ev.key === 'Escape' && activeFontPicker?.isOpen?.()) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      closeActiveFontPicker();
+      return;
+    }
+    if (ev.key === 'Escape' && isOpen && searchQuery && ev.target?.closest?.('.hakiaura-settings-search-wrap')) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      searchQuery = '';
+      if (searchInput) searchInput.value = '';
+      if (searchDebounce !== null) {
+        clearTimeout(searchDebounce);
+        searchDebounce = null;
+      }
+      renderActiveTab();
+      return;
+    }
     if (ev.key === 'Escape' && isOpen) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -1759,6 +1994,8 @@
     clearAvatarNoticeTimer();
     clearTypographyNoticeTimer();
     clearConfigNoticeTimer();
+    if (searchDebounce !== null) clearTimeout(searchDebounce);
+    if (searchHighlightTimer !== null) clearTimeout(searchHighlightTimer);
     document.removeEventListener('keydown', onKeyDown, true);
     closeSettings();
     toolbarBtnEl?.remove();

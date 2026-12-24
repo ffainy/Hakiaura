@@ -525,5 +525,8 @@
   "settings.config.importSuccess": "本地配置已导入并开始热重载",
   "settings.config.importFailed": "导入失败：{error}",
   "settings.config.invalidFile": "不是有效的 Hakiaura 配置文件",
-  "settings.config.bridgeUnavailable": "无法连接 Hakiaura sidecar"
+  "settings.config.bridgeUnavailable": "无法连接 Hakiaura sidecar",
+  "settings.search.placeholder": "搜索设置…",
+  "settings.search.results": "搜索结果",
+  "settings.search.noResults": "没有找到匹配的设置"
 }

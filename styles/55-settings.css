@@ -1134,6 +1134,95 @@
   transform: translateX(1.0625rem);
 }
 
+.hakiaura-settings-search-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.hakiaura-settings-search-input {
+  width: 10.5rem;
+  min-height: 2rem;
+  padding: 0 var(--hakiaura-space-3);
+  border-radius: var(--hakiaura-radius-sm);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-control-bg);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  box-sizing: border-box;
+}
+
+.hakiaura-settings-search-input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.hakiaura-settings-search-input:focus {
+  outline: none;
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.55);
+  box-shadow: 0 0 0 2px rgba(var(--hakiaura-accent-rgb), 0.14);
+}
+
+.hakiaura-settings-search-results {
+  display: flex;
+  flex-direction: column;
+  padding: var(--hakiaura-space-2);
+  gap: 2px;
+}
+
+.hakiaura-settings-search-result {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hakiaura-space-2);
+  width: 100%;
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--hakiaura-radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hakiaura-settings-search-result:hover {
+  background: var(--hakiaura-glass-inner-hover-bg);
+  border-color: var(--hakiaura-border-subtle);
+}
+
+.hakiaura-settings-search-tab {
+  flex-shrink: 0;
+  padding: 1px var(--hakiaura-space-2);
+  border-radius: 999px;
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-control-bg);
+  color: var(--secondary-foreground);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hakiaura-settings-search-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hakiaura-settings-row.is-search-match,
+.hakiaura-settings-avatar-card.is-search-match,
+.hakiaura-settings-font-family-card.is-search-match,
+.hakiaura-theme-card.is-search-match {
+  border-color: var(--hakiaura-selected-accent) !important;
+  box-shadow: 0 0 0 2px rgba(var(--hakiaura-accent-rgb), 0.28) !important;
+}
+
+@media (max-width: 720px) {
+  .hakiaura-settings-search-input {
+    width: 7.5rem;
+  }
+}
+
 .hakiaura-settings-footer {
   padding: var(--hakiaura-space-3) var(--hakiaura-space-6);
   background: var(--hakiaura-glass-sidebar-bg);
