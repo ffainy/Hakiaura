@@ -28,12 +28,17 @@
   const TAB_STORAGE_KEY = 'hakiaura:settings-tab';
 
   const TABS = [
-    { id: 'appearance', labelKey: 'settings.tab.appearance' },
-    { id: 'identity', labelKey: 'settings.tab.identity' },
-    { id: 'reading', labelKey: 'settings.tab.reading' },
-    { id: 'atmosphere', labelKey: 'settings.tab.atmosphere' },
-    { id: 'performance', labelKey: 'settings.tab.performance' },
-    { id: 'about', labelKey: 'settings.tab.about' },
+    { id: 'appearance', labelKey: 'settings.tab.appearance', descKey: 'settings.tabDesc.appearance', icon: 'palette', group: 'personal' },
+    { id: 'identity', labelKey: 'settings.tab.identity', descKey: 'settings.tabDesc.identity', icon: 'user', group: 'personal' },
+    { id: 'reading', labelKey: 'settings.tab.reading', descKey: 'settings.tabDesc.reading', icon: 'book', group: 'personal' },
+    { id: 'atmosphere', labelKey: 'settings.tab.atmosphere', descKey: 'settings.tabDesc.atmosphere', icon: 'sparkles', group: 'personal' },
+    { id: 'performance', labelKey: 'settings.tab.performance', descKey: 'settings.tabDesc.performance', icon: 'zap', group: 'system' },
+    { id: 'about', labelKey: 'settings.tab.about', descKey: 'settings.tabDesc.about', icon: 'info', group: 'system' },
+  ];
+
+  const NAV_GROUPS = [
+    { id: 'personal', labelKey: 'settings.nav.groupPersonal' },
+    { id: 'system', labelKey: 'settings.nav.groupSystem' },
   ];
 
   const STAR_SVG =
@@ -46,6 +51,46 @@
     '<path d="M21 12a9 9 0 1 1-2.64-6.36"/>' +
     '<path d="M21 3v6h-6"/>' +
     '</svg>';
+
+  const CLOSE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>' +
+    '</svg>';
+
+  const SEARCH_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>' +
+    '</svg>';
+
+  const TAB_ICONS = {
+    palette:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/>' +
+      '<circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/>' +
+      '<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-5.5-4.5-9.6-10-9.6Z"/>' +
+      '</svg>',
+    user:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' +
+      '</svg>',
+    book:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>' +
+      '</svg>',
+    sparkles:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M11 3c.55 4.5 3.1 7.05 7.6 7.6-4.5.55-7.05 3.1-7.6 7.6-.55-4.5-3.1-7.05-7.6-7.6C7.9 10.05 10.45 7.5 11 3Z"/>' +
+      '<path d="M19 15v4"/><path d="M17 17h4"/>' +
+      '</svg>',
+    zap:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>' +
+      '</svg>',
+    info:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>' +
+      '</svg>',
+  };
 
   let isOpen = false;
   let schemeFilter = 'all'; // 'all' | 'dark' | 'light'
@@ -234,6 +279,7 @@
     return 'appearance';
   };
   let activeTab = loadSavedTab();
+  let pendingTabTransition = false;
 
   const saveTabPreference = (tabId) => {
     try {
@@ -357,7 +403,6 @@
   };
 
   const appendPageResetBar = (page, onReset) => {
-    const bar = createTextEl('div', 'hakiaura-settings-page-bar');
     const btn = createTextEl('button', 'hakiaura-settings-action-btn hakiaura-settings-reset-page-btn', t('settings.resetPage.button'));
     btn.type = 'button';
     btn.title = t('settings.resetPage.title');
@@ -365,6 +410,12 @@
       ev.stopPropagation();
       onReset();
     });
+    const actionsSlot = page.querySelector(':scope > .hakiaura-settings-page-head .hakiaura-settings-page-actions');
+    if (actionsSlot) {
+      actionsSlot.appendChild(btn);
+      return;
+    }
+    const bar = createTextEl('div', 'hakiaura-settings-page-bar');
     bar.appendChild(btn);
     page.appendChild(bar);
   };
@@ -1625,9 +1676,25 @@
     fontStatusEl = null;
     pageScrollTops.set(activeTab, contentEl.scrollTop);
     contentEl.replaceChildren();
+    const tabMeta = TABS.find((tab) => tab.id === activeTab) || TABS[0];
+    const pageHead = createTextEl('div', 'hakiaura-settings-page-head');
+    const pageHeadText = createTextEl('div', 'hakiaura-settings-page-head-text');
+    pageHeadText.append(
+      createTextEl('div', 'hakiaura-settings-page-title', t(tabMeta.labelKey)),
+      createTextEl('div', 'hakiaura-settings-page-desc', t(tabMeta.descKey)),
+    );
+    const pageHeadActions = createTextEl('div', 'hakiaura-settings-page-actions');
+    pageHead.append(pageHeadText, pageHeadActions);
+    contentEl.appendChild(pageHead);
     const renderer = TAB_RENDERERS[activeTab] || TAB_RENDERERS.appearance;
     renderer(contentEl);
     contentEl.scrollTop = pageScrollTops.get(activeTab) || 0;
+    if (pendingTabTransition) {
+      pendingTabTransition = false;
+      contentEl.classList.remove('is-tab-enter');
+      void contentEl.offsetWidth;
+      contentEl.classList.add('is-tab-enter');
+    }
     if (pendingSearchHighlight) {
       const query = pendingSearchHighlight;
       pendingSearchHighlight = '';
@@ -1762,6 +1829,7 @@
         pendingSearchHighlight = jumpQuery;
         activeTab = result.tab;
         saveTabPreference(activeTab);
+        pendingTabTransition = true;
         updateNavState();
         renderActiveTab();
       });
@@ -1788,6 +1856,7 @@
       searchQuery = '';
       if (searchInput) searchInput.value = '';
     }
+    pendingTabTransition = true;
     updateNavState();
     renderActiveTab();
   };
@@ -1818,7 +1887,36 @@
     brand.append(brandIcon, titleWrap);
 
     const headerActions = createTextEl('div', 'hakiaura-settings-header-actions');
-    const searchWrap = createTextEl('label', 'hakiaura-settings-search-wrap');
+    const reloadBtn = createTextEl('button', 'hakiaura-settings-icon-btn');
+    reloadBtn.type = 'button';
+    reloadBtn.title = t('settings.reloadThemes');
+    reloadBtn.setAttribute('aria-label', t('settings.reloadThemes'));
+    reloadBtn.innerHTML = REFRESH_SVG;
+    reloadBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      Hakiaura.reloadThemes();
+    });
+    const closeBtn = createTextEl('button', 'hakiaura-settings-icon-btn');
+    closeBtn.type = 'button';
+    closeBtn.title = t('settings.closeTitle');
+    closeBtn.setAttribute('aria-label', t('settings.closeAria'));
+    closeBtn.innerHTML = CLOSE_SVG;
+    closeBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeSettings();
+    });
+    headerActions.append(reloadBtn, closeBtn);
+    header.append(brand, headerActions);
+
+    // Main two-pane area
+    const main = createTextEl('div', 'hakiaura-settings-main');
+    const nav = createTextEl('div', 'hakiaura-settings-nav');
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('aria-orientation', 'vertical');
+
+    const searchWrap = createTextEl('label', 'hakiaura-settings-nav-search');
+    const searchIcon = createTextEl('span', 'hakiaura-settings-nav-search-icon');
+    searchIcon.innerHTML = SEARCH_SVG;
     searchInput = document.createElement('input');
     searchInput.type = 'search';
     searchInput.className = 'hakiaura-settings-search-input';
@@ -1855,52 +1953,36 @@
           pendingSearchHighlight = jumpQuery;
           activeTab = first.tab;
           saveTabPreference(activeTab);
+          pendingTabTransition = true;
           updateNavState();
           renderActiveTab();
         }
       }
     });
-    searchWrap.appendChild(searchInput);
-    headerActions.appendChild(searchWrap);
+    searchWrap.append(searchIcon, searchInput);
+    nav.appendChild(searchWrap);
 
-    const reloadBtn = createTextEl('button', 'hakiaura-settings-icon-btn');
-    reloadBtn.type = 'button';
-    reloadBtn.title = t('settings.reloadThemes');
-    reloadBtn.setAttribute('aria-label', t('settings.reloadThemes'));
-    reloadBtn.innerHTML = REFRESH_SVG;
-    reloadBtn.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      Hakiaura.reloadThemes();
-    });
-    const closeBtn = createTextEl('button', 'hakiaura-settings-icon-btn', '×');
-    closeBtn.type = 'button';
-    closeBtn.title = t('settings.closeTitle');
-    closeBtn.setAttribute('aria-label', t('settings.closeAria'));
-    closeBtn.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      closeSettings();
-    });
-    headerActions.append(reloadBtn, closeBtn);
-    header.append(brand, headerActions);
-
-    // Main two-pane area
-    const main = createTextEl('div', 'hakiaura-settings-main');
-    const nav = createTextEl('div', 'hakiaura-settings-nav');
-    nav.setAttribute('role', 'tablist');
-    nav.setAttribute('aria-orientation', 'vertical');
-    for (const tab of TABS) {
-      const btn = createTextEl('button', `hakiaura-settings-nav-btn${tab.id === activeTab ? ' is-active' : ''}`);
-      btn.type = 'button';
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', tab.id === activeTab ? 'true' : 'false');
-      btn.setAttribute('data-settings-tab', tab.id);
-      btn.textContent = t(tab.labelKey);
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        setActiveTab(tab.id);
-      });
-      nav.appendChild(btn);
-      navButtons.set(tab.id, btn);
+    for (const group of NAV_GROUPS) {
+      const groupEl = createTextEl('div', 'hakiaura-settings-nav-group');
+      groupEl.appendChild(createTextEl('div', 'hakiaura-settings-nav-group-label', t(group.labelKey)));
+      for (const tab of TABS.filter((item) => item.group === group.id)) {
+        const btn = createTextEl('button', `hakiaura-settings-nav-btn${tab.id === activeTab ? ' is-active' : ''}`);
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', tab.id === activeTab ? 'true' : 'false');
+        btn.setAttribute('data-settings-tab', tab.id);
+        const iconSpan = createTextEl('span', 'hakiaura-settings-nav-icon');
+        iconSpan.innerHTML = TAB_ICONS[tab.icon] || '';
+        const labelSpan = createTextEl('span', 'hakiaura-settings-nav-label', t(tab.labelKey));
+        btn.append(iconSpan, labelSpan);
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          setActiveTab(tab.id);
+        });
+        groupEl.appendChild(btn);
+        navButtons.set(tab.id, btn);
+      }
+      nav.appendChild(groupEl);
     }
 
     contentEl = createTextEl('div', 'hakiaura-settings-body');
@@ -1943,8 +2025,16 @@
     drawerEl.setAttribute('aria-modal', 'true');
     drawerEl.setAttribute('aria-label', t('settings.trigger.aria'));
     drawerEl.addEventListener('click', (ev) => ev.stopPropagation());
+    drawerEl.addEventListener('keydown', (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 'f') {
+        ev.preventDefault();
+        searchInput?.focus();
+        searchInput?.select();
+      }
+    });
 
     document.body.append(backdropEl, drawerEl);
+    pendingTabTransition = true;
     renderDrawerContent();
     updateTriggerActiveState();
   };
