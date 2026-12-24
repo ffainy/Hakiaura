@@ -3,6 +3,7 @@
   if (!Hakiaura) return;
 
   const PREF_KEY = 'streamInk';
+  const STYLE_ID = 'hakiaura-stream-ink-style';
   const BUCKET_NAMES = [
     'hakiaura-ink-0',
     'hakiaura-ink-1',
@@ -10,6 +11,7 @@
     'hakiaura-ink-3',
     'hakiaura-ink-4',
   ];
+  const BUCKET_ALPHAS = [0.24, 0.46, 0.68, 0.85, 0.94];
   const STEP_MS = 60;
   const MAX_ACTIVE_RANGES = 48;
 
@@ -32,6 +34,28 @@
   let buckets = BUCKET_NAMES.map(() => []);
   const textLens = new WeakMap();
 
+  // Global ::highlight() rules make Blink evaluate highlight pseudo styles on
+  // every style recalculation across the whole document. Keep them out of the
+  // always-on CSS bundle and inject them only while stream ink is on screen.
+  const ensureHighlightStyle = () => {
+    if (Hakiaura.destroyed) return;
+    let style = document.getElementById(STYLE_ID);
+    if (style) return style;
+    style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.setAttribute('data-hakiaura-own', '1');
+    style.textContent = BUCKET_NAMES.map(
+      (name, i) => `::highlight(${name}) { color: rgba(var(--hakiaura-fg-rgb), ${BUCKET_ALPHAS[i]}); }`,
+    ).join('\n');
+    (document.head || document.documentElement).appendChild(style);
+    return style;
+  };
+
+  const removeHighlightStyle = () => {
+    const style = document.getElementById(STYLE_ID);
+    if (style) style.remove();
+  };
+
   const clearHighlights = () => {
     buckets = BUCKET_NAMES.map(() => []);
     if (tickTimer !== null) {
@@ -42,6 +66,7 @@
       cancelAnimationFrame(flushRaf);
       flushRaf = 0;
     }
+    removeHighlightStyle();
     if (!hasApi()) return;
     for (let i = 0; i < BUCKET_NAMES.length; i += 1) {
       try {
@@ -57,20 +82,24 @@
     }
     if (!hasApi()) return;
     let total = 0;
+    for (let i = 0; i < buckets.length; i += 1) total += buckets[i].length;
+    if (total > 0) ensureHighlightStyle();
     for (let i = 0; i < BUCKET_NAMES.length; i += 1) {
       const list = buckets[i];
       if (list.length === 0) {
         try { CSS.highlights.delete(BUCKET_NAMES[i]); } catch {}
       } else {
-        total += list.length;
         try {
           CSS.highlights.set(BUCKET_NAMES[i], new Highlight(...list));
         } catch {}
       }
     }
-    if (total === 0 && tickTimer !== null) {
-      clearInterval(tickTimer);
-      tickTimer = null;
+    if (total === 0) {
+      if (tickTimer !== null) {
+        clearInterval(tickTimer);
+        tickTimer = null;
+      }
+      removeHighlightStyle();
     }
   };
 
