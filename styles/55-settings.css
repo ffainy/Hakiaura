@@ -1413,7 +1413,7 @@
 
 .hakiaura-theme-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--hakiaura-space-2);
 }
@@ -1423,14 +1423,21 @@
   font-weight: 600;
   color: var(--foreground);
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--hakiaura-space-2);
+  gap: 2px var(--hakiaura-space-2);
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .hakiaura-theme-subname {
   font-size: 0.75rem;
   font-weight: 450;
   color: var(--muted-foreground);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 9rem;
 }
 
 .hakiaura-theme-badges {

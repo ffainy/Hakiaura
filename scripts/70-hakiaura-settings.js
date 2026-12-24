@@ -2298,7 +2298,7 @@
       closeActiveFontPicker();
       return;
     }
-    if (ev.key === 'Escape' && isOpen && searchQuery && ev.target?.closest?.('.hakiaura-settings-search-wrap')) {
+    if (ev.key === 'Escape' && isOpen && searchQuery && ev.target?.closest?.('.hakiaura-settings-nav-search')) {
       ev.preventDefault();
       ev.stopPropagation();
       searchQuery = '';
