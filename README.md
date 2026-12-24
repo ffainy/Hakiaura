@@ -106,11 +106,11 @@ WebGL2 飘雾字符水波场搭配独立展示字体的终端打字机名言抬�
 - **深浅双色系多主题引擎 & 统一磨砂玻璃**：内置**苔藓深林（暗色）**与**午后暖奶（浅色）**两套预设，所有界面与组件由 `presets/*.jsonc` 声明式编译，支持在 `~/.gemini/config/hakiaura/themes/` 放入自定义 JSONC 主题并热重载生效；统一的分层磨砂玻璃体系覆盖侧栏抽屉、`Ctrl+P` / `Ctrl+K` 命令面板、AGY 双栏设置弹窗、元素周期表与各类 Popover，配 `2px` 平滑滑动光标。
 - **专属 Hakiaura 设置中心**：通过顶栏/侧栏底部的四角星图标、小宠右键菜单或快捷键 `Ctrl+Shift+H` 一键唤出，支持主题实时预览切换、深/浅色筛选、模型配色模式切换及哈基米小宠快捷控制；全量采用 `rem` 相对字号，随 AGY 宿主字体大小设置实时同步缩放。
 - **独立模型标识配色注册表**：所有模型色与 18 列元素周期表色块从主题中解耦，由 `presets/_models.jsonc` 单一真源统一管理并按当前深/浅主题自动调和与派生，支持一键切换「**随主题调和**」与「**鲜明固定色**」，并支持 `~/.gemini/config/hakiaura/models.jsonc` 自定义覆盖。
-- **精致正文画布、阅读流与外侧伴读双头像**：`36px` 建筑细网格、顶边 `1px` 玻璃细高光、无缝 Alpha 通道滚动羽化、5 态底边语义光晕与对话轻粒子；品牌光脊用户发言卡搭配 `34px` 柔方外侧双头像（主人暖金四角星徽章 + 哈基米 Sticky 伴读，随 Neon / Carbon / Hydrogen / 思考 / 报错自动换脸，支持 `~/.gemini/config/hakiaura/avatars/` 热加载覆盖）；内置 `CSS.highlights` 流式文字水墨淡入、上滚阅读锁、长代码块防跳折叠、单波浪线 `~` 误删修复、未发送草稿持久化、四区右键增强菜单与提问大纲（`Alt+↑/↓`）。
+- **精致正文画布、阅读流与外侧伴读双头像**：`36px` 建筑细网格、顶边 `1px` 玻璃细高光、无缝 Alpha 通道滚动羽化、5 态底边语义光晕与对话轻粒子；品牌光脊用户发言卡搭配 `34px` 柔方外侧双头像（主人暖金四角星徽章 + 哈基米 Sticky 伴读，随 Neon / Carbon / Hydrogen / 思考 / 报错自动换脸，支持 `.config/avatars.json` 映射槽位到 `.config/` 内图片，兼容 `~/.gemini/config/hakiaura/avatars/` 热加载覆盖）；内置 `CSS.highlights` 流式文字水墨淡入、上滚阅读锁、长代码块防跳折叠、单波浪线 `~` 误删修复、未发送草稿持久化、四区右键增强菜单与提问大纲（`Alt+↑/↓`）。
 - **不打扰的效率顺手件**：自动隐身的左上角主题渐变四角星与极简底栏、`Ctrl+B` 收起后边缘悬停呼出的可拖拽侧栏抽屉、**右上角通用插件钉选栏**（在 `... → Plugins` 子菜单里一键 `📌` 钉选任意右侧面板插件，默认预钉 `Git Tree`，点击顶栏图标零闪烁开关并高亮激活态）、思考取消按钮主题色流动光环、以及思考块自动展开（不抢你手动折叠的控制权）。
 - **克制纯净的输入栏与 18 态状态小宠**：将输入栏底栏完全还给 AGY 原生，保留无头被动配额监听（`30-quota-bridge.js`，零轮询）驱动 **18 态哈基米 V4.5 桌面小宠**（搭配 `18` 列元素周期表选模器、Swarm 迷你分身、切模吃醋原谅、额度补满小鱼干雨与低额度蔫耳叠加）；多屏失焦时自动降至 `0fps` 并保留最后一帧静态雾场，最小化隐藏时才归零释放显存与轮询。
 - **专属的新对话首页舞台 & 星标用量统计卡片**：WebGL2 飘雾字符水波（随主题切换实时重绘色盘）+ 带发光方块光标的终端打字机风趣语录（独立展示字体、零跳动占位、60 秒自动轮换，不介入 `typography.jsonc`）；轻点抬头呼吸四角星原位淡入磨砂统计卡片（**概览** 6 KPI + 26 周热力图 + 12 种哈基米小鱼干/冷幽默随机计量文案、**模型** 消耗分布、**模型配额** Gemini 翠绿 / Claude 焦糖锁色与 OKLCH 80/60/40/20% 丝滑渐变条；平时 0 扫描，点开才按需增量汇总）；点击空白处则浮出 3 款随机哈基米立绘与 5% 金辉 **SSR Q 版雙曜** 彩蛋。
-- **分区域中英混排引擎**：在 `typography.jsonc` 里把 UI、正文、Markdown 标题、代码块与右侧 Git Tree 拆开微调，支持按字重分族映射、中文视觉缩放和热重载。
+- **分区域中英混排引擎**：仓库内 `typography.jsonc` 提供默认规则，个人微调写到 `.config/typography.json`（已 gitignore）并与默认配置深度合并；可把 UI、正文、Markdown 标题、代码块与右侧 Git Tree 拆开调整，支持按字重分族映射、中文视觉缩放和热重载。
 
 ---
 
@@ -137,10 +137,12 @@ WebGL2 飘雾字符水波场搭配独立展示字体的终端打字机名言抬�
   - `assets/`：插件图标（`logo.svg`）、外侧伴读多状态头像（`avatars/`）、顶栏内联 SVG 图标（`toolbar-icons/`）、猫耳异瞳哈基米 18 态模块化分件素材（`mascot/`）与首页立绘资源（`home/`）
   - `tools/mascot-pipeline/`：可复用的 V4/V4.5 模块化宠物构建（`build-mascot-v4.ps1`）与单文件打包（`pack-mascot-v4.mjs`）流水线
   - `docs/showcase/`：README 展示图与实机动态 WebP
-  - `typography.jsonc`：分区域中英混排规则
+  - `typography.jsonc`：分区域中英混排默认规则
+  - `.config/`：本机个人覆盖配置（已 gitignore，升级/发布保留）：`typography.json` 字体局部覆盖、`avatars.json` 头像槽位映射与 `avatars/` 图片
   - `sidecars/ui_tweaks/`：CDP 监听注入与双向桥接（`main.mjs`）、增量 Language Server 状态监控（`ls-monitor.mjs`，休眠 0 轮询）、按需增量用量汇总器（`usage-rollup.mjs`，基于 `conversation_summaries.db` + `transcript.jsonl`）、多主题编译引擎（`theme-engine.mjs`）、字体编译（`typography.mjs`）与主机退出看门狗
 
 ```bash
+node sidecars/ui_tweaks/main.mjs --init-config            # 在 .config/ 生成本地字体与头像覆盖模板
 node sidecars/ui_tweaks/main.mjs --once                   # 立即编译并注入所有窗口
 node sidecars/ui_tweaks/main.mjs --remove                 # 从窗口卸载全部样式与脚本
 node sidecars/ui_tweaks/main.mjs --list-themes            # 列出全部内置与用户主题预设

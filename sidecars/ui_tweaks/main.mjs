@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync, watch } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, watch, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   GIT_TREE_ZONE_DEFINITIONS,
   loadAllTypographyCss,
+  parseJsonc,
   ZONE_DEFINITIONS,
 } from './typography.mjs';
 
@@ -42,6 +43,10 @@ const THEMES_DIR = join(PLUGIN_ROOT, 'presets');
 const TOOLBAR_ICON_OVERRIDES_DIR = join(PLUGIN_ROOT, 'assets', 'toolbar-icons');
 const AVATARS_DIR = join(PLUGIN_ROOT, 'assets', 'avatars');
 const USER_AVATARS_DIR = join(USER_CONFIG_DIR, 'avatars');
+const LOCAL_CONFIG_DIR = join(PLUGIN_ROOT, '.config');
+const LOCAL_AVATARS_DIR = join(LOCAL_CONFIG_DIR, 'avatars');
+const LOCAL_TYPOGRAPHY_FILES = ['typography.json', 'typography.jsonc'];
+const LOCAL_AVATARS_FILES = ['avatars.json', 'avatars.jsonc'];
 const LEGACY_CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
 const LEGACY_JS_FILE = join(PLUGIN_ROOT, 'custom.js');
 const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
@@ -334,6 +339,22 @@ function resolveTypographyFile() {
   return null;
 }
 
+function resolveLocalConfigFile(names) {
+  for (const name of names) {
+    const full = join(LOCAL_CONFIG_DIR, name);
+    if (existsSync(full)) return full;
+  }
+  return null;
+}
+
+function resolveLocalTypographyFile() {
+  return resolveLocalConfigFile(LOCAL_TYPOGRAPHY_FILES);
+}
+
+function resolveLocalAvatarsFile() {
+  return resolveLocalConfigFile(LOCAL_AVATARS_FILES);
+}
+
 function isPathInsideDir(parentDir, childPath) {
   const normParent = process.platform === 'win32' ? parentDir.toLowerCase() : parentDir;
   const normChild = process.platform === 'win32' ? childPath.toLowerCase() : childPath;
@@ -607,10 +628,66 @@ const AVATAR_SLOT_STEMS = {
   gemini: ['hakimi-gemini', 'agent-gemini'],
 };
 
+function loadAvatarOverrides() {
+  const filePath = resolveLocalAvatarsFile();
+  if (!filePath) return {};
+  let config;
+  try {
+    const raw = readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+    config = parseJsonc(raw);
+  } catch (err) {
+    console.warn(`[${PLUGIN_NAME}] failed to parse avatar override ${filePath}: ${err?.message || err}`);
+    return {};
+  }
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    console.warn(`[${PLUGIN_NAME}] avatar override ${filePath} must be a JSON object`);
+    return {};
+  }
+  let realConfigRoot;
+  try {
+    realConfigRoot = realpathSync(LOCAL_CONFIG_DIR);
+  } catch {
+    return {};
+  }
+  const overrides = {};
+  for (const [slot, rawValue] of Object.entries(config)) {
+    if (slot.startsWith('_') || slot.startsWith('$')) continue;
+    if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slot)) {
+      console.warn(`[${PLUGIN_NAME}] unknown avatar slot "${slot}" in ${filePath}`);
+      continue;
+    }
+    if (rawValue === null) {
+      overrides[slot] = null;
+      continue;
+    }
+    if (typeof rawValue !== 'string' || !rawValue.trim()) {
+      console.warn(`[${PLUGIN_NAME}] avatar slot "${slot}" must be a file path or null`);
+      continue;
+    }
+    const candidatePath = resolve(realConfigRoot, rawValue.trim());
+    if (!isPathInsideDir(realConfigRoot, candidatePath)) {
+      console.warn(`[${PLUGIN_NAME}] avatar slot "${slot}" path must stay inside .config/: ${rawValue}`);
+      continue;
+    }
+    const uri = readAvatarFileDataUri(realConfigRoot, candidatePath);
+    if (!uri) {
+      console.warn(`[${PLUGIN_NAME}] avatar slot "${slot}" image not found or unsupported: ${rawValue}`);
+      continue;
+    }
+    overrides[slot] = uri;
+  }
+  return overrides;
+}
+
 function collectAvatarAssets() {
   const dirs = [USER_AVATARS_DIR, AVATARS_DIR];
+  const overrides = loadAvatarOverrides();
   const result = {};
   for (const [slot, stems] of Object.entries(AVATAR_SLOT_STEMS)) {
+    if (Object.prototype.hasOwnProperty.call(overrides, slot)) {
+      if (overrides[slot]) result[slot] = overrides[slot];
+      continue;
+    }
     let found = '';
     for (const dir of dirs) {
       found = findAvatarInDir(dir, stems);
@@ -624,7 +701,7 @@ function collectAvatarAssets() {
 function readAllTypographyCss(fallback = { hostCss: '', gitTreeCss: '' }) {
   const filePath = resolveTypographyFile();
   if (!filePath) return { hostCss: '', gitTreeCss: '' };
-  const res = loadAllTypographyCss(filePath);
+  const res = loadAllTypographyCss(filePath, resolveLocalTypographyFile());
   if (res.ok) return { hostCss: res.hostCss, gitTreeCss: res.gitTreeCss };
   return fallback;
 }
@@ -1223,13 +1300,42 @@ function buildInspectFontsExpression(definitions = ZONE_DEFINITIONS) {
   })()`;
 }
 
+function runInitConfigCli() {
+  mkdirSync(LOCAL_CONFIG_DIR, { recursive: true });
+  const typographyPath = join(LOCAL_CONFIG_DIR, 'typography.json');
+  const avatarsPath = join(LOCAL_CONFIG_DIR, 'avatars.json');
+  const wrote = [];
+  if (!existsSync(typographyPath)) {
+    const starter = {
+      families: {},
+      zones: {},
+    };
+    writeFileSync(typographyPath, `${JSON.stringify(starter, null, 2)}\n`, 'utf8');
+    wrote.push(typographyPath);
+  }
+  if (!existsSync(avatarsPath)) {
+    const starter = {
+      _comment: 'Map avatar slots (user, hakimi, happy, thinking, error, neon, carbon, helium, hydrogen, argon, opus, sonnet, haiku, gemini) to image paths relative to .config/ (e.g. "user": "avatars/me.png"). Use null to hide a slot. Keys starting with _ are ignored.',
+    };
+    writeFileSync(avatarsPath, `${JSON.stringify(starter, null, 2)}\n`, 'utf8');
+    wrote.push(avatarsPath);
+  }
+  if (wrote.length === 0) {
+    console.log(`[${PLUGIN_NAME}] Local config already exists in ${LOCAL_CONFIG_DIR}`);
+  } else {
+    for (const file of wrote) console.log(`[${PLUGIN_NAME}] Created ${file}`);
+  }
+  process.exit(0);
+}
+
 function runPrintCssCli() {
   const filePath = resolveTypographyFile();
   if (!filePath) {
     console.error(`[${PLUGIN_NAME}] No typography.jsonc or typography.json found in ${PLUGIN_ROOT}`);
     process.exit(1);
   }
-  const res = loadAllTypographyCss(filePath);
+  const overridePath = resolveLocalTypographyFile();
+  const res = loadAllTypographyCss(filePath, overridePath);
   if (!res.ok) {
     console.error(`[${PLUGIN_NAME}] Typography compile failed: ${res.error}`);
     process.exit(1);
@@ -1981,12 +2087,40 @@ function startDaemon() {
   const isAvatarFile = (name) => AVATAR_EXTS.some((ext) => name.toLowerCase().endsWith(ext));
   addDirWatcher(AVATARS_DIR, isAvatarFile);
   addDirWatcher(USER_AVATARS_DIR, isAvatarFile);
-  const rootWatchTargets = [...TYPOGRAPHY_FILES, basename(LEGACY_CSS_FILE), basename(LEGACY_JS_FILE)];
-  addDirWatcher(PLUGIN_ROOT, (name) =>
-    rootWatchTargets.some((targetBase) =>
-      process.platform === 'win32' ? name.toLowerCase() === targetBase.toLowerCase() : name === targetBase,
-    ),
+  const localConfigWatchFiles = new Set(
+    [...LOCAL_TYPOGRAPHY_FILES, ...LOCAL_AVATARS_FILES].map((name) => name.toLowerCase()),
   );
+  let localConfigDirWatched = false;
+  let localAvatarsDirWatched = false;
+  const ensureLocalConfigWatchers = () => {
+    if (!localConfigDirWatched && existsSync(LOCAL_CONFIG_DIR)) {
+      localConfigDirWatched = true;
+      addDirWatcher(LOCAL_CONFIG_DIR, (name) => {
+        const lower = name.toLowerCase();
+        if (lower === 'avatars') {
+          ensureLocalConfigWatchers();
+          return true;
+        }
+        return localConfigWatchFiles.has(lower);
+      });
+    }
+    if (!localAvatarsDirWatched && existsSync(LOCAL_AVATARS_DIR)) {
+      localAvatarsDirWatched = true;
+      addDirWatcher(LOCAL_AVATARS_DIR, isAvatarFile);
+    }
+  };
+  ensureLocalConfigWatchers();
+  const rootWatchTargets = [...TYPOGRAPHY_FILES, basename(LEGACY_CSS_FILE), basename(LEGACY_JS_FILE)];
+  addDirWatcher(PLUGIN_ROOT, (name) => {
+    const lower = name.toLowerCase();
+    if (lower === '.config') {
+      ensureLocalConfigWatchers();
+      return true;
+    }
+    return rootWatchTargets.some((targetBase) =>
+      process.platform === 'win32' ? lower === targetBase.toLowerCase() : name === targetBase,
+    );
+  });
 
   const hasInjectedHost = () => {
     for (const entry of sessions.values()) {
@@ -2065,7 +2199,9 @@ function startDaemon() {
   void poll().finally(() => scheduleNextPoll());
 }
 
-if (process.argv.includes('--print-css')) {
+if (process.argv.includes('--init-config')) {
+  runInitConfigCli();
+} else if (process.argv.includes('--print-css')) {
   runPrintCssCli();
 } else if (process.argv.includes('--list-themes')) {
   runListThemesCli();
