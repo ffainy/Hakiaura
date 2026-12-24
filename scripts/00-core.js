@@ -19,11 +19,20 @@
   const quotaEventListeners = [];
   const usageStatsListeners = [];
   const quotaSummaryListeners = [];
+  const localConfigListeners = [];
+  const systemFontsListeners = [];
+  const updateCheckListeners = [];
   const prefListeners = new Map();
 
   let lsState = null;
   let usageStatsState = null;
   let quotaSummaryState = null;
+  let localConfigState =
+    globalThis.__hakiauraLocalConfig && typeof globalThis.__hakiauraLocalConfig === 'object'
+      ? globalThis.__hakiauraLocalConfig
+      : null;
+  let systemFontsState = null;
+  let updateCheckState = null;
   let lastPresenceSig = '';
 
   let started = false;
@@ -641,6 +650,116 @@
 
   const reloadThemes = () => sendBridge({ action: 'reloadThemes' });
 
+  const getLocalConfig = () => localConfigState;
+
+  const onLocalConfigUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    localConfigListeners.push(cb);
+    return () => {
+      const idx = localConfigListeners.indexOf(cb);
+      if (idx >= 0) localConfigListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveLocalConfig = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    localConfigState = payload;
+    for (let i = 0; i < localConfigListeners.length; i += 1) {
+      try {
+        localConfigListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] local config listener error:', err);
+      }
+    }
+  };
+
+  const requestLocalConfig = () => sendBridge({ action: 'getLocalConfig' });
+
+  const getSystemFonts = () => systemFontsState;
+
+  const onSystemFontsUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    systemFontsListeners.push(cb);
+    return () => {
+      const idx = systemFontsListeners.indexOf(cb);
+      if (idx >= 0) systemFontsListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveSystemFonts = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    systemFontsState = payload;
+    for (let i = 0; i < systemFontsListeners.length; i += 1) {
+      try {
+        systemFontsListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] system fonts listener error:', err);
+      }
+    }
+  };
+
+  const requestSystemFonts = (force = false) =>
+    sendBridge({ action: 'getSystemFonts', force: Boolean(force) });
+
+  const exportLocalConfig = () => sendBridge({ action: 'exportLocalConfig' });
+
+  const importLocalConfig = (data) => {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    return sendBridge({ action: 'importLocalConfig', data });
+  };
+
+  const clearLocalOverrides = (scope = 'all') => {
+    const normalized = String(scope || 'all').trim().toLowerCase();
+    if (normalized !== 'all' && normalized !== 'typography' && normalized !== 'avatars') return false;
+    return sendBridge({ action: 'clearLocalOverrides', scope: normalized });
+  };
+
+  const getUpdateCheck = () => updateCheckState;
+
+  const onUpdateCheckUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    updateCheckListeners.push(cb);
+    return () => {
+      const idx = updateCheckListeners.indexOf(cb);
+      if (idx >= 0) updateCheckListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveUpdateCheck = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    updateCheckState = payload;
+    for (let i = 0; i < updateCheckListeners.length; i += 1) {
+      try {
+        updateCheckListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] update check listener error:', err);
+      }
+    }
+  };
+
+  const requestUpdateCheck = () => sendBridge({ action: 'checkForUpdates' });
+
+  const setTypographyOverride = (override) => {
+    if (!override || typeof override !== 'object' || Array.isArray(override)) return false;
+    return sendBridge({ action: 'setTypographyOverride', override });
+  };
+
+  const setAvatarSlot = (slot, mode, path = '') => {
+    const action = String(mode || '').trim();
+    if (!slot || (action !== 'reset' && action !== 'hide' && action !== 'path')) return false;
+    return sendBridge({ action: 'setAvatarSlot', slot: String(slot), mode: action, path: String(path || '') });
+  };
+
+  const uploadAvatar = (slot, file) => {
+    if (!slot || !file || typeof file.fileName !== 'string' || typeof file.dataBase64 !== 'string') return false;
+    return sendBridge({
+      action: 'uploadAvatar',
+      slot: String(slot),
+      fileName: file.fileName,
+      dataBase64: file.dataBase64,
+    });
+  };
+
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   const resolveActiveCascadeId = () => {
@@ -991,6 +1110,24 @@
     setTheme,
     setModelColorMode,
     reloadThemes,
+    getLocalConfig,
+    onLocalConfigUpdate,
+    receiveLocalConfig,
+    requestLocalConfig,
+    getSystemFonts,
+    onSystemFontsUpdate,
+    receiveSystemFonts,
+    requestSystemFonts,
+    exportLocalConfig,
+    importLocalConfig,
+    clearLocalOverrides,
+    getUpdateCheck,
+    onUpdateCheckUpdate,
+    receiveUpdateCheck,
+    requestUpdateCheck,
+    setTypographyOverride,
+    setAvatarSlot,
+    uploadAvatar,
     onThemeChange,
     notifyThemeUpdated,
     registerSettingsController,
@@ -1053,9 +1190,15 @@
     quotaEventListeners.length = 0;
     usageStatsListeners.length = 0;
     quotaSummaryListeners.length = 0;
+    localConfigListeners.length = 0;
+    systemFontsListeners.length = 0;
+    updateCheckListeners.length = 0;
     lsState = null;
     usageStatsState = null;
     quotaSummaryState = null;
+    localConfigState = null;
+    systemFontsState = null;
+    updateCheckState = null;
     lastPresenceSig = '';
     prefListeners.clear();
     settingsController = null;
@@ -1073,6 +1216,7 @@
     delete globalThis.__hakiauraPluginIcons;
     delete globalThis.__hakiauraToolbarSvgs;
     delete globalThis.__hakiauraAvatars;
+    delete globalThis.__hakiauraLocalConfig;
     delete globalThis.__hakiauraLocaleBundles;
     delete globalThis.__hakiauraThemeState;
     delete globalThis.__hakiauraCleanup;

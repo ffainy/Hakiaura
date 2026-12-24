@@ -18,6 +18,7 @@
   "releaseAsset": "hakiaura.tar.gz",
   "preservePaths": [
     "typography.jsonc",
-    "assets/avatars"
+    "assets/avatars",
+    ".config"
   ]
 }

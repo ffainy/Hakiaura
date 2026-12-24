@@ -5,7 +5,9 @@
   // 用法说明：
   // 1. 保存本文件后，后台 sidecar 会在约 150ms 内自动编译并热重载到所有 AGY 窗口。
   // 2. 任何字段保持 null / "" 时都不会生成对应 CSS（完全继承原生或上级设置）。
-  // 3. 常用辅助命令（在插件根目录执行）：
+  // 3. 个人修改请写到 .config/typography.json（已 gitignore）：只需写要覆盖的字段，
+  //    会与本文档深度合并并热重载；运行 --init-config 可生成模板。
+  // 4. 常用辅助命令（在插件根目录执行）：
   //    - node sidecars/ui_tweaks/main.mjs --print-css      预览当前编译出的 CSS
   //    - node sidecars/ui_tweaks/main.mjs --inspect-fonts  查看各区域命中数量与当前生效字体
   //

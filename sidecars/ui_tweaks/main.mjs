@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync, watch } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, watch, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
@@ -6,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import {
   GIT_TREE_ZONE_DEFINITIONS,
   loadAllTypographyCss,
+  mergeTypographyConfig,
+  parseJsonc,
   ZONE_DEFINITIONS,
 } from './typography.mjs';
 
@@ -42,6 +45,10 @@ const THEMES_DIR = join(PLUGIN_ROOT, 'presets');
 const TOOLBAR_ICON_OVERRIDES_DIR = join(PLUGIN_ROOT, 'assets', 'toolbar-icons');
 const AVATARS_DIR = join(PLUGIN_ROOT, 'assets', 'avatars');
 const USER_AVATARS_DIR = join(USER_CONFIG_DIR, 'avatars');
+const LOCAL_CONFIG_DIR = join(PLUGIN_ROOT, '.config');
+const LOCAL_AVATARS_DIR = join(LOCAL_CONFIG_DIR, 'avatars');
+const LOCAL_TYPOGRAPHY_FILES = ['typography.json', 'typography.jsonc'];
+const LOCAL_AVATARS_FILES = ['avatars.json', 'avatars.jsonc'];
 const LEGACY_CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
 const LEGACY_JS_FILE = join(PLUGIN_ROOT, 'custom.js');
 const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
@@ -70,6 +77,10 @@ const USER_PLUGINS_DIR = join(homedir(), '.gemini', 'config', 'plugins');
 const BUILTIN_PLUGINS_DIR = join(homedir(), '.gemini', 'antigravity', 'builtin', 'plugins');
 const PLUGIN_ICON_MAX_BYTES = 64 * 1024;
 const AVATAR_IMAGE_MAX_BYTES = 1536 * 1024;
+const LOCAL_CONFIG_MAX_BYTES = 256 * 1024;
+const SYSTEM_FONTS_CACHE_VERSION = 1;
+const SYSTEM_FONTS_CACHE_FILE = join(LOCAL_CONFIG_DIR, 'fonts-cache.json');
+const SYSTEM_FONTS_TIMEOUT_MS = 15000;
 const TOOLBAR_SVG_REL_PATH = 'assets/toolbar-icon.svg';
 const TOOLBAR_SVG_MAX_BYTES = 16 * 1024;
 const UNSAFE_SVG_RE = /<\s*(?:script|foreignObject|iframe|object|embed|style)\b|\bon[a-z]+\s*=|javascript:|data:|expression\s*\(|url\s*\(|@import|xlink:href\s*=\s*["']?\s*https?:|href\s*=\s*["']?\s*https?:/i;
@@ -82,6 +93,10 @@ const PLUGIN_ICON_MIME_BY_EXT = {
   '.ico': 'image/x-icon',
 };
 const AVATAR_EXTS = ['.webp', '.png', '.jpg', '.jpeg', '.gif', '.svg'];
+const AVATAR_MIME_BY_EXT = {
+  ...PLUGIN_ICON_MIME_BY_EXT,
+  '.svg': 'image/svg+xml',
+};
 
 function httpGet(host, port, reqPath, timeoutMs = 2000) {
   return new Promise((resolvePromise, reject) => {
@@ -334,6 +349,22 @@ function resolveTypographyFile() {
   return null;
 }
 
+function resolveLocalConfigFile(names) {
+  for (const name of names) {
+    const full = join(LOCAL_CONFIG_DIR, name);
+    if (existsSync(full)) return full;
+  }
+  return null;
+}
+
+function resolveLocalTypographyFile() {
+  return resolveLocalConfigFile(LOCAL_TYPOGRAPHY_FILES);
+}
+
+function resolveLocalAvatarsFile() {
+  return resolveLocalConfigFile(LOCAL_AVATARS_FILES);
+}
+
 function isPathInsideDir(parentDir, childPath) {
   const normParent = process.platform === 'win32' ? parentDir.toLowerCase() : parentDir;
   const normChild = process.platform === 'win32' ? childPath.toLowerCase() : childPath;
@@ -531,7 +562,7 @@ function collectPluginToolbarAssets() {
     }
   }
   Object.assign(toolbarSvgs, collectOverrideToolbarSvgs());
-  return { logoIcons, toolbarSvgs, avatars: collectAvatarAssets() };
+  return { logoIcons, toolbarSvgs, avatars: collectAvatarAssets(), localConfig: collectLocalConfigSnapshot() };
 }
 
 function readAvatarFileDataUri(realRootDir, candidatePath) {
@@ -607,10 +638,66 @@ const AVATAR_SLOT_STEMS = {
   gemini: ['hakimi-gemini', 'agent-gemini'],
 };
 
+function loadAvatarOverrides() {
+  const filePath = resolveLocalAvatarsFile();
+  if (!filePath) return {};
+  let config;
+  try {
+    const raw = readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+    config = parseJsonc(raw);
+  } catch (err) {
+    console.warn(`[${PLUGIN_NAME}] failed to parse avatar override ${filePath}: ${err?.message || err}`);
+    return {};
+  }
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    console.warn(`[${PLUGIN_NAME}] avatar override ${filePath} must be a JSON object`);
+    return {};
+  }
+  let realConfigRoot;
+  try {
+    realConfigRoot = realpathSync(LOCAL_CONFIG_DIR);
+  } catch {
+    return {};
+  }
+  const overrides = {};
+  for (const [slot, rawValue] of Object.entries(config)) {
+    if (slot.startsWith('_') || slot.startsWith('$')) continue;
+    if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slot)) {
+      console.warn(`[${PLUGIN_NAME}] unknown avatar slot "${slot}" in ${filePath}`);
+      continue;
+    }
+    if (rawValue === null) {
+      overrides[slot] = null;
+      continue;
+    }
+    if (typeof rawValue !== 'string' || !rawValue.trim()) {
+      console.warn(`[${PLUGIN_NAME}] avatar slot "${slot}" must be a file path or null`);
+      continue;
+    }
+    const candidatePath = resolve(realConfigRoot, rawValue.trim());
+    if (!isPathInsideDir(realConfigRoot, candidatePath)) {
+      console.warn(`[${PLUGIN_NAME}] avatar slot "${slot}" path must stay inside .config/: ${rawValue}`);
+      continue;
+    }
+    const uri = readAvatarFileDataUri(realConfigRoot, candidatePath);
+    if (!uri) {
+      console.warn(`[${PLUGIN_NAME}] avatar slot "${slot}" image not found or unsupported: ${rawValue}`);
+      continue;
+    }
+    overrides[slot] = uri;
+  }
+  return overrides;
+}
+
 function collectAvatarAssets() {
   const dirs = [USER_AVATARS_DIR, AVATARS_DIR];
+  const overrides = loadAvatarOverrides();
   const result = {};
   for (const [slot, stems] of Object.entries(AVATAR_SLOT_STEMS)) {
+    if (Object.prototype.hasOwnProperty.call(overrides, slot)) {
+      if (overrides[slot]) result[slot] = overrides[slot];
+      continue;
+    }
     let found = '';
     for (const dir of dirs) {
       found = findAvatarInDir(dir, stems);
@@ -621,10 +708,664 @@ function collectAvatarAssets() {
   return result;
 }
 
+function readLocalJsonObject(filePath) {
+  if (!filePath || !existsSync(filePath)) return { ok: true, data: {} };
+  try {
+    const raw = readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+    const data = parseJsonc(raw);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return { ok: false, error: 'Config must be a JSON object', data: {} };
+    }
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: err?.message || String(err), data: {} };
+  }
+}
+
+function writeLocalFileAtomic(filePath, content) {
+  mkdirSync(dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(tmpPath, content, typeof content === 'string' ? 'utf8' : undefined);
+  try {
+    renameSync(tmpPath, filePath);
+  } catch {
+    writeFileSync(filePath, content, typeof content === 'string' ? 'utf8' : undefined);
+    try {
+      unlinkSync(tmpPath);
+    } catch {}
+  }
+}
+
+function writeLocalJsonFile(filePath, data) {
+  writeLocalFileAtomic(filePath, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+function execFontCommand(command, args) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    execFile(
+      command,
+      args,
+      {
+        timeout: SYSTEM_FONTS_TIMEOUT_MS,
+        maxBuffer: 8 * 1024 * 1024,
+        encoding: 'utf8',
+        windowsHide: true,
+      },
+      (err, stdout, stderr) => {
+        if (err) {
+          if (stderr) err.stderr = String(stderr);
+          rejectPromise(err);
+          return;
+        }
+        resolvePromise(String(stdout || ''));
+      },
+    );
+  });
+}
+
+function normalizeFontNames(list) {
+  const seen = new Set();
+  const fonts = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const name = String(raw ?? '').replace(/\0/g, '').trim();
+    if (!name || name.length > 200) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    fonts.push(name);
+  }
+  fonts.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  return fonts;
+}
+
+function extractMacSystemFontNames(payload) {
+  const names = [];
+  const visit = (node) => {
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    for (const key of ['family', 'typeface_family']) {
+      if (typeof node[key] === 'string') names.push(node[key]);
+    }
+    if (typeof node._name === 'string' && !node._name.includes('/') && !/\.[a-z0-9]{2,5}$/i.test(node._name)) {
+      names.push(node._name);
+    }
+    for (const value of Object.values(node)) {
+      if (value && typeof value === 'object') visit(value);
+    }
+  };
+  visit(payload);
+  return names;
+}
+
+async function enumerateSystemFonts() {
+  if (process.platform === 'win32') {
+    const script = [
+      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;',
+      'Add-Type -AssemblyName System.Drawing;',
+      '(New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }',
+    ].join(' ');
+    const encoded = Buffer.from(script, 'utf16le').toString('base64');
+    const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded];
+    let stdout;
+    try {
+      stdout = await execFontCommand('powershell.exe', args);
+    } catch (err) {
+      if (err?.code === 'ENOENT') stdout = await execFontCommand('pwsh.exe', args);
+      else throw err;
+    }
+    return normalizeFontNames(stdout.split(/\r?\n/));
+  }
+  if (process.platform === 'darwin') {
+    try {
+      const stdout = await execFontCommand('system_profiler', ['SPFontsDataType', '-json']);
+      const parsed = JSON.parse(stdout);
+      const names = normalizeFontNames(extractMacSystemFontNames(parsed));
+      if (names.length > 0) return names;
+    } catch {}
+    const stdout = await execFontCommand('fc-list', [':', 'family']);
+    const names = [];
+    for (const line of stdout.split(/\r?\n/)) {
+      const cleaned = line.split(':')[0];
+      for (const part of cleaned.split(',')) names.push(part);
+    }
+    return normalizeFontNames(names);
+  }
+  const stdout = await execFontCommand('fc-list', ['--format=%{family}\n']);
+  const names = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    for (const part of line.split(',')) names.push(part);
+  }
+  return normalizeFontNames(names);
+}
+
+function readSystemFontsCache() {
+  const res = readLocalJsonObject(SYSTEM_FONTS_CACHE_FILE);
+  if (!res.ok) return null;
+  const data = res.data;
+  if (!data || data.version !== SYSTEM_FONTS_CACHE_VERSION || data.platform !== process.platform) return null;
+  if (!Array.isArray(data.fonts)) return null;
+  const fonts = normalizeFontNames(data.fonts);
+  if (fonts.length === 0) return null;
+  return {
+    ok: true,
+    fonts,
+    platform: data.platform,
+    updatedAt: Number(data.updatedAt) || 0,
+    cached: true,
+  };
+}
+
+let systemFontsInFlight = null;
+
+async function collectSystemFonts(force = false) {
+  if (!force) {
+    const cached = readSystemFontsCache();
+    if (cached) return cached;
+  }
+  if (!force && systemFontsInFlight) return systemFontsInFlight;
+  const task = (async () => {
+    try {
+      const fonts = await enumerateSystemFonts();
+      if (fonts.length === 0) throw new Error('No installed fonts were returned by the system query');
+      const updatedAt = Date.now();
+      try {
+        writeLocalJsonFile(SYSTEM_FONTS_CACHE_FILE, {
+          version: SYSTEM_FONTS_CACHE_VERSION,
+          platform: process.platform,
+          fonts,
+          updatedAt,
+        });
+      } catch {}
+      return { ok: true, fonts, platform: process.platform, updatedAt, cached: false };
+    } catch (err) {
+      const cached = readSystemFontsCache();
+      if (cached) return { ...cached, warning: err?.message || String(err) };
+      return { ok: false, fonts: [], platform: process.platform, error: err?.message || String(err) };
+    }
+  })();
+  systemFontsInFlight = task;
+  try {
+    return await task;
+  } finally {
+    if (systemFontsInFlight === task) systemFontsInFlight = null;
+  }
+}
+
+function collectLocalConfigSnapshot() {
+  const basePath = resolveTypographyFile();
+  const typoOverridePath = resolveLocalTypographyFile();
+  const avatarOverridePath = resolveLocalAvatarsFile();
+  const baseRes = basePath ? readLocalJsonObject(basePath) : { ok: true, data: {} };
+  const overrideRes = readLocalJsonObject(typoOverridePath);
+  const typographyBase = baseRes.data;
+  const typographyOverride = overrideRes.data;
+  const errors = [];
+  if (!baseRes.ok) errors.push(`base typography: ${baseRes.error}`);
+  if (!overrideRes.ok) errors.push(`typography override: ${overrideRes.error}`);
+  const typographyEffective = overrideRes.ok
+    ? mergeTypographyConfig(typographyBase, typographyOverride)
+    : typographyBase;
+  const avatarRes = readLocalJsonObject(avatarOverridePath);
+  if (!avatarRes.ok) errors.push(`avatar override: ${avatarRes.error}`);
+  const avatarOverridePaths = {};
+  const rawAvatar = avatarRes.data || {};
+  for (const slot of Object.keys(AVATAR_SLOT_STEMS)) {
+    if (!Object.prototype.hasOwnProperty.call(rawAvatar, slot)) continue;
+    const value = rawAvatar[slot];
+    if (value === null) avatarOverridePaths[slot] = null;
+    else if (typeof value === 'string' && value.trim()) avatarOverridePaths[slot] = value.trim();
+  }
+  let version = '';
+  try {
+    version = String(JSON.parse(readFileSync(join(PLUGIN_ROOT, 'plugin.json'), 'utf8').replace(/^\uFEFF/, '')).version || '');
+  } catch {}
+  return {
+    configDir: LOCAL_CONFIG_DIR,
+    pluginRoot: PLUGIN_ROOT,
+    version,
+    typographyFile: `.config/${basename(typoOverridePath || LOCAL_TYPOGRAPHY_FILES[0])}`,
+    avatarFile: `.config/${basename(avatarOverridePath || LOCAL_AVATARS_FILES[0])}`,
+    typographyBase,
+    typographyOverride,
+    typographyEffective,
+    avatarOverridePaths,
+    avatarSlots: Object.keys(AVATAR_SLOT_STEMS),
+    error: errors.length > 0 ? errors.join('; ') : undefined,
+  };
+}
+
+function writeAvatarOverrideMutation(mutator) {
+  const filePath = resolveLocalAvatarsFile() || join(LOCAL_CONFIG_DIR, LOCAL_AVATARS_FILES[0]);
+  const current = readLocalJsonObject(filePath);
+  if (!current.ok) throw new Error(`Failed to read ${filePath}: ${current.error}`);
+  const data = { ...current.data };
+  mutator(data);
+  writeLocalJsonFile(filePath, data);
+  return filePath;
+}
+
+function applyAvatarSlotUpdate({ slot, mode, path }) {
+  const slotName = String(slot || '').trim();
+  if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slotName)) {
+    throw new Error(`Unknown avatar slot: ${slotName || '(empty)'}`);
+  }
+  if (mode !== 'reset' && mode !== 'hide' && mode !== 'path') {
+    throw new Error(`Unsupported avatar mode: ${mode}`);
+  }
+  return writeAvatarOverrideMutation((data) => {
+    if (mode === 'reset') {
+      delete data[slotName];
+      return;
+    }
+    if (mode === 'hide') {
+      data[slotName] = null;
+      return;
+    }
+    const rawPath = String(path || '').trim();
+    if (!rawPath) throw new Error('Avatar path is required');
+    mkdirSync(LOCAL_CONFIG_DIR, { recursive: true });
+    const realConfigRoot = realpathSync(LOCAL_CONFIG_DIR);
+    const candidatePath = resolve(realConfigRoot, rawPath);
+    if (!isPathInsideDir(realConfigRoot, candidatePath)) {
+      throw new Error('Avatar path must stay inside .config/');
+    }
+    const uri = readAvatarFileDataUri(realConfigRoot, candidatePath);
+    if (!uri) throw new Error(`Avatar image not found or unsupported: ${rawPath}`);
+    data[slotName] = rawPath;
+  });
+}
+
+function decodeAvatarImage(ext, dataBase64) {
+  if (!AVATAR_EXTS.includes(ext)) {
+    throw new Error(`Unsupported avatar image type: ${ext || '(none)'}`);
+  }
+  if (typeof dataBase64 !== 'string' || !dataBase64.trim()) {
+    throw new Error('Avatar image data is required');
+  }
+  const b64 = dataBase64.replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+  if (!b64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+    throw new Error('Invalid avatar image data');
+  }
+  const buffer = Buffer.from(b64, 'base64');
+  if (buffer.length <= 0) throw new Error('Avatar image is empty');
+  if (buffer.length > AVATAR_IMAGE_MAX_BYTES) {
+    throw new Error(`Avatar image exceeds ${Math.round(AVATAR_IMAGE_MAX_BYTES / 1024)}KB limit`);
+  }
+  if (ext !== '.svg') return buffer;
+  const svgText = buffer.toString('utf8')
+    .replace(/^\uFEFF/, '')
+    .replace(/<\?xml[\s\S]*?\?>/gi, '')
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+    .trim();
+  if (!svgText || !/^<svg\b[\s\S]*<\/svg>$/i.test(svgText) || UNSAFE_SVG_RE.test(svgText)) {
+    throw new Error('Unsafe or invalid SVG image');
+  }
+  return svgText;
+}
+
+function saveUploadedAvatar({ slot, fileName, dataBase64 }) {
+  const slotName = String(slot || '').trim();
+  if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slotName)) {
+    throw new Error(`Unknown avatar slot: ${slotName || '(empty)'}`);
+  }
+  const ext = extname(String(fileName || '')).toLowerCase();
+  if (!AVATAR_EXTS.includes(ext)) {
+    throw new Error(`Unsupported avatar image type: ${ext || '(none)'}`);
+  }
+  const content = decodeAvatarImage(ext, dataBase64);
+  mkdirSync(LOCAL_AVATARS_DIR, { recursive: true });
+  const targetName = `${slotName}${ext}`;
+  writeLocalFileAtomic(join(LOCAL_AVATARS_DIR, targetName), content);
+  const relativePath = `avatars/${targetName}`;
+  writeAvatarOverrideMutation((data) => {
+    data[slotName] = relativePath;
+  });
+  return relativePath;
+}
+
+function collectExportAvatarFiles(avatarOverrides) {
+  const files = {};
+  if (!existsSync(LOCAL_CONFIG_DIR)) return files;
+  let realConfigRoot;
+  try {
+    realConfigRoot = realpathSync(LOCAL_CONFIG_DIR);
+  } catch {
+    return files;
+  }
+  const seen = new Set();
+  for (const rawPath of Object.values(avatarOverrides)) {
+    if (typeof rawPath !== 'string' || !rawPath.trim()) continue;
+    const normalized = rawPath.trim().replace(/\\/g, '/');
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    const candidatePath = resolve(realConfigRoot, normalized);
+    if (!isPathInsideDir(realConfigRoot, candidatePath)) continue;
+    const ext = extname(candidatePath).toLowerCase();
+    const mime = AVATAR_MIME_BY_EXT[ext];
+    if (!mime) continue;
+    const dataUri = readAvatarFileDataUri(realConfigRoot, candidatePath);
+    if (!dataUri) continue;
+    try {
+      const st = statSync(candidatePath);
+      if (!st.isFile() || st.size <= 0 || st.size > AVATAR_IMAGE_MAX_BYTES) continue;
+      const buffer = readFileSync(candidatePath);
+      files[normalized] = { mime, dataBase64: buffer.toString('base64') };
+    } catch {}
+  }
+  return files;
+}
+
+function exportLocalConfigToFile() {
+  const snapshot = collectLocalConfigSnapshot();
+  const exportPayload = {
+    schema: 'hakiaura.local-config',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    typographyOverride: snapshot.typographyOverride || {},
+    avatarOverrides: { ...(snapshot.avatarOverridePaths || {}) },
+    avatarFiles: collectExportAvatarFiles(snapshot.avatarOverridePaths || {}),
+  };
+  const exportsDir = join(LOCAL_CONFIG_DIR, 'exports');
+  mkdirSync(exportsDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const filePath = join(exportsDir, `hakiaura-config-${stamp}.json`);
+  writeLocalJsonFile(filePath, exportPayload);
+  return {
+    filePath,
+    slotCount: Object.keys(exportPayload.avatarOverrides).length,
+    fileCount: Object.keys(exportPayload.avatarFiles).length,
+  };
+}
+
+function importLocalConfigData(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Config backup must be a JSON object');
+  }
+  if (data.schema && data.schema !== 'hakiaura.local-config') {
+    throw new Error(`Unsupported config schema: ${data.schema}`);
+  }
+  if (data.version !== undefined && !(Number(data.version) >= 1 && Number(data.version) <= 1)) {
+    throw new Error(`Unsupported config version: ${data.version}`);
+  }
+  const hasTypography = Object.prototype.hasOwnProperty.call(data, 'typographyOverride');
+  const hasAvatars = Object.prototype.hasOwnProperty.call(data, 'avatarOverrides');
+  if (!hasTypography && !hasAvatars) {
+    throw new Error('Config backup contains neither typographyOverride nor avatarOverrides');
+  }
+  const typographySerialized = hasTypography ? sanitizeTypographyOverride(data.typographyOverride || {}) : null;
+  const avatarOverrides = {};
+  const pendingWrites = [];
+  if (hasAvatars) {
+    if (!data.avatarOverrides || typeof data.avatarOverrides !== 'object' || Array.isArray(data.avatarOverrides)) {
+      throw new Error('avatarOverrides must be an object');
+    }
+    const files = data.avatarFiles && typeof data.avatarFiles === 'object' && !Array.isArray(data.avatarFiles)
+      ? data.avatarFiles
+      : {};
+    const normalizedFiles = new Map();
+    for (const [fileKey, entry] of Object.entries(files)) {
+      const key = String(fileKey || '').replace(/\\/g, '/');
+      normalizedFiles.set(key, entry);
+    }
+    const seenTargets = new Set();
+    for (const [slot, value] of Object.entries(data.avatarOverrides)) {
+      if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slot)) {
+        throw new Error(`Unknown avatar slot in backup: ${slot}`);
+      }
+      if (value === null) {
+        avatarOverrides[slot] = null;
+        continue;
+      }
+      if (typeof value !== 'string' || !value.trim()) {
+        throw new Error(`Invalid avatar path for slot: ${slot}`);
+      }
+      const normalized = value.trim().replace(/\\/g, '/');
+      const candidatePath = resolve(LOCAL_CONFIG_DIR, normalized);
+      if (!isPathInsideDir(LOCAL_CONFIG_DIR, candidatePath)) {
+        throw new Error(`Avatar path must stay inside .config/: ${normalized}`);
+      }
+      const ext = extname(normalized).toLowerCase();
+      if (!AVATAR_EXTS.includes(ext)) {
+        throw new Error(`Unsupported avatar image type in backup: ${ext || '(none)'}`);
+      }
+      const fileEntry = normalizedFiles.get(normalized);
+      if (!fileEntry || typeof fileEntry !== 'object' || typeof fileEntry.dataBase64 !== 'string') {
+        throw new Error(`Missing image data in backup for avatar: ${slot}`);
+      }
+      const content = decodeAvatarImage(ext, fileEntry.dataBase64);
+      if (!seenTargets.has(normalized)) {
+        seenTargets.add(normalized);
+        pendingWrites.push({ targetPath: candidatePath, content });
+      }
+      avatarOverrides[slot] = normalized;
+    }
+  }
+  for (const item of pendingWrites) {
+    const candidatePath = resolve(LOCAL_CONFIG_DIR, item.targetPath);
+    if (!isPathInsideDir(LOCAL_CONFIG_DIR, candidatePath)) {
+      throw new Error('Avatar path must stay inside .config/');
+    }
+    writeLocalFileAtomic(candidatePath, item.content);
+  }
+  if (hasAvatars) {
+    const avatarFile = resolveLocalAvatarsFile() || join(LOCAL_CONFIG_DIR, LOCAL_AVATARS_FILES[0]);
+    writeLocalJsonFile(avatarFile, avatarOverrides);
+  }
+  if (hasTypography) {
+    const typoFile = resolveLocalTypographyFile() || join(LOCAL_CONFIG_DIR, LOCAL_TYPOGRAPHY_FILES[0]);
+    writeLocalFileAtomic(typoFile, typographySerialized);
+  }
+  return { typographyImported: hasTypography, avatarsImported: hasAvatars };
+}
+
+function clearLocalOverrides(scope = 'all') {
+  const normalized = String(scope || 'all').trim().toLowerCase();
+  const targets = normalized === 'all' ? ['typography', 'avatars'] : [normalized];
+  for (const target of targets) {
+    if (target === 'typography') {
+      const filePath = resolveLocalTypographyFile() || join(LOCAL_CONFIG_DIR, LOCAL_TYPOGRAPHY_FILES[0]);
+      writeLocalFileAtomic(filePath, '{}\n');
+    } else if (target === 'avatars') {
+      const filePath = resolveLocalAvatarsFile() || join(LOCAL_CONFIG_DIR, LOCAL_AVATARS_FILES[0]);
+      writeLocalFileAtomic(filePath, '{}\n');
+    } else {
+      throw new Error(`Unsupported local override scope: ${target}`);
+    }
+  }
+}
+
+function readPluginManifestMeta() {
+  try {
+    const raw = readFileSync(join(PLUGIN_ROOT, 'plugin.json'), 'utf8').replace(/^\uFEFF/, '');
+    const data = JSON.parse(raw);
+    const repositoryUrl = String(data.repository || data.homepage || '').trim();
+    const match = repositoryUrl.match(/github\.com\/([^/]+)\/([^/?#]+?)(?:\.git)?\/?$/i);
+    return {
+      version: String(data.version || '').trim().replace(/^v/i, ''),
+      owner: match?.[1] || '',
+      repo: match?.[2] || '',
+      repositoryUrl,
+    };
+  } catch {
+    return { version: '', owner: '', repo: '', repositoryUrl: '' };
+  }
+}
+
+function parseSemver(version) {
+  const match = String(version || '').trim().replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
+  if (!match) return null;
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    pre: match[4] || '',
+  };
+}
+
+function compareSemver(a, b) {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return 0;
+  for (const key of ['major', 'minor', 'patch']) {
+    if (pa[key] !== pb[key]) return pa[key] > pb[key] ? 1 : -1;
+  }
+  if (pa.pre === pb.pre) return 0;
+  if (!pa.pre) return 1;
+  if (!pb.pre) return -1;
+  return pa.pre.localeCompare(pb.pre);
+}
+
+function decodeXmlEntities(text) {
+  return String(text || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+async function fetchTextWithTimeout(url, timeoutMs = 10000) {
+  if (typeof fetch !== 'function') throw new Error('Global fetch is unavailable in this Node runtime');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Hakiaura-Update-Check',
+        Accept: 'application/atom+xml, application/json, text/plain, */*',
+      },
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let updateCheckInFlight = null;
+
+async function performUpdateCheck() {
+  const meta = readPluginManifestMeta();
+  const currentVersion = meta.version;
+  const owner = meta.owner || 'ffainy';
+  const repo = meta.repo || 'Hakiaura';
+  const repositoryUrl = meta.repositoryUrl || `https://github.com/${owner}/${repo}`;
+  const errors = [];
+  let latestVersion = '';
+  let latestTitle = '';
+  let releaseUrl = `https://github.com/${owner}/${repo}/releases`;
+  let publishedAt = '';
+  let source = '';
+
+  try {
+    const xml = await fetchTextWithTimeout(`https://github.com/${owner}/${repo}/releases.atom`);
+    const entryMatch = xml.match(/<entry\b[\s\S]*?<\/entry>/i);
+    if (entryMatch) {
+      const entry = entryMatch[0];
+      const titleMatch = entry.match(/<title>([\s\S]*?)<\/title>/i);
+      const linkMatch = entry.match(/<link[^>]*href="([^"]+)"/i);
+      const updatedMatch = entry.match(/<updated>([\s\S]*?)<\/updated>/i);
+      latestTitle = decodeXmlEntities(titleMatch?.[1] || '').trim();
+      const titleVersion = latestTitle.match(/v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/i);
+      if (titleVersion) latestVersion = titleVersion[1];
+      if (linkMatch?.[1]) releaseUrl = decodeXmlEntities(linkMatch[1]);
+      if (updatedMatch?.[1]) publishedAt = updatedMatch[1].trim();
+      if (latestVersion) source = 'releases';
+    }
+  } catch (err) {
+    errors.push(`releases: ${err?.message || String(err)}`);
+  }
+
+  if (!latestVersion) {
+    try {
+      const raw = await fetchTextWithTimeout(`https://raw.githubusercontent.com/${owner}/${repo}/HEAD/plugin.json`);
+      const data = JSON.parse(raw);
+      const version = String(data.version || '').trim().replace(/^v/i, '');
+      if (parseSemver(version)) {
+        latestVersion = version;
+        latestTitle = `v${version}`;
+        source = 'manifest';
+      }
+    } catch (err) {
+      errors.push(`manifest: ${err?.message || String(err)}`);
+    }
+  }
+
+  if (!latestVersion || !parseSemver(latestVersion)) {
+    return {
+      ok: false,
+      currentVersion,
+      error: errors.join('; ') || 'Unable to resolve latest version',
+      repositoryUrl,
+      checkedAt: Date.now(),
+    };
+  }
+  const currentParsed = parseSemver(currentVersion);
+  const hasUpdate = Boolean(currentParsed && compareSemver(latestVersion, currentVersion) > 0);
+  return {
+    ok: true,
+    currentVersion,
+    latestVersion,
+    latestTitle,
+    hasUpdate,
+    releaseUrl,
+    publishedAt,
+    source,
+    repositoryUrl,
+    checkedAt: Date.now(),
+  };
+}
+
+async function checkForUpdates() {
+  if (updateCheckInFlight) return updateCheckInFlight;
+  const task = performUpdateCheck();
+  updateCheckInFlight = task;
+  try {
+    return await task;
+  } finally {
+    if (updateCheckInFlight === task) updateCheckInFlight = null;
+  }
+}
+
+function sanitizeTypographyOverride(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new Error('Typography override must be an object');
+  }
+  const allowed = new Set(['enabled', 'families', 'zones']);
+  const cleaned = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (key.startsWith('_') || key.startsWith('$')) continue;
+    if (!allowed.has(key)) throw new Error(`Unsupported typography key: ${key}`);
+    cleaned[key] = value;
+  }
+  if (Object.prototype.hasOwnProperty.call(cleaned, 'enabled') && typeof cleaned.enabled !== 'boolean') {
+    throw new Error('enabled must be a boolean');
+  }
+  for (const key of ['families', 'zones']) {
+    if (!Object.prototype.hasOwnProperty.call(cleaned, key)) continue;
+    const value = cleaned[key];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`${key} must be an object`);
+    }
+  }
+  const serialized = `${JSON.stringify(cleaned, null, 2)}\n`;
+  if (Buffer.byteLength(serialized, 'utf8') > LOCAL_CONFIG_MAX_BYTES) {
+    throw new Error('Typography override is too large');
+  }
+  return serialized;
+}
+
 function readAllTypographyCss(fallback = { hostCss: '', gitTreeCss: '' }) {
   const filePath = resolveTypographyFile();
   if (!filePath) return { hostCss: '', gitTreeCss: '' };
-  const res = loadAllTypographyCss(filePath);
+  const res = loadAllTypographyCss(filePath, resolveLocalTypographyFile());
   if (res.ok) return { hostCss: res.hostCss, gitTreeCss: res.gitTreeCss };
   return fallback;
 }
@@ -756,6 +1497,7 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
   const logoIcons = pluginAssets?.logoIcons && typeof pluginAssets.logoIcons === 'object' ? pluginAssets.logoIcons : {};
   const toolbarSvgs = pluginAssets?.toolbarSvgs && typeof pluginAssets.toolbarSvgs === 'object' ? pluginAssets.toolbarSvgs : {};
   const avatars = pluginAssets?.avatars && typeof pluginAssets.avatars === 'object' ? pluginAssets.avatars : { user: '', hakimi: '' };
+  const localConfig = pluginAssets?.localConfig && typeof pluginAssets.localConfig === 'object' ? pluginAssets.localConfig : null;
   const runtimeBlock = js.trim()
     ? `try {\n${js}\n} catch (err) { console.warn('[hakiaura] runtime error:', err); }`
     : '';
@@ -777,6 +1519,7 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
     const pluginIcons = ${JSON.stringify(logoIcons)};
     const toolbarSvgs = ${JSON.stringify(toolbarSvgs)};
     const avatars = ${JSON.stringify(avatars)};
+    const localConfig = ${JSON.stringify(localConfig)};
     const localeBundles = ${JSON.stringify(locales)};
     const hasHostMarker = () => Boolean(
       window.electronNative ||
@@ -891,8 +1634,10 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
         globalThis.__hakiauraPluginIcons = pluginIcons;
         globalThis.__hakiauraToolbarSvgs = toolbarSvgs;
         globalThis.__hakiauraAvatars = avatars;
+        globalThis.__hakiauraLocalConfig = localConfig;
         globalThis.__hakiauraLocaleBundles = localeBundles;
         globalThis.__hakiauraThemeState = themeManifest;
+        try { globalThis.__hakiaura?.receiveLocalConfig?.(localConfig); } catch {}
         try { globalThis.__hakiaura?.notifyThemeUpdated?.(themeManifest); } catch {}
         try { globalThis.__hakiaura?.scheduleSync?.(); } catch {}
         return;
@@ -901,6 +1646,7 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
       globalThis.__hakiauraPluginIcons = pluginIcons;
       globalThis.__hakiauraToolbarSvgs = toolbarSvgs;
       globalThis.__hakiauraAvatars = avatars;
+      globalThis.__hakiauraLocalConfig = localConfig;
       globalThis.__hakiauraLocaleBundles = localeBundles;
       globalThis.__hakiauraThemeState = themeManifest;
       globalThis.__hakiauraRuntimeHash = jsHash;
@@ -1011,6 +1757,7 @@ const REMOVE_EXPRESSION = `(() => {
     '__hakiauraPluginIcons',
     '__hakiauraToolbarSvgs',
     '__hakiauraAvatars',
+    '__hakiauraLocalConfig',
     '__hakiauraLocaleBundles',
     '__hakiauraThemeState',
     '__agyUiTweaksRuntimeHash',
@@ -1223,13 +1970,42 @@ function buildInspectFontsExpression(definitions = ZONE_DEFINITIONS) {
   })()`;
 }
 
+function runInitConfigCli() {
+  mkdirSync(LOCAL_CONFIG_DIR, { recursive: true });
+  const typographyPath = join(LOCAL_CONFIG_DIR, 'typography.json');
+  const avatarsPath = join(LOCAL_CONFIG_DIR, 'avatars.json');
+  const wrote = [];
+  if (!existsSync(typographyPath)) {
+    const starter = {
+      families: {},
+      zones: {},
+    };
+    writeFileSync(typographyPath, `${JSON.stringify(starter, null, 2)}\n`, 'utf8');
+    wrote.push(typographyPath);
+  }
+  if (!existsSync(avatarsPath)) {
+    const starter = {
+      _comment: 'Map avatar slots (user, hakimi, happy, thinking, error, neon, carbon, helium, hydrogen, argon, opus, sonnet, haiku, gemini) to image paths relative to .config/ (e.g. "user": "avatars/me.png"). Use null to hide a slot. Keys starting with _ are ignored.',
+    };
+    writeFileSync(avatarsPath, `${JSON.stringify(starter, null, 2)}\n`, 'utf8');
+    wrote.push(avatarsPath);
+  }
+  if (wrote.length === 0) {
+    console.log(`[${PLUGIN_NAME}] Local config already exists in ${LOCAL_CONFIG_DIR}`);
+  } else {
+    for (const file of wrote) console.log(`[${PLUGIN_NAME}] Created ${file}`);
+  }
+  process.exit(0);
+}
+
 function runPrintCssCli() {
   const filePath = resolveTypographyFile();
   if (!filePath) {
     console.error(`[${PLUGIN_NAME}] No typography.jsonc or typography.json found in ${PLUGIN_ROOT}`);
     process.exit(1);
   }
-  const res = loadAllTypographyCss(filePath);
+  const overridePath = resolveLocalTypographyFile();
+  const res = loadAllTypographyCss(filePath, overridePath);
   if (!res.ok) {
     console.error(`[${PLUGIN_NAME}] Typography compile failed: ${res.error}`);
     process.exit(1);
@@ -1533,6 +2309,54 @@ function startDaemon() {
     }
   };
 
+  const pushLocalConfig = (payload, onlyEntry = null) => {
+    if (!payload || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receiveLocalConfig?.(${JSON.stringify(payload)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
+  const pushUpdateCheck = (payload, onlyEntry = null) => {
+    if (!payload || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receiveUpdateCheck?.(${JSON.stringify(payload)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
+  const pushSystemFonts = (payload, onlyEntry = null) => {
+    if (!payload || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receiveSystemFonts?.(${JSON.stringify(payload)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
   const broadcastUsageStats = (report, onlyEntry = null) => {
     if (!report || stopping) return;
     const expr = `try { globalThis.__hakiaura?.receiveUsageStats?.(${JSON.stringify(report)}); } catch {}`;
@@ -1759,6 +2583,74 @@ function startDaemon() {
       void fetchQuotaSummaryOnDemand(Boolean(msg.force)).then((payload) => {
         if (payload) broadcastQuotaSummary(payload, targetEntry);
       });
+    } else if (msg.action === 'getLocalConfig') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      pushLocalConfig(collectLocalConfigSnapshot(), targetEntry);
+    } else if (msg.action === 'setTypographyOverride') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        const filePath = resolveLocalTypographyFile() || join(LOCAL_CONFIG_DIR, LOCAL_TYPOGRAPHY_FILES[0]);
+        const serialized = sanitizeTypographyOverride(msg.override);
+        writeLocalFileAtomic(filePath, serialized);
+        pushLocalConfig(collectLocalConfigSnapshot(), targetEntry);
+        scheduleReload();
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
+    } else if (msg.action === 'setAvatarSlot') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        applyAvatarSlotUpdate({ slot: msg.slot, mode: msg.mode, path: msg.path });
+        pushLocalConfig(collectLocalConfigSnapshot(), targetEntry);
+        scheduleReload();
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
+    } else if (msg.action === 'uploadAvatar') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        saveUploadedAvatar({ slot: msg.slot, fileName: msg.fileName, dataBase64: msg.dataBase64 });
+        pushLocalConfig(collectLocalConfigSnapshot(), targetEntry);
+        scheduleReload();
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
+    } else if (msg.action === 'getSystemFonts') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      void collectSystemFonts(Boolean(msg.force)).then((payload) => {
+        pushSystemFonts(payload, targetEntry);
+      });
+    } else if (msg.action === 'exportLocalConfig') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        const exported = exportLocalConfigToFile();
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), notice: exported.filePath }, targetEntry);
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
+    } else if (msg.action === 'importLocalConfig') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        importLocalConfigData(msg.data);
+        pushLocalConfig(collectLocalConfigSnapshot(), targetEntry);
+        scheduleReload();
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
+    } else if (msg.action === 'clearLocalOverrides') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        clearLocalOverrides(msg.scope);
+        pushLocalConfig(collectLocalConfigSnapshot(), targetEntry);
+        scheduleReload();
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
+    } else if (msg.action === 'checkForUpdates') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      void checkForUpdates().then((payload) => {
+        pushUpdateCheck(payload, targetEntry);
+      });
     }
   };
 
@@ -1981,12 +2873,40 @@ function startDaemon() {
   const isAvatarFile = (name) => AVATAR_EXTS.some((ext) => name.toLowerCase().endsWith(ext));
   addDirWatcher(AVATARS_DIR, isAvatarFile);
   addDirWatcher(USER_AVATARS_DIR, isAvatarFile);
-  const rootWatchTargets = [...TYPOGRAPHY_FILES, basename(LEGACY_CSS_FILE), basename(LEGACY_JS_FILE)];
-  addDirWatcher(PLUGIN_ROOT, (name) =>
-    rootWatchTargets.some((targetBase) =>
-      process.platform === 'win32' ? name.toLowerCase() === targetBase.toLowerCase() : name === targetBase,
-    ),
+  const localConfigWatchFiles = new Set(
+    [...LOCAL_TYPOGRAPHY_FILES, ...LOCAL_AVATARS_FILES].map((name) => name.toLowerCase()),
   );
+  let localConfigDirWatched = false;
+  let localAvatarsDirWatched = false;
+  const ensureLocalConfigWatchers = () => {
+    if (!localConfigDirWatched && existsSync(LOCAL_CONFIG_DIR)) {
+      localConfigDirWatched = true;
+      addDirWatcher(LOCAL_CONFIG_DIR, (name) => {
+        const lower = name.toLowerCase();
+        if (lower === 'avatars') {
+          ensureLocalConfigWatchers();
+          return true;
+        }
+        return localConfigWatchFiles.has(lower);
+      });
+    }
+    if (!localAvatarsDirWatched && existsSync(LOCAL_AVATARS_DIR)) {
+      localAvatarsDirWatched = true;
+      addDirWatcher(LOCAL_AVATARS_DIR, isAvatarFile);
+    }
+  };
+  ensureLocalConfigWatchers();
+  const rootWatchTargets = [...TYPOGRAPHY_FILES, basename(LEGACY_CSS_FILE), basename(LEGACY_JS_FILE)];
+  addDirWatcher(PLUGIN_ROOT, (name) => {
+    const lower = name.toLowerCase();
+    if (lower === '.config') {
+      ensureLocalConfigWatchers();
+      return true;
+    }
+    return rootWatchTargets.some((targetBase) =>
+      process.platform === 'win32' ? lower === targetBase.toLowerCase() : name === targetBase,
+    );
+  });
 
   const hasInjectedHost = () => {
     for (const entry of sessions.values()) {
@@ -2065,7 +2985,9 @@ function startDaemon() {
   void poll().finally(() => scheduleNextPoll());
 }
 
-if (process.argv.includes('--print-css')) {
+if (process.argv.includes('--init-config')) {
+  runInitConfigCli();
+} else if (process.argv.includes('--print-css')) {
   runPrintCssCli();
 } else if (process.argv.includes('--list-themes')) {
   runListThemesCli();
