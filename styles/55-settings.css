@@ -22,6 +22,7 @@
   transform: translate(-50%, -50%);
   width: min(56rem, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
+  min-height: min(48rem, calc(100vh - 48px));
   max-height: min(48rem, calc(100vh - 48px));
   z-index: 10046;
   background: var(--hakiaura-glass-modal-surface);
