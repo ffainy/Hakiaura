@@ -1161,6 +1161,179 @@ function importLocalConfigData(data) {
   return { typographyImported: hasTypography, avatarsImported: hasAvatars };
 }
 
+function clearLocalOverrides(scope = 'all') {
+  const normalized = String(scope || 'all').trim().toLowerCase();
+  const targets = normalized === 'all' ? ['typography', 'avatars'] : [normalized];
+  for (const target of targets) {
+    if (target === 'typography') {
+      const filePath = resolveLocalTypographyFile() || join(LOCAL_CONFIG_DIR, LOCAL_TYPOGRAPHY_FILES[0]);
+      writeLocalFileAtomic(filePath, '{}\n');
+    } else if (target === 'avatars') {
+      const filePath = resolveLocalAvatarsFile() || join(LOCAL_CONFIG_DIR, LOCAL_AVATARS_FILES[0]);
+      writeLocalFileAtomic(filePath, '{}\n');
+    } else {
+      throw new Error(`Unsupported local override scope: ${target}`);
+    }
+  }
+}
+
+function readPluginManifestMeta() {
+  try {
+    const raw = readFileSync(join(PLUGIN_ROOT, 'plugin.json'), 'utf8').replace(/^\uFEFF/, '');
+    const data = JSON.parse(raw);
+    const repositoryUrl = String(data.repository || data.homepage || '').trim();
+    const match = repositoryUrl.match(/github\.com\/([^/]+)\/([^/?#]+?)(?:\.git)?\/?$/i);
+    return {
+      version: String(data.version || '').trim().replace(/^v/i, ''),
+      owner: match?.[1] || '',
+      repo: match?.[2] || '',
+      repositoryUrl,
+    };
+  } catch {
+    return { version: '', owner: '', repo: '', repositoryUrl: '' };
+  }
+}
+
+function parseSemver(version) {
+  const match = String(version || '').trim().replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
+  if (!match) return null;
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    pre: match[4] || '',
+  };
+}
+
+function compareSemver(a, b) {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return 0;
+  for (const key of ['major', 'minor', 'patch']) {
+    if (pa[key] !== pb[key]) return pa[key] > pb[key] ? 1 : -1;
+  }
+  if (pa.pre === pb.pre) return 0;
+  if (!pa.pre) return 1;
+  if (!pb.pre) return -1;
+  return pa.pre.localeCompare(pb.pre);
+}
+
+function decodeXmlEntities(text) {
+  return String(text || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+async function fetchTextWithTimeout(url, timeoutMs = 10000) {
+  if (typeof fetch !== 'function') throw new Error('Global fetch is unavailable in this Node runtime');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Hakiaura-Update-Check',
+        Accept: 'application/atom+xml, application/json, text/plain, */*',
+      },
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let updateCheckInFlight = null;
+
+async function performUpdateCheck() {
+  const meta = readPluginManifestMeta();
+  const currentVersion = meta.version;
+  const owner = meta.owner || 'ffainy';
+  const repo = meta.repo || 'Hakiaura';
+  const repositoryUrl = meta.repositoryUrl || `https://github.com/${owner}/${repo}`;
+  const errors = [];
+  let latestVersion = '';
+  let latestTitle = '';
+  let releaseUrl = `https://github.com/${owner}/${repo}/releases`;
+  let publishedAt = '';
+  let source = '';
+
+  try {
+    const xml = await fetchTextWithTimeout(`https://github.com/${owner}/${repo}/releases.atom`);
+    const entryMatch = xml.match(/<entry\b[\s\S]*?<\/entry>/i);
+    if (entryMatch) {
+      const entry = entryMatch[0];
+      const titleMatch = entry.match(/<title>([\s\S]*?)<\/title>/i);
+      const linkMatch = entry.match(/<link[^>]*href="([^"]+)"/i);
+      const updatedMatch = entry.match(/<updated>([\s\S]*?)<\/updated>/i);
+      latestTitle = decodeXmlEntities(titleMatch?.[1] || '').trim();
+      const titleVersion = latestTitle.match(/v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/i);
+      if (titleVersion) latestVersion = titleVersion[1];
+      if (linkMatch?.[1]) releaseUrl = decodeXmlEntities(linkMatch[1]);
+      if (updatedMatch?.[1]) publishedAt = updatedMatch[1].trim();
+      if (latestVersion) source = 'releases';
+    }
+  } catch (err) {
+    errors.push(`releases: ${err?.message || String(err)}`);
+  }
+
+  if (!latestVersion) {
+    try {
+      const raw = await fetchTextWithTimeout(`https://raw.githubusercontent.com/${owner}/${repo}/HEAD/plugin.json`);
+      const data = JSON.parse(raw);
+      const version = String(data.version || '').trim().replace(/^v/i, '');
+      if (parseSemver(version)) {
+        latestVersion = version;
+        latestTitle = `v${version}`;
+        source = 'manifest';
+      }
+    } catch (err) {
+      errors.push(`manifest: ${err?.message || String(err)}`);
+    }
+  }
+
+  if (!latestVersion || !parseSemver(latestVersion)) {
+    return {
+      ok: false,
+      currentVersion,
+      error: errors.join('; ') || 'Unable to resolve latest version',
+      repositoryUrl,
+      checkedAt: Date.now(),
+    };
+  }
+  const currentParsed = parseSemver(currentVersion);
+  const hasUpdate = Boolean(currentParsed && compareSemver(latestVersion, currentVersion) > 0);
+  return {
+    ok: true,
+    currentVersion,
+    latestVersion,
+    latestTitle,
+    hasUpdate,
+    releaseUrl,
+    publishedAt,
+    source,
+    repositoryUrl,
+    checkedAt: Date.now(),
+  };
+}
+
+async function checkForUpdates() {
+  if (updateCheckInFlight) return updateCheckInFlight;
+  const task = performUpdateCheck();
+  updateCheckInFlight = task;
+  try {
+    return await task;
+  } finally {
+    if (updateCheckInFlight === task) updateCheckInFlight = null;
+  }
+}
+
 function sanitizeTypographyOverride(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('Typography override must be an object');
@@ -2152,6 +2325,22 @@ function startDaemon() {
     }
   };
 
+  const pushUpdateCheck = (payload, onlyEntry = null) => {
+    if (!payload || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receiveUpdateCheck?.(${JSON.stringify(payload)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
   const pushSystemFonts = (payload, onlyEntry = null) => {
     if (!payload || stopping) return;
     const expr = `try { globalThis.__hakiaura?.receiveSystemFonts?.(${JSON.stringify(payload)}); } catch {}`;
@@ -2448,6 +2637,20 @@ function startDaemon() {
       } catch (err) {
         pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
       }
+    } else if (msg.action === 'clearLocalOverrides') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        clearLocalOverrides(msg.scope);
+        pushLocalConfig(collectLocalConfigSnapshot(), targetEntry);
+        scheduleReload();
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
+    } else if (msg.action === 'checkForUpdates') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      void checkForUpdates().then((payload) => {
+        pushUpdateCheck(payload, targetEntry);
+      });
     }
   };
 

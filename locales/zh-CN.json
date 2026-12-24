@@ -528,5 +528,22 @@
   "settings.config.bridgeUnavailable": "无法连接 Hakiaura sidecar",
   "settings.search.placeholder": "搜索设置…",
   "settings.search.results": "搜索结果",
-  "settings.search.noResults": "没有找到匹配的设置"
+  "settings.search.noResults": "没有找到匹配的设置",
+  "settings.resetPage.button": "重置本页",
+  "settings.resetPage.title": "将当前页面的设置恢复为默认值",
+  "settings.section.updates": "版本与更新",
+  "settings.updates.currentTitle": "当前 Hakiaura 版本",
+  "settings.updates.currentDesc": "从插件清单 plugin.json 读取。",
+  "settings.updates.rowTitle": "检查更新",
+  "settings.updates.check": "检查更新",
+  "settings.updates.checkingButton": "检查中…",
+  "settings.updates.checking": "正在检查 GitHub 发布页…",
+  "settings.updates.idle": "尚未检查更新",
+  "settings.updates.available": "发现新版本 v{latest}（当前 v{current}）",
+  "settings.updates.upToDate": "已是最新版本 v{current}",
+  "settings.updates.error": "检查更新失败：{error}",
+  "settings.updates.bridgeUnavailable": "无法连接 Hakiaura sidecar",
+  "settings.updates.latestTitle": "最新发布",
+  "settings.updates.latestDesc": "GitHub 上已有 v{version}，可前往查看发布说明。",
+  "settings.updates.releaseLink": "查看 v{version} 发布说明"
 }

@@ -1134,6 +1134,33 @@
   transform: translateX(1.0625rem);
 }
 
+.hakiaura-settings-page-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: calc(-1 * var(--hakiaura-space-3));
+}
+
+.hakiaura-settings-update-status.is-update {
+  color: var(--hakiaura-selected-accent);
+  font-weight: 550;
+}
+
+.hakiaura-settings-update-status.is-error {
+  color: color-mix(in srgb, var(--destructive, #e5484d) 82%, var(--foreground));
+}
+
+.hakiaura-settings-update-link {
+  color: var(--hakiaura-selected-accent);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hakiaura-settings-update-link:hover {
+  text-decoration: underline;
+}
+
 .hakiaura-settings-search-wrap {
   display: inline-flex;
   align-items: center;

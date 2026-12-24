@@ -75,6 +75,7 @@
   let pendingSearchHighlight = '';
   let lastSearchResults = [];
   let searchHighlightTimer = null;
+  let updateCheckRequested = false;
   const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats', 'composerInput', 'rightPane'];
   const FONT_PRESETS = [
     'Inter', 'Inter 18pt', 'Inter Tight', 'Segoe UI', 'MiSans', 'HarmonyOS Sans SC',
@@ -355,8 +356,64 @@
     card.appendChild(createRow(titleText, descText, sw));
   };
 
+  const appendPageResetBar = (page, onReset) => {
+    const bar = createTextEl('div', 'hakiaura-settings-page-bar');
+    const btn = createTextEl('button', 'hakiaura-settings-action-btn hakiaura-settings-reset-page-btn', t('settings.resetPage.button'));
+    btn.type = 'button';
+    btn.title = t('settings.resetPage.title');
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      onReset();
+    });
+    bar.appendChild(btn);
+    page.appendChild(bar);
+  };
+
+  const resetPrefKeys = (keys) => {
+    for (const key of keys) Hakiaura.setPref(key, true);
+  };
+
+  const resetAppearancePage = () => {
+    try {
+      localStorage.removeItem('hakiaura:peek-width');
+      document.documentElement.style.removeProperty('--hakiaura-sidebar-peek-width-override');
+    } catch {}
+    Hakiaura.setTheme?.('moss-forest');
+    Hakiaura.setModelColorMode?.('harmonized');
+    typographyDraft = {};
+    if (!Hakiaura.setTypographyOverride?.({})) {
+      setTypographyNotice(t('settings.fonts.bridgeUnavailable'), true);
+    }
+    I18n?.setLocale?.('auto');
+    renderActiveTab();
+  };
+
+  const resetIdentityPage = () => {
+    if (!Hakiaura.clearLocalOverrides?.('avatars')) {
+      setAvatarNotice(t('settings.avatars.bridgeUnavailable'), true);
+    }
+    const mascotApi = Hakiaura.mascot;
+    if (mascotApi) {
+      mascotApi.setHidden?.(false);
+      mascotApi.setQuiet?.(false);
+      mascotApi.setSkin?.('hakimi-pixel');
+      mascotApi.setScale?.(1);
+    }
+    renderActiveTab();
+  };
+
+  const READ_PAGE_PREFS = [
+    'inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard',
+    'composerDrafts', 'contextMenu', 'outlineNav',
+  ];
+  const ATMOSPHERE_PAGE_PREFS = ['composerHalftone', 'homeStatsCard'];
+  const PERFORMANCE_PAGE_PREFS = [
+    'perfTailwindReindex', 'perfOffscreenFreeze', 'middleAutoscroll',
+    'sidebarFlip', 'iframeThemeBridge', 'strictFocusGuard',
+  ];
+
   // ---------------------------------------------------------------------------
-  // Tab: Appearance (language, themes, model colors, interface)
+  // Tab: Appearance (language, themes, model colors, typography, interface)
   // ---------------------------------------------------------------------------
 
   const renderLanguageSection = (page) => {
@@ -1153,6 +1210,7 @@
   };
 
   const renderAppearanceTab = (page) => {
+    appendPageResetBar(page, resetAppearancePage);
     renderLanguageSection(page);
     renderThemesSection(page);
     renderTypographySection(page);
@@ -1336,6 +1394,7 @@
   };
 
   const renderIdentityTab = (page) => {
+    appendPageResetBar(page, resetIdentityPage);
     renderAvatarsSection(page);
     renderMascotSection(page);
   };
@@ -1345,6 +1404,10 @@
   // ---------------------------------------------------------------------------
 
   const renderReadingTab = (page) => {
+    appendPageResetBar(page, () => {
+      resetPrefKeys(READ_PAGE_PREFS);
+      renderActiveTab();
+    });
     const readingCard = createSection(page, t('settings.section.reading')).card;
     appendPrefSwitchRow(readingCard, 'inkTextRender', true, t('settings.pref.inkTextRender.title'), t('settings.pref.inkTextRender.desc'));
     appendPrefSwitchRow(readingCard, 'streamInk', true, t('settings.pref.streamInk.title'), t('settings.pref.streamInk.desc'));
@@ -1363,6 +1426,10 @@
   // ---------------------------------------------------------------------------
 
   const renderAtmosphereTab = (page) => {
+    appendPageResetBar(page, () => {
+      resetPrefKeys(ATMOSPHERE_PAGE_PREFS);
+      renderActiveTab();
+    });
     const card = createSection(page, t('settings.section.atmosphere')).card;
     appendPrefSwitchRow(card, 'composerHalftone', true, t('settings.pref.composerHalftone.title'), t('settings.pref.composerHalftone.desc'));
     appendPrefSwitchRow(card, 'homeStatsCard', true, t('settings.pref.homeStatsCard.title'), t('settings.pref.homeStatsCard.desc'));
@@ -1373,6 +1440,10 @@
   // ---------------------------------------------------------------------------
 
   const renderPerformanceTab = (page) => {
+    appendPageResetBar(page, () => {
+      resetPrefKeys(PERFORMANCE_PAGE_PREFS);
+      renderActiveTab();
+    });
     const card = createSection(page, t('settings.section.perf')).card;
     appendPrefSwitchRow(card, 'perfTailwindReindex', true, t('settings.pref.perfTailwindReindex.title'), t('settings.pref.perfTailwindReindex.desc'));
     appendPrefSwitchRow(card, 'perfOffscreenFreeze', true, t('settings.pref.perfOffscreenFreeze.title'), t('settings.pref.perfOffscreenFreeze.desc'));
@@ -1408,11 +1479,73 @@
       t('settings.about.shortcut.desc'),
       createTextEl('span', 'hakiaura-settings-kbd', 'Ctrl+Shift+H'),
     ));
-    if (snapshot?.version) {
-      card.appendChild(createRow(
-        t('settings.about.version.title'),
-        t('settings.about.version.desc'),
-        createTextEl('span', 'hakiaura-settings-kbd', `v${snapshot.version}`),
+    // Version & update check
+    const { card: updateCard } = createSection(page, t('settings.section.updates'));
+    const updateState = Hakiaura.getUpdateCheck?.() || null;
+    const currentVersion = snapshot?.version || updateState?.currentVersion || '';
+    if (currentVersion) {
+      updateCard.appendChild(createRow(
+        t('settings.updates.currentTitle'),
+        t('settings.updates.currentDesc'),
+        createTextEl('span', 'hakiaura-settings-kbd', `v${currentVersion}`),
+      ));
+    }
+    const updateRow = createTextEl('div', 'hakiaura-settings-row');
+    const updateTxt = createTextEl('div', 'hakiaura-settings-row-text');
+    updateTxt.appendChild(createTextEl('div', 'hakiaura-settings-row-title', t('settings.updates.rowTitle')));
+    let updateStatusText = t('settings.updates.idle');
+    if (updateCheckRequested) updateStatusText = t('settings.updates.checking');
+    else if (updateState?.ok) {
+      updateStatusText = updateState.hasUpdate
+        ? t('settings.updates.available', { latest: updateState.latestVersion, current: updateState.currentVersion || currentVersion })
+        : t('settings.updates.upToDate', { current: updateState.currentVersion || currentVersion });
+    } else if (updateState && updateState.ok === false) {
+      updateStatusText = t('settings.updates.error', { error: updateState.error || 'unknown' });
+    }
+    const updateStatusEl = createTextEl('div', 'hakiaura-settings-row-desc hakiaura-settings-update-status', updateStatusText);
+    if (updateState?.ok && updateState.hasUpdate) updateStatusEl.classList.add('is-update');
+    if (updateState && updateState.ok === false) updateStatusEl.classList.add('is-error');
+    updateTxt.appendChild(updateStatusEl);
+
+    const updateBtn = createTextEl(
+      'button',
+      'hakiaura-settings-action-btn',
+      t(updateCheckRequested ? 'settings.updates.checkingButton' : 'settings.updates.check'),
+    );
+    updateBtn.type = 'button';
+    updateBtn.disabled = updateCheckRequested;
+    updateBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (updateCheckRequested) return;
+      updateCheckRequested = true;
+      updateBtn.disabled = true;
+      updateBtn.textContent = t('settings.updates.checkingButton');
+      updateStatusEl.textContent = t('settings.updates.checking');
+      updateStatusEl.classList.remove('is-update', 'is-error');
+      if (!Hakiaura.requestUpdateCheck?.()) {
+        updateCheckRequested = false;
+        updateBtn.disabled = false;
+        updateBtn.textContent = t('settings.updates.check');
+        updateStatusEl.textContent = t('settings.updates.bridgeUnavailable');
+        updateStatusEl.classList.add('is-error');
+      }
+    });
+    updateRow.append(updateTxt, updateBtn);
+    updateCard.appendChild(updateRow);
+
+    if (updateState?.ok && updateState.hasUpdate && updateState.releaseUrl) {
+      const latestLink = createTextEl(
+        'a',
+        'hakiaura-settings-update-link',
+        t('settings.updates.releaseLink', { version: updateState.latestVersion }),
+      );
+      latestLink.href = updateState.releaseUrl;
+      latestLink.target = '_blank';
+      latestLink.rel = 'noopener noreferrer';
+      updateCard.appendChild(createRow(
+        t('settings.updates.latestTitle'),
+        t('settings.updates.latestDesc', { version: updateState.latestVersion }),
+        latestLink,
       ));
     }
 
@@ -1983,6 +2116,11 @@
     else if (isOpen && activeTab === 'appearance') refreshFontStatus();
   }) || null;
 
+  const unsubscribeUpdateCheck = Hakiaura.onUpdateCheckUpdate?.(() => {
+    updateCheckRequested = false;
+    if (isOpen && activeTab === 'about') renderActiveTab();
+  }) || null;
+
   document.addEventListener('keydown', onKeyDown, true);
   Hakiaura.subscribeSync(syncEntries);
   Hakiaura.registerCleanup(() => {
@@ -1990,6 +2128,7 @@
     unsubscribeLocale?.();
     unsubscribeLocalConfig?.();
     unsubscribeSystemFonts?.();
+    unsubscribeUpdateCheck?.();
     closeActiveFontPicker();
     clearAvatarNoticeTimer();
     clearTypographyNoticeTimer();

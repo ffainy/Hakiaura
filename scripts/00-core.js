@@ -21,6 +21,7 @@
   const quotaSummaryListeners = [];
   const localConfigListeners = [];
   const systemFontsListeners = [];
+  const updateCheckListeners = [];
   const prefListeners = new Map();
 
   let lsState = null;
@@ -31,6 +32,7 @@
       ? globalThis.__hakiauraLocalConfig
       : null;
   let systemFontsState = null;
+  let updateCheckState = null;
   let lastPresenceSig = '';
 
   let started = false;
@@ -706,6 +708,37 @@
     return sendBridge({ action: 'importLocalConfig', data });
   };
 
+  const clearLocalOverrides = (scope = 'all') => {
+    const normalized = String(scope || 'all').trim().toLowerCase();
+    if (normalized !== 'all' && normalized !== 'typography' && normalized !== 'avatars') return false;
+    return sendBridge({ action: 'clearLocalOverrides', scope: normalized });
+  };
+
+  const getUpdateCheck = () => updateCheckState;
+
+  const onUpdateCheckUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    updateCheckListeners.push(cb);
+    return () => {
+      const idx = updateCheckListeners.indexOf(cb);
+      if (idx >= 0) updateCheckListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveUpdateCheck = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    updateCheckState = payload;
+    for (let i = 0; i < updateCheckListeners.length; i += 1) {
+      try {
+        updateCheckListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] update check listener error:', err);
+      }
+    }
+  };
+
+  const requestUpdateCheck = () => sendBridge({ action: 'checkForUpdates' });
+
   const setTypographyOverride = (override) => {
     if (!override || typeof override !== 'object' || Array.isArray(override)) return false;
     return sendBridge({ action: 'setTypographyOverride', override });
@@ -1087,6 +1120,11 @@
     requestSystemFonts,
     exportLocalConfig,
     importLocalConfig,
+    clearLocalOverrides,
+    getUpdateCheck,
+    onUpdateCheckUpdate,
+    receiveUpdateCheck,
+    requestUpdateCheck,
     setTypographyOverride,
     setAvatarSlot,
     uploadAvatar,
@@ -1154,11 +1192,13 @@
     quotaSummaryListeners.length = 0;
     localConfigListeners.length = 0;
     systemFontsListeners.length = 0;
+    updateCheckListeners.length = 0;
     lsState = null;
     usageStatsState = null;
     quotaSummaryState = null;
     localConfigState = null;
     systemFontsState = null;
+    updateCheckState = null;
     lastPresenceSig = '';
     prefListeners.clear();
     settingsController = null;

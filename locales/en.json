@@ -528,5 +528,22 @@
   "settings.config.bridgeUnavailable": "Hakiaura sidecar bridge unavailable",
   "settings.search.placeholder": "Search settings…",
   "settings.search.results": "Search Results",
-  "settings.search.noResults": "No matching settings found"
+  "settings.search.noResults": "No matching settings found",
+  "settings.resetPage.button": "Reset page",
+  "settings.resetPage.title": "Restore all settings on this page to their defaults",
+  "settings.section.updates": "Version & Updates",
+  "settings.updates.currentTitle": "Current Hakiaura version",
+  "settings.updates.currentDesc": "Read from the plugin manifest plugin.json.",
+  "settings.updates.rowTitle": "Check for updates",
+  "settings.updates.check": "Check for updates",
+  "settings.updates.checkingButton": "Checking…",
+  "settings.updates.checking": "Checking GitHub releases…",
+  "settings.updates.idle": "Not checked yet",
+  "settings.updates.available": "Update available: v{latest} (current v{current})",
+  "settings.updates.upToDate": "Up to date: v{current}",
+  "settings.updates.error": "Update check failed: {error}",
+  "settings.updates.bridgeUnavailable": "Hakiaura sidecar bridge unavailable",
+  "settings.updates.latestTitle": "Latest release",
+  "settings.updates.latestDesc": "v{version} is available on GitHub with release notes.",
+  "settings.updates.releaseLink": "View v{version} release notes"
 }
