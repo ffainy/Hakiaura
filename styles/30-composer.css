@@ -98,7 +98,7 @@ html[data-hakiaura] .agy-floating-composer-expanded .hakiaura-composer-halftone 
 
 /* Subdue composer editor placeholder ("Ask anything, @ to mention, / for actions") */
 html[data-hakiaura] .surface-composer-card {
-  --placeholder: color-mix(in srgb, var(--hakiaura-fg-placeholder, var(--muted-foreground)) 46%, transparent) !important;
+  --placeholder: color-mix(in srgb, var(--hakiaura-fg-placeholder, var(--muted-foreground)) 72%, var(--foreground)) !important;
 }
 
 html[data-hakiaura] .surface-composer-card :is(
@@ -111,11 +111,11 @@ html[data-hakiaura] .surface-composer-card :is(
   [data-placeholder],
   [class*="placeholder" i]
 ):not([data-lexical-editor="true"]):not([data-lexical-editor="true"] *):not(.agy-composer-footer):not(.agy-composer-footer *):not([data-testid="input-box-bottom-toolbar"]):not([data-testid="input-box-bottom-toolbar"] *):not([data-testid="chat-composer-attachments"]):not([data-testid="chat-composer-attachments"] *):not(.hakiaura-smooth-caret):not(.hakiaura-mascot):not(.hakiaura-mascot *):not([data-hakiaura-own="1"]):not([data-hakiaura-own="1"] *) {
-  color: color-mix(in srgb, var(--hakiaura-fg-placeholder, var(--muted-foreground)) 46%, transparent) !important;
+  color: color-mix(in srgb, var(--hakiaura-fg-placeholder, var(--muted-foreground)) 72%, var(--foreground)) !important;
 }
 
 html[data-hakiaura] .surface-composer-card :is(input, textarea)::placeholder {
-  color: color-mix(in srgb, var(--hakiaura-fg-placeholder, var(--muted-foreground)) 46%, transparent) !important;
+  color: color-mix(in srgb, var(--hakiaura-fg-placeholder, var(--muted-foreground)) 72%, var(--foreground)) !important;
   opacity: 1 !important;
 }
 
@@ -467,8 +467,8 @@ html[data-hakiaura] .agy-composer-footer :is([data-hakiaura-attach-btn="1"], but
   align-items: center !important;
   justify-content: center !important;
   border-radius: 8px !important;
-  border: 1px solid rgba(var(--hakiaura-tint-rgb), 0.14) !important;
-  background: rgba(var(--hakiaura-tint-rgb), 0.055) !important;
+  border: 1px solid rgba(var(--hakiaura-tint-rgb), 0.11) !important;
+  background: rgba(var(--hakiaura-tint-rgb), 0.04) !important;
   color: var(--hakiaura-control-ink) !important;
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
   transition:
@@ -539,9 +539,9 @@ html[data-hakiaura] .agy-composer-footer .hakiaura-aux-tray-bg {
   position: absolute !important;
   z-index: 0 !important;
   border-radius: 999px !important;
-  background: rgba(var(--hakiaura-tint-rgb), 0.036) !important;
-  border: 1px solid rgba(var(--hakiaura-tint-rgb), 0.11) !important;
-  box-shadow: inset 0 1px 2px rgba(var(--hakiaura-shadow-rgb), 0.24) !important;
+  background: rgba(var(--hakiaura-tint-rgb), 0.025) !important;
+  border: 1px solid rgba(var(--hakiaura-tint-rgb), 0.08) !important;
+  box-shadow: inset 0 1px 2px rgba(var(--hakiaura-shadow-rgb), 0.12) !important;
   pointer-events: none !important;
   transition:
     left 200ms var(--hakiaura-ease-smooth),
@@ -551,9 +551,9 @@ html[data-hakiaura] .agy-composer-footer .hakiaura-aux-tray-bg {
 }
 
 html[data-hakiaura][data-hakiaura-scheme="light"] .agy-composer-footer .hakiaura-aux-tray-bg {
-  background: rgba(var(--hakiaura-tint-rgb), 0.048) !important;
-  border-color: rgba(var(--hakiaura-tint-rgb), 0.13) !important;
-  box-shadow: inset 0 1px 2px rgba(var(--hakiaura-shadow-rgb), 0.06) !important;
+  background: rgba(var(--hakiaura-tint-rgb), 0.035) !important;
+  border-color: rgba(var(--hakiaura-tint-rgb), 0.10) !important;
+  box-shadow: inset 0 1px 2px rgba(var(--hakiaura-shadow-rgb), 0.04) !important;
 }
 
 /* Right Auxiliary Instrument Buttons (Permissions / Context Ring / Mic) */

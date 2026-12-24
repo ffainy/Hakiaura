@@ -1481,7 +1481,7 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   min-width: 214px;
   padding: var(--hakiaura-space-1);
   border-radius: var(--hakiaura-radius-md);
-  background: var(--hakiaura-glass-modal-bg);
+  background: var(--hakiaura-glass-float-surface);
   backdrop-filter: var(--hakiaura-glass-modal-blur);
   -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur);
   border: 1px solid var(--hakiaura-glass-modal-border);
