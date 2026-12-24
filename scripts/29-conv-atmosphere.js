@@ -141,8 +141,10 @@
     const [baseR, baseG, baseB] = spec.bgBase;
     const [dustR, dustG, dustB] = spec.dustCol;
 
-    const jitterAmp = isLight ? 10 / 255 : 18 / 255;
-    const grainStrength = isLight ? 7 / 255 : 11 / 255;
+    // Light theme paper should stay creamy & calm: much subtler dither/speckle than dark forest.
+    const jitterAmp = isLight ? 4 / 255 : 14 / 255;
+    const grainStrength = isLight ? 3 / 255 : 9 / 255;
+    const grainCoverage = isLight ? 0.022 : 0.04;
     const saltJitter = (BASE_SEED ^ 0x9e3779b9) >>> 0;
     const saltTile = (0xc2b2ae35 ^ BASE_SEED) >>> 0;
     const saltDust = (BASE_SEED ^ 0x1b873593) >>> 0;
@@ -168,10 +170,10 @@
         g += jitter;
         b += jitter;
 
-        // 2. 512x512 sparse high-contrast film grain speckles (4.6% coverage)
+        // 2. 512x512 sparse high-contrast film grain speckles (theme-tuned coverage)
         const gHash = hashF(((yRow + x) ^ saltTile) >>> 0);
-        if (gHash < 0.046) {
-          const target = gHash < 0.023 ? 0 : 1;
+        if (gHash < grainCoverage) {
+          const target = gHash < grainCoverage * 0.5 ? 0 : 1;
           r += (target - r) * grainStrength;
           g += (target - g) * grainStrength;
           b += (target - b) * grainStrength;
@@ -182,7 +184,7 @@
         if (skyDust > 0.9992) {
           const dustBright = (skyDust - 0.9992) / 0.0008;
           if (isLight) {
-            const mixA = 0.22 * dustBright;
+            const mixA = 0.12 * dustBright;
             r += (dustR - r) * mixA;
             g += (dustG - g) * mixA;
             b += (dustB - b) * mixA;

@@ -68,12 +68,12 @@
 .hakiaura-settings-brand-icon {
   width: 36px;
   height: 36px;
-  border-radius: var(--hakiaura-radius-sm);
+  border-radius: var(--hakiaura-radius-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, rgba(var(--hakiaura-accent-rgb), 0.22), rgba(var(--hakiaura-gold-rgb), 0.16));
-  border: 1px solid rgba(var(--hakiaura-accent-bright-rgb), 0.34);
+  background: linear-gradient(145deg, rgba(var(--hakiaura-accent-rgb), 0.20), rgba(var(--hakiaura-gold-rgb), 0.13));
+  border: 1px solid rgba(var(--hakiaura-accent-bright-rgb), 0.28);
   color: var(--hakiaura-selected-accent);
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   flex-shrink: 0;
@@ -126,19 +126,33 @@
   font-size: 1.125rem;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
 }
 
 .hakiaura-settings-icon-btn:hover {
   background: var(--hakiaura-control-hover-bg);
   border-color: var(--hakiaura-control-hover-border);
   color: var(--hakiaura-control-hover-ink);
+  transform: translateY(-1px);
+}
+
+.hakiaura-settings-icon-btn:active {
+  transform: scale(var(--hakiaura-press-scale));
 }
 
 .hakiaura-settings-icon-btn svg {
   width: 1rem;
   height: 1rem;
   display: block;
+  transition: transform var(--hakiaura-dur-base) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-settings-icon-btn:hover svg {
+  transform: scale(1.08);
 }
 
 .hakiaura-settings-main {
@@ -150,25 +164,94 @@
 }
 
 .hakiaura-settings-nav {
-  width: 11.25rem;
+  width: 12.5rem;
   flex-shrink: 0;
-  padding: var(--hakiaura-space-4) var(--hakiaura-space-3);
+  padding: var(--hakiaura-space-3) var(--hakiaura-space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-1);
+  gap: var(--hakiaura-space-2);
   overflow-y: auto;
   background: var(--hakiaura-glass-sidebar-bg);
   border-right: 1px solid var(--hakiaura-border-subtle);
 }
 
-.hakiaura-settings-nav-btn {
+.hakiaura-settings-nav-search {
+  position: relative;
   display: flex;
   align-items: center;
+  margin: 0 var(--hakiaura-space-1) var(--hakiaura-space-1);
+}
+
+.hakiaura-settings-nav-search-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  transition: color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-nav-search-icon svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.hakiaura-settings-nav-search:focus-within .hakiaura-settings-nav-search-icon {
+  color: var(--hakiaura-selected-accent);
+}
+
+.hakiaura-settings-nav .hakiaura-settings-search-input {
   width: 100%;
-  min-height: 2.125rem;
+  min-height: 2rem;
+  padding: 0 var(--hakiaura-space-2) 0 1.75rem;
+  border-radius: var(--hakiaura-radius-md);
+  background: var(--hakiaura-glass-control-bg);
+  transition:
+    border-color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-base) var(--hakiaura-ease-smooth),
+    background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hakiaura-settings-nav-group + .hakiaura-settings-nav-group {
+  margin-top: var(--hakiaura-space-1);
+  padding-top: var(--hakiaura-space-2);
+  border-top: 1px solid var(--hakiaura-border-subtle);
+}
+
+.hakiaura-settings-nav-group-label {
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-2) var(--hakiaura-space-05);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  opacity: 0.78;
+  user-select: none;
+}
+
+.hakiaura-settings-nav-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--hakiaura-space-2);
+  width: 100%;
+  min-height: 2.25rem;
   padding: 0 var(--hakiaura-space-3);
   border: 1px solid transparent;
-  border-radius: var(--hakiaura-radius-sm);
+  border-radius: var(--hakiaura-radius-md);
   background: transparent;
   color: var(--muted-foreground);
   font-family: inherit;
@@ -177,7 +260,54 @@
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  overflow: hidden;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-settings-nav-btn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 24%;
+  bottom: 24%;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--hakiaura-accent-bright), var(--hakiaura-gold));
+  transform: scaleY(0);
+  opacity: 0;
+  transition:
+    transform var(--hakiaura-dur-base) var(--hakiaura-ease-spring),
+    opacity var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0.82;
+  transition:
+    transform var(--hakiaura-dur-base) var(--hakiaura-ease-spring),
+    color var(--hakiaura-dur-fast) ease,
+    opacity var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-nav-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.hakiaura-settings-nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hakiaura-settings-nav-btn:hover {
@@ -185,11 +315,31 @@
   background: var(--hakiaura-glass-inner-hover-bg);
 }
 
+.hakiaura-settings-nav-btn:hover .hakiaura-settings-nav-icon {
+  transform: translateX(1.5px);
+  opacity: 1;
+}
+
+.hakiaura-settings-nav-btn:active {
+  transform: scale(0.985);
+}
+
 .hakiaura-settings-nav-btn.is-active {
   color: var(--hakiaura-selected-accent);
-  background: rgba(var(--hakiaura-accent-rgb), 0.14);
-  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.30);
+  font-weight: 600;
+  background: rgba(var(--hakiaura-accent-rgb), 0.13);
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.26);
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
+}
+
+.hakiaura-settings-nav-btn.is-active::before {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.hakiaura-settings-nav-btn.is-active .hakiaura-settings-nav-icon {
+  opacity: 1;
+  transform: translateX(0);
 }
 
 .hakiaura-settings-body {
@@ -197,11 +347,59 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--hakiaura-space-6);
+  padding: var(--hakiaura-space-6) var(--hakiaura-space-8) var(--hakiaura-space-8);
   background: var(--hakiaura-glass-content-bg);
   display: flex;
   flex-direction: column;
   gap: var(--hakiaura-space-6);
+}
+
+.hakiaura-settings-body.is-tab-enter {
+  animation: hakiauraSettingsPageIn 200ms var(--hakiaura-ease-smooth) both;
+}
+
+@keyframes hakiauraSettingsPageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hakiaura-settings-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hakiaura-space-4);
+}
+
+.hakiaura-settings-page-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hakiaura-space-1);
+  min-width: 0;
+}
+
+.hakiaura-settings-page-title {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+}
+
+.hakiaura-settings-page-desc {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.hakiaura-settings-page-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hakiaura-space-2);
+  flex-shrink: 0;
+}
+
+.hakiaura-settings-body > .hakiaura-settings-section:first-of-type {
+  margin-top: calc(-1 * var(--hakiaura-space-2));
 }
 
 .hakiaura-settings-code {
@@ -240,8 +438,8 @@
 }
 
 .hakiaura-settings-font-notice.is-error {
-  border-color: color-mix(in srgb, var(--destructive, #e5484d) 45%, transparent);
-  background: color-mix(in srgb, var(--destructive, #e5484d) 12%, transparent);
+  border-color: color-mix(in srgb, var(--hakiaura-danger) 45%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-danger) 12%, transparent);
 }
 
 .hakiaura-settings-font-status {
@@ -252,7 +450,7 @@
 }
 
 .hakiaura-settings-font-status-text.is-error {
-  color: color-mix(in srgb, var(--destructive, #e5484d) 82%, var(--foreground));
+  color: color-mix(in srgb, var(--hakiaura-danger) 82%, var(--foreground));
 }
 
 .hakiaura-font-picker {
@@ -322,11 +520,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  transition: background-color var(--hakiaura-dur-fast) ease, padding-left var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
 }
 
 .hakiaura-font-picker-option:hover,
 .hakiaura-font-picker-option:focus-visible {
   background: rgba(var(--hakiaura-accent-rgb), 0.16);
+  padding-left: var(--hakiaura-space-3);
   outline: none;
 }
 
@@ -390,18 +590,45 @@
 
 .hakiaura-settings-font-family-card {
   padding: var(--hakiaura-space-3);
-  border-radius: var(--hakiaura-radius-md);
+  border-radius: var(--hakiaura-radius-lg);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
   display: flex;
   flex-direction: column;
   gap: var(--hakiaura-space-2);
+  transition:
+    border-color var(--hakiaura-dur-base) ease,
+    background-color var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth),
+    box-shadow var(--hakiaura-dur-base) ease;
+}
+
+.hakiaura-settings-font-family-card:hover {
+  border-color: var(--hakiaura-border-strong);
+  background: var(--hakiaura-glass-inner-hover-bg);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-sm);
 }
 
 .hakiaura-settings-font-family-title {
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--foreground);
+}
+
+.hakiaura-settings-font-family-sample {
+  padding: var(--hakiaura-space-1) var(--hakiaura-space-2);
+  border-radius: var(--hakiaura-radius-sm);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-control-bg);
+  color: var(--secondary-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hakiaura-settings-font-field,
@@ -415,6 +642,25 @@
 .hakiaura-settings-font-field-label {
   font-size: 0.6875rem;
   color: var(--muted-foreground);
+  transition: color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-field.is-overridden > .hakiaura-settings-font-field-label,
+.hakiaura-settings-font-zone-field.is-overridden > .hakiaura-settings-font-field-label {
+  color: var(--hakiaura-selected-accent);
+}
+
+.hakiaura-settings-font-field.is-overridden > .hakiaura-settings-font-field-label::after,
+.hakiaura-settings-font-zone-field.is-overridden > .hakiaura-settings-font-field-label::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  vertical-align: middle;
+  opacity: 0.85;
 }
 
 .hakiaura-settings-input,
@@ -430,6 +676,16 @@
   font-family: inherit;
   font-size: 0.8125rem;
   box-sizing: border-box;
+  transition:
+    border-color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-base) var(--hakiaura-ease-smooth),
+    background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-input:hover,
+.hakiaura-settings-select:hover,
+.hakiaura-settings-textarea:hover {
+  border-color: var(--hakiaura-border-strong);
 }
 
 .hakiaura-settings-textarea {
@@ -478,45 +734,189 @@
 }
 
 .hakiaura-settings-select option {
-  background: var(--background, #151a16);
+  background: var(--hakiaura-select-option-bg);
   color: var(--foreground);
 }
 
 .hakiaura-settings-font-zones {
   margin: 0 var(--hakiaura-space-4) var(--hakiaura-space-3);
-  border-radius: var(--hakiaura-radius-md);
+  border-radius: var(--hakiaura-radius-lg);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
   overflow: hidden;
 }
 
 .hakiaura-settings-font-zones > summary {
-  padding: var(--hakiaura-space-3);
+  padding: var(--hakiaura-space-3) var(--hakiaura-space-4);
   cursor: pointer;
   font-size: 0.8125rem;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--foreground);
   user-select: none;
+  list-style: none;
+  transition: color var(--hakiaura-dur-fast) ease, background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-zones > summary::-webkit-details-marker,
+.hakiaura-settings-font-zone-group-summary::-webkit-details-marker,
+.hakiaura-settings-font-zone-summary::-webkit-details-marker {
+  display: none;
+}
+
+.hakiaura-settings-font-zones > summary:hover {
+  background: var(--hakiaura-row-hover-bg);
+}
+
+.hakiaura-settings-font-zone-intro {
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-4) var(--hakiaura-space-3);
+  border-top: 1px solid var(--hakiaura-border-subtle);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.hakiaura-settings-font-zone-group {
+  border-top: 1px solid var(--hakiaura-border-subtle);
+}
+
+.hakiaura-settings-font-zone-group-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hakiaura-space-3);
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-4);
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+  user-select: none;
+  transition: background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-zone-group-summary:hover {
+  background: var(--hakiaura-row-hover-bg);
+}
+
+.hakiaura-settings-font-zone-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hakiaura-space-2);
+}
+
+.hakiaura-settings-font-zone-group-title::before {
+  content: "›";
+  display: inline-block;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  line-height: 1;
+  transition: transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-settings-font-zone-group[open] > .hakiaura-settings-font-zone-group-summary .hakiaura-settings-font-zone-group-title::before {
+  transform: rotate(90deg);
+}
+
+.hakiaura-settings-font-zone-group-count {
+  flex-shrink: 0;
+  padding: 1px var(--hakiaura-space-2);
+  border-radius: 999px;
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-control-bg);
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.hakiaura-settings-font-zone-group-count.is-active {
+  color: var(--hakiaura-selected-accent);
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.30);
+  background: rgba(var(--hakiaura-accent-rgb), 0.12);
+}
+
+.hakiaura-settings-font-zone-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 var(--hakiaura-space-2) var(--hakiaura-space-2);
 }
 
 .hakiaura-settings-font-zone {
-  padding: var(--hakiaura-space-3);
-  border-top: 1px solid var(--hakiaura-border-subtle);
+  margin: 0;
+  border: 0;
+  border-radius: var(--hakiaura-radius-md);
+  background: transparent;
+  transition: background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-zone[open] {
+  background: var(--hakiaura-glass-control-bg);
+  box-shadow: inset 0 0 0 1px var(--hakiaura-border-subtle);
+  margin-bottom: 4px;
+}
+
+.hakiaura-settings-font-zone-summary {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--hakiaura-space-2);
+  padding: 7px var(--hakiaura-space-2);
+  border-radius: var(--hakiaura-radius-sm);
+  cursor: pointer;
+  list-style: none;
+  transition: background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-font-zone-summary:hover {
+  background: var(--hakiaura-row-hover-bg);
 }
 
 .hakiaura-settings-font-zone-title {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 550;
   color: var(--secondary-foreground);
+}
+
+.hakiaura-settings-font-zone-meta {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.hakiaura-settings-font-zone.is-overridden > .hakiaura-settings-font-zone-summary .hakiaura-settings-font-zone-title {
+  color: var(--hakiaura-selected-accent);
+}
+
+.hakiaura-settings-font-zone.is-overridden > .hakiaura-settings-font-zone-summary .hakiaura-settings-font-zone-meta {
+  color: var(--hakiaura-selected-accent);
+  font-weight: 550;
 }
 
 .hakiaura-settings-font-zone-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: var(--hakiaura-space-2);
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-3) var(--hakiaura-space-1);
+}
+
+.hakiaura-settings-font-zone-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--hakiaura-space-2) var(--hakiaura-space-2);
+}
+
+.hakiaura-settings-font-zone-reset {
+  min-height: 26px;
+  padding: 0 var(--hakiaura-space-2);
+  font-size: 0.75rem;
+}
+
+.hakiaura-settings-font-zone-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
 }
 
 .hakiaura-settings-font-reset-row {
@@ -553,8 +953,8 @@
 }
 
 .hakiaura-settings-avatar-notice.is-error {
-  border-color: color-mix(in srgb, var(--destructive, #e5484d) 45%, transparent);
-  background: color-mix(in srgb, var(--destructive, #e5484d) 12%, transparent);
+  border-color: color-mix(in srgb, var(--hakiaura-danger) 45%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-danger) 12%, transparent);
 }
 
 .hakiaura-settings-avatar-grid {
@@ -569,10 +969,24 @@
   flex-direction: column;
   gap: var(--hakiaura-space-2);
   padding: var(--hakiaura-space-3);
-  border-radius: var(--hakiaura-radius-md);
+  border-radius: var(--hakiaura-radius-lg);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
+  transition:
+    border-color var(--hakiaura-dur-base) ease,
+    background-color var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth),
+    box-shadow var(--hakiaura-dur-base) ease;
+}
+
+.hakiaura-settings-avatar-card:hover {
+  border-color: var(--hakiaura-border-strong);
+  background: var(--hakiaura-glass-inner-hover-bg);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-sm);
 }
 
 .hakiaura-settings-avatar-preview {
@@ -639,13 +1053,21 @@
   font-size: 0.6875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
 }
 
 .hakiaura-settings-avatar-btn:hover:not(:disabled) {
   background: var(--hakiaura-glass-inner-hover-bg);
   border-color: var(--hakiaura-border-strong);
   color: var(--foreground);
+}
+
+.hakiaura-settings-avatar-btn:active:not(:disabled) {
+  transform: scale(var(--hakiaura-press-scale));
 }
 
 .hakiaura-settings-avatar-btn:disabled {
@@ -679,8 +1101,8 @@
 }
 
 .hakiaura-settings-config-notice.is-error {
-  border-color: color-mix(in srgb, var(--destructive, #e5484d) 45%, transparent);
-  background: color-mix(in srgb, var(--destructive, #e5484d) 12%, transparent);
+  border-color: color-mix(in srgb, var(--hakiaura-danger) 45%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-danger) 12%, transparent);
 }
 
 .hakiaura-settings-kbd {
@@ -710,6 +1132,8 @@
   .hakiaura-settings-nav {
     width: auto;
     flex-direction: row;
+    align-items: center;
+    gap: var(--hakiaura-space-2);
     flex-shrink: 0;
     padding: var(--hakiaura-space-2) var(--hakiaura-space-3);
     overflow-x: auto;
@@ -718,15 +1142,50 @@
     border-bottom: 1px solid var(--hakiaura-border-subtle);
   }
 
+  .hakiaura-settings-nav-search {
+    width: 9rem;
+    flex-shrink: 0;
+    margin: 0;
+  }
+
+  .hakiaura-settings-nav-group {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--hakiaura-space-1);
+  }
+
+  .hakiaura-settings-nav-group + .hakiaura-settings-nav-group {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    margin-left: var(--hakiaura-space-1);
+    padding-left: var(--hakiaura-space-1);
+    border-left: 1px solid var(--hakiaura-border-subtle);
+  }
+
+  .hakiaura-settings-nav-group-label {
+    display: none;
+  }
+
   .hakiaura-settings-nav-btn {
     width: auto;
     min-height: 1.875rem;
-    padding: 0 var(--hakiaura-space-3);
+    padding: 0 var(--hakiaura-space-2);
+    border-radius: var(--hakiaura-radius-pill);
+  }
+
+  .hakiaura-settings-nav-btn::before {
+    display: none;
   }
 
   .hakiaura-settings-body {
     padding: var(--hakiaura-space-4);
     gap: var(--hakiaura-space-4);
+  }
+
+  .hakiaura-settings-page-head {
+    flex-direction: column;
+    gap: var(--hakiaura-space-2);
   }
 }
 
@@ -781,9 +1240,13 @@
   font-weight: 500;
   min-height: 24px;
   padding: 0 var(--hakiaura-space-3);
-  border-radius: var(--hakiaura-radius-xs);
+  border-radius: var(--hakiaura-radius-sm);
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
 }
 
 .hakiaura-settings-filter-btn:hover {
@@ -820,19 +1283,23 @@
     inset 0 1px 0 var(--hakiaura-card-highlight),
     var(--hakiaura-card-shadow-sm);
   transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    transform 150ms var(--hakiaura-ease-smooth),
-    box-shadow 150ms ease;
+    border-color var(--hakiaura-dur-base) ease,
+    background-color var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth),
+    box-shadow var(--hakiaura-dur-base) ease;
 }
 
 .hakiaura-theme-card:hover {
   border-color: var(--hakiaura-border-strong);
   background: var(--hakiaura-glass-inner-hover-bg);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   box-shadow:
     inset 0 1px 0 var(--hakiaura-card-highlight),
     var(--hakiaura-card-shadow-md);
+}
+
+.hakiaura-theme-card:active {
+  transform: translateY(0) scale(0.99);
 }
 
 .hakiaura-theme-card.is-active {
@@ -840,20 +1307,25 @@
   background: color-mix(in srgb, var(--hakiaura-accent) 9%, var(--hakiaura-glass-inner-hover-bg));
   box-shadow:
     inset 0 1px 0 var(--hakiaura-card-highlight),
-    0 0 0 1px rgba(var(--hakiaura-accent-rgb), 0.28),
-    0 8px 20px -8px rgba(var(--hakiaura-accent-rgb), 0.24);
+    0 0 0 1px rgba(var(--hakiaura-accent-rgb), 0.24),
+    0 8px 22px -10px rgba(var(--hakiaura-accent-rgb), 0.22);
 }
 
 /* Mini Window Preview inside Theme Card */
 .hakiaura-theme-preview {
   position: relative;
   height: 4rem;
-  border-radius: var(--hakiaura-radius-sm);
+  border-radius: var(--hakiaura-radius-md);
   overflow: hidden;
   border: 1px solid var(--hakiaura-border-subtle);
   display: grid;
   grid-template-columns: 30% 1fr;
   background: var(--preview-bg);
+  transition: transform var(--hakiaura-dur-enter) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-theme-card:hover .hakiaura-theme-preview {
+  transform: scale(1.015);
 }
 
 .hakiaura-theme-preview-rail {
@@ -941,7 +1413,7 @@
 
 .hakiaura-theme-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--hakiaura-space-2);
 }
@@ -951,14 +1423,21 @@
   font-weight: 600;
   color: var(--foreground);
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--hakiaura-space-2);
+  gap: 2px var(--hakiaura-space-2);
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .hakiaura-theme-subname {
   font-size: 0.75rem;
   font-weight: 450;
   color: var(--muted-foreground);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 9rem;
 }
 
 .hakiaura-theme-badges {
@@ -994,13 +1473,14 @@
 
 /* Settings Rows (Model Colors, Mascot & Workspace Controls) */
 .hakiaura-settings-card {
-  border-radius: var(--hakiaura-radius-md);
+  border-radius: var(--hakiaura-radius-lg);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-sm);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   overflow: hidden;
+  transition:
+    border-color var(--hakiaura-dur-base) ease,
+    background-color var(--hakiaura-dur-base) ease;
 }
 
 .hakiaura-settings-row {
@@ -1009,6 +1489,11 @@
   justify-content: space-between;
   gap: var(--hakiaura-space-4);
   padding: var(--hakiaura-space-3) var(--hakiaura-space-4);
+  transition: background-color var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-row:hover {
+  background: var(--hakiaura-row-hover-bg);
 }
 
 .hakiaura-settings-row + .hakiaura-settings-row {
@@ -1047,13 +1532,30 @@
   font-weight: 500;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth),
+    box-shadow var(--hakiaura-dur-fast) ease;
 }
 
 .hakiaura-settings-action-btn:hover {
   background: var(--hakiaura-glass-inner-hover-bg);
   border-color: var(--hakiaura-border-strong);
   color: var(--foreground);
+  transform: translateY(-1px);
+  box-shadow: var(--hakiaura-card-shadow-sm);
+}
+
+.hakiaura-settings-action-btn:active {
+  transform: scale(var(--hakiaura-press-scale));
+  box-shadow: none;
+}
+
+.hakiaura-settings-filter-btn:active,
+.hakiaura-settings-seg-btn:active {
+  transform: scale(0.97);
 }
 
 .hakiaura-settings-action-btn.is-active {
@@ -1077,24 +1579,33 @@
   min-height: 28px;
   padding: 0 var(--hakiaura-space-3);
   border: 0;
-  border-radius: var(--hakiaura-radius-xs);
+  border-radius: var(--hakiaura-radius-sm);
   background: transparent;
   color: var(--muted-foreground);
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 130ms ease, color 130ms ease, box-shadow 130ms ease;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
 }
 
 .hakiaura-settings-seg-btn:hover {
   color: var(--foreground);
+  background: var(--hakiaura-row-hover-bg);
+}
+
+.hakiaura-settings-seg-btn:active {
+  transform: scale(var(--hakiaura-press-scale));
 }
 
 .hakiaura-settings-seg-btn.is-active {
-  background: rgba(var(--hakiaura-accent-rgb), 0.18);
+  background: rgba(var(--hakiaura-accent-rgb), 0.16);
   color: var(--foreground);
-  box-shadow: inset 0 0 0 1px rgba(var(--hakiaura-accent-bright-rgb), 0.28);
+  box-shadow: inset 0 0 0 1px rgba(var(--hakiaura-accent-bright-rgb), 0.26);
 }
 
 .hakiaura-settings-switch {
@@ -1108,14 +1619,25 @@
   flex-shrink: 0;
   background: var(--hakiaura-switch-track);
   box-shadow: inset 0 0 0 1px var(--hakiaura-border-subtle);
-  transition: background 180ms ease, box-shadow 180ms ease;
+  transition:
+    background var(--hakiaura-dur-base) ease,
+    box-shadow var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-settings-switch:hover {
+  box-shadow: inset 0 0 0 1px var(--hakiaura-border-strong);
+}
+
+.hakiaura-settings-switch:active {
+  transform: scale(0.95);
 }
 
 .hakiaura-settings-switch[aria-checked="true"] {
   background: var(--hakiaura-switch-checked-bg);
   box-shadow:
     inset 0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.22),
-    0 0 10px rgba(var(--hakiaura-accent-rgb), 0.28);
+    0 0 10px rgba(var(--hakiaura-accent-rgb), 0.26);
 }
 
 .hakiaura-settings-switch-thumb {
@@ -1127,7 +1649,7 @@
   border-radius: 999px;
   background: var(--hakiaura-switch-thumb);
   box-shadow: 0 1px 3px rgba(var(--hakiaura-shadow-rgb), 0.30);
-  transition: transform 180ms var(--hakiaura-ease-spring);
+  transition: transform var(--hakiaura-dur-base) var(--hakiaura-ease-spring);
 }
 
 .hakiaura-settings-switch[aria-checked="true"] .hakiaura-settings-switch-thumb {
@@ -1137,7 +1659,6 @@
 .hakiaura-settings-page-bar {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: calc(-1 * var(--hakiaura-space-3));
 }
 
 .hakiaura-settings-update-status.is-update {
@@ -1146,7 +1667,7 @@
 }
 
 .hakiaura-settings-update-status.is-error {
-  color: color-mix(in srgb, var(--destructive, #e5484d) 82%, var(--foreground));
+  color: color-mix(in srgb, var(--hakiaura-danger) 82%, var(--foreground));
 }
 
 .hakiaura-settings-update-link {
@@ -1212,11 +1733,20 @@
   line-height: 1.45;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
 }
 
 .hakiaura-settings-search-result:hover {
   background: var(--hakiaura-glass-inner-hover-bg);
   border-color: var(--hakiaura-border-subtle);
+  transform: translateX(2px);
+}
+
+.hakiaura-settings-search-result:active {
+  transform: translateX(1px) scale(0.995);
 }
 
 .hakiaura-settings-search-tab {

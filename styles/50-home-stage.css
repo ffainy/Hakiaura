@@ -267,8 +267,8 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-caret {
   border-radius: var(--hakiaura-radius-pill);
   border: 1px solid var(--hakiaura-home-star-hint-border);
   background: var(--hakiaura-home-star-hint-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: var(--hakiaura-glass-tooltip-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-tooltip-blur);
   font-family: "Maple Mono NF CN", "SpaceMono Nerd Font Mono", ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 0.08em;

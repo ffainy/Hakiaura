@@ -727,37 +727,55 @@ export function compileTheme(theme, options = {}) {
   const importantRgb = parseHexRgb(sem.important);
 
   // Derived surface/glass tokens respecting dark vs light polarity
-  // High blur radius + luminous translucent base so frosted glass feels silky and never muddy
-  const glassFloatBase = isLight ? mixRgb(surfaceRgb, canvasRgb, 0.14) : mixRgb(canvasRgb, surfaceRgb, 0.85);
-  const glassModalBase = isLight ? mixRgb(surfaceRgb, canvasRgb, 0.10) : mixRgb(canvasRgb, surfaceRaisedRgb, 0.72);
+  // Three-tier material system (L1 surface / L2 float / L3 modal):
+  // - only the outermost glass layer uses backdrop-filter; inner layers are low-alpha tints
+  // - neutral base mixes let the blurred backdrop breathe; accent stays for selection & focus
+  // - dark glass is lifted toward the highlight tone so panels read as luminous frosted slabs
+  //   even over uniform near-black canvas (otherwise dark-on-dark looks like a solid block)
+  // - shadows are wide, diffuse and low-alpha; light theme uses a much lighter warm shadow
+  const glassFloatBase = isLight
+    ? mixRgb(surfaceRgb, canvasRgb, 0.18)
+    : mixRgb(mixRgb(canvasRgb, surfaceRaisedRgb, 0.55), highlightRgb, 0.12);
+  const glassModalBase = isLight
+    ? mixRgb(surfaceRgb, canvasRgb, 0.12)
+    : mixRgb(mixRgb(canvasRgb, surfaceRaisedRgb, 0.68), highlightRgb, 0.10);
   const tooltipBase = isLight ? surfaceRgb : mixRgb(canvasRgb, surfaceRgb, 0.68);
 
-  const glassFloatBg = rgba(glassFloatBase, isLight ? 0.82 : 0.78);
-  const glassModalBg = rgba(glassModalBase, isLight ? 0.84 : 0.80);
-  const glassFloatSheen = rgba(highlightRgb, isLight ? 0.36 : 0.065);
-  const glassModalSheen = rgba(highlightRgb, isLight ? 0.40 : 0.075);
-  const glassFloatSurface = `linear-gradient(155deg, ${glassFloatSheen} 0%, ${rgba(highlightRgb, 0)} 44%), ${glassFloatBg}`;
-  const glassModalSurface = `linear-gradient(155deg, ${glassModalSheen} 0%, ${rgba(highlightRgb, 0)} 42%), ${glassModalBg}`;
+  const glassFloatBg = rgba(glassFloatBase, isLight ? 0.68 : 0.56);
+  const glassModalBg = rgba(glassModalBase, isLight ? 0.72 : 0.60);
+  const glassFloatSheen = rgba(highlightRgb, isLight ? 0.55 : 0.10);
+  const glassModalSheen = rgba(highlightRgb, isLight ? 0.58 : 0.12);
+  const glassFloatSurface = `linear-gradient(155deg, ${glassFloatSheen} 0%, ${rgba(highlightRgb, 0)} 46%), ${glassFloatBg}`;
+  const glassModalSurface = `linear-gradient(155deg, ${glassModalSheen} 0%, ${rgba(highlightRgb, 0)} 44%), ${glassModalBg}`;
 
-  // Layered two-pane modal materials: frosted sidebar rail + clean luminous reading pane + elevated cards
-  const glassSidebarBg = rgba(isLight ? mixRgb(sidebarRgb, surfaceRgb, 0.18) : sidebarRgb, isLight ? 0.72 : 0.68);
-  const glassContentBg = rgba(isLight ? mixRgb(canvasRgb, surfaceRgb, 0.35) : canvasRgb, isLight ? 0.92 : 0.88);
-  const glassInnerBg = rgba(isLight ? surfaceRgb : surfaceRaisedRgb, isLight ? 0.90 : 0.64);
-  const glassInnerHoverBg = rgba(isLight ? surfaceRgb : surfaceRaisedRgb, isLight ? 0.98 : 0.80);
-  const glassControlBg = rgba(recessedRgb, isLight ? 0.72 : 0.66);
+  // Layered two-pane modal materials: translucent rail + content overlay; inner cards/rows are low-alpha tints
+  const glassSidebarBg = rgba(isLight ? mixRgb(sidebarRgb, surfaceRgb, 0.35) : sidebarRgb, isLight ? 0.42 : 0.30);
+  const glassContentBg = rgba(isLight ? surfaceRgb : canvasRgb, isLight ? 0.30 : 0.16);
+  const glassInnerBg = rgba(isLight ? surfaceRgb : surfaceRaisedRgb, isLight ? 0.52 : 0.30);
+  const glassInnerHoverBg = rgba(isLight ? surfaceRgb : surfaceRaisedRgb, isLight ? 0.72 : 0.44);
+  const glassControlBg = rgba(recessedRgb, isLight ? 0.55 : 0.42);
 
-  const glassInnerRim = rgba(highlightRgb, isLight ? 0.68 : 0.075);
-  const glassFloatBorder = rgba(tintRgb, isLight ? 0.18 : 0.20);
-  const glassModalBorder = rgba(tintRgb, isLight ? 0.20 : 0.22);
-  const glassFloatHighlight = rgba(highlightRgb, isLight ? 0.92 : 0.15);
-  const glassModalHighlight = rgba(highlightRgb, isLight ? 0.95 : 0.18);
+  const glassFloatBorder = rgba(tintRgb, isLight ? 0.14 : 0.14);
+  const glassModalBorder = rgba(tintRgb, isLight ? 0.15 : 0.15);
+  const glassFloatHighlight = rgba(highlightRgb, isLight ? 0.72 : 0.14);
+  const glassModalHighlight = rgba(highlightRgb, isLight ? 0.78 : 0.16);
   const glassFloatShadow = isLight
-    ? `inset 0 1px 0 var(--hakiaura-glass-float-highlight), inset 0 0 0 1px ${glassInnerRim}, 0 16px 40px -12px ${rgba(shadowRgb, 0.18)}, 0 4px 12px -2px ${rgba(shadowRgb, 0.08)}`
-    : `inset 0 1px 0 var(--hakiaura-glass-float-highlight), inset 0 0 0 1px ${glassInnerRim}, 0 20px 46px -10px ${rgba(shadowRgb, 0.62)}, 0 4px 14px -2px ${rgba(shadowRgb, 0.34)}`;
+    ? `inset 0 1px 0 var(--hakiaura-glass-float-highlight), 0 16px 40px -16px ${rgba(shadowRgb, 0.14)}, 0 2px 6px -1px ${rgba(shadowRgb, 0.06)}`
+    : `inset 0 1px 0 var(--hakiaura-glass-float-highlight), 0 18px 50px -18px ${rgba(shadowRgb, 0.42)}, 0 2px 8px -1px ${rgba(shadowRgb, 0.16)}`;
+
+  // Composer glass: L2 frosted material with slightly higher fill so typed text stays crisp
+  const composerGlassBg = rgba(glassFloatBase, isLight ? 0.72 : 0.56);
+  const composerGlassSurface = `linear-gradient(155deg, ${rgba(highlightRgb, isLight ? 0.60 : 0.13)} 0%, ${rgba(highlightRgb, 0)} 48%), ${composerGlassBg}`;
+  const composerGlassBorder = rgba(tintRgb, isLight ? 0.16 : 0.16);
+  const composerGlassBlur = isLight ? 'blur(26px) saturate(1.35)' : 'blur(26px) saturate(1.5)';
+  const composerGlassShadow = isLight
+    ? `inset 0 1px 0 ${rgba(highlightRgb, 0.74)}, 0 14px 36px -16px ${rgba(shadowRgb, 0.14)}, 0 2px 8px -2px ${rgba(shadowRgb, 0.06)}`
+    : `inset 0 1px 0 ${rgba(highlightRgb, 0.16)}, 0 16px 44px -18px ${rgba(shadowRgb, 0.46)}, 0 3px 10px -2px ${rgba(shadowRgb, 0.18)}`;
+  const composerGlassFocusShadow = `inset 0 1px 0 ${rgba(highlightRgb, isLight ? 0.78 : 0.18)}, 0 0 0 2px ${rgba(accentRgb, isLight ? 0.16 : 0.20)}, 0 0 24px -8px ${rgba(accentRgb, isLight ? 0.26 : 0.34)}, 0 16px 44px -18px ${rgba(shadowRgb, isLight ? 0.14 : 0.46)}`;
   const glassModalShadow = isLight
-    ? `inset 0 1px 0 var(--hakiaura-glass-modal-highlight), inset 0 0 0 1px ${glassInnerRim}, 0 26px 68px -14px ${rgba(shadowRgb, 0.22)}, 0 8px 22px -4px ${rgba(shadowRgb, 0.10)}`
-    : `inset 0 1px 0 var(--hakiaura-glass-modal-highlight), inset 0 0 0 1px ${glassInnerRim}, 0 28px 74px -12px ${rgba(shadowRgb, 0.70)}, 0 10px 26px -4px ${rgba(shadowRgb, 0.38)}`;
-  const backdropScrim = rgba(shadowRgb, isLight ? 0.14 : 0.36);
+    ? `inset 0 1px 0 var(--hakiaura-glass-modal-highlight), 0 24px 64px -20px ${rgba(shadowRgb, 0.18)}, 0 6px 16px -4px ${rgba(shadowRgb, 0.07)}`
+    : `inset 0 1px 0 var(--hakiaura-glass-modal-highlight), 0 28px 80px -24px ${rgba(shadowRgb, 0.55)}, 0 6px 18px -4px ${rgba(shadowRgb, 0.20)}`;
+  const backdropScrim = rgba(shadowRgb, isLight ? 0.16 : 0.30);
 
   const borderSubtle = rgba(tintRgb, isLight ? 0.13 : 0.10);
   const borderStrong = rgba(tintRgb, isLight ? 0.24 : 0.18);
@@ -894,30 +912,37 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-border-subtle': borderSubtle,
     '--hakiaura-border-strong': borderStrong,
     '--hakiaura-card-highlight': rgba(highlightRgb, isLight ? 0.72 : 0.05),
-    '--hakiaura-card-shadow-sm': isLight ? `0 2px 10px -4px ${rgba(shadowRgb, 0.12)}` : `0 4px 14px -4px ${rgba(shadowRgb, 0.36)}`,
-    '--hakiaura-card-shadow-md': isLight ? `0 10px 28px -10px ${rgba(shadowRgb, 0.16)}, 0 2px 8px ${rgba(shadowRgb, 0.08)}` : `0 10px 30px -10px ${rgba(shadowRgb, 0.45)}, 0 2px 8px ${rgba(shadowRgb, 0.22)}`,
+    '--hakiaura-card-shadow-sm': isLight ? `0 2px 8px -4px ${rgba(shadowRgb, 0.10)}` : `0 3px 10px -4px ${rgba(shadowRgb, 0.28)}`,
+    '--hakiaura-card-shadow-md': isLight ? `0 8px 24px -10px ${rgba(shadowRgb, 0.14)}, 0 2px 6px -1px ${rgba(shadowRgb, 0.06)}` : `0 10px 28px -12px ${rgba(shadowRgb, 0.38)}, 0 2px 8px -2px ${rgba(shadowRgb, 0.16)}`,
 
     '--hakiaura-glass-float-bg': glassFloatBg,
     '--hakiaura-glass-float-surface': glassFloatSurface,
-    '--hakiaura-glass-float-blur': isLight ? 'blur(40px) saturate(1.65)' : 'blur(40px) saturate(1.70)',
+    '--hakiaura-glass-float-blur': isLight ? 'blur(24px) saturate(1.35)' : 'blur(24px) saturate(1.45)',
     '--hakiaura-glass-float-border': glassFloatBorder,
     '--hakiaura-glass-float-highlight': glassFloatHighlight,
     '--hakiaura-glass-float-shadow': glassFloatShadow,
 
     '--hakiaura-glass-modal-bg': glassModalBg,
     '--hakiaura-glass-modal-surface': glassModalSurface,
-    '--hakiaura-glass-modal-blur': isLight ? 'blur(48px) saturate(1.65)' : 'blur(48px) saturate(1.70)',
+    '--hakiaura-glass-modal-blur': isLight ? 'blur(30px) saturate(1.35)' : 'blur(32px) saturate(1.50)',
     '--hakiaura-glass-modal-border': glassModalBorder,
     '--hakiaura-glass-modal-highlight': glassModalHighlight,
     '--hakiaura-glass-modal-shadow': glassModalShadow,
+    '--hakiaura-glass-composer-bg': composerGlassBg,
+    '--hakiaura-glass-composer-surface': composerGlassSurface,
+    '--hakiaura-glass-composer-blur': composerGlassBlur,
+    '--hakiaura-glass-composer-border': composerGlassBorder,
+    '--hakiaura-glass-composer-shadow': composerGlassShadow,
+    '--hakiaura-glass-composer-focus-shadow': composerGlassFocusShadow,
     '--hakiaura-glass-sidebar-bg': glassSidebarBg,
     '--hakiaura-glass-content-bg': glassContentBg,
     '--hakiaura-glass-inner-bg': glassInnerBg,
     '--hakiaura-glass-inner-hover-bg': glassInnerHoverBg,
     '--hakiaura-glass-control-bg': glassControlBg,
+    '--hakiaura-glass-tooltip-blur': isLight ? 'blur(18px) saturate(1.35)' : 'blur(18px) saturate(1.45)',
     '--hakiaura-backdrop-scrim': backdropScrim,
-    '--hakiaura-tooltip-bg': rgba(tooltipBase, isLight ? 0.86 : 0.82),
-    '--hakiaura-tooltip-shadow': `0 10px 26px -6px ${rgba(shadowRgb, isLight ? 0.16 : 0.52)}`,
+    '--hakiaura-tooltip-bg': rgba(tooltipBase, isLight ? 0.84 : 0.74),
+    '--hakiaura-tooltip-shadow': `0 10px 28px -10px ${rgba(shadowRgb, isLight ? 0.14 : 0.36)}, 0 2px 6px -1px ${rgba(shadowRgb, isLight ? 0.06 : 0.14)}`,
 
     '--hakiaura-item-hover-bg': itemHoverBg,
     '--hakiaura-item-active-bg': itemActiveBg,
@@ -1180,7 +1205,7 @@ export function compileTheme(theme, options = {}) {
     '--card-border': p.cardBorderSolid,
     '--glass-border': 'var(--hakiaura-glass-float-border)',
     '--glass-shadow': 'var(--hakiaura-glass-float-shadow)',
-    '--scrim': rgba(shadowRgb, isLight ? 0.34 : 0.72),
+    '--scrim': rgba(shadowRgb, isLight ? 0.20 : 0.36),
     '--home-glow': `radial-gradient(ellipse 65% 45% at 50% 0%, ${rgba(isLight ? secondaryRgb : accentRgb, isLight ? 0.16 : 0.10)}, transparent 72%)`,
     '--glass-highlight': rgba(highlightRgb, isLight ? 0.80 : 0.14),
 

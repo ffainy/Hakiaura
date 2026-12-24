@@ -3,12 +3,12 @@
    (Color tokens are compiled & injected via <style id="hakiaura-theme">)
    ============================================================================ */
 :root {
-  /* Concentric Radius Scale */
+  /* Concentric Radius Scale (child radius = parent radius − padding) */
   --hakiaura-radius-xs: 6px;
   --hakiaura-radius-sm: 8px;
-  --hakiaura-radius-md: 12px;
-  --hakiaura-radius-lg: 16px;
-  --hakiaura-radius-xl: 20px;
+  --hakiaura-radius-md: 10px;
+  --hakiaura-radius-lg: 14px;
+  --hakiaura-radius-xl: 18px;
   --hakiaura-radius-overlay-md: 14px;
   --hakiaura-radius-overlay-lg: 18px;
   --hakiaura-radius-pill: 9999px;
@@ -32,14 +32,32 @@
   --hakiaura-nav-card-opacity: 82%;
   --hakiaura-backdrop-blur: none;
 
-  /* Motion Curves */
+  /* Motion Tokens: durations, curves & press feedback */
+  --hakiaura-dur-fast: 120ms;
+  --hakiaura-dur-base: 180ms;
+  --hakiaura-dur-enter: 260ms;
+  --hakiaura-dur-exit: 140ms;
   --hakiaura-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --hakiaura-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --hakiaura-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --hakiaura-press-scale: 0.97;
 
   /* Conversation Avatar Geometry */
   --hakiaura-avatar-size: 34px;
   --hakiaura-avatar-radius: 11px;
   --hakiaura-avatar-gap: var(--hakiaura-space-3);
+}
+
+/* Reduced Motion: disable micro-interactions & long animations globally */
+@media (prefers-reduced-motion: reduce) {
+  html[data-hakiaura] *,
+  html[data-hakiaura] *::before,
+  html[data-hakiaura] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 html[data-hakiaura] ::selection {
