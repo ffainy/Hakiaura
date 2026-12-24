@@ -2538,6 +2538,7 @@
       unmountMascot();
       return;
     }
+    if ((!state.root || state.root.parentElement !== card) && Hakiaura.shouldDeferMount?.('mascot')) return;
 
     syncClearance(card);
 

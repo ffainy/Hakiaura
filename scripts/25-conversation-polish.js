@@ -20,7 +20,7 @@
   const resizeObservers = new Map();
   const viewStates = new WeakMap();
   const QUIET_WINDOW_MS = 140;
-  const MAX_DEFER_MS = 600;
+  const MAX_DEFER_MS = 1500;
   let deferTimer = null;
 
   const scheduleDeferredResync = () => {

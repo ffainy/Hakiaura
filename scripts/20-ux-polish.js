@@ -525,8 +525,9 @@
   document.addEventListener('click', onThoughtClick, true);
 
   Hakiaura.subscribeSync(() => {
-    syncSmoothCaret(false);
     syncThoughtBlocks();
+    if (!document.querySelector(`.${CARET_CLASS}`) && Hakiaura.shouldDeferMount?.('smoothCaret')) return;
+    syncSmoothCaret(false);
   });
 
   Hakiaura.registerCleanup(() => {

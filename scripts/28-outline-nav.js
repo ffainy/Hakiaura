@@ -200,6 +200,7 @@
       if (triggerBtn?.isConnected) triggerBtn.remove();
       return;
     }
+    if (!triggerBtn?.isConnected && Hakiaura.shouldDeferMount?.('outlineTrigger')) return;
     const toolbars = Array.from(document.querySelectorAll('[data-testid="pane-titlebar-toolbar"]')).filter((tb) => {
       if (!tb.isConnected) return false;
       const r = tb.getBoundingClientRect();

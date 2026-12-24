@@ -45,6 +45,10 @@
   let syncMinGapMs = SYNC_BASE_MS;
   let bodyObserver = null;
   let lastBodyMutationAt = 0;
+  let deferredSyncTimer = null;
+  const mountDeferState = new Map();
+  const MOUNT_QUIET_MS = 140;
+  const MOUNT_MAX_DEFER_MS = 1500;
 
   // FastDOM two-phase batcher (measure -> mutate in single rAF)
   let fastDomRaf = 0;
@@ -1041,6 +1045,33 @@
   const closeSettings = () => settingsController?.close?.();
   const toggleSettings = (tab) => settingsController?.toggle?.(tab);
 
+  // Host route changes mount/unmount large React trees over several waves.
+  // Decorative DOM created in the middle of those waves amplifies full-document
+  // style recalcs, so first-time mounts wait for a short quiet period (with a
+  // bounded fallback so continuous streaming still mounts promptly).
+  const shouldDeferMount = (key) => {
+    if (destroyed) return false;
+    const now = performance.now();
+    if (now - lastBodyMutationAt >= MOUNT_QUIET_MS) {
+      mountDeferState.delete(key);
+      return false;
+    }
+    const since = mountDeferState.get(key);
+    if (since === undefined) {
+      mountDeferState.set(key, now);
+    } else if (now - since >= MOUNT_MAX_DEFER_MS) {
+      mountDeferState.delete(key);
+      return false;
+    }
+    if (deferredSyncTimer === null) {
+      deferredSyncTimer = setTimeout(() => {
+        deferredSyncTimer = null;
+        if (!destroyed && !document.hidden) scheduleSync();
+      }, 90);
+    }
+    return true;
+  };
+
   const start = () => {
     if (destroyed || started) return;
     started = true;
@@ -1083,6 +1114,7 @@
     observeIntersection,
     isWindowSleeping: () => isSleeping,
     getLastMutationAt: () => lastBodyMutationAt,
+    shouldDeferMount,
     onSleepChange,
     registerCleanup,
     subscribeSync,
@@ -1166,6 +1198,11 @@
       clearTimeout(blurSleepTimer);
       blurSleepTimer = null;
     }
+    if (deferredSyncTimer !== null) {
+      clearTimeout(deferredSyncTimer);
+      deferredSyncTimer = null;
+    }
+    mountDeferState.clear();
     document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('blur', onWindowBlur);
     window.removeEventListener('focus', onWindowFocus);

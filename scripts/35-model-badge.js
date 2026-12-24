@@ -583,6 +583,12 @@
   const syncAll = () => {
     if (Hakiaura.destroyed) return;
 
+    const initialTriggers = document.querySelectorAll(TRIGGER_SELECTOR);
+    const freshTriggers =
+      initialTriggers.length > 0 &&
+      !Array.from(initialTriggers).some((btn) => btn.hasAttribute('data-hakiaura-model-styled') || !getRawLabel(btn));
+    if (freshTriggers && Hakiaura.shouldDeferMount?.('modelBadge')) return;
+
     for (const [btn, obs] of triggerObservers.entries()) {
       if (!btn.isConnected) {
         try { obs.disconnect(); } catch {}

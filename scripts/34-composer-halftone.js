@@ -1617,6 +1617,8 @@
     }
 
     const cards = Array.from(document.querySelectorAll(CARD_SEL));
+    const needsMount = cards.some((card) => !instances.has(card) && !card.closest(EXCLUDE_ANCESTOR_SEL));
+    if (needsMount && Hakiaura.shouldDeferMount?.('composerHalftone')) return;
     const validSet = new Set();
 
     for (let i = 0; i < cards.length; i += 1) {
