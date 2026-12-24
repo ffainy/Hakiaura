@@ -9,16 +9,21 @@
    ---------------------------------------------------------------------------- */
 html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]) {
   transition:
-    background-color 150ms ease,
-    background 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease,
-    transform 120ms ease !important;
+    background-color var(--hakiaura-dur-fast) ease,
+    background var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth) !important;
+}
+
+html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(:disabled):not([aria-disabled="true"]):hover {
+  transform: translateY(-1px);
 }
 
 html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(:disabled):not([aria-disabled="true"]):active {
-  transform: scale(0.97) !important;
+  transform: scale(var(--hakiaura-press-scale)) !important;
+  transition-duration: var(--hakiaura-dur-fast) !important;
 }
 
 html[data-hakiaura] body .agy-button:focus-visible {
@@ -191,7 +196,18 @@ html[data-hakiaura] body .agy-select-trigger:hover {
 html[data-hakiaura] body button[role="switch"] {
   background: var(--hakiaura-switch-track) !important;
   box-shadow: inset 0 0 0 1px var(--hakiaura-border-subtle) !important;
-  transition: background 180ms ease, box-shadow 180ms ease !important;
+  transition:
+    background var(--hakiaura-dur-base) ease,
+    box-shadow var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth) !important;
+}
+
+html[data-hakiaura] body button[role="switch"]:hover {
+  box-shadow: inset 0 0 0 1px var(--hakiaura-border-strong) !important;
+}
+
+html[data-hakiaura] body button[role="switch"]:active {
+  transform: scale(0.95);
 }
 
 html[data-hakiaura] body button[role="switch"][aria-checked="true"] {
@@ -204,6 +220,7 @@ html[data-hakiaura] body button[role="switch"][aria-checked="true"] {
 html[data-hakiaura] body button[role="switch"] > span {
   background: var(--hakiaura-switch-thumb) !important;
   box-shadow: 0 1px 3px rgba(var(--hakiaura-shadow-rgb), 0.36) !important;
+  transition: transform var(--hakiaura-dur-base) var(--hakiaura-ease-spring) !important;
 }
 
 /* Segmented Toggle Groups (e.g., Local/Remote, Diff Split/Unified, [role="group"]) */
@@ -217,7 +234,15 @@ html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings
 html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings-host="1"] [role="group"]:has(> button + button)) button {
   position: relative !important;
   border-radius: var(--hakiaura-radius-sm) !important;
-  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth) !important;
+}
+
+html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings-host="1"] [role="group"]:has(> button + button)) button:active {
+  transform: scale(0.97);
 }
 
 /* Hairline vertical separator between adjacent unselected segmented buttons */
@@ -327,7 +352,23 @@ html[data-hakiaura] body :is(
   [data-testid="browser-autocomplete-dropdown"]
 ) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]) {
   border-radius: var(--hakiaura-radius-sm) !important;
-  transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease !important;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth) !important;
+}
+
+html[data-hakiaura] body :is(
+  [data-base-ui-portal],
+  [data-testid="title-menu-bar"] [role="menu"],
+  [data-testid^="app-logo-menu"],
+  [data-testid="context-menu-popup"],
+  [data-testid="context-menu-submenu-popup"],
+  [data-testid="chat-mention-menu"],
+  [data-testid="browser-autocomplete-dropdown"]
+) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]):active {
+  transform: scale(0.99);
 }
 
 html[data-hakiaura] body :is(
@@ -387,9 +428,24 @@ html[data-hakiaura] body :is(.agy-card, .agy-tip-card) {
   transition: border-color 150ms ease, background-color 150ms ease !important;
 }
 
+html[data-hakiaura] body :is(a, button).agy-card,
+html[data-hakiaura] body .agy-card:has(> a, > button) {
+  transition:
+    border-color var(--hakiaura-dur-base) ease,
+    background-color var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth),
+    box-shadow var(--hakiaura-dur-base) ease !important;
+}
+
 html[data-hakiaura] body :is(a, button).agy-card:hover,
 html[data-hakiaura] body .agy-card:has(> a, > button):hover {
   border-color: var(--hakiaura-border-strong) !important;
+  transform: translateY(-1px);
+}
+
+html[data-hakiaura] body :is(a, button).agy-card:active,
+html[data-hakiaura] body .agy-card:has(> a, > button):active {
+  transform: scale(0.99);
 }
 
 html[data-hakiaura] body .agy-callout,
@@ -450,13 +506,21 @@ html[data-hakiaura] body .proceed-button {
   color: var(--hakiaura-fg-on-primary-btn) !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   box-shadow: var(--hakiaura-primary-btn-shadow) !important;
-  transition: background 150ms ease, box-shadow 150ms ease, transform 120ms ease !important;
+  transition:
+    background var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth) !important;
 }
 
 html[data-hakiaura] body .proceed-button:hover {
   background: var(--hakiaura-primary-btn-hover-bg) !important;
   border-color: var(--hakiaura-primary-btn-hover-border) !important;
   box-shadow: var(--hakiaura-primary-btn-hover-shadow) !important;
+  transform: translateY(-1px);
+}
+
+html[data-hakiaura] body .proceed-button:active {
+  transform: scale(var(--hakiaura-press-scale));
 }
 
 html[data-hakiaura] body [data-testid="ask-question-option"] [data-testid$="-shortcut-badge"] {

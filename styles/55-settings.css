@@ -148,6 +148,11 @@
   width: 1rem;
   height: 1rem;
   display: block;
+  transition: transform var(--hakiaura-dur-base) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-settings-icon-btn:hover svg {
+  transform: scale(1.08);
 }
 
 .hakiaura-settings-main {
@@ -1539,6 +1544,11 @@
 .hakiaura-settings-action-btn:active {
   transform: scale(var(--hakiaura-press-scale));
   box-shadow: none;
+}
+
+.hakiaura-settings-filter-btn:active,
+.hakiaura-settings-seg-btn:active {
+  transform: scale(0.97);
 }
 
 .hakiaura-settings-action-btn.is-active {
