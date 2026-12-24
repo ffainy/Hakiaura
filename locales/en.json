@@ -505,5 +505,16 @@
   "settings.fonts.systemError": "Failed to read system fonts; using built-in suggestions",
   "settings.fonts.pickerPlaceholder": "Type or pick a font",
   "settings.fonts.pickerToggle": "Open font list",
-  "settings.fonts.noMatches": "No matching fonts"
+  "settings.fonts.noMatches": "No matching fonts",
+  "settings.fonts.enabled.title": "Enable custom typography",
+  "settings.fonts.enabled.desc": "Turn off to stop generating Hakiaura font CSS and fall back to the native host fonts.",
+  "settings.fonts.advanced": "Advanced font options",
+  "settings.fonts.adv.fallback": "Fallback stack",
+  "settings.fonts.adv.cjkScale": "CJK scale (size-adjust)",
+  "settings.fonts.adv.cjkAscent": "Ascent override",
+  "settings.fonts.adv.cjkDescent": "Descent override",
+  "settings.fonts.adv.cjkLineGap": "Line-gap override",
+  "settings.fonts.adv.latinWeights": "Latin weight map JSON",
+  "settings.fonts.adv.cjkWeights": "CJK weight map JSON",
+  "settings.fonts.invalidJson": "Weight map must be a valid JSON object (e.g. { \"400\": [\"Inter\"] })"
 }
