@@ -516,5 +516,14 @@
   "settings.fonts.adv.cjkLineGap": "Line-gap override",
   "settings.fonts.adv.latinWeights": "Latin weight map JSON",
   "settings.fonts.adv.cjkWeights": "CJK weight map JSON",
-  "settings.fonts.invalidJson": "Weight map must be a valid JSON object (e.g. { \"400\": [\"Inter\"] })"
+  "settings.fonts.invalidJson": "Weight map must be a valid JSON object (e.g. { \"400\": [\"Inter\"] })",
+  "settings.section.backup": "Backup & Migration",
+  "settings.config.hint": "Export bundles typography overrides, avatar slot mappings and avatar images inside .config into a JSON file under .config/exports/. Import replaces the current local overrides and hot-reloads.",
+  "settings.config.export": "Export local config",
+  "settings.config.import": "Import local config",
+  "settings.config.exported": "Exported to {path}",
+  "settings.config.importSuccess": "Local config imported and hot-reloading",
+  "settings.config.importFailed": "Import failed: {error}",
+  "settings.config.invalidFile": "Not a valid Hakiaura config file",
+  "settings.config.bridgeUnavailable": "Hakiaura sidecar bridge unavailable"
 }

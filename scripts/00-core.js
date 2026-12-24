@@ -699,6 +699,13 @@
   const requestSystemFonts = (force = false) =>
     sendBridge({ action: 'getSystemFonts', force: Boolean(force) });
 
+  const exportLocalConfig = () => sendBridge({ action: 'exportLocalConfig' });
+
+  const importLocalConfig = (data) => {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    return sendBridge({ action: 'importLocalConfig', data });
+  };
+
   const setTypographyOverride = (override) => {
     if (!override || typeof override !== 'object' || Array.isArray(override)) return false;
     return sendBridge({ action: 'setTypographyOverride', override });
@@ -1078,6 +1085,8 @@
     onSystemFontsUpdate,
     receiveSystemFonts,
     requestSystemFonts,
+    exportLocalConfig,
+    importLocalConfig,
     setTypographyOverride,
     setAvatarSlot,
     uploadAvatar,

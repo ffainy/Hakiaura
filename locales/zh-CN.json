@@ -516,5 +516,14 @@
   "settings.fonts.adv.cjkLineGap": "行距微调 (line-gap-override)",
   "settings.fonts.adv.latinWeights": "英文字重映射 JSON",
   "settings.fonts.adv.cjkWeights": "中文字重映射 JSON",
-  "settings.fonts.invalidJson": "字重映射必须是合法的 JSON 对象（如 { \"400\": [\"Inter\"] }）"
+  "settings.fonts.invalidJson": "字重映射必须是合法的 JSON 对象（如 { \"400\": [\"Inter\"] }）",
+  "settings.section.backup": "配置备份与迁移",
+  "settings.config.hint": "导出会把字体覆盖、头像槽位配置与 .config 内的头像图片打包为 JSON，保存到 .config/exports/；导入会覆盖当前本地覆盖配置并触发热重载。",
+  "settings.config.export": "导出本地配置",
+  "settings.config.import": "导入本地配置",
+  "settings.config.exported": "已导出到 {path}",
+  "settings.config.importSuccess": "本地配置已导入并开始热重载",
+  "settings.config.importFailed": "导入失败：{error}",
+  "settings.config.invalidFile": "不是有效的 Hakiaura 配置文件",
+  "settings.config.bridgeUnavailable": "无法连接 Hakiaura sidecar"
 }

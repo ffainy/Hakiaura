@@ -93,6 +93,10 @@ const PLUGIN_ICON_MIME_BY_EXT = {
   '.ico': 'image/x-icon',
 };
 const AVATAR_EXTS = ['.webp', '.png', '.jpg', '.jpeg', '.gif', '.svg'];
+const AVATAR_MIME_BY_EXT = {
+  ...PLUGIN_ICON_MIME_BY_EXT,
+  '.svg': 'image/svg+xml',
+};
 
 function httpGet(host, port, reqPath, timeoutMs = 2000) {
   return new Promise((resolvePromise, reject) => {
@@ -974,12 +978,7 @@ function applyAvatarSlotUpdate({ slot, mode, path }) {
   });
 }
 
-function saveUploadedAvatar({ slot, fileName, dataBase64 }) {
-  const slotName = String(slot || '').trim();
-  if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slotName)) {
-    throw new Error(`Unknown avatar slot: ${slotName || '(empty)'}`);
-  }
-  const ext = extname(String(fileName || '')).toLowerCase();
+function decodeAvatarImage(ext, dataBase64) {
   if (!AVATAR_EXTS.includes(ext)) {
     throw new Error(`Unsupported avatar image type: ${ext || '(none)'}`);
   }
@@ -995,18 +994,28 @@ function saveUploadedAvatar({ slot, fileName, dataBase64 }) {
   if (buffer.length > AVATAR_IMAGE_MAX_BYTES) {
     throw new Error(`Avatar image exceeds ${Math.round(AVATAR_IMAGE_MAX_BYTES / 1024)}KB limit`);
   }
-  let content = buffer;
-  if (ext === '.svg') {
-    const svgText = buffer.toString('utf8')
-      .replace(/^\uFEFF/, '')
-      .replace(/<\?xml[\s\S]*?\?>/gi, '')
-      .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
-      .trim();
-    if (!svgText || !/^<svg\b[\s\S]*<\/svg>$/i.test(svgText) || UNSAFE_SVG_RE.test(svgText)) {
-      throw new Error('Unsafe or invalid SVG image');
-    }
-    content = svgText;
+  if (ext !== '.svg') return buffer;
+  const svgText = buffer.toString('utf8')
+    .replace(/^\uFEFF/, '')
+    .replace(/<\?xml[\s\S]*?\?>/gi, '')
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+    .trim();
+  if (!svgText || !/^<svg\b[\s\S]*<\/svg>$/i.test(svgText) || UNSAFE_SVG_RE.test(svgText)) {
+    throw new Error('Unsafe or invalid SVG image');
   }
+  return svgText;
+}
+
+function saveUploadedAvatar({ slot, fileName, dataBase64 }) {
+  const slotName = String(slot || '').trim();
+  if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slotName)) {
+    throw new Error(`Unknown avatar slot: ${slotName || '(empty)'}`);
+  }
+  const ext = extname(String(fileName || '')).toLowerCase();
+  if (!AVATAR_EXTS.includes(ext)) {
+    throw new Error(`Unsupported avatar image type: ${ext || '(none)'}`);
+  }
+  const content = decodeAvatarImage(ext, dataBase64);
   mkdirSync(LOCAL_AVATARS_DIR, { recursive: true });
   const targetName = `${slotName}${ext}`;
   writeLocalFileAtomic(join(LOCAL_AVATARS_DIR, targetName), content);
@@ -1015,6 +1024,141 @@ function saveUploadedAvatar({ slot, fileName, dataBase64 }) {
     data[slotName] = relativePath;
   });
   return relativePath;
+}
+
+function collectExportAvatarFiles(avatarOverrides) {
+  const files = {};
+  if (!existsSync(LOCAL_CONFIG_DIR)) return files;
+  let realConfigRoot;
+  try {
+    realConfigRoot = realpathSync(LOCAL_CONFIG_DIR);
+  } catch {
+    return files;
+  }
+  const seen = new Set();
+  for (const rawPath of Object.values(avatarOverrides)) {
+    if (typeof rawPath !== 'string' || !rawPath.trim()) continue;
+    const normalized = rawPath.trim().replace(/\\/g, '/');
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    const candidatePath = resolve(realConfigRoot, normalized);
+    if (!isPathInsideDir(realConfigRoot, candidatePath)) continue;
+    const ext = extname(candidatePath).toLowerCase();
+    const mime = AVATAR_MIME_BY_EXT[ext];
+    if (!mime) continue;
+    const dataUri = readAvatarFileDataUri(realConfigRoot, candidatePath);
+    if (!dataUri) continue;
+    try {
+      const st = statSync(candidatePath);
+      if (!st.isFile() || st.size <= 0 || st.size > AVATAR_IMAGE_MAX_BYTES) continue;
+      const buffer = readFileSync(candidatePath);
+      files[normalized] = { mime, dataBase64: buffer.toString('base64') };
+    } catch {}
+  }
+  return files;
+}
+
+function exportLocalConfigToFile() {
+  const snapshot = collectLocalConfigSnapshot();
+  const exportPayload = {
+    schema: 'hakiaura.local-config',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    typographyOverride: snapshot.typographyOverride || {},
+    avatarOverrides: { ...(snapshot.avatarOverridePaths || {}) },
+    avatarFiles: collectExportAvatarFiles(snapshot.avatarOverridePaths || {}),
+  };
+  const exportsDir = join(LOCAL_CONFIG_DIR, 'exports');
+  mkdirSync(exportsDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const filePath = join(exportsDir, `hakiaura-config-${stamp}.json`);
+  writeLocalJsonFile(filePath, exportPayload);
+  return {
+    filePath,
+    slotCount: Object.keys(exportPayload.avatarOverrides).length,
+    fileCount: Object.keys(exportPayload.avatarFiles).length,
+  };
+}
+
+function importLocalConfigData(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Config backup must be a JSON object');
+  }
+  if (data.schema && data.schema !== 'hakiaura.local-config') {
+    throw new Error(`Unsupported config schema: ${data.schema}`);
+  }
+  if (data.version !== undefined && !(Number(data.version) >= 1 && Number(data.version) <= 1)) {
+    throw new Error(`Unsupported config version: ${data.version}`);
+  }
+  const hasTypography = Object.prototype.hasOwnProperty.call(data, 'typographyOverride');
+  const hasAvatars = Object.prototype.hasOwnProperty.call(data, 'avatarOverrides');
+  if (!hasTypography && !hasAvatars) {
+    throw new Error('Config backup contains neither typographyOverride nor avatarOverrides');
+  }
+  const typographySerialized = hasTypography ? sanitizeTypographyOverride(data.typographyOverride || {}) : null;
+  const avatarOverrides = {};
+  const pendingWrites = [];
+  if (hasAvatars) {
+    if (!data.avatarOverrides || typeof data.avatarOverrides !== 'object' || Array.isArray(data.avatarOverrides)) {
+      throw new Error('avatarOverrides must be an object');
+    }
+    const files = data.avatarFiles && typeof data.avatarFiles === 'object' && !Array.isArray(data.avatarFiles)
+      ? data.avatarFiles
+      : {};
+    const normalizedFiles = new Map();
+    for (const [fileKey, entry] of Object.entries(files)) {
+      const key = String(fileKey || '').replace(/\\/g, '/');
+      normalizedFiles.set(key, entry);
+    }
+    const seenTargets = new Set();
+    for (const [slot, value] of Object.entries(data.avatarOverrides)) {
+      if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slot)) {
+        throw new Error(`Unknown avatar slot in backup: ${slot}`);
+      }
+      if (value === null) {
+        avatarOverrides[slot] = null;
+        continue;
+      }
+      if (typeof value !== 'string' || !value.trim()) {
+        throw new Error(`Invalid avatar path for slot: ${slot}`);
+      }
+      const normalized = value.trim().replace(/\\/g, '/');
+      const candidatePath = resolve(LOCAL_CONFIG_DIR, normalized);
+      if (!isPathInsideDir(LOCAL_CONFIG_DIR, candidatePath)) {
+        throw new Error(`Avatar path must stay inside .config/: ${normalized}`);
+      }
+      const ext = extname(normalized).toLowerCase();
+      if (!AVATAR_EXTS.includes(ext)) {
+        throw new Error(`Unsupported avatar image type in backup: ${ext || '(none)'}`);
+      }
+      const fileEntry = normalizedFiles.get(normalized);
+      if (!fileEntry || typeof fileEntry !== 'object' || typeof fileEntry.dataBase64 !== 'string') {
+        throw new Error(`Missing image data in backup for avatar: ${slot}`);
+      }
+      const content = decodeAvatarImage(ext, fileEntry.dataBase64);
+      if (!seenTargets.has(normalized)) {
+        seenTargets.add(normalized);
+        pendingWrites.push({ targetPath: candidatePath, content });
+      }
+      avatarOverrides[slot] = normalized;
+    }
+  }
+  for (const item of pendingWrites) {
+    const candidatePath = resolve(LOCAL_CONFIG_DIR, item.targetPath);
+    if (!isPathInsideDir(LOCAL_CONFIG_DIR, candidatePath)) {
+      throw new Error('Avatar path must stay inside .config/');
+    }
+    writeLocalFileAtomic(candidatePath, item.content);
+  }
+  if (hasAvatars) {
+    const avatarFile = resolveLocalAvatarsFile() || join(LOCAL_CONFIG_DIR, LOCAL_AVATARS_FILES[0]);
+    writeLocalJsonFile(avatarFile, avatarOverrides);
+  }
+  if (hasTypography) {
+    const typoFile = resolveLocalTypographyFile() || join(LOCAL_CONFIG_DIR, LOCAL_TYPOGRAPHY_FILES[0]);
+    writeLocalFileAtomic(typoFile, typographySerialized);
+  }
+  return { typographyImported: hasTypography, avatarsImported: hasAvatars };
 }
 
 function sanitizeTypographyOverride(input) {
@@ -2287,6 +2431,23 @@ function startDaemon() {
       void collectSystemFonts(Boolean(msg.force)).then((payload) => {
         pushSystemFonts(payload, targetEntry);
       });
+    } else if (msg.action === 'exportLocalConfig') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        const exported = exportLocalConfigToFile();
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), notice: exported.filePath }, targetEntry);
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
+    } else if (msg.action === 'importLocalConfig') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      try {
+        importLocalConfigData(msg.data);
+        pushLocalConfig(collectLocalConfigSnapshot(), targetEntry);
+        scheduleReload();
+      } catch (err) {
+        pushLocalConfig({ ...collectLocalConfigSnapshot(), error: err?.message || String(err) }, targetEntry);
+      }
     }
   };
 

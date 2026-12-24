@@ -60,6 +60,9 @@
   let avatarPendingSlot = '';
   let avatarNotice = null;
   let avatarNoticeTimer = null;
+  let configNotice = null;
+  let configNoticeTimer = null;
+  let configImportPending = false;
   let typographyNotice = null;
   let typographyNoticeTimer = null;
   let typographyDraft = null;
@@ -178,6 +181,25 @@
   };
 
   const slotLabel = (slot) => t(`settings.avatars.slot.${slot}`);
+  const clearConfigNoticeTimer = () => {
+    if (configNoticeTimer !== null) {
+      clearTimeout(configNoticeTimer);
+      configNoticeTimer = null;
+    }
+  };
+  const setConfigNotice = (text, isError = false) => {
+    clearConfigNoticeTimer();
+    configNotice = text ? { text, isError } : null;
+    if (isOpen) renderActiveTab();
+    if (text) {
+      configNoticeTimer = setTimeout(() => {
+        configNoticeTimer = null;
+        configNotice = null;
+        if (isOpen && activeTab === 'about') renderActiveTab();
+      }, 5000);
+    }
+  };
+
   const clearAvatarNoticeTimer = () => {
     if (avatarNoticeTimer !== null) {
       clearTimeout(avatarNoticeTimer);
@@ -1375,6 +1397,62 @@
         createTextEl('span', 'hakiaura-settings-kbd', `v${snapshot.version}`),
       ));
     }
+
+    const { card: backupCard } = createSection(page, t('settings.section.backup'));
+    if (configNotice) {
+      const notice = createTextEl(
+        'div',
+        `hakiaura-settings-config-notice${configNotice.isError ? ' is-error' : ''}`,
+        configNotice.text,
+      );
+      notice.setAttribute('role', configNotice.isError ? 'alert' : 'status');
+      backupCard.appendChild(notice);
+    }
+    backupCard.appendChild(createTextEl('div', 'hakiaura-settings-backup-hint', t('settings.config.hint')));
+
+    const backupActions = createTextEl('div', 'hakiaura-settings-backup-actions');
+    const exportBtn = createTextEl('button', 'hakiaura-settings-action-btn', t('settings.config.export'));
+    exportBtn.type = 'button';
+    exportBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (!Hakiaura.exportLocalConfig?.()) {
+        setConfigNotice(t('settings.config.bridgeUnavailable'), true);
+      }
+    });
+
+    const importBtn = createTextEl('button', 'hakiaura-settings-action-btn', t('settings.config.import'));
+    importBtn.type = 'button';
+    const importInput = document.createElement('input');
+    importInput.type = 'file';
+    importInput.accept = '.json,application/json';
+    importInput.hidden = true;
+    importBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      importInput.click();
+    });
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files && importInput.files[0];
+      importInput.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error(t('settings.config.invalidFile'));
+        }
+        configImportPending = true;
+        if (!Hakiaura.importLocalConfig?.(parsed)) {
+          configImportPending = false;
+          setConfigNotice(t('settings.config.bridgeUnavailable'), true);
+        }
+      } catch (err) {
+        configImportPending = false;
+        setConfigNotice(t('settings.config.importFailed', { error: err?.message || String(err) }), true);
+      }
+    });
+
+    backupActions.append(exportBtn, importBtn, importInput);
+    backupCard.appendChild(backupActions);
   };
 
   const TAB_RENDERERS = {
@@ -1634,9 +1712,22 @@
       avatarPendingSlot = '';
       if (activeTab === 'identity') {
         setAvatarNotice(payload.error, true);
-      } else {
+      } else if (activeTab === 'appearance') {
         setTypographyNotice(t('settings.fonts.saveFailed', { error: payload.error }), true);
+      } else {
+        configImportPending = false;
+        setConfigNotice(payload.error, true);
       }
+      return;
+    }
+    if (payload?.notice) {
+      configImportPending = false;
+      setConfigNotice(t('settings.config.exported', { path: payload.notice }), false);
+      return;
+    }
+    if (configImportPending) {
+      configImportPending = false;
+      setConfigNotice(t('settings.config.importSuccess'), false);
       return;
     }
     if (avatarPendingSlot) {
@@ -1667,6 +1758,7 @@
     closeActiveFontPicker();
     clearAvatarNoticeTimer();
     clearTypographyNoticeTimer();
+    clearConfigNoticeTimer();
     document.removeEventListener('keydown', onKeyDown, true);
     closeSettings();
     toolbarBtnEl?.remove();
