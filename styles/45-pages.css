@@ -73,9 +73,7 @@ html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-
 ):not(button):not([role="switch"]):not(input) {
   background: var(--hakiaura-glass-inner-bg) !important;
   border-color: var(--hakiaura-border-subtle) !important;
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-sm) !important;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
 /* Inset 14px faded hairline dividers + subtle row hover inside .divide-y settings cards */
@@ -103,14 +101,16 @@ html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-
 /* Clickable option cards (e.g. Interface Layout choices) */
 html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) button:is(.rounded-xl, .rounded-lg).border:not(.agy-button):not(.agy-select-trigger):not([data-testid^="settings-nav-item-"]) {
   background: var(--hakiaura-glass-inner-bg) !important;
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-sm) !important;
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease !important;
 }
 
 html[data-hakiaura] body :is(.settings-modal-container, [data-hakiaura-settings-host="1"], [data-testid="settings-main-scroller"]) button:is(.rounded-xl, .rounded-lg).border:not(.agy-button):not(.agy-select-trigger):not([data-testid^="settings-nav-item-"]):hover {
   background: var(--hakiaura-glass-inner-hover-bg) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-sm) !important;
+  transform: translateY(-1px);
 }
 
 /* Embedded controls inside Settings cards */

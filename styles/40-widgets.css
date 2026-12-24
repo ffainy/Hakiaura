@@ -1378,8 +1378,8 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   background:
     linear-gradient(180deg, rgba(var(--hakiaura-highlight-rgb), 0.08), transparent 55%),
     var(--hakiaura-b-bg);
-  backdrop-filter: blur(14px) saturate(1.35);
-  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
   border: 1px solid var(--hakiaura-b-border);
   color: var(--hakiaura-b-ink);
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
