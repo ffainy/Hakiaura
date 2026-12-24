@@ -281,6 +281,7 @@ html[data-hakiaura] body [data-testid^="app-logo-menu"][role="menu"],
 html[data-hakiaura] body [data-testid^="app-logo-menu"] [role="menu"],
 html[data-hakiaura] body [data-testid="context-menu-popup"],
 html[data-hakiaura] body [data-testid="context-menu-submenu-popup"],
+html[data-hakiaura] body [data-testid="overview-panel-host-gutter"],
 html[data-hakiaura] body [data-testid="chat-mention-menu"],
 html[data-hakiaura] body [data-testid="browser-autocomplete-dropdown"] {
   background: var(--hakiaura-glass-float-surface) !important;
