@@ -894,22 +894,10 @@ html body [data-testid="changed-files-card"] > div.relative.w-full > div.rounded
 /* ============================================================================
    Phase 2: CSS.highlights Ink Streaming, Reading Lock Pill, Long Code Fold,
    Queued Message Recall & Single-Tilde Guard
+   Note: ::highlight(hakiaura-ink-*) rules are injected on demand by
+   32-stream-ink.js only while a stream is actually producing ink, because
+   global ::highlight rules add a large per-style-recalc cost on every page.
    ============================================================================ */
-::highlight(hakiaura-ink-0) {
-  color: rgba(var(--hakiaura-fg-rgb), 0.24);
-}
-::highlight(hakiaura-ink-1) {
-  color: rgba(var(--hakiaura-fg-rgb), 0.46);
-}
-::highlight(hakiaura-ink-2) {
-  color: rgba(var(--hakiaura-fg-rgb), 0.68);
-}
-::highlight(hakiaura-ink-3) {
-  color: rgba(var(--hakiaura-fg-rgb), 0.85);
-}
-::highlight(hakiaura-ink-4) {
-  color: rgba(var(--hakiaura-fg-rgb), 0.94);
-}
 
 /* Floating "New Output" Reading Lock Capsule */
 .hakiaura-reading-pill {

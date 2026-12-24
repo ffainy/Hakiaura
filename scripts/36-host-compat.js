@@ -319,6 +319,7 @@
 
   const boundIframes = new WeakSet();
   const pushedSigByIframe = new WeakMap();
+  let cachedThemePayloads = null;
 
   const isMcpAppIframe = (iframe) => {
     if (!iframe) return false;
@@ -446,7 +447,9 @@
     if (!iframeBridgeEnabled || Hakiaura.destroyed) return;
     const iframes = document.querySelectorAll(PLUGIN_IFRAME_SELECTOR);
     if (iframes.length === 0) return;
-    const bundle = buildThemePayloads();
+    if (force) cachedThemePayloads = null;
+    if (!cachedThemePayloads) cachedThemePayloads = buildThemePayloads();
+    const bundle = cachedThemePayloads;
     for (let i = 0; i < iframes.length; i += 1) {
       const iframe = iframes[i];
       pushThemeToIframe(iframe, bundle, force);
@@ -454,7 +457,8 @@
         boundIframes.add(iframe);
         iframe.addEventListener('load', () => {
           if (iframeBridgeEnabled && !Hakiaura.destroyed) {
-            pushThemeToIframe(iframe, buildThemePayloads(), true);
+            if (!cachedThemePayloads) cachedThemePayloads = buildThemePayloads();
+            pushThemeToIframe(iframe, cachedThemePayloads, true);
           }
         });
       }
@@ -496,6 +500,7 @@
     unsubFocus();
     unsubBridge();
     unsubTheme();
+    cachedThemePayloads = null;
     stopMiddleScroll();
     if (focusPatched) {
       focusPatched = false;

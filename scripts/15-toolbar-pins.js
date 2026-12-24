@@ -917,6 +917,7 @@
       }
       return;
     }
+    if (!toolbarPinGroupEl?.isConnected && Hakiaura.shouldDeferMount?.('toolbarPins')) return;
 
     if (!toolbarPinGroupEl) {
       toolbarPinGroupEl = document.createElement('div');
