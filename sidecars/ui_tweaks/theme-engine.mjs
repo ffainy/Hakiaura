@@ -753,14 +753,16 @@ export function compileTheme(theme, options = {}) {
   const glassModalBg = rgba(glassModalBase, isLight ? 0.60 : 0.28);
   const composerGlassBg = rgba(composerGlassBase, isLight ? 0.58 : 0.26);
 
-  // Grain (top) -> radial corner gleam -> diagonal specular sheen -> milky body tint
+  // Grain (top) -> narrow neutral-white diagonal specular sheen -> milky body tint.
+  // Keep the sheen neutral (not the theme's tinted highlight) and avoid a radial corner
+  // blob: over dark forest glass a tinted corner glow reads like a stray accent halo.
+  const specularRgb = isLight ? highlightRgb : mixRgb(highlightRgb, [255, 255, 255], 0.7);
   const buildGlassSurface = (baseBg, kind) => {
-    const sheen = isLight ? 0.72 : 0.20;
-    const sheenMid = isLight ? 0.28 : 0.05;
-    const glow = isLight ? 0.55 : 0.16;
-    const midStop = kind === 'modal' ? 14 : 15;
-    const endStop = kind === 'modal' ? 38 : 40;
-    return `${glassGrainUri}, radial-gradient(120% 90% at 0% 0%, ${rgba(highlightRgb, glow)}, ${rgba(highlightRgb, 0)} 58%), linear-gradient(140deg, ${rgba(highlightRgb, sheen)} 0%, ${rgba(highlightRgb, sheenMid)} ${midStop}%, ${rgba(highlightRgb, 0)} ${endStop}%), ${baseBg}`;
+    const sheen = isLight ? 0.72 : 0.16;
+    const sheenMid = isLight ? 0.28 : 0.035;
+    const midStop = kind === 'modal' ? 12 : 13;
+    const endStop = kind === 'modal' ? 32 : 34;
+    return `${glassGrainUri}, linear-gradient(140deg, ${rgba(specularRgb, sheen)} 0%, ${rgba(specularRgb, sheenMid)} ${midStop}%, ${rgba(specularRgb, 0)} ${endStop}%), ${baseBg}`;
   };
   const glassFloatSurface = buildGlassSurface(glassFloatBg, 'float');
   const glassModalSurface = buildGlassSurface(glassModalBg, 'modal');
