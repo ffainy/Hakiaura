@@ -19,6 +19,17 @@
   const triggerObservers = new Map();
   const resizeObservers = new Map();
   const viewStates = new WeakMap();
+  const QUIET_WINDOW_MS = 140;
+  const MAX_DEFER_MS = 600;
+  let deferTimer = null;
+
+  const scheduleDeferredResync = () => {
+    if (deferTimer !== null) return;
+    deferTimer = setTimeout(() => {
+      deferTimer = null;
+      if (!Hakiaura.destroyed) Hakiaura.scheduleSync();
+    }, 90);
+  };
 
   const getViewState = (view) => {
     let st = viewStates.get(view);
@@ -33,6 +44,9 @@
         lastAssetsSig: null,
         settled: new WeakSet(), // non-latest agent responses already fully synced
         userDone: new WeakSet(), // user frames already synced
+        path: '',
+        ready: false,
+        pendingSince: null,
       };
       viewStates.set(view, st);
     }
@@ -260,9 +274,29 @@
     return st && st.visible !== null ? st.visible : view.offsetParent !== null;
   };
 
-  const syncConversationView = (view, assets, assetsSig) => {
+  const syncConversationView = (view, assets, assetsSig, currentPath) => {
     if (!view || !view.isConnected) return;
     const st = getViewState(view);
+
+    if (st.path !== currentPath) {
+      st.path = currentPath;
+      st.ready = false;
+      st.pendingSince = null;
+      st.settled = new WeakSet();
+      st.userDone = new WeakSet();
+    }
+    if (!st.ready) {
+      const now = performance.now();
+      if (st.pendingSince === null) st.pendingSince = now;
+      const lastMutationAt = Hakiaura.getLastMutationAt ? Hakiaura.getLastMutationAt() : 0;
+      const quiet = now - lastMutationAt >= QUIET_WINDOW_MS;
+      if (!quiet && now - st.pendingSince < MAX_DEFER_MS) {
+        scheduleDeferredResync();
+        return;
+      }
+      st.ready = true;
+      st.pendingSince = null;
+    }
 
     ensureBackdrop(view, st);
     ensureViewportObserved(view, st);
@@ -414,15 +448,20 @@
 
     const assets = getAvatarAssets();
     const assetsSig = computeAssetsSig(assets);
+    const currentPath = String(location.pathname || '');
     const views = document.querySelectorAll(VIEW_SEL);
     for (let i = 0; i < views.length; i += 1) {
-      syncConversationView(views[i], assets, assetsSig);
+      syncConversationView(views[i], assets, assetsSig, currentPath);
     }
   };
 
   Hakiaura.subscribeSync(syncAll);
 
   Hakiaura.registerCleanup(() => {
+    if (deferTimer !== null) {
+      clearTimeout(deferTimer);
+      deferTimer = null;
+    }
     for (const obs of triggerObservers.values()) {
       try { obs.disconnect(); } catch {}
     }

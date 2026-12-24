@@ -44,6 +44,7 @@
   let syncBurstCount = 0;
   let syncMinGapMs = SYNC_BASE_MS;
   let bodyObserver = null;
+  let lastBodyMutationAt = 0;
 
   // FastDOM two-phase batcher (measure -> mutate in single rAF)
   let fastDomRaf = 0;
@@ -1054,6 +1055,7 @@
           const m = mutations[i];
           if (m.target && isOwnNode(m.target)) continue;
           if (m.target && isInsideEditor(m.target) && !mutationHasControl(m)) continue;
+          lastBodyMutationAt = performance.now();
           scheduleSync();
           break;
         }
@@ -1080,6 +1082,7 @@
     observeResize,
     observeIntersection,
     isWindowSleeping: () => isSleeping,
+    getLastMutationAt: () => lastBodyMutationAt,
     onSleepChange,
     registerCleanup,
     subscribeSync,
@@ -1200,6 +1203,7 @@
     systemFontsState = null;
     updateCheckState = null;
     lastPresenceSig = '';
+    lastBodyMutationAt = 0;
     prefListeners.clear();
     settingsController = null;
     cachedReduxStore = null;
