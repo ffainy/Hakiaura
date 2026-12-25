@@ -44,9 +44,9 @@
   --ps-dormant-border: var(--hakiaura-ps-dormant-border);
   --ps-spotlight-core: var(--hakiaura-ps-spotlight-core);
   --ps-tile-radius: 8px;
-  --ps-font-sym: "Young Serif", Georgia, "Times New Roman", serif;
-  --ps-font-display: "Young Serif", Georgia, "Times New Roman", serif;
-  --ps-font-mono: "OpenSI Mono", var(--hakiaura-typo-font-stats, "Maple Mono NF CN", ui-monospace, monospace);
+  --ps-font-sym: Georgia, Cambria, "Times New Roman", serif;
+  --ps-font-display: Georgia, Cambria, "Times New Roman", serif;
+  --ps-font-mono: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace));
 
   position: fixed;
   left: 50%;
@@ -1228,7 +1228,7 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
 }
 
 .hakiaura-mascot-fx-p.is-code {
-  font-family: var(--editor-font-family, ui-monospace, Consolas, monospace);
+  font-family: var(--hakiaura-typo-font-stats, var(--editor-font-family, ui-monospace, Consolas, monospace));
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 7px;
@@ -1257,7 +1257,7 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
 }
 
 .hakiaura-mascot-fx-p.is-err {
-  font-family: var(--editor-font-family, ui-monospace, Consolas, monospace);
+  font-family: var(--hakiaura-typo-font-stats, var(--editor-font-family, ui-monospace, Consolas, monospace));
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 7px;
@@ -1272,7 +1272,7 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
 }
 
 .hakiaura-mascot-fx-p.is-warn {
-  font-family: var(--editor-font-family, ui-monospace, Consolas, monospace);
+  font-family: var(--hakiaura-typo-font-stats, var(--editor-font-family, ui-monospace, Consolas, monospace));
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 8px;

@@ -349,7 +349,7 @@ export const ZONE_DEFINITIONS = [
     description: '全局等宽与编辑器字体（--font-mono / --default-mono-font-family / --editor-font-family）',
     mode: 'global-code',
     selectors: [
-      'html body :is(code, pre, samp, .font-mono, .code-block):not(.font-sans):not(.codicon):not(.google-symbols):not(.katex):not(.katex *)',
+      'html body :is(code, pre, samp, .font-mono, .code-block):not(.font-sans):not(.codicon):not(.google-symbols):not(.katex):not(.katex *):not([data-testid="branch-pill-trigger"]):not([data-testid="branch-pill-trigger"] *):not([data-testid="jj-worktree-selector-trigger"]):not([data-testid="jj-worktree-selector-trigger"] *)',
     ],
     inspectSelector: 'code, pre, .code-block',
   },
@@ -434,12 +434,11 @@ export const ZONE_DEFINITIONS = [
   },
   {
     path: 'sidebar.rowBadges',
-    description: '左侧栏会话行计数/快捷键徽章与 Show More 按钮',
+    description: '左侧栏会话行计数/快捷键徽章',
     selectors: [
       'html body [data-testid="sidebar-row-shortcut-badge"]',
-      'html body [data-testid="conversation-list-sidebar"] div.pl-5 button:not([data-testid])',
     ],
-    inspectSelector: '[data-testid="sidebar-row-shortcut-badge"], [data-testid="conversation-list-sidebar"] div.pl-5 button:not([data-testid])',
+    inspectSelector: '[data-testid="sidebar-row-shortcut-badge"]',
   },
   {
     path: 'sidebar.footer',
@@ -611,6 +610,17 @@ export const ZONE_DEFINITIONS = [
 
   // --- Bottom Composer & Controls ---
   {
+    path: 'composer.contextBar',
+    description: '新对话输入框上方上下文选择栏（环境 / 工作区 / 分支）',
+    selectors: [
+      'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"])',
+      'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) :is(span, div, p, code):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
+      'html body .agy-home :has(> [data-testid="branch-pill-trigger"], > [data-testid="jj-worktree-selector-trigger"]) :is(button, a, span):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
+      'html body .agy-home :not(:has([data-testid="home-greeting"])):has(> .surface-composer, > .surface-composer-card, > #antigravity\\.agentSidePanelInputBox) > :not(.surface-composer):not(.surface-composer-card):not(#antigravity\\.agentSidePanelInputBox):not([data-testid="suggested-actions-section"]):not([data-hakiaura-own="1"]) :is(button, a, span):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
+    ],
+    inspectSelector: '[data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]',
+  },
+  {
     path: 'composer.input',
     description: '底部输入框（Lexical 富文本输入区）',
     selectors: [
@@ -647,11 +657,12 @@ export const ZONE_DEFINITIONS = [
   },
   {
     path: 'composer.statsMonitor',
-    description: '底栏原生上下文使用指示器（context-usage-indicator）',
+    description: '底栏上下文使用指示器与 Hakiprism 数值遥测 HUD',
     selectors: [
       'html body [data-testid="context-usage-indicator"]',
+      'html body .hakiaura-prism-hud',
     ],
-    inspectSelector: '[data-testid="context-usage-indicator"]',
+    inspectSelector: '[data-testid="context-usage-indicator"], .hakiaura-prism-hud',
   },
   {
     path: 'composer.footerActions',
@@ -808,6 +819,11 @@ function getZoneConfig(zonesObj, dotPath) {
   return undefined;
 }
 
+const LEGACY_FAMILY_FALLBACKS = {
+  composerInput: 'ui',
+  rightPane: 'code',
+};
+
 function resolveFamilyValue(rawFamily, compiledFamilies) {
   if (!isNonEmptyValue(rawFamily)) return '';
   const text = String(rawFamily).trim();
@@ -815,6 +831,12 @@ function resolveFamilyValue(rawFamily, compiledFamilies) {
     const fam = compiledFamilies[text];
     if (!fam?.stack) return '';
     return `var(--hakiaura-typo-font-${sanitizeKey(text)}, ${fam.stack})`;
+  }
+  const fallbackKey = LEGACY_FAMILY_FALLBACKS[text];
+  if (fallbackKey && Object.prototype.hasOwnProperty.call(compiledFamilies, fallbackKey)) {
+    const fam = compiledFamilies[fallbackKey];
+    if (!fam?.stack) return '';
+    return `var(--hakiaura-typo-font-${sanitizeKey(fallbackKey)}, ${fam.stack})`;
   }
   return formatFontListString(text);
 }
@@ -982,6 +1004,8 @@ export function compileGitTreeTypography(config) {
       const famName = String(zoneCfg.family).trim();
       if (Object.prototype.hasOwnProperty.call(familiesObj, famName)) {
         usedFamilyKeys.add(famName);
+      } else if (LEGACY_FAMILY_FALLBACKS[famName] && Object.prototype.hasOwnProperty.call(familiesObj, LEGACY_FAMILY_FALLBACKS[famName])) {
+        usedFamilyKeys.add(LEGACY_FAMILY_FALLBACKS[famName]);
       }
     }
   }

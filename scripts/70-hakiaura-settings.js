@@ -121,12 +121,13 @@
   let lastSearchResults = [];
   let searchHighlightTimer = null;
   let updateCheckRequested = false;
-  const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats', 'composerInput', 'rightPane'];
+  const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats'];
   const FONT_PRESETS = [
-    'Inter', 'Inter 18pt', 'Inter Tight', 'Segoe UI', 'MiSans', 'HarmonyOS Sans SC',
-    'Microsoft YaHei UI', 'LXGW WenKai Screen', '霞鹜文楷', '霞鹜文楷 屏幕阅读版',
-    'TsangerGuLi-W04', 'TsangerMingKai W05', 'Maple Mono NF CN', 'Cascadia Code',
-    'Cascadia Mono', 'Fira Code', 'JetBrains Mono',
+    'Inter', 'Segoe UI', 'Segoe UI Variable Text', 'Microsoft YaHei UI',
+    'PingFang SC', 'Noto Sans CJK SC', 'Georgia', 'Cambria',
+    'Songti SC', 'Noto Serif CJK SC', 'SimSun',
+    'Cascadia Mono', 'Cascadia Code', 'Consolas', 'SF Mono', 'Menlo',
+    'JetBrains Mono', 'Fira Code',
   ];
   const FONT_ZONE_GROUPS = [
     {
@@ -179,6 +180,7 @@
       id: 'composer',
       labelKey: 'settings.fonts.zgroup.composer',
       zones: [
+        { path: 'composer.contextBar', labelKey: 'settings.fonts.zone.composerContextBar' },
         { path: 'composer.input', labelKey: 'settings.fonts.zone.composerInput' },
         { path: 'composer.placeholder', labelKey: 'settings.fonts.zone.composerPlaceholder' },
         { path: 'composer.modelSelector', labelKey: 'settings.fonts.zone.composerModelSelector' },
@@ -1288,6 +1290,7 @@
           refreshGroupCount(group);
         };
 
+        const zoneControls = [];
         for (const fieldDef of FONT_ZONE_FIELDS) {
           const overrideZoneInit = getOverrideZone();
           const hasOverrideField = Object.prototype.hasOwnProperty.call(overrideZoneInit, fieldDef.key);
@@ -1306,12 +1309,10 @@
             const optionValues = FONT_FAMILY_KEYS.slice();
             const current = normalizeZoneValue(displayValue);
             if (current && !optionValues.includes(current)) optionValues.push(current);
-            if (!current) {
-              const emptyOpt = document.createElement('option');
-              emptyOpt.value = '';
-              emptyOpt.textContent = t('settings.fonts.zone.none');
-              control.appendChild(emptyOpt);
-            }
+            const emptyOpt = document.createElement('option');
+            emptyOpt.value = '';
+            emptyOpt.textContent = t('settings.fonts.zone.none');
+            control.appendChild(emptyOpt);
             for (const key of optionValues) {
               const opt = document.createElement('option');
               opt.value = key;
@@ -1328,6 +1329,7 @@
             control.spellcheck = false;
             control.autocomplete = 'off';
           }
+          zoneControls.push({ control, baseValue });
           fieldWrap.appendChild(control);
           fieldsRow.appendChild(fieldWrap);
 
@@ -1337,8 +1339,14 @@
             const draftZone = ensureObj(draftGroup, zoneName);
             const nextText = String(control.value ?? '').trim();
             if (fieldDef.kind === 'family') {
-              if (nextText === normalizeZoneValue(baseValue)) delete draftZone[fieldDef.key];
-              else draftZone[fieldDef.key] = nextText;
+              if (nextText === '') {
+                if (normalizeZoneValue(baseValue) === '') delete draftZone[fieldDef.key];
+                else draftZone[fieldDef.key] = null;
+              } else if (nextText === normalizeZoneValue(baseValue)) {
+                delete draftZone[fieldDef.key];
+              } else {
+                draftZone[fieldDef.key] = nextText;
+              }
             } else if (nextText === '') {
               if (normalizeZoneValue(baseValue) === '') delete draftZone[fieldDef.key];
               else draftZone[fieldDef.key] = null;
@@ -1370,6 +1378,9 @@
             delete typographyDraft.zones[groupKey][zoneName];
             if (Object.keys(typographyDraft.zones[groupKey]).length === 0) delete typographyDraft.zones[groupKey];
             if (Object.keys(typographyDraft.zones).length === 0) delete typographyDraft.zones;
+          }
+          for (const item of zoneControls) {
+            item.control.value = normalizeZoneValue(item.baseValue);
           }
           for (const fieldWrap of fieldsRow.querySelectorAll('.hakiaura-settings-font-zone-field')) {
             fieldWrap.classList.remove('is-overridden');

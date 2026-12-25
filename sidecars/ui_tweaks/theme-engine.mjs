@@ -1517,8 +1517,8 @@ ${tileRules}
   --error: ${sem.danger};
   --sw-success: ${sem.success};
   --sw-warning: ${sem.warning};
-  --font-family: "Inter 18pt", "MiSans", system-ui, sans-serif;
-  --editor-font-family: "Maple Mono NF CN", "MiSans", monospace;
+  --font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif;
+  --editor-font-family: "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "PingFang SC", "Microsoft YaHei UI", ui-monospace, monospace;
 }
 html, body {
   background-color: var(--background) !important;

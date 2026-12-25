@@ -71,7 +71,7 @@ html body [data-testid="conversation-navigator-card"] {
 }
 
 html body [data-testid="conversation-navigator-card"] > span:nth-child(1) {
-  font-family: var(--hakiaura-typo-font-heading, "Hakiaura-CJK-heading", "Hakiaura-Latin-heading", "TsangerMingKai W05", "仓耳明楷 W05", Georgia, serif) !important;
+  font-family: var(--hakiaura-typo-font-heading, Georgia, Cambria, "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif) !important;
   font-size: 15.5px !important;
   font-weight: 600 !important;
   line-height: 1.42 !important;

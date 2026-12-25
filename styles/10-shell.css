@@ -1306,7 +1306,7 @@ html body [data-side-panel-body="true"] .file-viewer-root .code-line:hover {
 }
 
 html body [data-side-panel-body="true"] .file-viewer-root .line-number {
-  font-family: var(--hakiaura-typo-font-rightPane, "Maple Mono NF CN", monospace) !important;
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace)) !important;
   font-size: 13px !important;
   line-height: 24px !important;
   opacity: 0.52 !important;
