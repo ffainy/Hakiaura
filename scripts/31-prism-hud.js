@@ -145,11 +145,15 @@
   const buildRingSvg = (pct, tone) => {
     const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
     const offset = RING_CIRCUMFERENCE * (1 - clamped / 100);
+    const fillCircle =
+      clamped > 0
+        ? `<circle class="hakiaura-ph-ring-fill" cx="8" cy="8" r="6" fill="none" stroke-width="2" stroke-linecap="round" ` +
+          `stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" transform="rotate(-90 8 8)"/>`
+        : '';
     return (
       `<svg class="hakiaura-ph-ring" data-tone="${tone}" viewBox="0 0 16 16" aria-hidden="true">` +
       '<circle class="hakiaura-ph-ring-track" cx="8" cy="8" r="6" fill="none" stroke-width="2"/>' +
-      `<circle class="hakiaura-ph-ring-fill" cx="8" cy="8" r="6" fill="none" stroke-width="2" stroke-linecap="round" ` +
-      `stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" transform="rotate(-90 8 8)"/>` +
+      fillCircle +
       '</svg>'
     );
   };
@@ -161,8 +165,21 @@
     return 'normal';
   };
 
+  const classifyQuotaTone = (health, remainingPct) => {
+    if (health === 'depleted' || health === 'critical') return 'critical';
+    if (health === 'tight') return 'warn';
+    if (health === 'healthy') return 'normal';
+    const val = Number(remainingPct);
+    if (!Number.isFinite(val)) return 'normal';
+    if (val <= 15) return 'critical';
+    if (val <= 35) return 'warn';
+    return 'normal';
+  };
+
   const getActiveModelHint = () => {
-    if (snapshot?.context?.model) return String(snapshot.context.model);
+    if (activeCid && snapshot?.found && snapshot?.conversationId === activeCid && snapshot?.context?.model) {
+      return String(snapshot.context.model);
+    }
     const btn = document.querySelector('[data-testid="model-selector-trigger"]');
     return String(btn?.getAttribute?.('data-model-label') || btn?.textContent || '').trim();
   };
@@ -269,31 +286,50 @@
     }
 
     if (ctxBtn) {
-      const pct = hasSession ? Math.round(Number(snapshot?.context?.pressurePct || 0)) : null;
-      const tone = pct !== null ? classifyContextTone(pct) : 'normal';
+      let ringPct = 0;
+      let tone = 'normal';
+      let ringMode = 'home';
+      let displayVal = t('prismHud.bar.quota');
+
+      if (hasSession) {
+        const ctxPct = Math.round(Number(snapshot?.context?.pressurePct || 0));
+        ringPct = ctxPct;
+        tone = classifyContextTone(ctxPct);
+        ringMode = 'ctx';
+        displayVal = `${ctxPct}%`;
+      } else {
+        const activeFam = resolveActivePoolFamily();
+        const groups = snapshot?.quota?.groups || [];
+        const grp = groups.find((g) => g.family === activeFam) || groups[0] || null;
+        const rawQuotaPct = grp?.windows?.['5h']?.available
+          ? grp.windows['5h'].remainingPct
+          : grp?.windows?.weekly?.available
+            ? grp.windows.weekly.remainingPct
+            : null;
+        if (rawQuotaPct !== null && rawQuotaPct !== undefined && Number.isFinite(Number(rawQuotaPct))) {
+          const qPct = Math.round(Number(rawQuotaPct));
+          ringPct = qPct;
+          tone = classifyQuotaTone(grp?.health, qPct);
+          ringMode = 'quota';
+          displayVal = `${qPct}%`;
+        }
+      }
+
       const ringHost = ctxBtn.querySelector('.hakiaura-ph-ring-host');
       const lblEl = ctxBtn.querySelector('.hakiaura-ph-ctx-label');
       const valEl = ctxBtn.querySelector('.hakiaura-ph-val');
       if (ringHost) {
-        const key = `${pct ?? 'home'}|${tone}`;
+        const key = `${ringMode}|${ringPct}|${tone}`;
         if (ringHost.dataset.ringKey !== key) {
           ringHost.dataset.ringKey = key;
-          ringHost.innerHTML = buildRingSvg(pct ?? 0, tone);
+          ringHost.innerHTML = buildRingSvg(ringPct, tone);
         }
       }
       if (lblEl) {
         lblEl.textContent = hasSession ? t('prismHud.bar.context') : t('prismHud.bar.prism');
       }
       if (valEl) {
-        if (hasSession && pct !== null) {
-          valEl.textContent = `${pct}%`;
-        } else {
-          const activeFam = resolveActivePoolFamily();
-          const groups = snapshot?.quota?.groups || [];
-          const grp = groups.find((g) => g.family === activeFam) || groups[0] || null;
-          const q5 = grp?.windows?.['5h']?.available ? grp.windows['5h'].remainingPct : null;
-          valEl.textContent = q5 !== null ? `${Math.round(q5)}%` : t('prismHud.bar.quota');
-        }
+        valEl.textContent = displayVal;
       }
       ctxBtn.classList.toggle('is-active', popoverOpen && popoverTab === 'context');
       ctxBtn.title = t('prismHud.tip.context');
