@@ -1219,6 +1219,56 @@
     Hakiaura.scheduleSync();
   }
 
+  function getSidecarRuntimeInfo(sidecarId, force = false) {
+    const id = normalizeSidecarId(sidecarId);
+    if (!id) return { installed: false, enabled: false, running: false, baseUrl: '', meta: null };
+    const hostInfo = discoverHostSidecarPlugins(force);
+    const meta = hostInfo.map.get(id) || pluginMeta.get(id) || null;
+    const disabled = hostInfo.disabledIds.has(id);
+    let baseUrl = '';
+    let running = false;
+    let foundLive = false;
+    try {
+      const ext = hostInfo.extensibility;
+      const cid = getActiveConversationId();
+      const prov = (cid && ext?.getSidecarsProvider?.(cid)) || ext?.provider;
+      const states = prov && typeof prov.getState === 'function' ? prov.getState() : null;
+      if (Array.isArray(states)) {
+        const live = states.find((sc) => normalizeSidecarId(sc?.sidecarId) === id) || null;
+        if (live) {
+          foundLive = true;
+          if (typeof live.baseUrl === 'string' && live.baseUrl.trim()) {
+            baseUrl = live.baseUrl.trim();
+          }
+          running = Number(live.status) === 1 && Boolean(baseUrl);
+        }
+      }
+    } catch {}
+    const enabled = Boolean(!disabled && (hostInfo.map.has(id) || foundLive));
+    return {
+      installed: Boolean(meta || foundLive || disabled),
+      enabled,
+      running,
+      baseUrl,
+      meta,
+    };
+  }
+
+  function openSidecarPlugin(sidecarId) {
+    const id = normalizeSidecarId(sidecarId);
+    if (!id) return false;
+    const auxPane = document.querySelector('[data-aux-pane-open]');
+    const strip = document.querySelector('[data-side-panel-strip]');
+    const isAuxOpen = auxPane ? auxPane.getAttribute('data-aux-pane-open') === 'true' : Boolean(strip);
+    if (isAuxOpen && isSidecarActive(id)) {
+      return true;
+    }
+    return togglePinnedSidecar(id);
+  }
+
+  Hakiaura.getSidecarRuntimeInfo = getSidecarRuntimeInfo;
+  Hakiaura.openSidecarPlugin = openSidecarPlugin;
+
   pinnedPlugins = loadPinnedPlugins();
   loadCachedIcons();
 
@@ -1241,6 +1291,8 @@
   const unsubLocale = I18n?.onLocaleChange?.(() => syncAll()) || null;
 
   Hakiaura.registerCleanup(() => {
+    delete Hakiaura.getSidecarRuntimeInfo;
+    delete Hakiaura.openSidecarPlugin;
     unsubLocale?.();
     clearTrackedTimers();
     if (activeRefreshRaf) {

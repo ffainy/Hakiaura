@@ -526,7 +526,7 @@
 
   const READ_PAGE_PREFS = [
     'inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard',
-    'composerDrafts', 'contextMenu', 'outlineNav',
+    'composerDrafts', 'contextMenu', 'outlineNav', 'prismHud',
   ];
   const ATMOSPHERE_PAGE_PREFS = ['composerHalftone', 'homeStatsCard'];
   const PERFORMANCE_PAGE_PREFS = [
@@ -1644,6 +1644,11 @@
     appendPrefSwitchRow(toolsCard, 'composerDrafts', true, t('settings.pref.composerDrafts.title'), t('settings.pref.composerDrafts.desc'));
     appendPrefSwitchRow(toolsCard, 'contextMenu', true, t('settings.pref.contextMenu.title'), t('settings.pref.contextMenu.desc'));
     appendPrefSwitchRow(toolsCard, 'outlineNav', true, t('settings.pref.outlineNav.title'), t('settings.pref.outlineNav.desc'));
+    const prismInfo = Hakiaura.getSidecarRuntimeInfo?.('hakiprism/prism', false);
+    const prismDesc = prismInfo?.enabled
+      ? t('settings.pref.prismHud.descActive')
+      : t('settings.pref.prismHud.descMissing');
+    appendPrefSwitchRow(toolsCard, 'prismHud', true, t('settings.pref.prismHud.title'), prismDesc);
   };
 
   // ---------------------------------------------------------------------------

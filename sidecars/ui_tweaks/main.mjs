@@ -2389,6 +2389,351 @@ function startDaemon() {
     }
   };
 
+  const broadcastPrismHud = (payload, onlyEntry = null) => {
+    if (!payload || stopping) return;
+    const expr = `try { globalThis.__hakiaura?.receivePrismHud?.(${JSON.stringify(payload)}); } catch {}`;
+    if (onlyEntry) {
+      if (onlyEntry.kind === 'host' && !onlyEntry.session.closed) {
+        onlyEntry.session.evaluate(expr).catch(() => {});
+      }
+      return;
+    }
+    for (const entry of sessions.values()) {
+      if (entry.kind === 'host' && !entry.session.closed && targetStates.get(entry.id)?.state === 'INJECTED') {
+        entry.session.evaluate(expr).catch(() => {});
+      }
+    }
+  };
+
+  const prismHudCache = new Map(); // cacheKey -> { fetchedAt, etag, payload }
+  const prismHudInFlight = new Map(); // cacheKey -> Promise
+  const PRISM_HUD_MIN_TTL_MS = 1400;
+  let prismCompatPeriodCache = { fetchedAt: 0, todayTokens: null, monthTokens: null };
+
+  const parseLoopbackPrismBase = (rawUrl) => {
+    const str = String(rawUrl || '').trim();
+    if (!str) return null;
+    try {
+      const u = new URL(str);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+      const host = String(u.hostname || '').toLowerCase();
+      if (!LOOPBACK_HOSTS.has(host)) return null;
+      const port = Number(u.port || (u.protocol === 'https:' ? 443 : 80));
+      if (!Number.isInteger(port) || port <= 0 || port > 65535) return null;
+      const token = u.searchParams.get('token') || '';
+      return { host: host === 'localhost' ? '127.0.0.1' : host, port, token };
+    } catch {
+      return null;
+    }
+  };
+
+  const postPrismApi = (endpoint, route, params = {}, ifNoneMatch = '', timeoutMs = 4500) =>
+    new Promise((resolvePromise, rejectPromise) => {
+      const bodyObj = { route, params };
+      if (ifNoneMatch) bodyObj.ifNoneMatch = ifNoneMatch;
+      const bodyStr = JSON.stringify(bodyObj);
+      const queryPath = endpoint.token
+        ? `/api/prism/query?token=${encodeURIComponent(endpoint.token)}`
+        : '/api/prism/query';
+      const headers = {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(bodyStr),
+      };
+      if (endpoint.token) {
+        headers['X-Sidecar-Token'] = endpoint.token;
+        headers.Authorization = `Bearer ${endpoint.token}`;
+      }
+      const req = httpRequest(
+        {
+          hostname: endpoint.host,
+          port: endpoint.port,
+          path: queryPath,
+          method: 'POST',
+          headers,
+          timeout: timeoutMs,
+        },
+        (res) => {
+          let raw = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => {
+            if (raw.length < 4 * 1024 * 1024) raw += chunk;
+          });
+          res.on('end', () => {
+            const etag = typeof res.headers?.etag === 'string' ? res.headers.etag : '';
+            let parsed = null;
+            try {
+              parsed = raw ? JSON.parse(raw) : null;
+            } catch {}
+            if ((res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 300 && parsed && typeof parsed === 'object') {
+              resolvePromise({ status: res.statusCode, etag: etag || parsed.etag || '', data: parsed });
+            } else {
+              const err = new Error(parsed?.error || `HTTP ${res.statusCode || 0}`);
+              err.status = res.statusCode || 0;
+              rejectPromise(err);
+            }
+          });
+        },
+      );
+      req.on('timeout', () => req.destroy(new Error('Hakiprism request timed out')));
+      req.on('error', rejectPromise);
+      req.end(bodyStr);
+    });
+
+  const projectCompatQuotaWindow = (winKind, win, nowMs) => {
+    if (!win || !win.available || typeof win.remaining !== 'number' || !Number.isFinite(win.remaining)) {
+      return { available: false };
+    }
+    const remainingPct = Math.round(Math.max(0, Math.min(1, win.remaining)) * 1000) / 10;
+    const resetMs = win.resetAt ? Date.parse(win.resetAt) : NaN;
+    const resetInMs = Number.isFinite(resetMs) ? Math.max(0, resetMs - nowMs) : null;
+    const cal = win.calibration || null;
+    const burnRate =
+      typeof cal?.burnRatePctPerHour === 'number' && Number.isFinite(cal.burnRatePctPerHour) && cal.burnRatePctPerHour > 0
+        ? cal.burnRatePctPerHour
+        : null;
+    let projectedRemainingPct = null;
+    if (resetInMs !== null && resetInMs > 0) {
+      const remHours = resetInMs / 3_600_000;
+      if (burnRate !== null) {
+        projectedRemainingPct = Math.max(0, Math.round((remainingPct - burnRate * remHours) * 10) / 10);
+      } else {
+        const windowMs = winKind === '5h' ? 5 * 3_600_000 : 7 * 86_400_000;
+        const elapsedMs = windowMs - resetInMs;
+        const usedPct = 100 - remainingPct;
+        if (elapsedMs >= windowMs * 0.08 && usedPct >= 3) {
+          const avgBurnPerHr = usedPct / (elapsedMs / 3_600_000);
+          projectedRemainingPct = Math.max(0, Math.round((remainingPct - avgBurnPerHr * remHours) * 10) / 10);
+        }
+      }
+    }
+    const projectedBurnPct =
+      projectedRemainingPct !== null
+        ? Math.max(0, Math.round((remainingPct - projectedRemainingPct) * 10) / 10)
+        : 0;
+    return {
+      available: true,
+      remainingPct,
+      resetAt: win.resetAt || null,
+      resetInMs,
+      observedTokens: typeof win.observedTokens === 'number' ? win.observedTokens : 0,
+      calibrated: Boolean(cal?.calibrated),
+      estimatedFullTokens: cal?.estimatedFullTokens ?? null,
+      estimatedFullUsd: cal?.estimatedFullUsd ?? null,
+      burnRatePctPerHour: burnRate,
+      etaDepletionMs: cal?.etaDepletionMs ?? null,
+      depletesBeforeReset: Boolean(cal?.depletesBeforeReset),
+      projectedRemainingPct,
+      projectedBurnPct,
+    };
+  };
+
+  const classifyCompatQuotaHealth = (w5h, wWeek) => {
+    const list = [w5h, wWeek].filter((w) => w && w.available);
+    if (list.length === 0) return 'unknown';
+    let minRem = Infinity;
+    let minProj = Infinity;
+    let depletes = false;
+    for (const w of list) {
+      if (w.remainingPct < minRem) minRem = w.remainingPct;
+      if (w.projectedRemainingPct !== null && w.projectedRemainingPct < minProj) minProj = w.projectedRemainingPct;
+      if (w.depletesBeforeReset) depletes = true;
+    }
+    if (minRem <= 0) return 'depleted';
+    if (minRem <= 15 || depletes || minProj <= 5) return 'critical';
+    if (minRem <= 35 || minProj <= 25) return 'tight';
+    return 'healthy';
+  };
+
+  const fetchPrismHudCompat = async (endpoint, { conversationId, includeTotals, includeQuota }) => {
+    const nowMs = Date.now();
+    const needTotals =
+      includeTotals &&
+      (prismCompatPeriodCache.todayTokens === null || nowMs - prismCompatPeriodCache.fetchedAt > 30_000);
+
+    const [detailRes, quotaRes, todayRes, monthRes] = await Promise.all([
+      conversationId
+        ? postPrismApi(endpoint, 'session.detail', { conversationId }, '', 5000).catch(() => null)
+        : Promise.resolve(null),
+      includeQuota
+        ? postPrismApi(endpoint, 'quota.summary', {}, '', 5000).catch(() => null)
+        : Promise.resolve(null),
+      needTotals
+        ? postPrismApi(endpoint, 'overview', { range: 'today' }, '', 5000).catch(() => null)
+        : Promise.resolve(null),
+      needTotals
+        ? postPrismApi(endpoint, 'overview', { range: '30d' }, '', 5000).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    if (needTotals && (todayRes?.data?.kpi || monthRes?.data?.kpi)) {
+      const now = new Date();
+      const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
+      let monthTok = monthRes?.data?.kpi?.totalTokens ?? null;
+      const daily = Array.isArray(monthRes?.data?.daily) ? monthRes.data.daily : null;
+      if (daily && daily.length > 0) {
+        let sum = 0;
+        for (const d of daily) {
+          if (typeof d?.date === 'string' && d.date.startsWith(monthPrefix)) {
+            sum += Number(d.total || d.totalTokens || ((d.input || 0) + (d.cacheRead || 0) + (d.cacheWrite || 0) + (d.output || 0)));
+          }
+        }
+        if (sum > 0) monthTok = sum;
+      }
+      prismCompatPeriodCache = {
+        fetchedAt: nowMs,
+        todayTokens: todayRes?.data?.kpi?.totalTokens ?? prismCompatPeriodCache.todayTokens ?? 0,
+        monthTokens: monthTok ?? prismCompatPeriodCache.monthTokens ?? 0,
+      };
+    }
+
+    const detail = detailRes?.data || null;
+    const rawQuota = quotaRes?.data || null;
+    let speed = null;
+    let ctxWindow = null;
+    const tokens = {
+      session: null,
+      todayTokens: prismCompatPeriodCache.todayTokens,
+      monthTokens: prismCompatPeriodCache.monthTokens,
+    };
+
+    if (detail && detail.found) {
+      const timeline = Array.isArray(detail.timeline) ? detail.timeline : [];
+      const okPoints = timeline.filter((pt) => pt.rateStatus === 'ok' && pt.tps > 0);
+      speed = {
+        latestTps: detail.timingStats?.latestTps ?? null,
+        avgTps: detail.timingStats?.avgTps ?? 0,
+        medianTps: detail.timingStats?.medianTps ?? 0,
+        peakTps: detail.timingStats?.peakTps ?? 0,
+        latestRateStatus: detail.timingStats?.latestRateStatus || 'missing',
+        rateBasis: detail.timingStats?.rateBasis || 'response',
+        medianTtftMs: detail.timingStats?.medianTtftMs ?? 0,
+        activeMs: detail.timingStats?.activeMs ?? 0,
+        streamingTotalMs: detail.timingStats?.streamingTotalMs ?? 0,
+        ttftTotalMs: detail.timingStats?.ttftTotalMs ?? 0,
+        responseOutputTokens: detail.tokenStats?.responseOutputTokens ?? 0,
+        outputTokens: detail.tokenStats?.outputTokens ?? 0,
+        thinkingOutputTokens: detail.tokenStats?.thinkingOutputTokens ?? 0,
+        exactOutputSplit: Boolean(detail.exactOutputSplit),
+        turns: detail.contextStats?.turns ?? 0,
+        steps: detail.contextStats?.steps ?? 0,
+        plannerCalls: detail.contextStats?.plannerCalls ?? timeline.length,
+        measuredCount: okPoints.length,
+        excludedCount: detail.timingStats?.excludedRateCount ?? 0,
+        sparkline: okPoints.slice(-24).map((pt) => ({
+          i: pt.callIndex,
+          tps: pt.tps,
+          ttftMs: pt.ttftMs || 0,
+          out: pt.responseOutputTokens || pt.outputTokens || 0,
+        })),
+      };
+      tokens.session = {
+        totalTokens: detail.tokenStats?.totalTokens ?? 0,
+        cacheReadTokens: detail.tokenStats?.cacheReadTokens ?? 0,
+        cacheWriteTokens: detail.tokenStats?.cacheWriteTokens ?? 0,
+        inputTokens: detail.tokenStats?.inputTokens ?? 0,
+        outputTokens: detail.tokenStats?.outputTokens ?? 0,
+        cacheHitRate: detail.tokenStats?.cacheHitRate ?? null,
+        costUsd: detail.tokenStats?.costUsd ?? 0,
+      };
+      ctxWindow = {
+        model: detail.contextStats?.currentModel || '',
+        modelColor: detail.contextStats?.modelColor || '',
+        usedTokens: detail.currentWindow?.totalTokens ?? detail.contextStats?.currentContextTokens ?? 0,
+        maxTokens: detail.currentWindow?.maxContextTokens ?? detail.contextStats?.maxContextTokens ?? 0,
+        pressurePct: detail.currentWindow?.pressurePct ?? detail.contextStats?.pressurePct ?? 0,
+        source: detail.currentWindow?.source || 'estimate',
+        approximate: Boolean(detail.currentWindow?.approximate),
+      };
+    }
+
+    const quotaGroups = Array.isArray(rawQuota?.groups)
+      ? rawQuota.groups.map((g) => {
+          const w5h = projectCompatQuotaWindow('5h', g.windows?.['5h'], nowMs);
+          const wWeek = projectCompatQuotaWindow('weekly', g.windows?.weekly, nowMs);
+          return {
+            id: g.id,
+            name: g.name,
+            family: g.family,
+            models: Array.isArray(g.models) ? g.models : [],
+            health: classifyCompatQuotaHealth(w5h, wWeek),
+            windows: { '5h': w5h, weekly: wWeek },
+          };
+        })
+      : [];
+
+    return {
+      ok: true,
+      plugin: 'hakiprism',
+      compatFallback: true,
+      fetchedAt: new Date(nowMs).toISOString(),
+      conversationId: conversationId || null,
+      found: Boolean(detail?.found),
+      status: detail?.status || 'idle',
+      speed,
+      tokens,
+      context: ctxWindow,
+      quota: {
+        available: Boolean(rawQuota?.available && quotaGroups.length > 0),
+        fetchedAt: rawQuota?.fetchedAt || new Date(nowMs).toISOString(),
+        groups: quotaGroups,
+      },
+    };
+  };
+
+  const fetchPrismHudSnapshot = async ({ baseUrl, conversationId = '', force = false, includeTotals = true, includeQuota = true }) => {
+    const endpoint = parseLoopbackPrismBase(baseUrl);
+    if (!endpoint) return { ok: false, error: 'invalid_endpoint', conversationId: conversationId || null };
+
+    const cacheKey = `${endpoint.port}|${conversationId || '__home__'}|${includeTotals ? 1 : 0}|${includeQuota ? 1 : 0}`;
+    const now = Date.now();
+    const cached = prismHudCache.get(cacheKey) || null;
+    if (!force && cached && now - cached.fetchedAt < PRISM_HUD_MIN_TTL_MS) {
+      return cached.payload;
+    }
+    if (prismHudInFlight.has(cacheKey)) {
+      return prismHudInFlight.get(cacheKey);
+    }
+
+    const task = (async () => {
+      try {
+        const res = await postPrismApi(
+          endpoint,
+          'hud.snapshot',
+          { conversationId, includeTotals, includeQuota, forceQuotaRefresh: Boolean(force) },
+          !force && cached?.etag ? cached.etag : '',
+          5000,
+        );
+        if (res.data?.unchanged && cached?.payload) {
+          cached.fetchedAt = Date.now();
+          return cached.payload;
+        }
+        const payload = res.data;
+        prismHudCache.set(cacheKey, { fetchedAt: Date.now(), etag: res.etag || '', payload });
+        if (prismHudCache.size > 12) {
+          const oldest = prismHudCache.keys().next().value;
+          if (oldest && oldest !== cacheKey) prismHudCache.delete(oldest);
+        }
+        return payload;
+      } catch (err) {
+        if (err?.status === 404 || /Unknown Hakiprism route/i.test(String(err?.message || ''))) {
+          try {
+            const payload = await fetchPrismHudCompat(endpoint, { conversationId, includeTotals, includeQuota });
+            prismHudCache.set(cacheKey, { fetchedAt: Date.now(), etag: '', payload });
+            return payload;
+          } catch (compatErr) {
+            return cached?.payload || { ok: false, error: compatErr?.message || 'prism_unavailable', conversationId: conversationId || null };
+          }
+        }
+        return cached?.payload || { ok: false, error: err?.message || 'prism_unavailable', conversationId: conversationId || null };
+      } finally {
+        prismHudInFlight.delete(cacheKey);
+      }
+    })();
+
+    prismHudInFlight.set(cacheKey, task);
+    return task;
+  };
+
   let quotaCache = null; // { fetchedAt, groups }
   let quotaRateLimitedUntil = 0;
   let quotaFetchInFlight = null;
@@ -2582,6 +2927,17 @@ function startDaemon() {
       const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
       void fetchQuotaSummaryOnDemand(Boolean(msg.force)).then((payload) => {
         if (payload) broadcastQuotaSummary(payload, targetEntry);
+      });
+    } else if (msg.action === 'getPrismHud') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      void fetchPrismHudSnapshot({
+        baseUrl: msg.baseUrl,
+        conversationId: typeof msg.conversationId === 'string' ? msg.conversationId.trim() : '',
+        force: Boolean(msg.force),
+        includeTotals: msg.includeTotals !== false,
+        includeQuota: msg.includeQuota !== false,
+      }).then((payload) => {
+        if (payload) broadcastPrismHud(payload, targetEntry);
       });
     } else if (msg.action === 'getLocalConfig') {
       const targetEntry = sessionId ? sessions.get(sessionId) || null : null;

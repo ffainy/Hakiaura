@@ -19,6 +19,7 @@
   const quotaEventListeners = [];
   const usageStatsListeners = [];
   const quotaSummaryListeners = [];
+  const prismHudListeners = [];
   const localConfigListeners = [];
   const systemFontsListeners = [];
   const updateCheckListeners = [];
@@ -27,6 +28,7 @@
   let lsState = null;
   let usageStatsState = null;
   let quotaSummaryState = null;
+  let prismHudState = null;
   let localConfigState =
     globalThis.__hakiauraLocalConfig && typeof globalThis.__hakiauraLocalConfig === 'object'
       ? globalThis.__hakiauraLocalConfig
@@ -923,6 +925,43 @@
     }
   };
 
+  const requestPrismHud = (opts = {}) => {
+    if (!opts || typeof opts !== 'object') return false;
+    const baseUrl = typeof opts.baseUrl === 'string' ? opts.baseUrl.trim() : '';
+    if (!baseUrl) return false;
+    return sendBridge({
+      action: 'getPrismHud',
+      baseUrl,
+      conversationId: typeof opts.conversationId === 'string' ? opts.conversationId.trim() : '',
+      force: Boolean(opts.force),
+      includeTotals: opts.includeTotals !== false,
+      includeQuota: opts.includeQuota !== false,
+    });
+  };
+
+  const getPrismHud = () => prismHudState;
+
+  const onPrismHudUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    prismHudListeners.push(cb);
+    return () => {
+      const idx = prismHudListeners.indexOf(cb);
+      if (idx >= 0) prismHudListeners.splice(idx, 1);
+    };
+  };
+
+  const receivePrismHud = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    prismHudState = payload;
+    for (let i = 0; i < prismHudListeners.length; i += 1) {
+      try {
+        prismHudListeners[i](payload);
+      } catch (err) {
+        console.warn('[hakiaura] prism hud listener error:', err);
+      }
+    }
+  };
+
   const onQuotaEvent = (cb) => {
     if (typeof cb !== 'function') return () => {};
     quotaEventListeners.push(cb);
@@ -1135,6 +1174,10 @@
     getQuotaSummary,
     onQuotaSummaryUpdate,
     receiveQuotaSummary,
+    requestPrismHud,
+    getPrismHud,
+    onPrismHudUpdate,
+    receivePrismHud,
     onQuotaEvent,
     emitQuotaEvent,
     isOwnNode,
@@ -1230,12 +1273,14 @@
     quotaEventListeners.length = 0;
     usageStatsListeners.length = 0;
     quotaSummaryListeners.length = 0;
+    prismHudListeners.length = 0;
     localConfigListeners.length = 0;
     systemFontsListeners.length = 0;
     updateCheckListeners.length = 0;
     lsState = null;
     usageStatsState = null;
     quotaSummaryState = null;
+    prismHudState = null;
     localConfigState = null;
     systemFontsState = null;
     updateCheckState = null;

@@ -527,11 +527,18 @@
         attachBtn.setAttribute('data-hakiaura-attach-btn', '1');
       }
 
-      // 2. Collect right auxiliary buttons (Permissions / Context Ring / Mic)
+      // 2. Collect visible right auxiliary buttons (Permissions / Context Ring / Mic)
       const auxBtns = [];
       for (let i = 0; i < AUX_SELECTORS.length; i += 1) {
         const el = footer.querySelector(AUX_SELECTORS[i]);
-        if (el && el.isConnected) auxBtns.push(el);
+        if (!el || !el.isConnected) continue;
+        if (
+          footer.getAttribute('data-hakiaura-prism-hud') === '1' &&
+          AUX_SELECTORS[i] === '[data-testid="context-usage-indicator"]'
+        ) {
+          continue;
+        }
+        auxBtns.push(el);
       }
       if (auxBtns.length === 0) continue;
 
