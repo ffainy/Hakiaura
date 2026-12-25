@@ -156,8 +156,8 @@
 
   const classifyContextTone = (pct) => {
     const val = Number(pct) || 0;
-    if (val >= 85) return 'critical';
-    if (val >= 65) return 'warn';
+    if (val >= 80) return 'critical';
+    if (val >= 60) return 'warn';
     return 'normal';
   };
 
@@ -838,9 +838,7 @@
       : document.querySelector(`.${HUD_CLASS}`);
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
-    const popRect = popoverEl.getBoundingClientRect();
-    const popW = popRect.width || 356;
-    const popH = popRect.height || 300;
+    const popW = popoverEl.offsetWidth || 356;
     const pad = 12;
 
     let left = rect.right - popW;
@@ -851,22 +849,33 @@
 
     const cardRect = anchor.closest?.('.surface-composer-card')?.getBoundingClientRect?.() || null;
     const anchorTop = cardRect ? Math.min(rect.top, cardRect.top) : rect.top;
-    let top = anchorTop - popH - 10;
-    if (top < 52) {
-      top = Math.min(window.innerHeight - popH - pad, rect.bottom + 10);
-      if (top < 52) top = 52;
-    }
+    const availAbove = anchorTop - 56;
+    const popH = popoverEl.offsetHeight || 300;
 
     popoverEl.style.left = `${Math.round(left)}px`;
-    popoverEl.style.top = `${Math.round(top)}px`;
+    if (availAbove >= 220 || availAbove >= popH) {
+      const bottomPx = Math.round(window.innerHeight - anchorTop + 10);
+      popoverEl.style.top = 'auto';
+      popoverEl.style.bottom = `${Math.max(pad, bottomPx)}px`;
+      popoverEl.style.maxHeight = `${Math.max(220, Math.round(availAbove - 10))}px`;
+    } else {
+      const topPx = Math.max(52, Math.round(rect.bottom + 10));
+      popoverEl.style.bottom = 'auto';
+      popoverEl.style.top = `${topPx}px`;
+      popoverEl.style.maxHeight = `${Math.max(200, Math.round(window.innerHeight - topPx - pad))}px`;
+    }
   };
 
-  const renderPopover = () => {
-    if (!popoverEl || !popoverOpen) return;
+  const ensurePopoverScaffold = () => {
+    if (!popoverEl) return null;
+    let head = popoverEl.querySelector(':scope > .hakiaura-ph-pop-head');
+    let body = popoverEl.querySelector(':scope > .hakiaura-ph-pop-body');
+    let foot = popoverEl.querySelector(':scope > .hakiaura-ph-pop-foot');
+    if (head && body && foot) return { head, body, foot };
+
     const frag = document.createDocumentFragment();
 
-    // Header: 3 compact tabs + refresh button
-    const head = document.createElement('div');
+    head = document.createElement('div');
     head.className = 'hakiaura-ph-pop-head';
 
     const tabs = document.createElement('div');
@@ -879,9 +888,9 @@
     ]) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `hakiaura-ph-tab${popoverTab === id ? ' is-active' : ''}`;
+      btn.className = 'hakiaura-ph-tab';
+      btn.setAttribute('data-ph-tab', id);
       btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', popoverTab === id ? 'true' : 'false');
       btn.textContent = t(labelKey);
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -889,7 +898,6 @@
           popoverTab = id;
           renderPopover();
           renderAllHudBars();
-          requestAnimationFrame(positionPopover);
         }
       });
       tabs.appendChild(btn);
@@ -897,9 +905,7 @@
 
     const refreshBtn = document.createElement('button');
     refreshBtn.type = 'button';
-    refreshBtn.className = `hakiaura-ph-icon-btn${loading ? ' is-spinning' : ''}`;
-    refreshBtn.title = t('prismHud.refresh');
-    refreshBtn.setAttribute('aria-label', t('prismHud.refresh'));
+    refreshBtn.className = 'hakiaura-ph-icon-btn';
     refreshBtn.innerHTML = ICON_REFRESH;
     refreshBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -908,49 +914,89 @@
     });
 
     head.append(tabs, refreshBtn);
-    frag.appendChild(head);
 
-    // Body
-    const body = document.createElement('div');
+    body = document.createElement('div');
     body.className = 'hakiaura-ph-pop-body';
-    if (popoverTab === 'speed') buildSpeedTabContent(body);
-    else if (popoverTab === 'tokens') buildTokensTabContent(body);
-    else buildContextTabContent(body);
-    frag.appendChild(body);
 
-    // Footer: Direct jumps to Hakiprism Session & Global Overview
-    const foot = document.createElement('div');
+    foot = document.createElement('div');
     foot.className = 'hakiaura-ph-pop-foot';
 
-    if (activeCid) {
-      const sessionBtn = document.createElement('button');
-      sessionBtn.type = 'button';
-      sessionBtn.className = 'hakiaura-ph-link-btn';
-      sessionBtn.innerHTML = ICON_PRISM;
-      sessionBtn.appendChild(document.createTextNode(t('prismHud.action.session')));
-      sessionBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        openPrismSessionView();
-      });
-      foot.appendChild(sessionBtn);
-    }
+    const sessionBtn = document.createElement('button');
+    sessionBtn.type = 'button';
+    sessionBtn.className = 'hakiaura-ph-link-btn is-session';
+    sessionBtn.innerHTML = ICON_PRISM;
+    const sessionLabel = document.createElement('span');
+    sessionLabel.className = 'hakiaura-ph-link-label';
+    sessionBtn.appendChild(sessionLabel);
+    sessionBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openPrismSessionView();
+    });
 
     const globalBtn = document.createElement('button');
     globalBtn.type = 'button';
     globalBtn.className = 'hakiaura-ph-link-btn is-primary';
-    globalBtn.appendChild(document.createTextNode(t('prismHud.action.global')));
+    const globalLabel = document.createElement('span');
+    globalLabel.className = 'hakiaura-ph-link-label';
     const arrow = document.createElement('span');
     arrow.className = 'hakiaura-ph-link-arrow';
     arrow.innerHTML = ICON_ARROW_RIGHT;
-    globalBtn.appendChild(arrow);
+    globalBtn.append(globalLabel, arrow);
     globalBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       openPrismGlobalView();
     });
-    foot.appendChild(globalBtn);
 
-    frag.appendChild(foot);
+    foot.append(sessionBtn, globalBtn);
+    frag.append(head, body, foot);
     popoverEl.replaceChildren(frag);
+    return { head, body, foot };
+  };
+
+  const renderPopover = () => {
+    if (!popoverEl || !popoverOpen) return;
+    const parts = ensurePopoverScaffold();
+    if (!parts) return;
+    const { head, body, foot } = parts;
+
+    // Update header tab active states & labels in-place (no DOM tear-down)
+    head.querySelectorAll('.hakiaura-ph-tab').forEach((btn) => {
+      const id = btn.getAttribute('data-ph-tab');
+      const active = popoverTab === id;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (id === 'speed') btn.textContent = t('prismHud.tab.speed');
+      else if (id === 'tokens') btn.textContent = t('prismHud.tab.tokens');
+      else if (id === 'context') btn.textContent = t('prismHud.tab.context');
+    });
+
+    const refreshBtn = head.querySelector('.hakiaura-ph-icon-btn');
+    if (refreshBtn) {
+      refreshBtn.classList.toggle('is-spinning', loading);
+      const rLabel = t('prismHud.refresh');
+      refreshBtn.title = rLabel;
+      refreshBtn.setAttribute('aria-label', rLabel);
+    }
+
+    // Replace only the middle body content
+    const bodyFrag = document.createDocumentFragment();
+    if (popoverTab === 'speed') buildSpeedTabContent(bodyFrag);
+    else if (popoverTab === 'tokens') buildTokensTabContent(bodyFrag);
+    else buildContextTabContent(bodyFrag);
+    body.replaceChildren(bodyFrag);
+
+    // Update persistent footer buttons in-place so Global Stats > never flashes or shifts
+    const sessionBtn = foot.querySelector('.hakiaura-ph-link-btn.is-session');
+    if (sessionBtn) {
+      sessionBtn.hidden = !activeCid;
+      const lbl = sessionBtn.querySelector('.hakiaura-ph-link-label');
+      if (lbl) lbl.textContent = t('prismHud.action.session');
+    }
+    const globalBtn = foot.querySelector('.hakiaura-ph-link-btn.is-primary');
+    if (globalBtn) {
+      const lbl = globalBtn.querySelector('.hakiaura-ph-link-label');
+      if (lbl) lbl.textContent = t('prismHud.action.global');
+    }
   };
 
   const openPopover = (tab, anchorEl) => {
@@ -977,8 +1023,8 @@
 
     renderPopover();
     renderAllHudBars();
+    positionPopover();
     requestAnimationFrame(() => {
-      positionPopover();
       popoverEl?.setAttribute('data-open', '1');
     });
     requestRefresh({ force: false, includeTotals: true, includeQuota: true });
@@ -1170,11 +1216,22 @@
   const unsubHud = Hakiaura.onPrismHudUpdate?.((payload) => {
     loading = false;
     if (payload && payload.ok) {
-      snapshot = payload;
+      const prev = snapshot;
+      const merged = { ...payload };
+      if (merged.tokens && prev?.tokens) {
+        merged.tokens = {
+          ...merged.tokens,
+          todayTokens: merged.tokens.todayTokens ?? prev.tokens.todayTokens ?? null,
+          monthTokens: merged.tokens.monthTokens ?? prev.tokens.monthTokens ?? null,
+        };
+      }
+      if ((!merged.quota || !merged.quota.available) && prev?.quota?.available) {
+        merged.quota = prev.quota;
+      }
+      snapshot = merged;
       renderAllHudBars();
       if (popoverOpen) {
         renderPopover();
-        requestAnimationFrame(positionPopover);
       }
     } else if (popoverOpen) {
       renderPopover();
@@ -1216,7 +1273,6 @@
     renderAllHudBars();
     if (popoverOpen) {
       renderPopover();
-      requestAnimationFrame(positionPopover);
     }
   }) || null;
 

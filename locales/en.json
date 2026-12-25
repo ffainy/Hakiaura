@@ -608,7 +608,7 @@
   "prismHud.popoverAria": "Hakiprism telemetry inspector",
   "prismHud.loading": "Loading telemetry from Hakiprism…",
   "prismHud.refresh": "Refresh telemetry",
-  "prismHud.bar.context": "Context",
+  "prismHud.bar.context": "ctx",
   "prismHud.bar.prism": "Quota",
   "prismHud.bar.quota": "Quota",
   "prismHud.tip.speed": "Inspect generation speed, TTFT & sparkline",
