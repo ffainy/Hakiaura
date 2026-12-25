@@ -859,6 +859,16 @@ export function compileTheme(theme, options = {}) {
   const fieldHoverBg = isLight ? rgba(surfaceRgb, 0.96) : rgba(surfaceRgb, 0.84);
   const recessedSoftBg = rgba(recessedRgb, isLight ? 0.72 : 0.62);
   const gridLineColor = rgba(tintRgb, isLight ? 0.065 : 0.038);
+  const dotBaseRgb = tintRgb;
+  const dotGlowRgb = isLight
+    ? mixRgb(accentDeepRgb, tintRgb, 0.30)
+    : mixRgb(accentBrightRgb, tintRgb, 0.32);
+  // OKLab-matched dark/light split: dark uses lower alpha (~0.068 vs 0.14) for equal ΔL,
+  // and hover glow stays whisper-subtle (~0.22 dark / ~0.24 light) so content remains primary.
+  const dotBaseColor = rgba(dotBaseRgb, isLight ? 0.14 : 0.068);
+  const dotGlowColor = rgba(dotGlowRgb, isLight ? 0.24 : 0.22);
+  const dotBaseSubtleColor = rgba(dotBaseRgb, isLight ? 0.115 : 0.054);
+  const dotGlowSubtleColor = rgba(dotGlowRgb, isLight ? 0.18 : 0.17);
   const vignetteEdge = rgba(shadowRgb, isLight ? 0.09 : 0.34);
 
   const userBubbleBg = isLight
@@ -1130,6 +1140,13 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-aura-secondary-rgb': rgbStr(secondaryRgb),
     '--hakiaura-aura-opacity-scale': isLight ? '1.35' : '1',
     '--hakiaura-grid-line': gridLineColor,
+    '--hakiaura-dot-grid-size': '12px',
+    '--hakiaura-dot-base-rgb': rgbStr(dotBaseRgb),
+    '--hakiaura-dot-glow-rgb': rgbStr(dotGlowRgb),
+    '--hakiaura-dot-base': dotBaseColor,
+    '--hakiaura-dot-glow': dotGlowColor,
+    '--hakiaura-dot-base-subtle': dotBaseSubtleColor,
+    '--hakiaura-dot-glow-subtle': dotGlowSubtleColor,
     '--hakiaura-vignette-edge': vignetteEdge,
     '--hakiaura-user-bubble-bg': userBubbleBg,
     '--hakiaura-user-bubble-border': userBubbleBorder,
@@ -1609,6 +1626,9 @@ html, body {
     '--vscode-toolbar-hoverBackground': 'color-mix(in srgb, var(--foreground) 10%, transparent)',
     '--hakiaura-home-star-bg-base': theme.home.starBgBase,
     '--hakiaura-home-star-dust': theme.home.starDust,
+    '--hakiaura-dot-grid-size': '12px',
+    '--hakiaura-dot-base-subtle': dotBaseSubtleColor,
+    '--hakiaura-dot-glow-subtle': dotGlowSubtleColor,
   };
 
   const grainSpec = {
@@ -1634,6 +1654,46 @@ html[data-hakiaura-grain="1"]::before {
   background-repeat: repeat;
   background-size: var(--hakiaura-conv-grain-size, 512px 512px);
   image-rendering: pixelated;
+}
+html[data-hakiaura-grain="1"][data-hakiaura-dot-grid="1"]::before {
+  background-image:
+    radial-gradient(circle, var(--hakiaura-dot-base-subtle) 0.72px, transparent 1.15px),
+    var(--hakiaura-conv-grain-image, none);
+  background-repeat: repeat, repeat;
+  background-size:
+    var(--hakiaura-dot-grid-size, 12px) var(--hakiaura-dot-grid-size, 12px),
+    var(--hakiaura-conv-grain-size, 512px 512px);
+}
+html[data-hakiaura-grain="1"][data-hakiaura-dot-grid="1"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--hakiaura-dot-glow-subtle) 0.72px, transparent 1.15px);
+  background-repeat: repeat;
+  background-size: var(--hakiaura-dot-grid-size, 12px) var(--hakiaura-dot-grid-size, 12px);
+  -webkit-mask-image: radial-gradient(
+    140px circle at var(--hakiaura-dot-x, -999px) var(--hakiaura-dot-y, -999px),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.48) 36%,
+    rgba(0, 0, 0, 0.12) 70%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    140px circle at var(--hakiaura-dot-x, -999px) var(--hakiaura-dot-y, -999px),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.48) 36%,
+    rgba(0, 0, 0, 0.12) 70%,
+    transparent 100%
+  );
+  opacity: var(--hakiaura-dot-active, 0);
+  transition: opacity 220ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-hakiaura-grain="1"][data-hakiaura-dot-grid="1"]::after {
+    display: none !important;
+  }
 }
 html[data-hakiaura-grain="1"] :is(
   body,

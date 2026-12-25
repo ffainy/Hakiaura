@@ -351,6 +351,10 @@
   uniform vec3 uColAccent;
   uniform vec3 uColAccentAlt;
   uniform vec3 uDustCol;
+  uniform float uDotGridOn;
+  uniform float uDotScale;
+  uniform vec3 uDotBaseCol;
+  uniform vec3 uDotGlowCol;
   uniform float uTime;
   uniform float uCellSize;
   uniform float uStarRadius;
@@ -455,6 +459,31 @@
         bg = mix(bg, uDustCol, 0.28 * dustBright);
       } else {
         bg += uDustCol * (0.085 * dustBright);
+      }
+    }
+
+    // 12px theme-matched fine dot matrix with subtle cursor glow & pulse ripple (bg fill stays untouched)
+    if (uDotGridOn > 0.5) {
+      float pitch = max(4.0, 12.0 * uDotScale);
+      vec2 dotLocal = mod(frag, pitch) - 0.5 * pitch;
+      float dotDist = length(dotLocal);
+      float dotMask = 1.0 - smoothstep(0.58 * uDotScale, 1.15 * uDotScale, dotDist);
+      if (dotMask > 0.002) {
+        vec2 dotCenter = frag - dotLocal;
+        float mNorm = clamp(1.0 - length(dotCenter - uMouse) / (150.0 * uDotScale), 0.0, 1.0);
+        float mouseSpot = pow(mNorm, 2.2) * uMouseActive;
+        float pulseDot = 0.0;
+        if (uPulseAmp > 0.01 && uPulseAge < 2.4) {
+          float pRad = length(dotCenter - center);
+          float waveR = uStarRadius * (0.95 + uPulseAge * 3.8);
+          pulseDot = exp(-pow((pRad - waveR) / (58.0 * uDotScale), 2.0))
+            * exp(-uPulseAge * 2.1) * uPulseAmp * 0.36 * (1.0 - uPortraitDim);
+        }
+        float spot = clamp(mouseSpot + pulseDot, 0.0, 1.0);
+        float baseAlpha = mix(0.068, 0.14, uIsLight) * (1.0 - vigAmt * 0.22);
+        float glowAlpha = mix(0.22, 0.24, uIsLight) * spot;
+        bg = mix(bg, uDotBaseCol, dotMask * baseAlpha);
+        bg = mix(bg, uDotGlowCol, dotMask * glowAlpha);
       }
     }
 
@@ -1386,6 +1415,7 @@
     let webglDead = !glBg || !glPt;
     let drawnOnce = false;
     let bufferDirty = false;
+    let dotGridOn = Boolean(Hakiaura.getPref('dotGrid', true));
 
     const fx = {
       mouseX: -9999,
@@ -1425,6 +1455,8 @@
         ptTail: parseCssColor01(cs.getPropertyValue('--hakiaura-home-pt-tail'), isLight ? [0.91, 0.75, 0.47] : [0.76, 0.62, 0.36]),
         gold: parseCssColor01(cs.getPropertyValue('--hakiaura-gold'), isLight ? [0.78, 0.51, 0.20] : [0.92, 0.79, 0.46]),
         accent: parseCssColor01(cs.getPropertyValue('--hakiaura-accent-bright'), isLight ? [0.42, 0.38, 0.69] : [0.45, 0.82, 0.62]),
+        dotBase: parseCssColor01(cs.getPropertyValue('--hakiaura-dot-base-rgb'), isLight ? [88 / 255, 66 / 255, 45 / 255] : [166 / 255, 216 / 255, 181 / 255]),
+        dotGlow: parseCssColor01(cs.getPropertyValue('--hakiaura-dot-glow-rgb'), isLight ? [68 / 255, 58 / 255, 102 / 255] : [170 / 255, 229 / 255, 198 / 255]),
       };
     };
 
@@ -1501,6 +1533,10 @@
           colAccent: glBg.getUniformLocation(bgProg, 'uColAccent'),
           colAccentAlt: glBg.getUniformLocation(bgProg, 'uColAccentAlt'),
           dustCol: glBg.getUniformLocation(bgProg, 'uDustCol'),
+          dotGridOn: glBg.getUniformLocation(bgProg, 'uDotGridOn'),
+          dotScale: glBg.getUniformLocation(bgProg, 'uDotScale'),
+          dotBaseCol: glBg.getUniformLocation(bgProg, 'uDotBaseCol'),
+          dotGlowCol: glBg.getUniformLocation(bgProg, 'uDotGlowCol'),
           time: glBg.getUniformLocation(bgProg, 'uTime'),
           cell: glBg.getUniformLocation(bgProg, 'uCellSize'),
           radius: glBg.getUniformLocation(bgProg, 'uStarRadius'),
@@ -1752,6 +1788,10 @@
       glBg.uniform3fv(bgLoc.colAccent, mod.colAccent);
       glBg.uniform3fv(bgLoc.colAccentAlt, mod.colAccentAlt);
       glBg.uniform3fv(bgLoc.dustCol, pal.dustCol);
+      glBg.uniform1f(bgLoc.dotGridOn, dotGridOn ? 1.0 : 0.0);
+      glBg.uniform1f(bgLoc.dotScale, canvasScale);
+      glBg.uniform3fv(bgLoc.dotBaseCol, pal.dotBase);
+      glBg.uniform3fv(bgLoc.dotGlowCol, pal.dotGlow);
       glBg.uniform1f(bgLoc.time, simTime);
       glBg.uniform1f(bgLoc.cell, CELL_SIZE);
       glBg.uniform1f(bgLoc.radius, starRadius);
@@ -2000,6 +2040,15 @@
         modelCache = null;
         readModelAccent();
         if (!document.hidden && bufW > 0 && bufH > 0) {
+          drawSingleFrame(0);
+        }
+      },
+      setDotGridEnabled(enabled) {
+        const next = Boolean(enabled);
+        if (next === dotGridOn) return;
+        dotGridOn = next;
+        bufferDirty = true;
+        if (!disposed && !webglDead && !document.hidden && bufW > 0 && bufH > 0) {
           drawSingleFrame(0);
         }
       },
@@ -2696,6 +2745,10 @@
     mounted.stage.refreshTheme();
     mounted.hakimi.refreshTheme();
   });
+  const unsubscribeDotGrid = Hakiaura.onPrefChange('dotGrid', (val) => {
+    if (!mounted) return;
+    mounted.stage.setDotGridEnabled?.(Boolean(val));
+  });
   const unsubscribeLocale = I18n?.onLocaleChange?.(() => {
     if (!mounted) return;
     mounted.hero.refreshLocale?.();
@@ -2707,6 +2760,7 @@
   Hakiaura.registerCleanup(() => {
     try { reducedMql?.removeEventListener?.('change', onReducedMotionChange); } catch {}
     unsubscribeTheme();
+    unsubscribeDotGrid();
     unsubscribeLocale?.();
     unsubscribeSleep();
     document.removeEventListener('visibilitychange', onVisibilityChange);

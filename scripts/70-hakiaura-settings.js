@@ -530,7 +530,7 @@
     'inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard',
     'composerDrafts', 'contextMenu', 'outlineNav', 'prismHud',
   ];
-  const ATMOSPHERE_PAGE_PREFS = ['composerHalftone', 'homeStatsCard'];
+  const ATMOSPHERE_PAGE_PREFS = ['dotGrid', 'composerHalftone', 'homeStatsCard'];
   const PERFORMANCE_PAGE_PREFS = [
     'perfTailwindReindex', 'perfOffscreenFreeze', 'middleAutoscroll',
     'sidebarFlip', 'iframeThemeBridge', 'strictFocusGuard',
@@ -1672,6 +1672,7 @@
       renderActiveTab();
     });
     const card = createSection(page, t('settings.section.atmosphere')).card;
+    appendPrefSwitchRow(card, 'dotGrid', true, t('settings.pref.dotGrid.title'), t('settings.pref.dotGrid.desc'));
     appendPrefSwitchRow(card, 'composerHalftone', true, t('settings.pref.composerHalftone.title'), t('settings.pref.composerHalftone.desc'));
     appendPrefSwitchRow(card, 'homeStatsCard', true, t('settings.pref.homeStatsCard.title'), t('settings.pref.homeStatsCard.desc'));
   };

@@ -1834,7 +1834,7 @@ function buildIframeStyleRemoveExpression(styleId = TYPOGRAPHY_STYLE_ID, legacyI
   })()`;
 }
 
-function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', grainSpec = null, typoCss = null, includeTypo = false } = {}) {
+function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', grainSpec = null, dotGrid = true, typoCss = null, includeTypo = false } = {}) {
   return `(() => {
     const themeStyleId = ${JSON.stringify(THEME_STYLE_ID)};
     const typoStyleId = ${JSON.stringify(TYPOGRAPHY_STYLE_ID)};
@@ -1843,8 +1843,50 @@ function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', grainSpec
     const themeCss = ${JSON.stringify(themeCss)};
     const scheme = ${JSON.stringify(scheme)};
     const grainSpec = ${JSON.stringify(grainSpec || null)};
+    const dotGridEnabled = ${JSON.stringify(Boolean(dotGrid))};
     const includeTypo = ${JSON.stringify(Boolean(includeTypo))};
     const typoCss = ${JSON.stringify(typoCss || '')};
+
+    const syncPluginDotGrid = () => {
+      const root = document.documentElement;
+      if (!root) return;
+      root.setAttribute('data-hakiaura-dot-grid', dotGridEnabled ? '1' : '0');
+      let dt = window.__hakiauraPluginDotGrid;
+      if (!dotGridEnabled) {
+        if (dt) {
+          if (dt.raf) cancelAnimationFrame(dt.raf);
+          try { document.removeEventListener('pointermove', dt.onMove); } catch {}
+          try { document.removeEventListener('pointerleave', dt.onLeave); } catch {}
+          try { window.removeEventListener('blur', dt.onLeave); } catch {}
+          delete window.__hakiauraPluginDotGrid;
+        }
+        root.style.setProperty('--hakiaura-dot-active', '0');
+        return;
+      }
+      if (dt) return;
+      const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) return;
+      dt = { raf: 0, x: 0, y: 0, onMove: null, onLeave: null };
+      const flush = () => {
+        dt.raf = 0;
+        root.style.setProperty('--hakiaura-dot-x', dt.x.toFixed(1) + 'px');
+        root.style.setProperty('--hakiaura-dot-y', dt.y.toFixed(1) + 'px');
+        root.style.setProperty('--hakiaura-dot-active', '1');
+      };
+      dt.onMove = (ev) => {
+        dt.x = ev.clientX;
+        dt.y = ev.clientY;
+        if (!dt.raf) dt.raf = requestAnimationFrame(flush);
+      };
+      dt.onLeave = () => {
+        if (dt.raf) { cancelAnimationFrame(dt.raf); dt.raf = 0; }
+        root.style.setProperty('--hakiaura-dot-active', '0');
+      };
+      document.addEventListener('pointermove', dt.onMove, { passive: true });
+      document.addEventListener('pointerleave', dt.onLeave, { passive: true });
+      window.addEventListener('blur', dt.onLeave, { passive: true });
+      window.__hakiauraPluginDotGrid = dt;
+    };
 
     const syncPluginGrain = () => {
       if (!grainSpec || typeof document === 'undefined') return;
@@ -2107,6 +2149,7 @@ function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', grainSpec
         document.documentElement?.setAttribute?.('data-theme', scheme);
       }
       try { syncPluginGrain(); } catch {}
+      try { syncPluginDotGrid(); } catch {}
       try { window.postMessage({ type: 'theme-change', scheme }, '*'); } catch {}
       return true;
     };
@@ -2130,6 +2173,20 @@ function buildPluginIframeRemoveExpression(styleIds = []) {
       }
     }
     document.documentElement?.removeAttribute?.('data-hakiaura-grain');
+    document.documentElement?.removeAttribute?.('data-hakiaura-dot-grid');
+    document.documentElement?.style?.removeProperty?.('--hakiaura-dot-active');
+    document.documentElement?.style?.removeProperty?.('--hakiaura-dot-x');
+    document.documentElement?.style?.removeProperty?.('--hakiaura-dot-y');
+    const dt = window.__hakiauraPluginDotGrid;
+    if (dt) {
+      if (dt.raf) { try { cancelAnimationFrame(dt.raf); } catch {} }
+      if (dt.onMove) { try { document.removeEventListener('pointermove', dt.onMove); } catch {} }
+      if (dt.onLeave) {
+        try { document.removeEventListener('pointerleave', dt.onLeave); } catch {}
+        try { window.removeEventListener('blur', dt.onLeave); } catch {}
+      }
+      delete window.__hakiauraPluginDotGrid;
+    }
     const st = window.__hakiauraPluginGrain;
     if (st) {
       st.genId = (st.genId || 0) + 1;
@@ -2514,6 +2571,7 @@ function parseLsAddress(raw) {
 function startDaemon() {
   let stopping = false;
   let currentThemeBundle = loadCompiledThemeBundle();
+  let currentDotGridEnabled = true;
   const themeSigOf = (bundle) => computeHash(
     (bundle?.hostCss || '') + '\n---\n' + (bundle?.swarmCss || '') + '\n---\n' + (bundle?.pluginCss || '') + '\n---\n' + JSON.stringify(bundle?.grainSpec || null) + '\n---\n' + JSON.stringify(bundle?.manifest || {}),
   );
@@ -3054,6 +3112,7 @@ function startDaemon() {
           themeCss: currentThemeBundle.pluginCss,
           scheme: currentThemeBundle.manifest?.activeScheme || '',
           grainSpec: currentThemeBundle.grainSpec,
+          dotGrid: currentDotGridEnabled,
           typoCss: currentTypo.gitTreeCss,
           includeTypo: !themeOnly,
         })
@@ -3062,6 +3121,7 @@ function startDaemon() {
             themeCss: currentThemeBundle.pluginCss,
             scheme: currentThemeBundle.manifest?.activeScheme || '',
             grainSpec: currentThemeBundle.grainSpec,
+            dotGrid: currentDotGridEnabled,
             includeTypo: false,
           })
         : entry.kind === 'swarm'
@@ -3145,6 +3205,18 @@ function startDaemon() {
       }
     } else if (msg.action === 'reloadThemes') {
       void applyThemeSelection('', '');
+    } else if (msg.action === 'setDotGrid' && typeof msg.enabled === 'boolean') {
+      const next = Boolean(msg.enabled);
+      if (next !== currentDotGridEnabled) {
+        currentDotGridEnabled = next;
+        const tasks = [];
+        for (const entry of sessions.values()) {
+          if (entry.kind === 'git-tree' || entry.kind === 'plugin') {
+            tasks.push(injectEntry(entry, true));
+          }
+        }
+        if (tasks.length > 0) void Promise.allSettled(tasks);
+      }
     } else if (msg.action === 'presence') {
       if (sessionId) {
         sessionPresence.set(sessionId, {

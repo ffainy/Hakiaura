@@ -1281,7 +1281,7 @@ html body [data-side-panel-strip="true"] [data-testid="side-panel-new-tab-button
   color: var(--foreground) !important;
 }
 
-/* Unified stochastic grain backdrop for right aux pane (matches conversation & home stage, no grid/glow) */
+/* Unified stochastic grain + optional 12px reactive dot-grid backdrop for right aux pane */
 html[data-hakiaura] body [data-side-panel-body="true"] {
   position: relative !important;
   isolation: isolate;
@@ -1298,6 +1298,49 @@ html[data-hakiaura] body [data-side-panel-body="true"]::before {
   background-repeat: repeat;
   background-size: var(--hakiaura-conv-grain-size, 512px 512px);
   image-rendering: pixelated;
+}
+
+html[data-hakiaura]:not([data-hakiaura-dot-grid="0"]) body [data-side-panel-body="true"]::before {
+  background-image:
+    radial-gradient(circle, var(--hakiaura-dot-base-subtle) 0.72px, transparent 1.15px),
+    var(--hakiaura-conv-grain-image, none);
+  background-repeat: repeat, repeat;
+  background-size:
+    var(--hakiaura-dot-grid-size, 12px) var(--hakiaura-dot-grid-size, 12px),
+    var(--hakiaura-conv-grain-size, 512px 512px);
+}
+
+html[data-hakiaura]:not([data-hakiaura-dot-grid="0"]) body [data-side-panel-body="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--hakiaura-dot-glow-subtle) 0.72px, transparent 1.15px);
+  background-repeat: repeat;
+  background-size: var(--hakiaura-dot-grid-size, 12px) var(--hakiaura-dot-grid-size, 12px);
+  -webkit-mask-image: radial-gradient(
+    140px circle at var(--hakiaura-dot-x, -999px) var(--hakiaura-dot-y, -999px),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.48) 36%,
+    rgba(0, 0, 0, 0.12) 70%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    140px circle at var(--hakiaura-dot-x, -999px) var(--hakiaura-dot-y, -999px),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.48) 36%,
+    rgba(0, 0, 0, 0.12) 70%,
+    transparent 100%
+  );
+  opacity: var(--hakiaura-dot-active, 0);
+  transition: opacity 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hakiaura] body [data-side-panel-body="true"]::after {
+    display: none !important;
+  }
 }
 
 html[data-hakiaura] body [data-side-panel-body="true"] :is(

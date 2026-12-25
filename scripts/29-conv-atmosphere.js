@@ -317,21 +317,191 @@
   };
 
   const GRAIN_HOST_SEL = '[data-testid="conversation-view"] > .hakiaura-conv-backdrop, [data-side-panel-body="true"]';
+  const CONV_VIEW_SEL = '[data-testid="conversation-view"]';
+  const SIDE_PANEL_SEL = '[data-side-panel-body="true"]';
+
+  // Reactive 12px dot-grid cursor spotlight (zero idle CPU, rAF-throttled per surface)
+  const reducedMql = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  let isMotionReduced = Boolean(reducedMql?.matches);
+  let dotGridEnabled = Boolean(Hakiaura.getPref('dotGrid', true));
+  const dotTrackers = new Map();
+
+  const resolveDotTarget = (host, kind) => {
+    if (kind === 'conv') {
+      return host.querySelector(':scope > .hakiaura-conv-backdrop > .hakiaura-conv-backdrop-grid');
+    }
+    return host;
+  };
+
+  const resetDotTarget = (target) => {
+    if (!target || !target.style) return;
+    target.style.setProperty('--hakiaura-dot-active', '0');
+  };
+
+  const detachTracker = (host) => {
+    const rec = dotTrackers.get(host);
+    if (!rec) return;
+    dotTrackers.delete(host);
+    if (rec.raf) {
+      cancelAnimationFrame(rec.raf);
+      rec.raf = 0;
+    }
+    host.removeEventListener('pointerenter', rec.onEnter);
+    host.removeEventListener('pointermove', rec.onMove);
+    host.removeEventListener('pointerleave', rec.onLeave);
+    rec.unsubResize?.();
+    resetDotTarget(rec.lastTarget || resolveDotTarget(host, rec.kind));
+  };
+
+  const detachAllTrackers = () => {
+    for (const host of Array.from(dotTrackers.keys())) {
+      detachTracker(host);
+    }
+  };
+
+  const hideAllSpotlights = () => {
+    for (const [host, rec] of dotTrackers.entries()) {
+      if (rec.raf) {
+        cancelAnimationFrame(rec.raf);
+        rec.raf = 0;
+      }
+      rec.rect = null;
+      resetDotTarget(rec.lastTarget || resolveDotTarget(host, rec.kind));
+    }
+  };
+
+  const attachTracker = (host, kind) => {
+    if (!host || !host.isConnected || dotTrackers.has(host)) return;
+    const rec = {
+      kind,
+      rect: null,
+      lastTarget: null,
+      pendingX: 0,
+      pendingY: 0,
+      raf: 0,
+      onEnter: null,
+      onMove: null,
+      onLeave: null,
+      unsubResize: null,
+    };
+
+    const flush = () => {
+      rec.raf = 0;
+      if (Hakiaura.destroyed || !dotGridEnabled || isMotionReduced || !host.isConnected) return;
+      const target = resolveDotTarget(host, kind);
+      if (!target || !target.isConnected) return;
+      if (rec.lastTarget && rec.lastTarget !== target) {
+        resetDotTarget(rec.lastTarget);
+      }
+      rec.lastTarget = target;
+      const rect = rec.rect || target.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      rec.rect = rect;
+      const x = (rec.pendingX - rect.left).toFixed(1);
+      const y = (rec.pendingY - rect.top).toFixed(1);
+      target.style.setProperty('--hakiaura-dot-x', `${x}px`);
+      target.style.setProperty('--hakiaura-dot-y', `${y}px`);
+      target.style.setProperty('--hakiaura-dot-active', '1');
+    };
+
+    rec.onEnter = () => {
+      rec.rect = null;
+    };
+
+    rec.onMove = (ev) => {
+      if (Hakiaura.destroyed || !dotGridEnabled || isMotionReduced) return;
+      rec.pendingX = ev.clientX;
+      rec.pendingY = ev.clientY;
+      if (!rec.raf) rec.raf = requestAnimationFrame(flush);
+    };
+
+    rec.onLeave = () => {
+      if (rec.raf) {
+        cancelAnimationFrame(rec.raf);
+        rec.raf = 0;
+      }
+      rec.rect = null;
+      resetDotTarget(rec.lastTarget || resolveDotTarget(host, kind));
+    };
+
+    host.addEventListener('pointerenter', rec.onEnter, { passive: true });
+    host.addEventListener('pointermove', rec.onMove, { passive: true });
+    host.addEventListener('pointerleave', rec.onLeave, { passive: true });
+    if (typeof Hakiaura.observeResize === 'function') {
+      rec.unsubResize = Hakiaura.observeResize(host, () => {
+        rec.rect = null;
+      });
+    }
+    dotTrackers.set(host, rec);
+  };
+
+  const syncDotTrackers = () => {
+    if (Hakiaura.destroyed || !dotGridEnabled || isMotionReduced) {
+      detachAllTrackers();
+      return;
+    }
+    const activeHosts = new Set();
+    const convViews = document.querySelectorAll(CONV_VIEW_SEL);
+    for (let i = 0; i < convViews.length; i += 1) {
+      const el = convViews[i];
+      if (el && el.isConnected) {
+        activeHosts.add(el);
+        attachTracker(el, 'conv');
+      }
+    }
+    const sidePanels = document.querySelectorAll(SIDE_PANEL_SEL);
+    for (let i = 0; i < sidePanels.length; i += 1) {
+      const el = sidePanels[i];
+      if (el && el.isConnected) {
+        activeHosts.add(el);
+        attachTracker(el, 'sidepanel');
+      }
+    }
+    for (const host of Array.from(dotTrackers.keys())) {
+      if (!host.isConnected || !activeHosts.has(host)) {
+        detachTracker(host);
+      }
+    }
+  };
 
   const syncGrain = () => {
     if (Hakiaura.destroyed) return;
     removeLegacyParticles();
+    syncDotTrackers();
     const host = document.querySelector(GRAIN_HOST_SEL);
     if (!host || !host.isConnected) return;
     regenerateGrainTile(false);
   };
 
   const onWindowResize = () => {
-    if (Hakiaura.destroyed || !activeImageUrl) return;
+    if (Hakiaura.destroyed) return;
+    for (const rec of dotTrackers.values()) rec.rect = null;
+    if (!activeImageUrl) return;
     if (getEffectiveDpr() !== activeDpr) {
       writeStyle();
     }
   };
+
+  const onWindowBlur = () => {
+    hideAllSpotlights();
+  };
+
+  const onReducedMotionChange = (ev) => {
+    isMotionReduced = Boolean(ev.matches);
+    syncDotTrackers();
+  };
+  try { reducedMql?.addEventListener?.('change', onReducedMotionChange); } catch {}
+
+  const unsubDotGrid = Hakiaura.onPrefChange('dotGrid', (val) => {
+    dotGridEnabled = Boolean(val);
+    syncDotTrackers();
+  });
+
+  const unsubSleep = Hakiaura.onSleepChange((sleeping) => {
+    if (sleeping) hideAllSpotlights();
+  });
 
   const unsubTheme = Hakiaura.onThemeChange(() => {
     if (Hakiaura.destroyed) return;
@@ -347,11 +517,17 @@
   });
 
   window.addEventListener('resize', onWindowResize, { passive: true });
+  window.addEventListener('blur', onWindowBlur, { passive: true });
   Hakiaura.subscribeSync(syncGrain);
 
   Hakiaura.registerCleanup(() => {
+    try { reducedMql?.removeEventListener?.('change', onReducedMotionChange); } catch {}
     unsubTheme();
+    unsubDotGrid();
+    unsubSleep();
     window.removeEventListener('resize', onWindowResize);
+    window.removeEventListener('blur', onWindowBlur);
+    detachAllTrackers();
     if (themeRaf) {
       cancelAnimationFrame(themeRaf);
       themeRaf = 0;

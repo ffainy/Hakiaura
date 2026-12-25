@@ -60,6 +60,8 @@
   "settings.pref.singleTildeGuard.title": "Single-tilde (~) strikethrough fix",
   "settings.pref.singleTildeGuard.desc": "Visually restores ~100ms ranges and ~/ paths mistakenly parsed as strikethrough.",
   "settings.section.atmosphere": "Atmosphere & Visual Effects",
+  "settings.pref.dotGrid.title": "Fine dot-grid backdrop & cursor glow",
+  "settings.pref.dotGrid.desc": "Overlays a 12px theme-matched dot matrix on the home stage, conversation, and right sidebar with soft cursor illumination (turn off to keep grain only).",
   "settings.pref.composerHalftone.title": "Composer halftone breathing-dot aura",
   "settings.pref.composerHalftone.desc": "Single-channel WebGL2 U-shaped halftone dot field that follows the current model color, brightens/dims on focus, and adds an outward ripple while thinking.",
   "settings.section.tools": "Efficiency & Interaction Tools",

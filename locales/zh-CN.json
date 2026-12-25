@@ -60,6 +60,8 @@
   "settings.pref.singleTildeGuard.title": "单波浪线 (~) 误删修复",
   "settings.pref.singleTildeGuard.desc": "自动视觉还原被误判为删除线的 ~100ms 范围与 ~/路径。",
   "settings.section.atmosphere": "氛围与视觉动效",
+  "settings.pref.dotGrid.title": "精细点阵背景与鼠标微光",
+  "settings.pref.dotGrid.desc": "在首页、正文页与右侧栏叠加 12px 主题精细点阵，随鼠标移动柔和点亮局部点阵（关闭后仅保留微噪点质感）。",
   "settings.pref.composerHalftone.title": "输入框 Halftone 呼吸点阵光晕",
   "settings.pref.composerHalftone.desc": "单通道 WebGL2 U 形半色调点阵，全程跟随当前模型色系，焦/失焦自动明暗切换，思考时附带外推波纹。",
   "settings.section.tools": "效率与交互工具",

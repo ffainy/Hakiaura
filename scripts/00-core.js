@@ -2,6 +2,7 @@
   const ROOT_ATTR = 'data-hakiaura';
   const SLEEP_ATTR = 'data-hakiaura-sleeping';
   const INK_TEXT_ATTR = 'data-hakiaura-ink-text';
+  const DOT_GRID_ATTR = 'data-hakiaura-dot-grid';
   const PREF_PREFIX = 'hakiaura-pref-';
   const BLUR_SLEEP_DELAY_MS = 1200;
   const SYNC_BASE_MS = 120;        // fastest cadence: one sync per ~8 frames
@@ -236,6 +237,20 @@
   };
   syncInkTextAttr(Boolean(getPref('inkTextRender', true)));
   onPrefChange('inkTextRender', (val) => syncInkTextAttr(Boolean(val)));
+
+  // Sync 12px reactive dot-grid backdrop preference to <html data-hakiaura-dot-grid> & sidecar iframes
+  const syncDotGridAttr = (enabled) => {
+    try {
+      document.documentElement?.setAttribute?.(DOT_GRID_ATTR, enabled ? '1' : '0');
+    } catch {}
+    try {
+      if (typeof globalThis.__hakiauraBridge === 'function') {
+        globalThis.__hakiauraBridge(JSON.stringify({ action: 'setDotGrid', enabled: Boolean(enabled) }));
+      }
+    } catch {}
+  };
+  syncDotGridAttr(Boolean(getPref('dotGrid', true)));
+  onPrefChange('dotGrid', (val) => syncDotGridAttr(Boolean(val)));
 
   // FastDOM measure -> mutate scheduler
   const flushFastDom = () => {
@@ -1294,6 +1309,7 @@
     document.documentElement?.removeAttribute?.(ROOT_ATTR);
     document.documentElement?.removeAttribute?.(SLEEP_ATTR);
     document.documentElement?.removeAttribute?.(INK_TEXT_ATTR);
+    document.documentElement?.removeAttribute?.(DOT_GRID_ATTR);
     delete globalThis.__hakiaura;
     delete globalThis.__hakiauraPeriodicCore;
     delete globalThis.__hakiauraMascotSkins;
