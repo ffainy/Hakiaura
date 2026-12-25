@@ -709,6 +709,7 @@ export function compileTheme(theme, options = {}) {
   const surfaceRgb = parseHexRgb(p.surface);
   const surfaceRaisedRgb = parseHexRgb(p.surfaceRaised);
   const surfaceGlassRgb = parseHexRgb(p.surfaceGlass);
+  const mutedSurfaceRgb = parseHexRgb(p.mutedSurface);
   const composerRgb = parseHexRgb(p.composer);
   const userBubbleRgb = parseHexRgb(p.userBubble);
   const fgRgb = parseHexRgb(p.fg);
@@ -819,16 +820,40 @@ export function compileTheme(theme, options = {}) {
   const dangerHoverBg = rgba(dangerRgb, isLight ? 0.18 : 0.24);
   const dangerBorder = rgba(dangerRgb, isLight ? 0.32 : 0.34);
 
-  const inlineCodeBg = rgba(tintRgb, isLight ? 0.075 : 0.07);
-  const inlineCodeBorder = rgba(tintRgb, isLight ? 0.11 : 0.08);
-  const inlineCodeColor = isLight ? mixHex(p.fg, p.fgSecondary, 0.32) : mixHex(p.fg, p.secondary, 0.30);
+  const inlineCodeBg = isLight
+    ? rgba(mixRgb(secondaryRgb, tintRgb, 0.50), 0.11)
+    : rgba(mixRgb(recessedRgb, shadowRgb, 0.35), 0.78);
+  const inlineCodeBorder = isLight
+    ? rgba(mixRgb(secondaryRgb, tintRgb, 0.45), 0.18)
+    : rgba(tintRgb, 0.11);
+  const inlineCodeColor = isLight
+    ? mixHex(p.secondary, p.fg, 0.58)
+    : mixHex(p.secondary, p.fg, 0.46);
+  const inlineCodeShadow = isLight
+    ? `inset 0 1px 0 ${rgba(highlightRgb, 0.55)}`
+    : `inset 0 1px 0 ${rgba(shadowRgb, 0.28)}`;
 
-  const fileLinkFg = isLight ? mixHex(p.accentDeep, '#000000', 0.08) : mixHex(p.accentBright, p.fg, 0.14);
-  const fileLinkBg = rgba(accentRgb, isLight ? 0.095 : 0.115);
-  const fileLinkBorder = rgba(isLight ? accentRgb : accentBrightRgb, isLight ? 0.32 : 0.34);
-  const fileLinkHoverFg = isLight ? mixHex(p.accentDeep, '#000000', 0.22) : mixHex(p.accentBright, '#ffffff', 0.24);
-  const fileLinkHoverBg = rgba(accentRgb, isLight ? 0.165 : 0.20);
-  const fileLinkHoverBorder = rgba(isLight ? accentRgb : accentBrightRgb, isLight ? 0.52 : 0.56);
+  const codeBlockBg = isLight
+    ? rgba(surfaceRgb, 0.90)
+    : mixHex(p.recessed, p.shadow, 0.22);
+  const codeBlockBorder = rgba(tintRgb, isLight ? 0.16 : 0.12);
+  const codeBlockShadow = isLight
+    ? `inset 0 1px 0 ${rgba(highlightRgb, 0.85)}, 0 2px 10px -4px ${rgba(shadowRgb, 0.09)}, 0 1px 2px ${rgba(shadowRgb, 0.04)}`
+    : `inset 0 1px 0 ${rgba(highlightRgb, 0.045)}, 0 4px 16px -6px ${rgba(shadowRgb, 0.45)}`;
+  const codeHeaderBg = isLight
+    ? rgba(mutedSurfaceRgb, 0.78)
+    : rgba(surfaceRgb, 0.68);
+  const codeHeaderBorder = rgba(tintRgb, isLight ? 0.12 : 0.09);
+
+  const fileLinkFg = isLight ? mixHex(p.accentDeep, p.fg, 0.12) : mixHex(p.accentBright, p.fg, 0.24);
+  const fileLinkBg = rgba(accentRgb, isLight ? 0.055 : 0.075);
+  const fileLinkBorder = rgba(isLight ? accentRgb : accentBrightRgb, 0.20);
+  const fileLinkHoverFg = isLight ? mixHex(p.accentDeep, '#000000', 0.18) : mixHex(p.accentBright, '#ffffff', 0.22);
+  const fileLinkHoverBg = rgba(accentRgb, isLight ? 0.12 : 0.16);
+  const fileLinkHoverBorder = rgba(isLight ? accentRgb : accentBrightRgb, isLight ? 0.42 : 0.44);
+  const fileLinkHoverShadow = isLight
+    ? `0 1px 4px -1px ${rgba(accentRgb, 0.16)}`
+    : `0 1px 6px -2px ${rgba(accentRgb, 0.30)}`;
 
   const fieldBg = isLight ? rgba(surfaceRgb, 0.86) : rgba(recessedRgb, 0.72);
   const fieldHoverBg = isLight ? rgba(surfaceRgb, 0.96) : rgba(surfaceRgb, 0.84);
@@ -1070,11 +1095,16 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-file-link-hover-fg': fileLinkHoverFg,
     '--hakiaura-file-link-hover-bg': fileLinkHoverBg,
     '--hakiaura-file-link-hover-border': fileLinkHoverBorder,
+    '--hakiaura-file-link-hover-shadow': fileLinkHoverShadow,
     '--hakiaura-inline-code-bg': inlineCodeBg,
     '--hakiaura-inline-code-border': inlineCodeBorder,
     '--hakiaura-inline-code-color': inlineCodeColor,
-    '--hakiaura-code-block-bg': p.recessed,
-    '--hakiaura-code-block-border': rgba(tintRgb, isLight ? 0.15 : 0.10),
+    '--hakiaura-inline-code-shadow': inlineCodeShadow,
+    '--hakiaura-code-block-bg': codeBlockBg,
+    '--hakiaura-code-block-border': codeBlockBorder,
+    '--hakiaura-code-block-shadow': codeBlockShadow,
+    '--hakiaura-code-header-bg': codeHeaderBg,
+    '--hakiaura-code-header-border': codeHeaderBorder,
 
     '--hakiaura-section-title-color': `color-mix(in srgb, var(--hakiaura-accent-bright) ${isLight ? '68%' : '58%'}, var(--foreground, ${p.fg}))`,
     '--hakiaura-ws-header-color': isLight ? p.accent : p.secondary,

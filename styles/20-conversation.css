@@ -538,15 +538,20 @@ html body [data-testid="agent-response"] a,
 html body [data-testid="user-message"] a,
 html body [data-side-panel-body="true"] .md-divider-spacing a {
   color: var(--hakiaura-link-color) !important;
-  text-decoration-color: color-mix(in srgb, var(--hakiaura-link-color) 42%, transparent) !important;
-  text-underline-offset: 3px !important;
-  transition: color 150ms ease, text-decoration-color 150ms ease !important;
+  text-decoration-color: color-mix(in srgb, var(--hakiaura-link-color) 38%, transparent) !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 3.5px !important;
+  border-radius: 3px !important;
+  padding-inline: 2px !important;
+  margin-inline: -2px !important;
+  transition: color 150ms ease, text-decoration-color 150ms ease, background-color 150ms ease !important;
 }
 
 html body [data-testid="agent-response"] a:hover,
 html body [data-testid="user-message"] a:hover,
 html body [data-side-panel-body="true"] .md-divider-spacing a:hover {
-  color: color-mix(in srgb, var(--hakiaura-link-color) 76%, var(--foreground)) !important;
+  color: color-mix(in srgb, var(--hakiaura-link-color) 74%, var(--foreground)) !important;
+  background-color: rgba(var(--hakiaura-link-rgb), 0.09) !important;
   text-decoration-color: color-mix(in srgb, var(--hakiaura-link-color) 88%, transparent) !important;
 }
 
@@ -560,15 +565,29 @@ html body [data-side-panel-body="true"] .md-divider-spacing a svg.align-text-bot
   top: -0.08em !important;
 }
 
+/* Airy vertical rhythm for prose lists (prevents stacked file-link tags and inline code from crowding) */
+html body :is([data-testid="agent-response"], [data-side-panel-body="true"] .md-divider-spacing) :is(ul, ol) > li + li {
+  margin-top: 0.34em !important;
+}
+
+html body :is([data-testid="agent-response"], [data-side-panel-body="true"] .md-divider-spacing) li > :is(ul, ol) {
+  margin-top: 0.30em !important;
+}
+
+/* Slim editorial file-link tag (replaces bulky full-pill capsules) */
 html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .context-scope-mention button.text-link {
   color: var(--hakiaura-file-link-fg, var(--hakiaura-link-color)) !important;
-  background: var(--hakiaura-file-link-bg, rgba(var(--hakiaura-accent-rgb), 0.11)) !important;
-  border: 1px solid var(--hakiaura-file-link-border, rgba(var(--hakiaura-accent-rgb), 0.32)) !important;
-  padding: var(--hakiaura-space-05) var(--hakiaura-space-2) !important;
-  gap: var(--hakiaura-space-1) !important;
+  background: var(--hakiaura-file-link-bg, rgba(var(--hakiaura-accent-rgb), 0.075)) !important;
+  border: 1px solid var(--hakiaura-file-link-border, rgba(var(--hakiaura-accent-rgb), 0.20)) !important;
+  padding: 0 5.5px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  gap: 4px !important;
+  margin-inline: 1px !important;
+  font-size: 0.91em !important;
   line-height: 1.32 !important;
   vertical-align: baseline !important;
-  border-radius: var(--hakiaura-radius-pill, 9999px) !important;
+  border-radius: 5px !important;
   font-weight: 500 !important;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease !important;
 }
@@ -578,22 +597,42 @@ html body :is([data-testid="agent-response"], [data-testid="user-message"], [dat
   line-height: 1.32 !important;
 }
 
-html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .context-scope-mention button.text-link:hover {
-  color: var(--hakiaura-file-link-hover-fg, var(--hakiaura-accent-bright)) !important;
-  background: var(--hakiaura-file-link-hover-bg, rgba(var(--hakiaura-accent-rgb), 0.18)) !important;
-  border-color: var(--hakiaura-file-link-hover-border, rgba(var(--hakiaura-accent-rgb), 0.52)) !important;
-  box-shadow: 0 0 0 1px rgba(var(--hakiaura-accent-rgb), 0.14) !important;
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .context-scope-mention button.text-link svg {
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0 !important;
+  opacity: 0.88;
 }
 
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .context-scope-mention button.text-link:hover {
+  color: var(--hakiaura-file-link-hover-fg, var(--hakiaura-accent-bright)) !important;
+  background: var(--hakiaura-file-link-hover-bg, rgba(var(--hakiaura-accent-rgb), 0.16)) !important;
+  border-color: var(--hakiaura-file-link-hover-border, rgba(var(--hakiaura-accent-rgb), 0.44)) !important;
+  box-shadow: var(--hakiaura-file-link-hover-shadow, none) !important;
+}
+
+/* Refined inline code token (recessed warm-champagne in dark, oat-parchment & amber in light) */
 html body [data-testid="agent-response"] :not(pre) > code,
 html body [data-testid="user-message"] :not(pre) > code,
 html body [data-side-panel-body="true"] .md-divider-spacing :not(pre) > code {
   background: var(--hakiaura-inline-code-bg) !important;
   border: 1px solid var(--hakiaura-inline-code-border) !important;
+  box-shadow: var(--hakiaura-inline-code-shadow, none) !important;
   color: var(--hakiaura-inline-code-color) !important;
-  padding: 1px var(--hakiaura-space-1) !important;
-  line-height: 1.35 !important;
-  border-radius: 4px !important;
+  padding: 0.08em 0.42em !important;
+  margin-inline: 0.08em !important;
+  border-radius: 5px !important;
+  font-weight: 450;
+}
+
+/* Avoid double-boxed code when wrapped inside hyperlinks or file-mention tags */
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) :is(a, .context-scope-mention) > code {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 /* Unwrap outer <pre> shell when it hosts an inner .md-code-surface card (prevents double-boxed backdrop) */
@@ -605,7 +644,7 @@ html body :is([data-testid="agent-response"], [data-testid="user-message"], [dat
   padding: 0 !important;
 }
 
-/* Single authoritative code block surface */
+/* Single authoritative fenced code block surface (velvet obsidian well in dark, luminous specimen paper in light) */
 html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) :is(
   .md-code-surface,
   pre:not(:has(> .md-code-surface)):not(.md-code-surface *),
@@ -613,7 +652,13 @@ html body :is([data-testid="agent-response"], [data-testid="user-message"], [dat
 ) {
   background: var(--hakiaura-code-block-bg) !important;
   border: 1px solid var(--hakiaura-code-block-border) !important;
-  border-radius: 10px !important;
+  border-radius: 11px !important;
+  box-shadow: var(--hakiaura-code-block-shadow, none) !important;
+  margin-block: 0.7em !important;
+}
+
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .md-code-surface {
+  overflow: hidden;
 }
 
 /* Strip nested inner surface/border inside .md-code-surface or .code-block */
@@ -623,14 +668,30 @@ html body [data-testid="agent-response"] .code-block pre {
   border: none !important;
   box-shadow: none !important;
   border-radius: 0 !important;
+  margin-block: 0 !important;
 }
 
 html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .md-code-surface:not(.p-3) > div:first-child {
-  background: rgba(var(--hakiaura-tint-rgb), 0.035) !important;
-  border-bottom-color: var(--hakiaura-border-subtle) !important;
-  border-top-left-radius: 9px !important;
-  border-top-right-radius: 9px !important;
-  font-size: 12.5px !important;
+  background: var(--hakiaura-code-header-bg, rgba(var(--hakiaura-tint-rgb), 0.035)) !important;
+  border-bottom: 1px solid var(--hakiaura-code-header-border, var(--hakiaura-border-subtle)) !important;
+  border-top-left-radius: 10px !important;
+  border-top-right-radius: 10px !important;
+  padding-inline: var(--hakiaura-space-3) !important;
+  min-height: 34px !important;
+  font-size: 12px !important;
+  letter-spacing: 0.02em;
+  color: var(--muted-foreground) !important;
+}
+
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .md-code-surface:not(.p-3) > div:first-child button {
+  border-radius: var(--hakiaura-radius-xs) !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) .md-code-surface:not(.p-3) > div:first-child button:hover {
+  background: var(--hakiaura-control-hover-bg) !important;
+  color: var(--foreground) !important;
 }
 
 html body [data-side-panel-body="true"] .md-divider-spacing pre :is(.code-line, .line-content, code) {
