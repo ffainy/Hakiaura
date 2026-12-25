@@ -213,8 +213,12 @@
 
   const resolveAgentAvatarSrc = (assets, tone, isThinking, isError) => {
     if (isError && assets.error) return assets.error;
+    if (isThinking) {
+      if (assets.thinking) return assets.thinking;
+      if (tone && tone !== 'default' && assets[tone]) return assets[tone];
+      return assets.hakimi || assets.happy || '';
+    }
     if (tone && tone !== 'default' && assets[tone]) return assets[tone];
-    if (isThinking) return assets.thinking || assets.hakimi || assets.happy || '';
     return assets.happy || assets.hakimi || assets.thinking || '';
   };
 
