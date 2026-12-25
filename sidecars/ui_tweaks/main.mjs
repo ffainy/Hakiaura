@@ -216,6 +216,7 @@ function loadCompiledThemeBundle(preferredId = '', preferredModelMode = '') {
       hostCss: '',
       swarmCss: '',
       pluginCss: '',
+      grainSpec: null,
       manifest: {
         activeId: DEFAULT_THEME_ID,
         activeScheme: 'dark',
@@ -238,6 +239,7 @@ function loadCompiledThemeBundle(preferredId = '', preferredModelMode = '') {
     hostCss: compiled.hostCss,
     swarmCss: compiled.swarmCss,
     pluginCss: compiled.pluginCss,
+    grainSpec: compiled.grainSpec,
     manifest: buildThemeManifest(discovery, active, modelColorMode),
     warnings: compiled.warnings,
   };
@@ -1832,15 +1834,239 @@ function buildIframeStyleRemoveExpression(styleId = TYPOGRAPHY_STYLE_ID, legacyI
   })()`;
 }
 
-function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', typoCss = null, includeTypo = false } = {}) {
+function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', grainSpec = null, typoCss = null, includeTypo = false } = {}) {
   return `(() => {
     const themeStyleId = ${JSON.stringify(THEME_STYLE_ID)};
     const typoStyleId = ${JSON.stringify(TYPOGRAPHY_STYLE_ID)};
+    const grainStyleId = 'hakiaura-conv-grain-style';
     const legacyIds = ${JSON.stringify(LEGACY_STYLE_IDS)};
     const themeCss = ${JSON.stringify(themeCss)};
     const scheme = ${JSON.stringify(scheme)};
+    const grainSpec = ${JSON.stringify(grainSpec || null)};
     const includeTypo = ${JSON.stringify(Boolean(includeTypo))};
     const typoCss = ${JSON.stringify(typoCss || '')};
+
+    const syncPluginGrain = () => {
+      if (!grainSpec || typeof document === 'undefined') return;
+      const root = document.documentElement;
+      if (!root) return;
+      const TILE_SIZE = 512;
+      const BASE_SEED = 20261223;
+      const MAX_GRAIN_DPR = 2;
+      const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+      const parseColor01 = (str, fallback) => {
+        const s = String(str || '').trim();
+        if (!s) return fallback;
+        const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+        if (hex) {
+          let h = hex[1];
+          if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+          const n = parseInt(h, 16);
+          return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+        }
+        const rgb = s.match(/rgba?\\(\\s*([\\d.]+)[\\s,]+([\\d.]+)[\\s,]+([\\d.]+)/i);
+        if (rgb) {
+          return [clamp01(parseFloat(rgb[1]) / 255), clamp01(parseFloat(rgb[2]) / 255), clamp01(parseFloat(rgb[3]) / 255)];
+        }
+        return fallback;
+      };
+      const isLight = Boolean(grainSpec.isLight);
+      const bgBase = parseColor01(grainSpec.bgBase, isLight ? [250 / 255, 246 / 255, 239 / 255] : [19 / 255, 26 / 255, 20 / 255]);
+      const dustCol = parseColor01(grainSpec.dustCol, isLight ? [0.72, 0.54, 0.34] : [0.94, 0.90, 0.74]);
+      const sig = \`\${isLight ? 'L' : 'D'}|\${bgBase.map((v) => Math.round(v * 255)).join(',')}\|\${dustCol.map((v) => Math.round(v * 255)).join(',')}\`;
+      const getDpr = () => Math.min(Math.max(1, window.devicePixelRatio || 1), MAX_GRAIN_DPR);
+
+      let st = window.__hakiauraPluginGrain;
+      if (!st) {
+        st = { sig: '', blobUrl: null, imageUrl: '', dpr: 0, genId: 0, onResize: null };
+        window.__hakiauraPluginGrain = st;
+      }
+
+      const writeGrainStyle = () => {
+        if (!st.imageUrl) return;
+        const dpr = getDpr();
+        st.dpr = dpr;
+        const tileCssPx = (TILE_SIZE / dpr).toFixed(2);
+        const parent = document.head || root;
+        let el = document.getElementById(grainStyleId);
+        if (!el) {
+          el = document.createElement('style');
+          el.id = grainStyleId;
+          parent.appendChild(el);
+        }
+        const nextCss = \`:root{--hakiaura-conv-grain-image:url("\${st.imageUrl}");--hakiaura-conv-grain-size:\${tileCssPx}px \${tileCssPx}px;}\`;
+        if (el.textContent !== nextCss) el.textContent = nextCss;
+        root.setAttribute('data-hakiaura-grain', '1');
+      };
+
+      if (!st.onResize) {
+        st.onResize = () => {
+          if (st.imageUrl && getDpr() !== st.dpr) writeGrainStyle();
+        };
+        window.addEventListener('resize', st.onResize, { passive: true });
+      }
+
+      if (st.sig === sig && st.imageUrl) {
+        if (getDpr() !== st.dpr || !document.getElementById(grainStyleId)) writeGrainStyle();
+        return;
+      }
+
+      st.sig = sig;
+      const genId = (st.genId += 1);
+
+      const hashU32 = (n) => {
+        let t = n >>> 0;
+        t = Math.imul(t ^ (t >>> 16), 0x7feb352d);
+        t = Math.imul(t ^ (t >>> 15), 0x846ca68b);
+        return (t ^ (t >>> 16)) >>> 0;
+      };
+      const hashF = (n) => (hashU32(n) >>> 8) / 16777216;
+      const hash2D = (x, y, salt) =>
+        hashF(((Math.imul(x >>> 0, 374761393) ^ Math.imul(y >>> 0, 668265263)) ^ (salt >>> 0)) >>> 0);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = TILE_SIZE;
+      canvas.height = TILE_SIZE;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const imgData = ctx.createImageData(TILE_SIZE, TILE_SIZE);
+      const data = imgData.data;
+      const [baseR, baseG, baseB] = bgBase;
+      const [dustR, dustG, dustB] = dustCol;
+
+      // Exact OKLab-matched unified grain formula (synced with 29-conv-atmosphere.js & 60-home-stage.js)
+      const jitterAmp = isLight ? 10.5 / 255 : 7.0 / 255;
+      const grainCoverage = isLight ? 0.044 : 0.038;
+      const fiberR = dustR * 0.52;
+      const fiberG = dustG * 0.52;
+      const fiberB = dustB * 0.52;
+      const saltJitter = (BASE_SEED ^ 0x9e3779b9) >>> 0;
+      const saltTile = (0xc2b2ae35 ^ BASE_SEED) >>> 0;
+      const saltDust = (BASE_SEED ^ 0x1b873593) >>> 0;
+
+      const invPosR = 1 / Math.max(1e-5, 1 - baseR);
+      const invPosG = 1 / Math.max(1e-5, 1 - baseG);
+      const invPosB = 1 / Math.max(1e-5, 1 - baseB);
+      const invNegR = 1 / Math.max(1e-5, baseR);
+      const invNegG = 1 / Math.max(1e-5, baseG);
+      const invNegB = 1 / Math.max(1e-5, baseB);
+
+      let off = 0;
+      for (let y = 0; y < TILE_SIZE; y += 1) {
+        const yRow = y * TILE_SIZE;
+        for (let x = 0; x < TILE_SIZE; x += 1) {
+          let r = baseR;
+          let g = baseG;
+          let b = baseB;
+
+          const jitter = (hash2D(x, y, saltJitter) - 0.5) * jitterAmp;
+          r += jitter;
+          g += jitter;
+          b += jitter;
+
+          const gHash = hashF(((yRow + x) ^ saltTile) >>> 0);
+          if (gHash < grainCoverage) {
+            if (isLight) {
+              if (gHash < grainCoverage * 0.75) {
+                r += (fiberR - r) * 0.046;
+                g += (fiberG - g) * 0.046;
+                b += (fiberB - b) * 0.046;
+              } else {
+                const hi = 4.0 / 255;
+                r += hi;
+                g += hi;
+                b += hi;
+              }
+            } else {
+              const delta = (gHash < grainCoverage * 0.5 ? -4.2 : 4.6) / 255;
+              r += delta;
+              g += delta;
+              b += delta;
+            }
+          }
+
+          const skyDust = hash2D(x, y, saltDust);
+          if (skyDust > 0.9992) {
+            const dustBright = (skyDust - 0.9992) / 0.0008;
+            if (isLight) {
+              const mixA = 0.28 * dustBright;
+              r += (dustR - r) * mixA;
+              g += (dustG - g) * mixA;
+              b += (dustB - b) * mixA;
+            } else {
+              const addA = 0.085 * dustBright;
+              r += dustR * addA;
+              g += dustG * addA;
+              b += dustB * addA;
+            }
+          }
+
+          const dr = clamp01(r) - baseR;
+          const dg = clamp01(g) - baseG;
+          const db = clamp01(b) - baseB;
+
+          let minA = 0;
+          if (dr > 0) { const a = dr * invPosR; if (a > minA) minA = a; }
+          else if (dr < 0) { const a = -dr * invNegR; if (a > minA) minA = a; }
+          if (dg > 0) { const a = dg * invPosG; if (a > minA) minA = a; }
+          else if (dg < 0) { const a = -dg * invNegG; if (a > minA) minA = a; }
+          if (db > 0) { const a = db * invPosB; if (a > minA) minA = a; }
+          else if (db < 0) { const a = -db * invNegB; if (a > minA) minA = a; }
+
+          if (minA > 0.0004) {
+            const alpha8 = Math.min(255, Math.ceil(minA * 255));
+            const invAq = 255 / alpha8;
+            data[off] = Math.round(clamp01(baseR + dr * invAq) * 255);
+            data[off + 1] = Math.round(clamp01(baseG + dg * invAq) * 255);
+            data[off + 2] = Math.round(clamp01(baseB + db * invAq) * 255);
+            data[off + 3] = alpha8;
+          }
+          off += 4;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      const applyUrl = (url, isBlob) => {
+        if (genId !== st.genId) {
+          if (isBlob) { try { URL.revokeObjectURL(url); } catch {} }
+          return;
+        }
+        const prevBlob = st.blobUrl;
+        st.blobUrl = isBlob ? url : null;
+        st.imageUrl = url;
+        writeGrainStyle();
+        if (prevBlob && prevBlob !== url) {
+          try { URL.revokeObjectURL(prevBlob); } catch {}
+        }
+      };
+
+      const fallbackDataUrl = () => {
+        if (genId !== st.genId) return;
+        try { applyUrl(canvas.toDataURL('image/png'), false); } catch {}
+      };
+
+      if (typeof canvas.toBlob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        canvas.toBlob((blob) => {
+          if (genId !== st.genId) return;
+          if (!blob) { fallbackDataUrl(); return; }
+          const blobUrl = URL.createObjectURL(blob);
+          const probe = new Image();
+          probe.onload = () => {
+            if (genId !== st.genId) { try { URL.revokeObjectURL(blobUrl); } catch {} return; }
+            applyUrl(blobUrl, true);
+          };
+          probe.onerror = () => {
+            try { URL.revokeObjectURL(blobUrl); } catch {}
+            fallbackDataUrl();
+          };
+          probe.src = blobUrl;
+        }, 'image/png');
+      } else {
+        fallbackDataUrl();
+      }
+    };
+
     const apply = () => {
       const targetParent = document.head || document.documentElement;
       if (!targetParent) return false;
@@ -1880,6 +2106,7 @@ function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', typoCss =
       if (scheme === 'light' || scheme === 'dark') {
         document.documentElement?.setAttribute?.('data-theme', scheme);
       }
+      try { syncPluginGrain(); } catch {}
       try { window.postMessage({ type: 'theme-change', scheme }, '*'); } catch {}
       return true;
     };
@@ -1895,12 +2122,24 @@ function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', typoCss =
 function buildPluginIframeRemoveExpression(styleIds = []) {
   return `(() => {
     let hadStyle = false;
-    for (const id of ${JSON.stringify(styleIds)}) {
+    for (const id of [...${JSON.stringify(styleIds)}, 'hakiaura-conv-grain-style']) {
       const el = document.getElementById(id);
       if (el) {
         hadStyle = true;
         el.remove();
       }
+    }
+    document.documentElement?.removeAttribute?.('data-hakiaura-grain');
+    const st = window.__hakiauraPluginGrain;
+    if (st) {
+      st.genId = (st.genId || 0) + 1;
+      if (st.onResize) {
+        try { window.removeEventListener('resize', st.onResize); } catch {}
+      }
+      if (st.blobUrl) {
+        try { URL.revokeObjectURL(st.blobUrl); } catch {}
+      }
+      delete window.__hakiauraPluginGrain;
     }
     if (hadStyle) {
       try { window.postMessage({ type: 'theme-change' }, '*'); } catch {}
@@ -2190,11 +2429,13 @@ async function runCli(mode, extraArg = '') {
           ? buildPluginIframeSyncExpression({
               themeCss: themeBundle?.pluginCss || '',
               scheme: themeBundle?.manifest?.activeScheme || '',
+              grainSpec: themeBundle?.grainSpec || null,
               includeTypo: false,
             })
           : buildPluginIframeSyncExpression({
               themeCss: themeBundle?.pluginCss || '',
               scheme: themeBundle?.manifest?.activeScheme || '',
+              grainSpec: themeBundle?.grainSpec || null,
               typoCss: allTypo.gitTreeCss,
               includeTypo: true,
             });
@@ -2207,6 +2448,7 @@ async function runCli(mode, extraArg = '') {
       : buildPluginIframeSyncExpression({
           themeCss: themeBundle?.pluginCss || '',
           scheme: themeBundle?.manifest?.activeScheme || '',
+          grainSpec: themeBundle?.grainSpec || null,
           includeTypo: false,
         });
     tasks.push({ target, kind: 'plugin', expr });
@@ -2273,7 +2515,7 @@ function startDaemon() {
   let stopping = false;
   let currentThemeBundle = loadCompiledThemeBundle();
   const themeSigOf = (bundle) => computeHash(
-    (bundle?.hostCss || '') + '\n---\n' + (bundle?.swarmCss || '') + '\n---\n' + (bundle?.pluginCss || '') + '\n---\n' + JSON.stringify(bundle?.manifest || {}),
+    (bundle?.hostCss || '') + '\n---\n' + (bundle?.swarmCss || '') + '\n---\n' + (bundle?.pluginCss || '') + '\n---\n' + JSON.stringify(bundle?.grainSpec || null) + '\n---\n' + JSON.stringify(bundle?.manifest || {}),
   );
   let currentThemeSig = themeSigOf(currentThemeBundle);
   let currentCss = readCss();
@@ -2811,6 +3053,7 @@ function startDaemon() {
       ? buildPluginIframeSyncExpression({
           themeCss: currentThemeBundle.pluginCss,
           scheme: currentThemeBundle.manifest?.activeScheme || '',
+          grainSpec: currentThemeBundle.grainSpec,
           typoCss: currentTypo.gitTreeCss,
           includeTypo: !themeOnly,
         })
@@ -2818,6 +3061,7 @@ function startDaemon() {
         ? buildPluginIframeSyncExpression({
             themeCss: currentThemeBundle.pluginCss,
             scheme: currentThemeBundle.manifest?.activeScheme || '',
+            grainSpec: currentThemeBundle.grainSpec,
             includeTypo: false,
           })
         : entry.kind === 'swarm'

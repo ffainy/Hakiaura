@@ -427,25 +427,34 @@
       bg += uBgAura * aura * auraBoost;
     }
 
-    float jitterAmp = mix(18.0 / 255.0, 10.0 / 255.0, uIsLight);
+    // OKLab-matched unified stochastic grain (synced with 29-conv-atmosphere.js)
+    float jitterAmp = mix(7.0 / 255.0, 10.5 / 255.0, uIsLight);
     float jitter = (hash2D(px, uSeed ^ 0x9e3779b9u) - 0.5) * jitterAmp;
     bg += vec3(jitter);
 
     uint tileIdx = ((px.y & 511u) * 512u + (px.x & 511u)) ^ 0xc2b2ae35u ^ uSeed;
     float gHash = hashF(tileIdx);
-    if (gHash < 0.046) {
-      float target = (gHash < 0.023) ? 0.0 : 1.0;
-      float grainStrength = mix(11.0 / 255.0, 7.0 / 255.0, uIsLight);
-      bg = mix(bg, vec3(target), grainStrength);
+    float grainCov = mix(0.038, 0.044, uIsLight);
+    if (gHash < grainCov) {
+      if (uIsLight > 0.5) {
+        if (gHash < grainCov * 0.75) {
+          bg = mix(bg, uDustCol * 0.52, 0.046);
+        } else {
+          bg += vec3(4.0 / 255.0);
+        }
+      } else {
+        float speckDelta = (gHash < grainCov * 0.5) ? (-4.2 / 255.0) : (4.6 / 255.0);
+        bg += vec3(speckDelta);
+      }
     }
 
     float skyDust = hash2D(px, uSeed ^ 0x1b873593u);
     if (skyDust > 0.9992) {
       float dustBright = (skyDust - 0.9992) / 0.0008;
       if (uIsLight > 0.5) {
-        bg = mix(bg, uDustCol, 0.22 * dustBright);
+        bg = mix(bg, uDustCol, 0.28 * dustBright);
       } else {
-        bg += uDustCol * (0.14 * dustBright);
+        bg += uDustCol * (0.085 * dustBright);
       }
     }
 

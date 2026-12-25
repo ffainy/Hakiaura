@@ -1577,11 +1577,46 @@ html, body {
     '--vscode-editorGroupHeader-tabsBackground': p.sidebar,
     '--vscode-button-hoverBackground': 'color-mix(in srgb, var(--primary) 85%, var(--foreground))',
     '--vscode-toolbar-hoverBackground': 'color-mix(in srgb, var(--foreground) 10%, transparent)',
+    '--hakiaura-home-star-bg-base': theme.home.starBgBase,
+    '--hakiaura-home-star-dust': theme.home.starDust,
+  };
+
+  const grainSpec = {
+    isLight,
+    bgBase: theme.home.starBgBase,
+    dustCol: theme.home.starDust,
   };
 
   const pluginCss = `/* Hakiaura Plugin Iframe Theme Bridge (${theme.id} / ${theme.scheme}) */
 :root {
 ${fmtDecls(pluginCssTokens, true)}
+}
+html[data-hakiaura-grain="1"] {
+  background-color: var(--background) !important;
+}
+html[data-hakiaura-grain="1"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--hakiaura-conv-grain-image, none);
+  background-repeat: repeat;
+  background-size: var(--hakiaura-conv-grain-size, 512px 512px);
+  image-rendering: pixelated;
+}
+html[data-hakiaura-grain="1"] :is(
+  body,
+  body > #root,
+  body > #app,
+  body > .app,
+  body > .app-shell,
+  body > main,
+  body > [data-root],
+  .app-shell .detail-pane,
+  .bg-background:not(button):not(input):not(textarea):not([role="switch"]):not(.sticky):not([class*="sticky"]):not(pre):not(code)
+) {
+  background-color: transparent !important;
 }
 `;
 
@@ -1590,6 +1625,7 @@ ${fmtDecls(pluginCssTokens, true)}
     hostCss,
     swarmCss,
     pluginCss,
+    grainSpec,
     warnings: checkThemeContrast(theme),
   };
 }
