@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "hakiaura",
   "displayName": "Hakiaura",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Multi-theme dark & light frosted-glass UI/UX suite for Antigravity desktop (Mossy Deep Forest & Sunlit Cream presets, Hakiaura settings modal, model color harmonizer, typography engine, periodic model selector, pixel/chibi Hakimi mascot, and WebGL2 home stage).",
   "logo": "assets/logo.svg",
   "author": {
