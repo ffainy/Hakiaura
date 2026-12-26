@@ -729,76 +729,65 @@ export function compileTheme(theme, options = {}) {
   const importantRgb = parseHexRgb(sem.important);
 
   // Derived surface/glass tokens respecting dark vs light polarity
-  // Three-tier material system (L1 surface / L2 float / L3 modal):
-  // - only the outermost glass layer uses backdrop-filter; inner layers are low-alpha tints
-  // - "milk over blur": a luminous base lifted toward highlight but kept at LOW alpha,
-  //   so blurred backdrop light still bleeds through instead of reading as an opaque slab
-  //   (raising a dark base slightly at high alpha looked heavy once blur had nothing to sample)
-  // - a fine frost grain (inline SVG noise) + narrow top-left radial/linear specular sheen
-  //   + crisp top rim + faint bottom shade sell the glass even over uniform dark canvas
-  // - shadows are wide, diffuse and low-alpha; light theme uses a much lighter warm shadow
-  const glassGrainOpacity = isLight ? 0.03 : 0.055;
-  const glassGrainUri = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='${glassGrainOpacity}'/%3E%3C/svg%3E")`;
-
+  // Unified Smoked Frosted Glass Material System:
+  // - Pure 1px theme-derived hairline border (strictly zero inset bevels)
+  // - Clean frosted glass surface derived from theme canvas/surface (no milky lift,
+  //   no diagonal specular sheen, no grain overlay)
+  // - Crisp two-layer contact + ambient outer shadows
   const glassFloatBase = isLight
-    ? mixRgb(surfaceRgb, highlightRgb, 0.45)
-    : mixRgb(surfaceRaisedRgb, highlightRgb, 0.43);
+    ? mixRgb(surfaceRgb, highlightRgb, 0.25)
+    : mixRgb(surfaceRgb, surfaceRaisedRgb, 0.35);
   const glassModalBase = isLight
-    ? mixRgb(surfaceRgb, highlightRgb, 0.55)
-    : mixRgb(surfaceRaisedRgb, highlightRgb, 0.39);
+    ? mixRgb(surfaceRgb, highlightRgb, 0.35)
+    : mixRgb(canvasRgb, surfaceRgb, 0.85);
   const composerGlassBase = isLight
-    ? mixRgb(surfaceRgb, highlightRgb, 0.50)
-    : mixRgb(surfaceRaisedRgb, highlightRgb, 0.44);
-  const tooltipBase = isLight ? surfaceRgb : mixRgb(canvasRgb, surfaceRgb, 0.68);
+    ? mixRgb(surfaceRgb, highlightRgb, 0.30)
+    : mixRgb(canvasRgb, surfaceRgb, 0.72);
+  const tooltipBase = isLight
+    ? surfaceRgb
+    : mixRgb(canvasRgb, surfaceRaisedRgb, 0.65);
 
-  const glassFloatBg = rgba(glassFloatBase, isLight ? 0.58 : 0.25);
-  const glassModalBg = rgba(glassModalBase, isLight ? 0.60 : 0.28);
-  const composerGlassBg = rgba(composerGlassBase, isLight ? 0.58 : 0.26);
+  const glassFloatBg = rgba(glassFloatBase, isLight ? 0.74 : 0.66);
+  const glassModalBg = rgba(glassModalBase, isLight ? 0.78 : 0.72);
+  const composerGlassBg = rgba(composerGlassBase, isLight ? 0.76 : 0.68);
 
-  // Grain (top) -> narrow neutral-white diagonal specular sheen -> milky body tint.
-  // Keep the sheen neutral (not the theme's tinted highlight) and avoid a radial corner
-  // blob: over dark forest glass a tinted corner glow reads like a stray accent halo.
-  const specularRgb = isLight ? highlightRgb : mixRgb(highlightRgb, [255, 255, 255], 0.7);
-  const buildGlassSurface = (baseBg, kind) => {
-    const sheen = isLight ? 0.72 : 0.16;
-    const sheenMid = isLight ? 0.28 : 0.035;
-    const midStop = kind === 'modal' ? 12 : 13;
-    const endStop = kind === 'modal' ? 32 : 34;
-    return `${glassGrainUri}, linear-gradient(140deg, ${rgba(specularRgb, sheen)} 0%, ${rgba(specularRgb, sheenMid)} ${midStop}%, ${rgba(specularRgb, 0)} ${endStop}%), ${baseBg}`;
-  };
-  const glassFloatSurface = buildGlassSurface(glassFloatBg, 'float');
-  const glassModalSurface = buildGlassSurface(glassModalBg, 'modal');
-  const composerGlassSurface = buildGlassSurface(composerGlassBg, 'composer');
+  const glassFloatSurface = glassFloatBg;
+  const glassModalSurface = glassModalBg;
+  const composerGlassSurface = composerGlassBg;
 
-  // Layered two-pane modal materials: translucent rail + content overlay; inner cards/rows are low-alpha tints
+  // Layered two-pane modal internals: restrained low-alpha tints without nested slab build-up
   const glassSidebarBg = isLight
-    ? rgba(mixRgb(sidebarRgb, surfaceRgb, 0.35), 0.38)
-    : rgba(sidebarRgb, 0.26);
-  const glassContentBg = rgba(isLight ? surfaceRgb : canvasRgb, isLight ? 0.18 : 0.08);
-  const glassInnerBg = isLight ? rgba(surfaceRgb, 0.50) : rgba(highlightRgb, 0.055);
-  const glassInnerHoverBg = isLight ? rgba(surfaceRgb, 0.72) : rgba(highlightRgb, 0.10);
-  const glassControlBg = rgba(recessedRgb, isLight ? 0.48 : 0.32);
+    ? rgba(sidebarRgb, 0.42)
+    : rgba(recessedRgb, 0.28);
+  const glassContentBg = 'transparent';
+  const glassInnerBg = isLight ? rgba(surfaceRgb, 0.48) : rgba(tintRgb, 0.035);
+  const glassInnerHoverBg = isLight ? rgba(surfaceRgb, 0.70) : rgba(tintRgb, 0.065);
+  const glassControlBg = rgba(recessedRgb, isLight ? 0.46 : 0.42);
 
-  const glassEdgeRgb = isLight ? tintRgb : mixRgb(tintRgb, highlightRgb, 0.55);
-  const glassFloatBorder = rgba(glassEdgeRgb, isLight ? 0.14 : 0.18);
-  const glassModalBorder = rgba(glassEdgeRgb, isLight ? 0.15 : 0.19);
-  const glassFloatHighlight = rgba(highlightRgb, isLight ? 0.86 : 0.34);
-  const glassModalHighlight = rgba(highlightRgb, isLight ? 0.90 : 0.36);
+  // Pure 1px theme-derived hairline borders (zero inset edges)
+  const glassEdgeRgb = isLight ? tintRgb : mixRgb(tintRgb, highlightRgb, 0.35);
+  const glassFloatBorder = rgba(glassEdgeRgb, isLight ? 0.13 : 0.11);
+  const glassModalBorder = rgba(glassEdgeRgb, isLight ? 0.14 : 0.12);
+  const composerGlassBorder = rgba(glassEdgeRgb, isLight ? 0.13 : 0.11);
+  const glassFloatHighlight = 'transparent';
+  const glassModalHighlight = 'transparent';
+
+  // Two-layer outer shadows: tight contact anchor + soft ambient lift (no inset bevels)
   const glassFloatShadow = isLight
-    ? `inset 0 1px 0 ${glassFloatHighlight}, inset 1px 0 0 ${rgba(highlightRgb, 0.40)}, inset 0 -1px 0 ${rgba(shadowRgb, 0.06)}, 0 16px 40px -16px ${rgba(shadowRgb, 0.14)}, 0 2px 6px -1px ${rgba(shadowRgb, 0.06)}`
-    : `inset 0 1px 0 ${glassFloatHighlight}, inset 1px 0 0 ${rgba(highlightRgb, 0.10)}, inset 0 -1px 0 ${rgba(shadowRgb, 0.12)}, 0 16px 44px -18px ${rgba(shadowRgb, 0.34)}, 0 3px 10px -3px ${rgba(shadowRgb, 0.14)}`;
+    ? `0 2px 8px -2px ${rgba(shadowRgb, 0.08)}, 0 10px 26px -6px ${rgba(shadowRgb, 0.12)}`
+    : `0 4px 12px -2px ${rgba(shadowRgb, 0.38)}, 0 12px 32px -6px ${rgba(shadowRgb, 0.46)}`;
 
-  // Composer glass: L2 frosted material with slightly higher fill so typed text stays crisp
-  const composerGlassBorder = rgba(glassEdgeRgb, isLight ? 0.16 : 0.19);
-  const composerGlassBlur = isLight ? 'blur(24px) saturate(1.45)' : 'blur(24px) saturate(1.9)';
+  const composerGlassBlur = 'blur(16px) saturate(1.25)';
   const composerGlassShadow = isLight
-    ? `inset 0 1px 0 ${rgba(highlightRgb, 0.88)}, inset 1px 0 0 ${rgba(highlightRgb, 0.42)}, inset 0 -1px 0 ${rgba(shadowRgb, 0.06)}, 0 14px 36px -16px ${rgba(shadowRgb, 0.14)}, 0 2px 8px -2px ${rgba(shadowRgb, 0.06)}`
-    : `inset 0 1px 0 ${rgba(highlightRgb, 0.36)}, inset 1px 0 0 ${rgba(highlightRgb, 0.10)}, inset 0 -1px 0 ${rgba(shadowRgb, 0.12)}, 0 16px 44px -18px ${rgba(shadowRgb, 0.34)}, 0 3px 10px -3px ${rgba(shadowRgb, 0.14)}`;
-  const composerGlassFocusShadow = `inset 0 1px 0 ${rgba(highlightRgb, isLight ? 0.90 : 0.40)}, 0 0 0 1px ${rgba(accentRgb, isLight ? 0.20 : 0.32)}, 0 0 24px -8px ${rgba(accentRgb, isLight ? 0.26 : 0.32)}, 0 16px 44px -18px ${rgba(shadowRgb, isLight ? 0.14 : 0.34)}`;
+    ? `0 2px 10px -3px ${rgba(shadowRgb, 0.07)}, 0 10px 24px -8px ${rgba(shadowRgb, 0.10)}`
+    : `0 4px 14px -4px ${rgba(shadowRgb, 0.32)}, 0 12px 28px -10px ${rgba(shadowRgb, 0.36)}`;
+  const composerGlassFocusShadow = isLight
+    ? `0 4px 14px -3px ${rgba(shadowRgb, 0.09)}, 0 12px 28px -8px ${rgba(shadowRgb, 0.13)}`
+    : `0 6px 18px -4px ${rgba(shadowRgb, 0.38)}, 0 14px 32px -10px ${rgba(shadowRgb, 0.42)}`;
   const glassModalShadow = isLight
-    ? `inset 0 1px 0 ${glassModalHighlight}, inset 1px 0 0 ${rgba(highlightRgb, 0.45)}, inset 0 -1px 0 ${rgba(shadowRgb, 0.07)}, 0 24px 64px -20px ${rgba(shadowRgb, 0.18)}, 0 6px 16px -4px ${rgba(shadowRgb, 0.07)}`
-    : `inset 0 1px 0 ${glassModalHighlight}, inset 1px 0 0 ${rgba(highlightRgb, 0.10)}, inset 0 -1px 0 ${rgba(shadowRgb, 0.14)}, 0 24px 68px -24px ${rgba(shadowRgb, 0.40)}, 0 6px 18px -6px ${rgba(shadowRgb, 0.16)}`;
-  const backdropScrim = rgba(shadowRgb, isLight ? 0.12 : 0.14);
+    ? `0 6px 20px -4px ${rgba(shadowRgb, 0.10)}, 0 20px 48px -12px ${rgba(shadowRgb, 0.16)}`
+    : `0 8px 24px -4px ${rgba(shadowRgb, 0.44)}, 0 24px 56px -12px ${rgba(shadowRgb, 0.54)}`;
+  const backdropScrim = rgba(shadowRgb, isLight ? 0.10 : 0.22);
 
   const borderSubtle = rgba(tintRgb, isLight ? 0.13 : 0.10);
   const borderStrong = rgba(tintRgb, isLight ? 0.24 : 0.18);
@@ -923,32 +912,30 @@ export function compileTheme(theme, options = {}) {
   const hudLowDot = sem.danger;
   const hudLowInk = isLight ? mixHex(sem.danger, '#000000', 0.14) : mixHex(sem.danger, '#ffffff', 0.28);
 
-  // Mascot bubble mood tints (adaptive to light & dark)
+  // Mascot bubble mood tints (adaptive to light & dark, aligned with frosted float language)
   const loveRgb = parseHexRgb(isLight ? '#c8508e' : '#f376b8');
-  const mascotBubbleBg = rgba(isLight ? surfaceRgb : mixRgb(surfaceRgb, canvasRgb, 0.35), isLight ? 0.94 : 0.86);
-  const mascotBubbleDotBg = rgba(isLight ? surfaceRgb : surfaceRaisedRgb, isLight ? 0.96 : 0.90);
-  const mascotLoveBg = rgba(isLight ? mixRgb(surfaceRgb, loveRgb, 0.08) : [31, 24, 34], isLight ? 0.95 : 0.86);
-  const mascotLoveDotBg = rgba(isLight ? mixRgb(surfaceRgb, loveRgb, 0.11) : [36, 26, 39], isLight ? 0.96 : 0.90);
-  const mascotGoldBg = rgba(isLight ? mixRgb(surfaceRgb, secondaryRgb, 0.10) : [31, 29, 20], isLight ? 0.95 : 0.86);
-  const mascotGoldDotBg = rgba(isLight ? mixRgb(surfaceRgb, secondaryRgb, 0.13) : [36, 33, 22], isLight ? 0.96 : 0.90);
-  const mascotAlertBg = rgba(isLight ? mixRgb(surfaceRgb, dangerRgb, 0.09) : [38, 22, 25], isLight ? 0.95 : 0.86);
-  const mascotAlertDotBg = rgba(isLight ? mixRgb(surfaceRgb, dangerRgb, 0.12) : [42, 24, 28], isLight ? 0.96 : 0.90);
+  const mascotBubbleBg = rgba(isLight ? surfaceRgb : mixRgb(surfaceRgb, canvasRgb, 0.30), isLight ? 0.84 : 0.78);
+  const mascotBubbleDotBg = rgba(isLight ? surfaceRgb : surfaceRaisedRgb, isLight ? 0.88 : 0.84);
+  const mascotLoveBg = rgba(isLight ? mixRgb(surfaceRgb, loveRgb, 0.08) : [31, 24, 34], isLight ? 0.86 : 0.80);
+  const mascotLoveDotBg = rgba(isLight ? mixRgb(surfaceRgb, loveRgb, 0.11) : [36, 26, 39], isLight ? 0.90 : 0.84);
+  const mascotGoldBg = rgba(isLight ? mixRgb(surfaceRgb, secondaryRgb, 0.10) : [31, 29, 20], isLight ? 0.86 : 0.80);
+  const mascotGoldDotBg = rgba(isLight ? mixRgb(surfaceRgb, secondaryRgb, 0.13) : [36, 33, 22], isLight ? 0.90 : 0.84);
+  const mascotAlertBg = rgba(isLight ? mixRgb(surfaceRgb, dangerRgb, 0.09) : [38, 22, 25], isLight ? 0.86 : 0.80);
+  const mascotAlertDotBg = rgba(isLight ? mixRgb(surfaceRgb, dangerRgb, 0.12) : [42, 24, 28], isLight ? 0.90 : 0.84);
 
-  // Periodic table glass sub-surfaces (crisp elevated frosted panels)
-  // Periodic selector recessed layers follow the luminous glass: milky low-alpha
-  // light washes instead of old dark-green opaque patches that read muddy on the new pane.
+  // Periodic table glass sub-surfaces (restrained low-alpha tiers over smoked glass)
   const psSurface = isLight
-    ? rgba(surfaceRgb, 0.62)
-    : rgba(mixRgb(surfaceRaisedRgb, highlightRgb, 0.40), 0.18);
+    ? rgba(surfaceRgb, 0.50)
+    : rgba(tintRgb, 0.03);
   const psSurfaceContainer = isLight
-    ? rgba(recessedRgb, 0.68)
-    : rgba(surfaceRaisedRgb, 0.24);
+    ? rgba(recessedRgb, 0.48)
+    : rgba(recessedRgb, 0.34);
   const psSurfaceHigh = isLight
-    ? rgba(surfaceRaisedRgb, 0.78)
-    : rgba(mixRgb(surfaceRaisedRgb, highlightRgb, 0.42), 0.20);
+    ? rgba(surfaceRaisedRgb, 0.65)
+    : rgba(tintRgb, 0.06);
   const psSurfaceHighest = isLight
-    ? rgba(parseHexRgb(p.secondarySurface), 0.86)
-    : rgba(mixRgb(surfaceRaisedRgb, highlightRgb, 0.46), 0.26);
+    ? rgba(parseHexRgb(p.secondarySurface), 0.72)
+    : rgba(tintRgb, 0.09);
 
   // Root tokens map
   const rootTokens = {
@@ -1013,17 +1000,17 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-card-shadow-sm': isLight ? `0 2px 8px -4px ${rgba(shadowRgb, 0.10)}` : `0 3px 10px -4px ${rgba(shadowRgb, 0.28)}`,
     '--hakiaura-card-shadow-md': isLight ? `0 8px 24px -10px ${rgba(shadowRgb, 0.14)}, 0 2px 6px -1px ${rgba(shadowRgb, 0.06)}` : `0 10px 28px -12px ${rgba(shadowRgb, 0.38)}, 0 2px 8px -2px ${rgba(shadowRgb, 0.16)}`,
 
-    '--hakiaura-glass-grain': glassGrainUri,
+    '--hakiaura-glass-grain': 'none',
     '--hakiaura-glass-float-bg': glassFloatBg,
     '--hakiaura-glass-float-surface': glassFloatSurface,
-    '--hakiaura-glass-float-blur': isLight ? 'blur(22px) saturate(1.5)' : 'blur(24px) saturate(1.9)',
+    '--hakiaura-glass-float-blur': 'blur(16px) saturate(1.25)',
     '--hakiaura-glass-float-border': glassFloatBorder,
     '--hakiaura-glass-float-highlight': glassFloatHighlight,
     '--hakiaura-glass-float-shadow': glassFloatShadow,
 
     '--hakiaura-glass-modal-bg': glassModalBg,
     '--hakiaura-glass-modal-surface': glassModalSurface,
-    '--hakiaura-glass-modal-blur': isLight ? 'blur(28px) saturate(1.45)' : 'blur(26px) saturate(1.9)',
+    '--hakiaura-glass-modal-blur': 'blur(18px) saturate(1.2)',
     '--hakiaura-glass-modal-border': glassModalBorder,
     '--hakiaura-glass-modal-highlight': glassModalHighlight,
     '--hakiaura-glass-modal-shadow': glassModalShadow,
@@ -1038,10 +1025,12 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-glass-inner-bg': glassInnerBg,
     '--hakiaura-glass-inner-hover-bg': glassInnerHoverBg,
     '--hakiaura-glass-control-bg': glassControlBg,
-    '--hakiaura-glass-tooltip-blur': isLight ? 'blur(18px) saturate(1.4)' : 'blur(18px) saturate(1.8)',
+    '--hakiaura-glass-tooltip-blur': 'blur(12px) saturate(1.2)',
     '--hakiaura-backdrop-scrim': backdropScrim,
-    '--hakiaura-tooltip-bg': rgba(tooltipBase, isLight ? 0.84 : 0.74),
-    '--hakiaura-tooltip-shadow': `0 10px 28px -10px ${rgba(shadowRgb, isLight ? 0.14 : 0.36)}, 0 2px 6px -1px ${rgba(shadowRgb, isLight ? 0.06 : 0.14)}`,
+    '--hakiaura-tooltip-bg': rgba(tooltipBase, isLight ? 0.86 : 0.82),
+    '--hakiaura-tooltip-shadow': isLight
+      ? `0 2px 8px -2px ${rgba(shadowRgb, 0.08)}, 0 8px 18px -6px ${rgba(shadowRgb, 0.10)}`
+      : `0 4px 12px -2px ${rgba(shadowRgb, 0.34)}, 0 8px 20px -6px ${rgba(shadowRgb, 0.34)}`,
 
     '--hakiaura-item-hover-bg': itemHoverBg,
     '--hakiaura-item-active-bg': itemActiveBg,

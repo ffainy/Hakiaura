@@ -269,12 +269,12 @@ html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings
    3. Tier 2 Glass-Float Surfaces (Portals, Context Menu, Mention, Toast, Pill)
    ---------------------------------------------------------------------------- */
 html[data-hakiaura] body [data-base-ui-portal] :is(
-  .surface-glass:not(.agy-fastpick):not(.quick-input-widget):not(.agy-dialog),
+  .surface-glass:not(.agy-fastpick):not(.quick-input-widget):not(.agy-dialog):not([role="tooltip"]):not(.compact-tooltip),
   [data-popover-popup],
   [data-menu-popup],
   [data-select-popup],
   [data-hover-card-popup],
-  [data-side]:is([role="menu"], [role="listbox"], [role="dialog"], .bg-popover, .bg-card)
+  [data-side]:is([role="menu"], [role="listbox"], [role="dialog"], .bg-popover, .bg-card:not([role="tooltip"]):not(.compact-tooltip))
 ),
 html[data-hakiaura] body [data-testid="title-menu-bar"] [role="menu"],
 html[data-hakiaura] body [data-testid^="app-logo-menu"][role="menu"],
@@ -317,7 +317,8 @@ html[data-hakiaura] body [data-base-ui-portal] div[role="presentation"][data-ope
   background: var(--hakiaura-glass-float-surface);
   backdrop-filter: var(--hakiaura-glass-float-blur);
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
-  box-shadow: inset 0 0 0 1px var(--hakiaura-glass-float-border), var(--hakiaura-glass-float-shadow);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  box-shadow: var(--hakiaura-glass-float-shadow);
   box-sizing: border-box;
   pointer-events: none;
 }
@@ -385,7 +386,7 @@ html[data-hakiaura] body :is(
   [data-testid="chat-mention-menu"],
   [data-testid="browser-autocomplete-dropdown"]
 ) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]) {
-  border-radius: var(--hakiaura-radius-sm) !important;
+  border-radius: var(--hakiaura-radius-overlay-item) !important;
   transition:
     background-color var(--hakiaura-dur-fast) ease,
     box-shadow var(--hakiaura-dur-fast) ease,
@@ -414,8 +415,8 @@ html[data-hakiaura] body :is(
   [data-testid="chat-mention-menu"],
   [data-testid="browser-autocomplete-dropdown"]
 ) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]):is(:hover, [data-highlighted], [aria-selected="true"]) {
-  background: var(--hakiaura-item-active-bg) !important;
-  box-shadow: var(--hakiaura-item-active-ring) !important;
+  background: var(--hakiaura-item-hover-bg) !important;
+  box-shadow: none !important;
   color: var(--foreground) !important;
 }
 
@@ -432,22 +433,85 @@ html[data-hakiaura] body :is(
 }
 
 /* ----------------------------------------------------------------------------
-   4. Tier 3 Glass-Modal Surfaces (.agy-dialog, .quick-input-widget & Backdrop)
+   4. Tier 3 Glass-Modal Surfaces (.agy-dialog, [data-modal-shell], Voice Picker & Backdrop)
    ---------------------------------------------------------------------------- */
-html[data-hakiaura] body [data-testid="modal-backdrop"] {
+html[data-hakiaura] body [data-testid="modal-backdrop"],
+html[data-hakiaura] body [data-base-ui-portal] :is([class*="bg-black/"], [class*="backdrop-blur"]):has(> [role="dialog"][data-modal-shell]) {
   background: var(--hakiaura-backdrop-scrim) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  animation-fill-mode: none !important;
 }
 
 html[data-hakiaura] body .agy-dialog:not([class*="rounded-none"]),
-html[data-hakiaura] body .quick-input-widget {
+html[data-hakiaura] body .quick-input-widget,
+html[data-hakiaura] body [role="dialog"][data-modal-shell]:not([class*="rounded-none"]):not(.agy-fastpick):not(.quick-input-widget):not(.hakiaura-ps-drawer):not(.hakiaura-settings-drawer):not(.settings-modal-container):not([data-hakiaura-settings-host="1"]):not([data-testid="voice-picker"]) {
   background: var(--hakiaura-glass-modal-surface) !important;
   backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
   border: 1px solid var(--hakiaura-glass-modal-border) !important;
   border-radius: var(--hakiaura-radius-overlay-lg) !important;
   box-shadow: var(--hakiaura-glass-modal-shadow) !important;
+  animation-fill-mode: none !important;
+}
+
+/* Voice Picker modal: release forwards fill-mode on both backdrop & shell so
+   neither retains a Backdrop Root, and isolate blur on ::before leaf */
+html[data-hakiaura] body [data-testid="voice-picker"] {
+  position: relative !important;
+  isolation: isolate !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--hakiaura-glass-modal-border) !important;
+  border-radius: var(--hakiaura-radius-overlay-lg) !important;
+  box-shadow: var(--hakiaura-glass-modal-shadow) !important;
+  color: var(--foreground) !important;
+  animation-fill-mode: none !important;
+}
+
+html[data-hakiaura] body [data-testid="voice-picker"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--hakiaura-glass-modal-surface);
+  backdrop-filter: var(--hakiaura-glass-modal-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur);
+  pointer-events: none;
+}
+
+html[data-hakiaura] body [data-testid="voice-picker-use"] {
+  background: var(--hakiaura-primary-btn-bg) !important;
+  border: 1px solid var(--hakiaura-primary-btn-border) !important;
+  border-radius: var(--hakiaura-radius-md) !important;
+  color: var(--hakiaura-fg-on-primary-btn) !important;
+  box-shadow: var(--hakiaura-primary-btn-shadow) !important;
+  transition:
+    background var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-base) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth) !important;
+}
+
+html[data-hakiaura] body [data-testid="voice-picker-use"]:hover {
+  background: var(--hakiaura-primary-btn-hover-bg) !important;
+  border-color: var(--hakiaura-primary-btn-hover-border) !important;
+  box-shadow: var(--hakiaura-primary-btn-hover-shadow) !important;
+}
+
+html[data-hakiaura] body [data-testid="voice-picker-use"]:active {
+  transform: scale(var(--hakiaura-press-scale)) !important;
+}
+
+html[data-hakiaura] body :is(
+  [data-testid="voice-picker-close"],
+  [data-testid="voice-picker-prev"],
+  [data-testid="voice-picker-next"]
+):hover {
+  background: var(--hakiaura-control-hover-bg) !important;
+  color: var(--foreground) !important;
 }
 
 /* ----------------------------------------------------------------------------

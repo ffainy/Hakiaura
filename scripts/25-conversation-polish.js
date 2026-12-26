@@ -37,6 +37,8 @@
       st = {
         backdrop: null,
         viewportEl: null,
+        dockEl: null,
+        lastDockH: 0,
         measured: false,
         measuredWithSample: false,
         visible: null,
@@ -170,10 +172,40 @@
     return true;
   };
 
+  const resolveComposerDock = (view) => {
+    if (!view) return null;
+    for (let i = 0; i < view.children.length; i += 1) {
+      const ch = view.children[i];
+      if (ch.querySelector && ch.querySelector('[data-testid="agent-input-box"], .surface-composer-card, .agy-takeover-frame')) {
+        return ch;
+      }
+    }
+    return null;
+  };
+
+  const syncComposerDockHeight = (view, st, dock) => {
+    if (!view || !dock || !dock.isConnected) return;
+    const h = Math.ceil(dock.getBoundingClientRect().height);
+    if (h > 0 && h !== st.lastDockH) {
+      st.lastDockH = h;
+      view.style.setProperty('--hakiaura-composer-dock-h', `${h}px`);
+    }
+  };
+
   const ensureViewportObserved = (view, st) => {
     const viewport = view.querySelector(VIEWPORT_SEL) || view;
+    const dock = resolveComposerDock(view);
     if (!viewport || typeof ResizeObserver !== 'function') return;
-    if (resizeObservers.has(view) && st.viewportEl === viewport && viewport.isConnected) return;
+    if (
+      resizeObservers.has(view) &&
+      st.viewportEl === viewport &&
+      viewport.isConnected &&
+      st.dockEl === dock &&
+      (!dock || dock.isConnected)
+    ) {
+      syncComposerDockHeight(view, st, dock);
+      return;
+    }
     const prev = resizeObservers.get(view);
     if (prev) {
       try { prev.disconnect(); } catch {}
@@ -181,13 +213,27 @@
     }
     const ro = new ResizeObserver((entries) => {
       if (Hakiaura.destroyed) return;
-      const rect = entries[0]?.contentRect;
-      if (rect) st.visible = rect.width > 0 && rect.height > 0;
-      measureViewLayout(view, st);
+      let viewportResized = false;
+      for (let i = 0; i < entries.length; i += 1) {
+        const entry = entries[i];
+        if (entry.target === dock) {
+          syncComposerDockHeight(view, st, dock);
+        } else if (entry.target === viewport) {
+          const rect = entry.contentRect;
+          if (rect) st.visible = rect.width > 0 && rect.height > 0;
+          viewportResized = true;
+        }
+      }
+      if (viewportResized) measureViewLayout(view, st);
     });
     ro.observe(viewport);
+    if (dock) {
+      ro.observe(dock);
+      syncComposerDockHeight(view, st, dock);
+    }
     resizeObservers.set(view, ro);
     st.viewportEl = viewport;
+    st.dockEl = dock;
   };
 
   const getAvatarAssets = () => {
@@ -483,6 +529,7 @@
       view.removeAttribute('data-hakiaura-aura-tone');
       view.removeAttribute('data-hakiaura-conv-thinking');
       view.removeAttribute('data-hakiaura-avatar-layout');
+      view.style.removeProperty('--hakiaura-composer-dock-h');
     });
     document.querySelectorAll(AGENT_RESP_SEL).forEach((resp) => {
       resp.removeAttribute('data-hakiaura-has-avatar');

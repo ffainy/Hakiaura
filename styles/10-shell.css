@@ -159,9 +159,8 @@ html[data-hakiaura-sidebar-peek="open"] [data-testid="sidebar-split"] > div:firs
   backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
   box-shadow:
-    inset -1px 0 0 rgba(var(--hakiaura-tint-rgb), 0.08),
-    12px 0 36px rgba(var(--hakiaura-shadow-rgb), 0.32),
-    2px 0 10px rgba(var(--hakiaura-shadow-rgb), 0.16) !important;
+    10px 0 28px -4px rgba(var(--hakiaura-shadow-rgb), 0.34),
+    2px 0 10px -2px rgba(var(--hakiaura-shadow-rgb), 0.18) !important;
   transition:
     transform 220ms var(--hakiaura-ease-spring),
     opacity 160ms ease-out,

@@ -76,7 +76,6 @@
   background: linear-gradient(145deg, rgba(var(--hakiaura-accent-rgb), 0.20), rgba(var(--hakiaura-gold-rgb), 0.13));
   border: 1px solid rgba(var(--hakiaura-accent-bright-rgb), 0.28);
   color: var(--hakiaura-selected-accent);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   flex-shrink: 0;
 }
 
@@ -330,7 +329,6 @@
   font-weight: 600;
   background: rgba(var(--hakiaura-accent-rgb), 0.13);
   border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.26);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
 }
 
 .hakiaura-settings-nav-btn.is-active::before {
@@ -497,25 +495,14 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--hakiaura-space-1);
-  border-radius: var(--hakiaura-radius-sm);
-  border: 1px solid var(--hakiaura-border-strong);
-  background: rgba(var(--hakiaura-surface-raised-rgb), 0.97);
+  border-radius: var(--hakiaura-radius-overlay-md);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
   color: var(--foreground);
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    0 18px 40px -12px rgba(var(--hakiaura-shadow-rgb), 0.62),
-    0 6px 16px -4px rgba(var(--hakiaura-shadow-rgb), 0.34);
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-}
-
-html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
-  background: rgba(var(--hakiaura-surface-rgb), 0.98);
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    0 16px 36px -12px rgba(var(--hakiaura-shadow-rgb), 0.22),
-    0 4px 12px -2px rgba(var(--hakiaura-shadow-rgb), 0.10);
+  box-shadow: var(--hakiaura-glass-float-shadow);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
 }
 
 .hakiaura-font-picker-option {
@@ -565,7 +552,6 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
   background:
     radial-gradient(ellipse 70% 80% at 10% 0%, rgba(var(--hakiaura-accent-rgb), 0.12), transparent 70%),
     var(--hakiaura-glass-inner-bg);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   display: flex;
   flex-direction: column;
   gap: var(--hakiaura-space-2);
@@ -626,9 +612,7 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
 .hakiaura-settings-font-family-card:has(.hakiaura-font-picker.is-open) {
   border-color: var(--hakiaura-border-strong);
   background: var(--hakiaura-glass-inner-hover-bg);
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-sm);
+  box-shadow: var(--hakiaura-card-shadow-sm);
 }
 
 .hakiaura-settings-font-family-title {
@@ -991,7 +975,6 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
   border-radius: var(--hakiaura-radius-lg);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   transition:
     border-color var(--hakiaura-dur-base) ease,
     background-color var(--hakiaura-dur-base) ease,
@@ -1003,9 +986,7 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
   border-color: var(--hakiaura-border-strong);
   background: var(--hakiaura-glass-inner-hover-bg);
   transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-sm);
+  box-shadow: var(--hakiaura-card-shadow-sm);
 }
 
 .hakiaura-settings-avatar-preview {
@@ -1298,9 +1279,7 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
   text-align: left;
   cursor: pointer;
   font-family: inherit;
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-sm);
+  box-shadow: var(--hakiaura-card-shadow-sm);
   transition:
     border-color var(--hakiaura-dur-base) ease,
     background-color var(--hakiaura-dur-base) ease,
@@ -1312,9 +1291,7 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
   border-color: var(--hakiaura-border-strong);
   background: var(--hakiaura-glass-inner-hover-bg);
   transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-md);
+  box-shadow: var(--hakiaura-card-shadow-md);
 }
 
 .hakiaura-theme-card:active {
@@ -1325,7 +1302,6 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
   border-color: var(--hakiaura-selected-accent);
   background: color-mix(in srgb, var(--hakiaura-accent) 9%, var(--hakiaura-glass-inner-hover-bg));
   box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
     0 0 0 1px rgba(var(--hakiaura-accent-rgb), 0.24),
     0 8px 22px -10px rgba(var(--hakiaura-accent-rgb), 0.22);
 }
@@ -1495,7 +1471,6 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-font-picker-menu {
   border-radius: var(--hakiaura-radius-lg);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   overflow: hidden;
   transition:
     border-color var(--hakiaura-dur-base) ease,

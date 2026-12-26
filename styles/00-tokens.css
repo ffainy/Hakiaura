@@ -9,8 +9,9 @@
   --hakiaura-radius-md: 10px;
   --hakiaura-radius-lg: 14px;
   --hakiaura-radius-xl: 18px;
-  --hakiaura-radius-overlay-md: 14px;
-  --hakiaura-radius-overlay-lg: 18px;
+  --hakiaura-radius-overlay-md: 11px;
+  --hakiaura-radius-overlay-lg: 14px;
+  --hakiaura-radius-overlay-item: 7px;
   --hakiaura-radius-pill: 9999px;
 
   /* 4px Base Spacing Scale (Proximity & Spatial Rhythm) */

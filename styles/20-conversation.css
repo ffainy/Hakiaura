@@ -271,16 +271,51 @@ html[data-hakiaura] [data-testid="conversation-view"] [data-testid="autoscroll-v
     180deg,
     rgba(0, 0, 0, 0) 0px,
     rgba(0, 0, 0, 1) 22px,
-    rgba(0, 0, 0, 1) calc(100% - 34px),
+    rgba(0, 0, 0, 1) calc(100% - 14px),
     rgba(0, 0, 0, 0) 100%
   ) !important;
   mask-image: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0) 0px,
     rgba(0, 0, 0, 1) 22px,
-    rgba(0, 0, 0, 1) calc(100% - 34px),
+    rgba(0, 0, 0, 1) calc(100% - 14px),
     rgba(0, 0, 0, 0) 100%
   ) !important;
+}
+
+/* Floating Composer Dock: let conversation scroll seamlessly behind the frosted composer */
+html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscroll-viewport"]) > div:has([data-testid="agent-input-box"], .surface-composer-card, .agy-takeover-frame) {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 20 !important;
+  pointer-events: none !important;
+}
+
+html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscroll-viewport"]) > div:has([data-testid="agent-input-box"], .surface-composer-card, .agy-takeover-frame) :is(
+  #antigravity\.agentSidePanelInputBox,
+  .agy-takeover-frame,
+  [data-testid="queued-messages-card"],
+  [data-testid="input-box-notification-card"],
+  [data-testid="branch-pill-trigger"],
+  [data-testid="jj-worktree-selector-trigger"]
+) {
+  pointer-events: auto;
+}
+
+/* Reserve bottom clearance inside the scroll content so the last turn rests cleanly above the dock */
+html[data-hakiaura] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > div {
+  padding-bottom: calc(var(--hakiaura-composer-dock-h, 112px) + 22px) !important;
+}
+
+/* Lift scroll-to-bottom button & reading lock pill cleanly above the floating composer dock */
+html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscroll-viewport"]) .agy-scroll-bottom:not(.top-4) {
+  bottom: calc(var(--hakiaura-composer-dock-h, 112px) + 12px) !important;
+}
+
+html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscroll-viewport"]) .hakiaura-reading-pill {
+  bottom: calc(var(--hakiaura-composer-dock-h, 112px) + 16px) !important;
 }
 
 /* ============================================================================

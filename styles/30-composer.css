@@ -40,7 +40,7 @@ html[data-hakiaura] .surface-composer-card {
   backdrop-filter: var(--hakiaura-glass-composer-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-composer-blur) !important;
   border: 1px solid var(--hakiaura-glass-composer-border) !important;
-  border-radius: var(--hakiaura-radius-lg) !important;
+  border-radius: var(--hakiaura-radius-overlay-lg) !important;
   box-shadow: var(--hakiaura-glass-composer-shadow) !important;
   transition:
     border-color var(--hakiaura-dur-fast) ease,
@@ -49,7 +49,7 @@ html[data-hakiaura] .surface-composer-card {
 }
 
 html[data-hakiaura] .surface-composer-card:hover {
-  border-color: color-mix(in srgb, var(--hakiaura-glass-composer-border) 72%, var(--hakiaura-border-strong)) !important;
+  border-color: color-mix(in srgb, var(--hakiaura-glass-composer-border) 68%, var(--hakiaura-border-strong)) !important;
 }
 
 html[data-hakiaura] .agy-floating-composer-expanded .surface-composer-card {
@@ -60,13 +60,13 @@ html[data-hakiaura] .agy-floating-composer-expanded .surface-composer-card {
 }
 
 html[data-hakiaura] .surface-composer-card:not([data-hakiaura-halftone="1"]):focus-within {
-  border-color: color-mix(in srgb, var(--hakiaura-accent) 46%, var(--hakiaura-glass-composer-border)) !important;
+  border-color: color-mix(in srgb, var(--hakiaura-accent) 42%, var(--hakiaura-glass-composer-border)) !important;
   box-shadow: var(--hakiaura-glass-composer-focus-shadow) !important;
 }
 
 /* Restrained neutral focus rim when WebGL2 Halftone Aura is active */
 html[data-hakiaura] .surface-composer-card[data-hakiaura-halftone="1"]:focus-within {
-  border-color: color-mix(in srgb, var(--hakiaura-glass-composer-border) 62%, var(--foreground) 22%) !important;
+  border-color: color-mix(in srgb, var(--hakiaura-glass-composer-border) 82%, var(--foreground) 7%) !important;
   box-shadow: var(--hakiaura-glass-composer-focus-shadow) !important;
 }
 
@@ -987,7 +987,7 @@ html[data-hakiaura] .agy-takeover-card {
   backdrop-filter: var(--hakiaura-glass-composer-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-composer-blur) !important;
   border: 1px solid var(--hakiaura-glass-composer-border) !important;
-  border-radius: var(--hakiaura-radius-lg) !important;
+  border-radius: var(--hakiaura-radius-overlay-lg) !important;
   box-shadow: var(--hakiaura-glass-composer-shadow) !important;
 }
 
@@ -1019,10 +1019,12 @@ html[data-hakiaura] .agy-takeover-card div:has(> [data-testid="permission-target
    Queued Messages, Attachments, Notifications & New-Convo Companion Controls
    ============================================================================ */
 html[data-hakiaura] :is([data-testid="queued-messages-card"], [data-testid="input-box-notification-card"]) {
-  background: var(--hakiaura-surface) !important;
-  border: 1px solid var(--hakiaura-border-subtle) !important;
-  border-radius: var(--hakiaura-radius-md) !important;
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
+  background: var(--hakiaura-glass-float-surface) !important;
+  backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
+  border: 1px solid var(--hakiaura-glass-float-border) !important;
+  border-radius: var(--hakiaura-radius-overlay-md) !important;
+  box-shadow: var(--hakiaura-glass-float-shadow) !important;
 }
 
 html[data-hakiaura] [data-testid="chat-composer-attachments"] {
@@ -1317,7 +1319,6 @@ html[data-hakiaura] .hakiaura-ph-tab:hover {
 html[data-hakiaura] .hakiaura-ph-tab.is-active {
   background: var(--hakiaura-item-active-bg);
   color: var(--foreground);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
 }
 
 html[data-hakiaura] .hakiaura-ph-icon-btn {
