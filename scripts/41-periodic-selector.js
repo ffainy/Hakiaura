@@ -89,7 +89,7 @@
   };
 
   const selectOptionAndClose = (option, famId = '') => {
-    const fp = Hakiaura.getModelFiberProps(activeModelBtn);
+    const fp = Hakiaura.getModelFiberProps(activeModelBtn, true);
     if (!fp || typeof fp.setSelectedModel !== 'function' || !option) return;
     const parsed = Core.parseOptionEffort(option.label || option.modelId || '');
     if (famId && parsed?.effortId) rememberFamilyEffort(famId, parsed.effortId);
@@ -97,6 +97,29 @@
       fp.setSelectedModel(option);
     } catch (err) {
       console.warn('[hakiaura] setSelectedModel failed:', err);
+    }
+    closeDrawer();
+    Hakiaura.scheduleSync();
+  };
+
+  const selectOrchestratorPlannerAndClose = (orchOption, plannerOption, famId = '') => {
+    const fp = Hakiaura.getModelFiberProps(activeModelBtn, true);
+    if (!fp || !orchOption || !plannerOption) return;
+    const parsed = Core.parseOptionEffort(plannerOption.label || plannerOption.modelId || '');
+    if (famId && parsed?.effortId) rememberFamilyEffort(famId, parsed.effortId);
+    if (typeof fp.orchestratorPick?.select === 'function' && plannerOption.value !== undefined) {
+      try {
+        fp.orchestratorPick.select(plannerOption.value);
+      } catch (err) {
+        console.warn('[hakiaura] orchestratorPick.select failed:', err);
+      }
+    }
+    if (typeof fp.setSelectedModel === 'function') {
+      try {
+        fp.setSelectedModel(orchOption);
+      } catch (err) {
+        console.warn('[hakiaura] setSelectedModel failed:', err);
+      }
     }
     closeDrawer();
     Hakiaura.scheduleSync();
@@ -386,15 +409,16 @@
     lastAtomKey = '';
     lastPreviewKey = '';
 
-    const fp = Hakiaura.getModelFiberProps(activeModelBtn);
+    const fp = Hakiaura.getModelFiberProps(activeModelBtn, true);
     if (!fp || !Array.isArray(fp.modelOptions)) {
       closeDrawer();
       return;
     }
 
+    const grouped = Core.groupModelOptions(fp.modelOptions, fp.selectedModel, fp);
+    const selectedFamily = grouped.families.find((f) => f.isSelected && f.selectedEffortId);
     const currentParsed = Core.parseOptionEffort(fp.selectedModel?.label || fp.selectedModel?.modelId || '');
-    const currentEffortId = currentParsed.effortId || 'high';
-    const grouped = Core.groupModelOptions(fp.modelOptions, fp.selectedModel);
+    const currentEffortId = selectedFamily?.selectedEffortId || currentParsed.effortId || 'high';
     const defaultTile =
       hoveredTile ||
       grouped.tiles.find((t) => t.isSelected) ||
@@ -446,9 +470,9 @@
             `    <span>${esc(t('periodic.otherModels'))}</span>` +
             `    <span>${esc(t('periodic.altClickHint'))}</span>` +
             `  </div>` +
-            `  <div class="hakiaura-ps-dock-grid">${grouped.otherFamilies
+            `  <div class="hakiaura-ps-dock-grid${grouped.otherFamilies.length >= 5 ? ' is-balanced-rows' : ''}">${grouped.otherFamilies
               .map((fam) => {
-                const v = Core.pickPreferredVariant(fam, currentEffortId);
+                const v = Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
                 return (
                   `<button type="button" class="hakiaura-ps-dock-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}" data-hakiaura-model-tone="${esc(fam.modelTone || 'neon')}">` +
                   `  <span class="hakiaura-ps-fam-dot" aria-hidden="true"></span>` +
@@ -488,7 +512,7 @@
         filtered.length > 0
           ? `<div class="hakiaura-ps-list">${filtered
               .map((fam) => {
-                const v = Core.pickPreferredVariant(fam, currentEffortId);
+                const v = Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
                 const effs =
                   fam.variants.length > 1
                     ? `<div class="hakiaura-ps-effort-row">${fam.variants
@@ -576,17 +600,24 @@
       const fid = card.getAttribute('data-fam-id');
       const fam = grouped.families.find((f) => f.id === fid);
       if (!fam) return;
+      const pickAndClose = (variant) => {
+        if (!variant?.option) return;
+        if (fam.isOrchestratorPlanner && fam.orchestratorOption) {
+          selectOrchestratorPlannerAndClose(fam.orchestratorOption, variant.option, fam.id);
+        } else {
+          selectOptionAndClose(variant.option, fam.id);
+        }
+      };
       card.querySelectorAll('[data-list-var]').forEach((effBtn) => {
         effBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           const vIdx = Number(effBtn.getAttribute('data-list-var'));
-          const variant = fam.variants[vIdx];
-          if (variant?.option) selectOptionAndClose(variant.option, fam.id);
+          pickAndClose(fam.variants[vIdx]);
         });
       });
       card.addEventListener('click', () => {
         const variant = Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
-        if (variant?.option) selectOptionAndClose(variant.option, fam.id);
+        pickAndClose(variant);
       });
     });
   };

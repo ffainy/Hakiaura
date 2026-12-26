@@ -526,12 +526,12 @@
     return cachedToolbarEl;
   };
 
-  const getModelFiberProps = (modelBtn) => {
+  const getModelFiberProps = (modelBtn, forceFresh = false) => {
     if (!modelBtn) return null;
     const labelSig = modelBtn.getAttribute?.('data-model-label') || modelBtn.textContent || '';
     const now = performance.now();
     const cached = modelFiberCache.get(modelBtn);
-    if (cached && cached.label === labelSig && now - cached.at < MODEL_FIBER_CACHE_TTL_MS) {
+    if (!forceFresh && cached && cached.label === labelSig && now - cached.at < MODEL_FIBER_CACHE_TTL_MS) {
       return cached.props;
     }
     let found = null;

@@ -2002,7 +2002,7 @@
   const checkModelJealousy = (card) => {
     const btn = card?.querySelector?.('[data-testid="model-selector-trigger"]');
     const fp = btn ? Hakiaura.getModelFiberProps?.(btn) : null;
-    const label = String(fp?.selectedModel?.label || btn?.getAttribute?.('data-model-label') || '').trim();
+    const label = String(btn?.getAttribute?.('data-model-label') || fp?.selectedModel?.label || '').trim();
     const fam = classifyModelFamily(label);
     if (!fam) return;
     const prev = state.lastModelFamily;

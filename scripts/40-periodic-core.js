@@ -276,13 +276,67 @@
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
 
-  const groupModelOptions = (modelOptions, selectedModel) => {
+  const isOrchestratorOption = (opt) =>
+    Boolean(opt && /\borchestrator\b/i.test(`${opt.label || ''} ${opt.modelId || ''}`));
+
+  const shortPlannerName = (baseName) => {
+    const s = String(baseName || '').trim();
+    if (!s) return '';
+    const gemStripped = s.replace(/^gemini(?:\s+\d+(?:\.\d+)?)?\s+/i, '').trim();
+    if (gemStripped && gemStripped !== s) return gemStripped;
+    const claudeStripped = s.replace(/^claude\s+/i, '').trim();
+    if (claudeStripped && claudeStripped !== s) return claudeStripped;
+    return s;
+  };
+
+  const findCanonicalOrchestratorOption = (modelOptions, selectedModel, groups) => {
+    if (Array.isArray(groups)) {
+      for (const g of groups) {
+        if (!Array.isArray(g?.options)) continue;
+        const hit = g.options.find((o) => !isNonSelectableModelOption(o) && isOrchestratorOption(o));
+        if (hit) return hit;
+      }
+    }
+    if (!isNonSelectableModelOption(selectedModel) && isOrchestratorOption(selectedModel)) {
+      return selectedModel;
+    }
+    if (Array.isArray(modelOptions)) {
+      const hit = modelOptions.find((o) => !isNonSelectableModelOption(o) && isOrchestratorOption(o));
+      if (hit) return hit;
+    }
+    return null;
+  };
+
+  const compareVariants = (a, b) => {
+    const oa = Object.prototype.hasOwnProperty.call(EFFORT_ORDER, a.effortId) ? EFFORT_ORDER[a.effortId] : 99;
+    const ob = Object.prototype.hasOwnProperty.call(EFFORT_ORDER, b.effortId) ? EFFORT_ORDER[b.effortId] : 99;
+    return oa - ob;
+  };
+
+  const groupModelOptions = (modelOptions, selectedModel, orchCtx = null) => {
     const opts = Array.isArray(modelOptions) ? modelOptions : [];
+    const planners = Array.isArray(orchCtx?.orchestratorPlanners)
+      ? orchCtx.orchestratorPlanners.filter((o) => o && typeof o === 'object' && !isNonSelectableModelOption(o))
+      : [];
+    const canPickPlanner =
+      planners.length > 0 &&
+      typeof orchCtx?.orchestratorPick?.select === 'function' &&
+      !orchCtx?.isModePresetsActive;
+    const canonicalOrchOption = canPickPlanner
+      ? findCanonicalOrchestratorOption(opts, selectedModel, orchCtx?.groups)
+      : null;
+    const usePlannerFamilies = Boolean(canPickPlanner && canonicalOrchOption);
+
     const familyMap = new Map();
     const families = [];
+    let orchInsertIndex = -1;
 
     for (const opt of opts) {
       if (!opt || typeof opt !== 'object' || isNonSelectableModelOption(opt)) continue;
+      if (usePlannerFamilies && isOrchestratorOption(opt)) {
+        if (orchInsertIndex < 0) orchInsertIndex = families.length;
+        continue;
+      }
       const label = String(opt.label || opt.modelId || '').trim();
       if (!label) continue;
       const parsed = parseOptionEffort(label);
@@ -332,11 +386,79 @@
     }
 
     for (const fam of families) {
-      fam.variants.sort((a, b) => {
-        const oa = Object.prototype.hasOwnProperty.call(EFFORT_ORDER, a.effortId) ? EFFORT_ORDER[a.effortId] : 99;
-        const ob = Object.prototype.hasOwnProperty.call(EFFORT_ORDER, b.effortId) ? EFFORT_ORDER[b.effortId] : 99;
-        return oa - ob;
-      });
+      fam.variants.sort(compareVariants);
+    }
+
+    if (usePlannerFamilies) {
+      const isOrchActive = isOrchestratorOption(selectedModel);
+      const pickedVal = orchCtx?.orchestratorPick?.model;
+      const activePlannerOpt =
+        (pickedVal ? planners.find((p) => p.value === pickedVal) : null) ||
+        (orchCtx?.orchestratorDefaultPlanner
+          ? planners.find((p) => isSameOption(p, orchCtx.orchestratorDefaultPlanner))
+          : null) ||
+        planners[0] ||
+        null;
+
+      const plannerMap = new Map();
+      const plannerFamilies = [];
+      for (const opt of planners) {
+        const label = String(opt.label || opt.modelId || '').trim();
+        if (!label) continue;
+        const parsed = parseOptionEffort(label);
+        const plannerBase = parsed.base || label;
+        const key = plannerBase.toLowerCase();
+        let fam = plannerMap.get(key);
+        if (!fam) {
+          const shortName = shortPlannerName(plannerBase);
+          const displayBase = `Orchestrator (${shortName})`;
+          fam = {
+            id: `orch-${slugFromBaseName(shortName) || key}`,
+            baseName: displayBase,
+            category: 'orchestrator',
+            elementSymbol: '',
+            modelTone: inferModelTone(plannerBase, ''),
+            isOrchestratorPlanner: true,
+            orchestratorOption: canonicalOrchOption,
+            variants: [],
+            isSelected: false,
+            selectedEffortId: '',
+            selectedOption: null,
+            tagTitle: String(opt.tagTitle || '').trim(),
+            tagDescription: String(opt.tagDescription || '').trim(),
+            modelIdBase: slugFromBaseName(plannerBase),
+            spec: null,
+          };
+          plannerMap.set(key, fam);
+          plannerFamilies.push(fam);
+        }
+
+        if (!fam.tagTitle && opt.tagTitle) fam.tagTitle = String(opt.tagTitle).trim();
+        if (!fam.tagDescription && opt.tagDescription) fam.tagDescription = String(opt.tagDescription).trim();
+
+        const variant = {
+          effortId: parsed.effortId || 'default',
+          effortDisplay: parsed.effortDisplay || '',
+          label,
+          modelId: String(opt.modelId || ''),
+          value: opt.value,
+          option: opt,
+        };
+        fam.variants.push(variant);
+
+        if (isOrchActive && activePlannerOpt && isSameOption(opt, activePlannerOpt)) {
+          fam.isSelected = true;
+          fam.selectedEffortId = variant.effortId;
+          fam.selectedOption = opt;
+        }
+      }
+
+      for (const fam of plannerFamilies) {
+        fam.variants.sort(compareVariants);
+      }
+
+      const insertAt = orchInsertIndex >= 0 ? orchInsertIndex : families.length;
+      families.splice(insertAt, 0, ...plannerFamilies);
     }
 
     const bySymbol = Object.create(null);
@@ -371,7 +493,14 @@
 
     const otherFamilies = families.filter((f) => !f.elementSymbol);
 
-    return { families, otherFamilies, bySymbol, tiles };
+    return {
+      families,
+      otherFamilies,
+      bySymbol,
+      tiles,
+      hasOrchestratorPlanners: usePlannerFamilies,
+      canonicalOrchOption,
+    };
   };
 
   const pickPreferredVariant = (family, currentEffortId) => {

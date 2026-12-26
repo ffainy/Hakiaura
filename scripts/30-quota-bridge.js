@@ -114,7 +114,7 @@
     const btn = document.querySelector('[data-testid="model-selector-trigger"]');
     if (!btn) return '';
     const fp = Hakiaura.getModelFiberProps?.(btn);
-    return String(fp?.selectedModel?.label || btn.getAttribute?.('data-model-label') || '').trim();
+    return String(btn.getAttribute?.('data-model-label') || fp?.selectedModel?.label || '').trim();
   };
 
   const extractIncludedModels = (desc) => {

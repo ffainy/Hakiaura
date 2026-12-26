@@ -882,12 +882,14 @@ html[data-hakiaura-ps-open="1"] :is(
 }
 
 .hakiaura-ps-dock-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--hakiaura-space-2);
 }
 
 .hakiaura-ps-dock-card {
+  flex: 1 1 185px;
+  min-width: 0;
   border: 1px solid var(--ps-outline-var);
   background: var(--ps-surface-container);
   border-radius: 9px;
@@ -898,6 +900,10 @@ html[data-hakiaura-ps-open="1"] :is(
   cursor: pointer;
   text-align: left;
   transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.hakiaura-ps-dock-grid.is-balanced-rows .hakiaura-ps-dock-card {
+  flex-basis: 220px;
 }
 
 .hakiaura-ps-dock-card:hover {
