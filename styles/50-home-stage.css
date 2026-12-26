@@ -1,13 +1,21 @@
 /* ============================================================================
    Hakiaura Interactive Home Stage
-   (Split 2-Canvas WebGL2 Gemini 4-Point Star Corona + Dual-Population Particles)
+   (Split WebGL2 Gemini 4-Point Star + Cosmic Spray + GPU ASCII Portrait +
+    Dynamic pass.omp.sh Orbital Bayer Usage Stats Stage)
    Layering inside .agy-home (isolation: isolate):
-     z=0  : .hakiaura-home-stage / .hakiaura-home-star-canvas (bg grain + star body)
-     z=1  : .hakiaura-home-hero-main (eyebrow + typewriter quote + author)
-     z=2  : .hakiaura-home-particles-canvas (premultiplied outward-dispersing dust)
+     z=0  : .hakiaura-home-stage / .hakiaura-home-star-canvas (grain + dot grid + star + 4-plume corona)
+     z=1  : .hakiaura-home-hero-main (eyebrow + quote) & .hakiaura-home-hakimi-canvas (GPU ASCII portrait)
+     z=2  : .hakiaura-home-particles-canvas (premultiplied chaotic cosmic star-spray)
      z=6  : composer dock / workspace strip / mascot
-     z=20 : .hakiaura-home-stats (frosted usage stats card)
+     z=18 : .hakiaura-sat-layer (4 inclined 3D orbiting satellite beads)
+     z=20 : .hakiaura-home-stats (orbital dynamic Bayer stats stage)
    ============================================================================ */
+@property --hakiaura-pick {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] {
   position: relative;
   isolation: isolate;
@@ -60,7 +68,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"][data-hakiaura-star-h
 }
 
 /* Keep host wrappers around home-greeting free of stacking-context traps so
-   Hero text (z=1) stays under particles (z=2) while stats card (z=20) stays above */
+   Hero text (z=1) stays under particles (z=2) while stats stage (z=20) stays above */
 html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] :has([data-testid="home-greeting"]):not(.hakiaura-home-hero) {
   z-index: auto !important;
 }
@@ -93,19 +101,19 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   align-items: center;
   text-align: center;
   gap: var(--hakiaura-space-2);
-  max-width: 820px;
+  max-width: 760px;
   padding: 0 var(--hakiaura-space-6);
+  transform: translateY(calc(clamp(18px, 6.2vh, 64px) * -1));
   pointer-events: none;
   user-select: none;
 }
 
-/* Reserved upper star anchor slot: guarantees the reduced Gemini star always sits
-   cleanly in the upper window while the eyebrow & quote sit strictly below it with zero overlap */
+/* Enlarged heroic 4-point star anchor slot (312px on full desktop, responsive on shorter windows) */
 .hakiaura-home-star-anchor {
-  width: clamp(148px, 23vh, 212px);
-  height: clamp(148px, 23vh, 212px);
+  width: clamp(208px, 31vh, 312px);
+  height: clamp(208px, 31vh, 312px);
   flex: 0 0 auto;
-  margin-bottom: var(--hakiaura-space-2);
+  margin-bottom: clamp(18px, 3.2vh, 34px);
   pointer-events: none;
 }
 
@@ -118,9 +126,9 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   gap: var(--hakiaura-space-3);
   animation: hakiauraHeroRise 480ms var(--hakiaura-ease-smooth) backwards;
   transition:
-    opacity 480ms ease,
-    transform 520ms var(--hakiaura-ease-smooth),
-    filter 480ms ease;
+    opacity 440ms ease,
+    transform 480ms var(--hakiaura-ease-smooth),
+    filter 440ms ease;
 }
 
 .hakiaura-home-hero[data-stage-active="1"] .hakiaura-home-hero-main,
@@ -131,14 +139,17 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   filter: blur(3px);
   pointer-events: none;
   transition:
-    opacity 280ms ease,
-    transform 340ms var(--hakiaura-ease-smooth),
-    filter 280ms ease;
+    opacity 260ms ease,
+    transform 320ms var(--hakiaura-ease-smooth),
+    filter 260ms ease;
 }
 
 .hakiaura-home-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
   font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, ui-monospace, monospace;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.36em;
@@ -148,10 +159,23 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   opacity: 1;
 }
 
+.hakiaura-home-eyebrow-rule {
+  display: block;
+  width: 48px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+
+.hakiaura-home-eyebrow-rule.is-right {
+  background: linear-gradient(90deg, currentColor, transparent);
+}
+
 .hakiaura-home-hero-quote {
   display: grid;
   margin: 0;
-  max-width: 780px;
+  max-width: 640px;
   font-family:
     Georgia,
     Cambria,
@@ -161,9 +185,9 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
     "Source Han Serif SC",
     "SimSun",
     serif;
-  font-size: clamp(24px, 2.55vw, 34px);
+  font-size: clamp(23px, 2.45vw, 33px);
   font-weight: 400;
-  line-height: 1.42;
+  line-height: 1.44;
   letter-spacing: -0.01em;
   text-wrap: balance;
   transition: opacity 220ms ease, filter 220ms ease, transform 220ms ease;
@@ -221,7 +245,8 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   opacity: 1;
 }
 
-html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-caret {
+html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-home-hero-caret,
+html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-orbit-ring {
   animation-play-state: paused;
 }
 
@@ -294,7 +319,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
 }
 
 .hakiaura-home-hero[data-egg-active="1"] .hakiaura-home-hero-egg-badge {
-  opacity: 0.78;
+  opacity: 0.88;
   transform: translateY(0);
 }
 
@@ -311,37 +336,62 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hakiaura-home-hero-main,
-  .hakiaura-home-hero-caret {
-    animation: none !important;
-  }
-  .hakiaura-home-hero-main,
-  .hakiaura-home-star-hint,
-  .hakiaura-home-hero-egg-badge,
-  .hakiaura-home-stats {
-    transition: none !important;
-  }
+/* ============================================================================
+   Inclined 3D Orbiting Satellite Beads (z=18, pass.omp.sh mechanics)
+   ============================================================================ */
+.hakiaura-sat-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+
+.hakiaura-sat-layer[data-open="1"] {
+  opacity: 1;
+}
+
+.hakiaura-sat-node {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--hakiaura-canvas) 80%, rgba(var(--hakiaura-sat-rgb, 114, 209, 158), 0.18));
+  border: 1px solid rgba(var(--hakiaura-sat-rgb, 114, 209, 158), 0.48);
+  color: var(--hakiaura-sat-color, var(--hakiaura-accent-bright));
+  box-shadow: 0 0 16px rgba(var(--hakiaura-sat-rgb, 114, 209, 158), 0.34);
+  transition: box-shadow 220ms ease, border-color 220ms ease, background-color 220ms ease;
+}
+
+.hakiaura-sat-node svg {
+  width: 13px;
+  height: 13px;
+}
+
+.hakiaura-sat-node.is-picked {
+  border: 2px solid var(--hakiaura-sat-color, var(--hakiaura-accent-bright));
+  background: color-mix(in srgb, var(--hakiaura-canvas) 62%, rgba(var(--hakiaura-sat-rgb, 114, 209, 158), 0.30));
+  box-shadow: 0 0 26px 4px rgba(var(--hakiaura-sat-rgb, 114, 209, 158), 0.58);
 }
 
 /* ============================================================================
-   Star-Triggered Home Usage Stats Card (In-Place Hero Cross-Fade, Zero Shift)
+   Star-Triggered Dynamic Orbital Bayer Usage Stats Stage (z=20)
    ============================================================================ */
 .hakiaura-home-stats {
   position: absolute;
-  bottom: var(--hakiaura-stats-bottom, -4px);
-  left: 50%;
-  width: min(640px, calc(100vw - var(--hakiaura-space-12)));
+  inset: 44px 20px 128px 20px;
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-4);
-  padding: var(--hakiaura-space-4);
-  border-radius: var(--hakiaura-radius-overlay-lg);
-  border: 1px solid var(--hakiaura-glass-float-border);
-  background: var(--hakiaura-glass-float-surface);
-  backdrop-filter: var(--hakiaura-glass-float-blur);
-  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
-  box-shadow: var(--hakiaura-glass-float-shadow);
+  align-items: center;
+  justify-content: center;
   color: var(--foreground);
   text-align: left;
   user-select: none;
@@ -349,71 +399,158 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translate(-50%, 8px) scale(0.982);
+  transform: scale(0.978);
   transition:
     opacity 280ms ease,
-    transform 340ms var(--hakiaura-ease-spring),
+    transform 360ms var(--hakiaura-ease-smooth),
     visibility 0s linear 280ms;
-}
-
-.hakiaura-home-stats[data-constrained="1"] {
-  max-height: var(--hakiaura-stats-max-h, calc(100vh - 110px));
 }
 
 .hakiaura-home-stats[data-open="1"] {
   opacity: 1;
   visibility: visible;
-  pointer-events: auto;
-  transform: translate(-50%, 0) scale(1);
+  transform: scale(1);
   transition:
     opacity 280ms ease,
-    transform 360ms var(--hakiaura-ease-spring),
+    transform 380ms var(--hakiaura-ease-smooth),
     visibility 0s linear 0s;
 }
 
+/* Stage Ornaments: 4 corner + crosshairs & concentric dashed star orbit */
+.hakiaura-stage-ornaments {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.hakiaura-home-stats[data-open="1"] .hakiaura-stage-ornaments {
+  opacity: 1;
+}
+
+.hakiaura-orn-cross {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  color: color-mix(in srgb, var(--hakiaura-gold) 52%, var(--muted-foreground));
+  opacity: 0.54;
+}
+
+.hakiaura-orn-cross::before,
+.hakiaura-orn-cross::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+}
+
+.hakiaura-orn-cross::before { left: 5px; top: 0; width: 1px; height: 11px; }
+.hakiaura-orn-cross::after { top: 5px; left: 0; height: 1px; width: 11px; }
+.hakiaura-orn-cross.is-c1 { top: 10%; left: 6%; }
+.hakiaura-orn-cross.is-c2 { top: 14%; right: 7%; color: color-mix(in srgb, var(--hakiaura-accent-bright) 58%, var(--muted-foreground)); }
+.hakiaura-orn-cross.is-c3 { bottom: 14%; left: 8%; color: color-mix(in srgb, var(--hakiaura-chart-c3, var(--hakiaura-accent)) 54%, var(--muted-foreground)); }
+.hakiaura-orn-cross.is-c4 { bottom: 10%; right: 7%; }
+
+.hakiaura-orbit-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 248px;
+  height: 248px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--hakiaura-gold) 24%, transparent);
+  animation: hakiauraOrbitSpin 46s linear infinite;
+}
+
+@keyframes hakiauraOrbitSpin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Floating Indexed Top Navigation Bar */
 .hakiaura-stats-header {
+  position: relative;
+  z-index: 5;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--hakiaura-space-3);
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  pointer-events: auto;
   flex-wrap: wrap;
 }
 
-.hakiaura-stats-tabs,
-.hakiaura-stats-ranges {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--hakiaura-space-1);
+.hakiaura-stats-index-rule {
+  width: 52px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hakiaura-gold) 50%, transparent));
 }
 
+.hakiaura-stats-index-rule.is-right {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hakiaura-gold) 50%, transparent), transparent);
+}
+
+.hakiaura-stats-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: color-mix(in srgb, var(--hakiaura-canvas) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--hakiaura-glass-float-shadow);
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-stats-nav-pill {
+  background: rgba(255, 252, 246, 0.88);
+}
+
+.hakiaura-stats-tabs,
+.hakiaura-stats-ranges,
 .hakiaura-stats-controls {
   display: inline-flex;
   align-items: center;
-  gap: var(--hakiaura-space-2);
+  gap: 3px;
+}
+
+.hakiaura-stats-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--hakiaura-border-subtle);
+  margin: 0 4px;
 }
 
 .hakiaura-stats-tab,
 .hakiaura-stats-range {
-  height: 28px;
-  padding: 0 var(--hakiaura-space-3);
+  height: 27px;
+  padding: 0 11px;
   border-radius: var(--hakiaura-radius-pill);
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 12.5px;
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 11.5px;
   font-weight: 500;
+  letter-spacing: 0.05em;
   line-height: 1;
   cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .hakiaura-stats-range {
-  height: 28px;
-  padding: 0 var(--hakiaura-space-2);
-  font-size: 12px;
+  padding: 0 9px;
+  font-size: 11px;
+}
+
+.hakiaura-stats-tab-idx {
+  opacity: 0.52;
+  font-size: 10px;
 }
 
 .hakiaura-stats-tab:hover,
@@ -426,14 +563,18 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
 .hakiaura-stats-range.is-active {
   color: var(--foreground);
   font-weight: 600;
-  background: var(--hakiaura-glass-control-bg);
-  border-color: var(--hakiaura-border-strong);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
+  background: color-mix(in srgb, var(--hakiaura-accent) 16%, var(--hakiaura-surface));
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 38%, transparent);
+}
+
+.hakiaura-stats-tab.is-active .hakiaura-stats-tab-idx {
+  color: var(--hakiaura-gold);
+  opacity: 1;
 }
 
 .hakiaura-stats-icon-btn {
-  width: 28px;
-  height: 28px;
+  width: 27px;
+  height: 27px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -443,11 +584,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
   background: transparent;
   color: var(--muted-foreground);
   cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    transform 160ms var(--hakiaura-ease-spring);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 180ms var(--hakiaura-ease-spring);
 }
 
 .hakiaura-stats-icon-btn svg {
@@ -462,16 +599,15 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
 }
 
 .hakiaura-stats-icon-btn.is-return {
-  color: var(--hakiaura-accent-bright);
-  background: rgba(var(--hakiaura-accent-rgb), 0.10);
-  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.24);
+  color: var(--hakiaura-gold);
+  background: rgba(var(--hakiaura-gold-rgb), 0.12);
+  border-color: rgba(var(--hakiaura-gold-rgb), 0.30);
 }
 
 .hakiaura-stats-icon-btn.is-return:hover {
-  color: var(--hakiaura-gold);
-  background: rgba(var(--hakiaura-gold-rgb), 0.14);
-  border-color: rgba(var(--hakiaura-gold-rgb), 0.34);
-  transform: rotate(24deg) scale(1.06);
+  background: rgba(var(--hakiaura-gold-rgb), 0.22);
+  border-color: rgba(var(--hakiaura-gold-rgb), 0.44);
+  transform: rotate(22deg) scale(1.06);
 }
 
 @keyframes hakiauraStatsSpin {
@@ -483,108 +619,272 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
   animation: hakiauraStatsSpin 0.85s linear infinite;
 }
 
+/* Main Orbital Body */
 .hakiaura-stats-body {
+  position: relative;
+  z-index: 2;
+  width: min(1020px, calc(100% - 16px));
+  max-height: calc(100% - 54px);
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-3);
-  min-height: 0;
-  overflow: visible;
-}
-
-.hakiaura-home-stats[data-constrained="1"] .hakiaura-stats-body {
+  align-items: center;
+  gap: 14px;
   overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 2px;
+  overflow-x: visible;
+  padding: 4px 2px;
 }
 
 .hakiaura-stats-empty {
-  padding: var(--hakiaura-space-8) var(--hakiaura-space-4);
+  padding: 28px 36px;
+  border-radius: 16px;
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: color-mix(in srgb, var(--hakiaura-canvas) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   text-align: center;
   font-size: 13px;
   color: var(--muted-foreground);
+  pointer-events: auto;
 }
 
-/* 2x3 KPI Grid */
-.hakiaura-stats-kpi-grid {
+.hakiaura-orbital-row {
+  width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--hakiaura-space-2);
+  grid-template-columns: minmax(244px, 1fr) minmax(212px, 268px) minmax(244px, 1fr);
+  align-items: center;
+  gap: 18px;
 }
 
-.hakiaura-stats-kpi {
+.hakiaura-orbital-col {
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-1);
+  gap: 12px;
   min-width: 0;
-  padding: var(--hakiaura-space-3);
-  border-radius: var(--hakiaura-radius-md);
-  border: 1px solid var(--hakiaura-border-subtle);
-  background: var(--hakiaura-glass-inner-bg);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
-  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.hakiaura-stats-kpi:hover {
-  border-color: var(--hakiaura-border-strong);
-  background: var(--hakiaura-glass-inner-hover-bg);
-}
-
-.hakiaura-stats-kpi-label {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--muted-foreground);
-  line-height: 1.25;
-}
-
-.hakiaura-stats-kpi-value {
+.hakiaura-orbital-core-slot {
+  height: 244px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--hakiaura-space-2);
+  justify-content: flex-end;
+  padding-bottom: 2px;
+  pointer-events: none;
+}
+
+.hakiaura-orbital-core-caption {
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--hakiaura-gold);
+  opacity: 0.76;
+  text-shadow: 0 0 12px rgba(var(--hakiaura-gold-rgb), 0.34);
+}
+
+/* ============================================================================
+   Dynamic Bayer Dither Card Primitive (.hakiaura-dcard)
+   ============================================================================ */
+.hakiaura-dcard {
+  --hakiaura-card-accent: var(--hakiaura-accent-bright);
+  --hakiaura-card-accent-rgb: var(--hakiaura-accent-bright-rgb);
+  --hakiaura-card-flare: #ebfff4;
+  --hakiaura-near: 0;
+  --hakiaura-pick: 0;
+  --hakiaura-glow: max(var(--hakiaura-near), var(--hakiaura-pick));
+  --hakiaura-side: 92%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: color-mix(in srgb, var(--hakiaura-canvas) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 48px rgba(2, 6, 3, 0.50);
+  padding: 15px 18px;
   min-width: 0;
-  font-size: 18px;
+  pointer-events: auto;
+  transition: --hakiaura-pick 280ms ease-out, transform 220ms var(--hakiaura-ease-smooth), background-color 200ms ease;
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-dcard {
+  background: rgba(255, 252, 246, 0.86);
+  box-shadow: 0 16px 38px rgba(76, 52, 29, 0.12);
+}
+
+.hakiaura-dcard[data-glow="tr"] { --hakiaura-side: 92%; }
+.hakiaura-dcard[data-glow="tl"] { --hakiaura-side: 8%; }
+.hakiaura-dcard[data-glow="tc"] { --hakiaura-side: 50%; }
+
+.hakiaura-dcard:hover {
+  --hakiaura-pick: 1;
+  background: color-mix(in srgb, var(--hakiaura-surface) 86%, transparent);
+  transform: translateY(-2px);
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-dcard:hover {
+  background: rgba(255, 253, 249, 0.96);
+}
+
+/* Masked 1px directional corner rim driven by --hakiaura-glow */
+.hakiaura-dcard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    115% 115% at var(--hakiaura-side) 0%,
+    var(--hakiaura-card-flare),
+    var(--hakiaura-card-accent) 44%,
+    transparent 78%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: calc(0.22 + 0.78 * var(--hakiaura-glow));
+}
+
+/* Live animated Bayer pixel-dust canvas inside each card */
+canvas.hakiaura-dcard-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  opacity: calc(0.38 + 0.62 * var(--hakiaura-glow));
+}
+
+.hakiaura-dcard > :not(canvas.hakiaura-dcard-dust) {
+  position: relative;
+  z-index: 1;
+}
+
+.hakiaura-dcard.is-align-r {
+  text-align: right;
+}
+
+.hakiaura-dcard-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.hakiaura-dcard.is-align-r .hakiaura-dcard-top {
+  flex-direction: row-reverse;
+}
+
+.hakiaura-dcard-kicker {
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--hakiaura-card-accent) calc(28% + var(--hakiaura-glow) * 68%), var(--muted-foreground));
+  line-height: 1.3;
+}
+
+.hakiaura-dcard-emblem {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--hakiaura-canvas) 76%, rgba(var(--hakiaura-card-accent-rgb), 0.14));
+  border: 1px solid rgba(var(--hakiaura-card-accent-rgb), calc(0.26 + 0.44 * var(--hakiaura-glow)));
+  color: var(--hakiaura-card-accent);
+  box-shadow: 0 0 calc(11px + var(--hakiaura-glow) * 22px) calc(var(--hakiaura-glow) * 1.4px) rgba(var(--hakiaura-card-accent-rgb), calc(0.18 + 0.34 * var(--hakiaura-glow)));
+  flex-shrink: 0;
+}
+
+.hakiaura-dcard-emblem svg {
+  width: 16px;
+  height: 16px;
+  opacity: calc(0.72 + 0.28 * var(--hakiaura-glow));
+}
+
+.hakiaura-dcard-val {
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
-}
-
-.hakiaura-stats-kpi-value-text {
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.hakiaura-stats-kpi[data-hakiaura-model-tone] .hakiaura-stats-kpi-value {
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--hakiaura-model-ink, var(--foreground));
+.hakiaura-dcard-val.is-accent {
+  color: var(--hakiaura-card-accent);
+  font-size: 20px;
 }
 
-.hakiaura-stats-kpi-sub {
+.hakiaura-dcard-sub {
+  margin-top: 5px;
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
   font-size: 11px;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
-  white-space: nowrap;
+  line-height: 1.3;
+  color: var(--secondary-foreground);
+  opacity: 0.86;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* 26-Week Activity Heatmap */
+/* Segmented Pixel Progress Bar */
+.hakiaura-px-bar {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(var(--hakiaura-tint-rgb), 0.09);
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.hakiaura-px-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0 4px, rgba(0, 0, 0, 0.28) 4px 6px),
+    linear-gradient(90deg, var(--quota-bar-start, rgba(var(--hakiaura-card-accent-rgb), 0.65)), var(--quota-bar-end, var(--hakiaura-card-accent)));
+  box-shadow: 0 0 calc(8px + var(--hakiaura-glow) * 10px) rgba(var(--hakiaura-card-accent-rgb), 0.42);
+  transition: width 340ms var(--hakiaura-ease-smooth);
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-px-bar-fill {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 4px, rgba(255, 255, 255, 0.42) 4px 6px),
+    linear-gradient(90deg, var(--quota-bar-start, rgba(var(--hakiaura-card-accent-rgb), 0.72)), var(--quota-bar-end, var(--hakiaura-card-accent)));
+}
+
+/* Heatmap Bottom Ribbon */
+.hakiaura-heat-ribbon {
+  width: min(820px, 100%);
+  padding: 12px 16px;
+}
+
 .hakiaura-stats-heatmap {
   display: grid;
   grid-template-rows: repeat(7, 1fr);
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: var(--hakiaura-space-1);
-  padding: 0;
+  gap: 3.5px;
 }
 
 .hakiaura-stats-heat-cell {
   aspect-ratio: 1;
-  border-radius: 3px;
+  border-radius: 2.5px;
   background: rgba(var(--hakiaura-tint-rgb), 0.07);
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
@@ -598,37 +898,37 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
 }
 
 .hakiaura-stats-heat-cell[data-level="2"] {
-  background: rgba(var(--hakiaura-accent-rgb), 0.50);
+  background: rgba(var(--hakiaura-accent-rgb), 0.52);
 }
 
 .hakiaura-stats-heat-cell[data-level="3"] {
-  background: rgba(var(--hakiaura-accent-bright-rgb), 0.74);
+  background: rgba(var(--hakiaura-accent-bright-rgb), 0.78);
 }
 
 .hakiaura-stats-heat-cell[data-level="4"] {
-  background: var(--hakiaura-accent-bright);
-  box-shadow: 0 0 6px rgba(var(--hakiaura-accent-bright-rgb), 0.36);
+  background: var(--hakiaura-gold);
+  box-shadow: 0 0 7px rgba(var(--hakiaura-gold-rgb), 0.48);
 }
 
 .hakiaura-stats-heat-cell:not(.is-legend):not([data-future="1"]):hover {
-  transform: scale(1.18);
+  transform: scale(1.24);
   box-shadow: 0 0 0 1.5px var(--hakiaura-border-strong);
   z-index: 2;
 }
 
 .hakiaura-stats-heat-cell.is-legend {
-  width: 9px;
-  height: 9px;
-  border-radius: 2.5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
 }
 
-/* Footer */
+/* Footer inside heatmap ribbon / model overflow */
 .hakiaura-stats-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--hakiaura-space-3);
-  padding-top: var(--hakiaura-space-1);
+  margin-top: 9px;
   font-size: 11.5px;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
@@ -647,8 +947,8 @@ button.hakiaura-stats-analogy {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  padding: var(--hakiaura-space-1) var(--hakiaura-space-2);
-  margin: calc(var(--hakiaura-space-1) * -1) calc(var(--hakiaura-space-2) * -1);
+  padding: 2px 6px;
+  margin: -2px -6px;
   border: 0;
   border-radius: var(--hakiaura-radius-xs);
   background: transparent;
@@ -669,10 +969,7 @@ button.hakiaura-stats-analogy:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition:
-    opacity 135ms ease,
-    transform 135ms var(--hakiaura-ease-smooth),
-    filter 135ms ease;
+  transition: opacity 135ms ease, transform 135ms var(--hakiaura-ease-smooth), filter 135ms ease;
 }
 
 button.hakiaura-stats-analogy.is-leaving .hakiaura-stats-analogy-text {
@@ -682,16 +979,8 @@ button.hakiaura-stats-analogy.is-leaving .hakiaura-stats-analogy-text {
 }
 
 @keyframes hakiauraAnalogyIn {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-    filter: blur(1.5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
-  }
+  from { opacity: 0; transform: translateY(5px); filter: blur(1.5px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 
 button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
@@ -707,8 +996,9 @@ button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
 .hakiaura-stats-legend {
   display: inline-flex;
   align-items: center;
-  gap: var(--hakiaura-space-1);
-  font-size: 10.5px;
+  gap: 4px;
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 10px;
 }
 
 .hakiaura-stats-backfill {
@@ -717,58 +1007,35 @@ button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
 }
 
 .hakiaura-stats-hover-readout {
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
   font-size: 11px;
   color: var(--foreground);
   font-weight: 500;
 }
 
-/* Models Tab */
-.hakiaura-stats-model-list,
-.hakiaura-stats-quota-list {
+/* Overflow extra models strip (when > 4 models exist) & subtle stage note */
+.hakiaura-stats-overflow-strip {
+  width: min(820px, 100%);
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-2);
+  gap: 6px;
 }
 
-.hakiaura-stats-quota-list.is-multi {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--hakiaura-space-2);
-}
-
-.hakiaura-stats-quota-models {
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--muted-foreground);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hakiaura-stats-model-item,
-.hakiaura-stats-quota-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hakiaura-space-2);
-  padding: var(--hakiaura-space-3);
-  border-radius: var(--hakiaura-radius-md);
-  border: 1px solid var(--hakiaura-border-subtle);
-  background: var(--hakiaura-glass-inner-bg);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
-}
-
-.hakiaura-stats-model-top {
+.hakiaura-stats-overflow-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--hakiaura-space-3);
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--secondary-foreground);
+  font-variant-numeric: tabular-nums;
 }
 
-.hakiaura-stats-model-name {
+.hakiaura-stats-overflow-name {
   display: inline-flex;
   align-items: center;
-  gap: var(--hakiaura-space-2);
-  font-size: 13px;
+  gap: 7px;
   font-weight: 600;
   color: var(--hakiaura-model-ink, var(--foreground));
 }
@@ -782,122 +1049,87 @@ button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
   box-shadow: 0 0 7px color-mix(in srgb, var(--hakiaura-model-dot, var(--hakiaura-accent-bright)) 55%, transparent);
 }
 
-.hakiaura-stats-model-vals {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.hakiaura-stats-model-tok {
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--foreground);
-}
-
-.hakiaura-stats-model-pct {
-  font-size: 11.5px;
-  color: var(--muted-foreground);
-}
-
-.hakiaura-stats-bar-track {
-  width: 100%;
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(var(--hakiaura-tint-rgb), 0.10);
-  overflow: hidden;
-}
-
-.hakiaura-stats-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 320ms var(--hakiaura-ease-smooth);
-}
-
-.hakiaura-stats-bar-fill.is-model {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--hakiaura-model-dot, var(--hakiaura-accent)) 78%, transparent),
-    var(--hakiaura-model-dot, var(--hakiaura-accent-bright))
-  );
-}
-
-.hakiaura-stats-model-sub {
+.hakiaura-stats-stage-note {
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
   font-size: 11px;
   color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
+  text-align: center;
+  opacity: 0.85;
+  pointer-events: none;
 }
 
-/* Model Quota Tab (brand-locked colors independent of theme accent) */
-.hakiaura-stats-quota-card[data-quota-pool="gemini"] {
-  --hakiaura-model-ink: var(--hakiaura-quota-gemini-ink);
-  --hakiaura-model-dot: var(--hakiaura-quota-gemini-dot);
-}
-
-.hakiaura-stats-quota-card[data-quota-pool="claude"] {
-  --hakiaura-model-ink: var(--hakiaura-quota-claude-ink);
-  --hakiaura-model-dot: var(--hakiaura-quota-claude-dot);
-}
-
-.hakiaura-stats-quota-head {
-  display: flex;
-  align-items: center;
-  gap: var(--hakiaura-space-2);
-}
-
-.hakiaura-stats-quota-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--hakiaura-hud-high-dot);
-}
-
-.hakiaura-stats-quota-dot[data-tone="mid"] { background: var(--hakiaura-hud-mid-dot); }
-.hakiaura-stats-quota-dot[data-tone="warn"] { background: var(--hakiaura-hud-warn-dot); }
-.hakiaura-stats-quota-dot[data-tone="low"] { background: var(--hakiaura-hud-low-dot); }
-
-.hakiaura-stats-quota-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--hakiaura-model-ink, var(--foreground));
-}
-
-.hakiaura-stats-quota-row {
+/* Quota multi-row inside a card when a pool has both 5h and weekly windows */
+.hakiaura-dcard-quota-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-1);
-  --quota-bar-start: var(--hakiaura-accent);
-  --quota-bar-end: var(--hakiaura-accent-bright);
+  gap: 9px;
+  margin-top: 8px;
 }
 
-.hakiaura-stats-quota-meta {
+.hakiaura-dcard-quota-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--hakiaura-space-2);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.hakiaura-stats-quota-win {
-  color: var(--muted-foreground);
-}
-
-.hakiaura-stats-quota-pct {
+  gap: 8px;
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 11px;
   color: var(--secondary-foreground);
-  font-weight: 500;
 }
 
-.hakiaura-stats-bar-fill.is-quota {
-  background: linear-gradient(90deg, var(--quota-bar-start), var(--quota-bar-end));
-  transition: width 320ms var(--hakiaura-ease-smooth), background 280ms ease;
+.hakiaura-dcard.is-align-r .hakiaura-dcard-quota-meta {
+  flex-direction: row-reverse;
 }
 
-@media (max-width: 640px) {
-  .hakiaura-stats-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Brand-locked quota card overrides */
+.hakiaura-dcard[data-quota-pool="gemini"] {
+  --hakiaura-card-accent: var(--hakiaura-quota-gemini-dot);
+}
+
+.hakiaura-dcard[data-quota-pool="claude"] {
+  --hakiaura-card-accent: var(--hakiaura-quota-claude-dot);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hakiaura-home-hero-main,
+  .hakiaura-home-hero-caret,
+  .hakiaura-orbit-ring {
+    animation: none !important;
   }
-  .hakiaura-stats-quota-list.is-multi {
+  .hakiaura-home-hero-main,
+  .hakiaura-home-star-hint,
+  .hakiaura-home-hero-egg-badge,
+  .hakiaura-home-stats,
+  .hakiaura-sat-layer,
+  .hakiaura-dcard {
+    transition: none !important;
+  }
+}
+
+/* Graceful narrow-window fallback (< 920px): hide central empty core slot & stack 2x2 */
+@media (max-width: 920px) {
+  .hakiaura-orbital-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .hakiaura-orbital-core-slot,
+  .hakiaura-orbit-ring,
+  .hakiaura-sat-layer {
+    display: none !important;
+  }
+  .hakiaura-dcard.is-align-r {
+    text-align: left;
+  }
+  .hakiaura-dcard.is-align-r .hakiaura-dcard-top,
+  .hakiaura-dcard.is-align-r .hakiaura-dcard-quota-meta {
+    flex-direction: row;
+  }
+}
+
+@media (max-width: 600px) {
+  .hakiaura-orbital-row {
     grid-template-columns: 1fr;
+  }
+  .hakiaura-stats-index-rule {
+    display: none;
   }
 }

@@ -1,17 +1,18 @@
 /*
  * Hakiaura Interactive Gemini Star & Hakimi Home Stage
- * - Layer z=0 (.hakiaura-home-star-canvas): theme-derived grain + reduced upper-window
- *   hollow-corona Gemini 4-point star anchored above the Hero quote (zero overlap),
- *   using a pre-baked 256x256 R16F SDF texture (with automatic polyline fallback).
+ * - Layer z=0 (.hakiaura-home-star-canvas): OKLab unified grain + 12px dot matrix +
+ *   4-point hollow-corona Gemini star (concavity=0.36) with pass.omp.sh organic rim-hugging
+ *   stipple spray + live 4-plume aim_spectrum corona when Orbital Stats stage is open.
  * - Layer z=1 (.hakiaura-home-hero-main & .hakiaura-home-hakimi-canvas):
- *   editorial typewriter quotes strictly below the star, plus blank-click breaching
- *   Hakimi / 5% SSR Chibi Shuangyao portraits alternating code-fill & halftone-dot modes.
- * - Layer z=2 (.hakiaura-home-particles-canvas): premultiplied dual-population
- *   dispersing particles (60% near-rim embers + 40% far-field cosmic dust) sweeping
- *   across the quote & portrait with ~10% active model/theme dual-tone sparks,
- *   GPU mouse star-wind, and composer typing/send energy pulses.
- * - Clicking the Gemini star body opens Hakiaura.homeStats (z=20, cleanly above z=2);
- *   clicking blank space outside the star triggers the Hakimi portrait breach.
+ *   editorial typewriter quotes with dual-rule eyebrow strictly below the star, plus
+ *   blank-click GPU WebGL2 Luminance-Ramp ASCII Hakimi portraits (4 unified catgirl poses +
+ *   6% SSR Chibi Starlight Hakimi) with stardust-condense reveal, 100% clean star curtain
+ *   handover (zero ghosting), subtle 10% original color tint, and interactive cursor scramble.
+ * - Layer z=2 (.hakiaura-home-particles-canvas): 7,200 premultiplied chaotic cosmic star-spray
+ *   particles with organic clumping, 2D curl eddy turbulence, crisp starlight pinpoints,
+ *   mouse star-wind, and composer typing/send energy pulses.
+ * - Exposes Hakiaura.homeStageBridge for 62-home-stats.js to glide the star into the Orbital
+ *   Stats core and feed live 4-satellite azimuth/color telemetry into the GPU corona.
  */
 (() => {
   const Hakiaura = globalThis.__hakiaura;
@@ -27,23 +28,25 @@
   const STAR_HOVER_ATTR = 'data-hakiaura-star-hover';
   const HERO_ATTR = 'data-hakiaura-hakimi-hero';
 
-  // Approved visual parameters
+  // Approved visual parameters (locked from home-redesign-lab preset)
   const CELL_SIZE = 2.0;
   const HOLLOW = 1.0;
-  const SPREAD = 5.0;
-  const CONCAVITY = 0.37;
+  const CONCAVITY = 0.36;
   const CURVE_SEGMENTS = 32;
-  const PARTICLE_COUNT = 4800;
+  const PARTICLE_COUNT = 7200;
+  const SPRAY_CHAOS = 1.35;
+  const SPRAY_CRISP = 1.0;
+  const SPRAY_SPREAD = 2.0;
+  const PLUME_STRENGTH = 0.4;
   const MAX_PIXELS = 2_200_000;
   const SDF_TEX_SIZE = 256;
   const SDF_DOMAIN = 1.04;
   const BASE_SEED = 20261223;
 
-  // Fallback geometry used only before the DOM star anchor is measured
-  const FALLBACK_STAR_Y = 0.24;
-  const FALLBACK_RADIUS_SCALE = 0.125;
+  const FALLBACK_STAR_Y = 0.28;
+  const FALLBACK_RADIUS_SCALE = 0.145;
 
-  // Keep slight headroom below 33.3ms so 60Hz displays hold steady ~30fps
+  // Slight headroom below 33.3ms so 60Hz displays hold steady ~30fps
   const ACTIVE_FRAME_MS = 30.5;
   const TYPE_PULSE_THROTTLE_MS = 65;
 
@@ -51,30 +54,20 @@
   const HERO_PRE_BLINK_MS = 380;
   const HERO_CLEAR_MS = 240;
 
-  const HAKIMI_CFG = {
-    maskW: 384,
-    maskH: 240,
+  // Approved GPU WebGL2 ASCII Condense Portrait config
+  const PORTRAIT_CFG = {
+    assetW: 480,
+    assetH: 320,
     durationMs: 4800,
-    frameRate: 24,
-    fontSize: 5.7,
-    activeOpacity: 0.46,
-    dotStep: 2,
-    phrases: [
-      '// gemini.hakimi() ✨',
-      'const twin = "II"',
-      'await agy.think()',
-      'hakimem.remember()',
-      'starlight.connect("moss")',
-      'const { skills } = ctx',
-      'MCP.connect("gemini")',
-      'castor.link(pollux)',
-      'type Mood = "cozy"',
-      'ctx.plugin(Hakimi)',
-      'const forest = "#131a14"',
-      'await agent.run()',
-      'useSession("hakimi")',
-      'fish.swim({ mood: "happy" })',
-    ],
+    curtainDelayMs: 110,
+    revealMs: 740,
+    exitMs: 720,
+    charset: ' .·:;-=+*#%@',
+    pitch: 5.0,
+    scale: 1.30,
+    contrast: 1.0,
+    alpha: 0.92,
+    colorMix: 0.10,
   };
 
   const HOME_QUOTE_CATEGORIES = [
@@ -101,7 +94,6 @@
     return pool[idx];
   };
 
-  // Cached prefers-reduced-motion watcher
   const reducedMql = typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null;
@@ -109,19 +101,18 @@
   const onReducedMotionChange = (ev) => {
     isMotionReduced = Boolean(ev.matches);
     mounted?.stage.onMotionPrefChange();
+    if (isMotionReduced) mounted?.hakimi.stop();
   };
   try { reducedMql?.addEventListener?.('change', onReducedMotionChange); } catch {}
 
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-  // Deterministic Murmur3-style 32-bit unsigned integer hash (identical to GLSL)
   const hashU32 = (n) => {
     let t = n >>> 0;
     t = Math.imul(t ^ (t >>> 16), 0x7feb352d);
     t = Math.imul(t ^ (t >>> 15), 0x846ca68b);
     return (t ^ (t >>> 16)) >>> 0;
   };
-
   const hashF = (n) => (hashU32(n) >>> 8) / 16777216;
 
   const parseCssColor01 = (str, fallback) => {
@@ -153,10 +144,10 @@
     return fallback;
   };
 
-  const mixRgb01 = (a, b, t) => [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t,
+  const mixRgb01 = (a, b, f) => [
+    a[0] + (b[0] - a[0]) * f,
+    a[1] + (b[1] - a[1]) * f,
+    a[2] + (b[2] - a[2]) * f,
   ];
 
   // First-quadrant cubic Bezier for Gemini 4-point star (normalized radius = 1)
@@ -166,15 +157,15 @@
     const c = concavity;
 
     for (let i = 0; i <= segments; i += 1) {
-      const t = i / segments;
-      const u = 1 - t;
+      const f = i / segments;
+      const u = 1 - f;
       const uu = u * u;
-      const tt = t * t;
-      coords[i * 2] = 3 * u * tt * c + tt * t;
-      coords[i * 2 + 1] = uu * u + 3 * uu * t * c;
+      const tt = f * f;
+      coords[i * 2] = 3 * u * tt * c + tt * f;
+      coords[i * 2 + 1] = uu * u + 3 * uu * f * c;
 
-      const dx = 3 * c * (2 * t - 3 * tt) + 3 * tt;
-      const dy = -3 * uu + 3 * c * (uu - 2 * u * t);
+      const dx = 3 * c * (2 * f - 3 * tt) + 3 * tt;
+      const dy = -3 * uu + 3 * c * (uu - 2 * u * f);
       const nx = -dy;
       const ny = dx;
       const len = Math.hypot(nx, ny) || 1;
@@ -258,52 +249,59 @@
     const salt = BASE_SEED ^ 0x4f1bbcdc;
 
     for (let i = 0; i < PARTICLE_COUNT; i += 1) {
-      const r1 = hashF((i * 7 + 1) ^ salt);
-      const r2 = hashF((i * 7 + 2) ^ salt);
-      const r3 = hashF((i * 7 + 3) ^ salt);
-      const r4 = hashF((i * 7 + 4) ^ salt);
-      const r5 = hashF((i * 7 + 5) ^ salt);
-      const r6 = hashF((i * 7 + 6) ^ salt);
+      const r1 = hashF((i * 11 + 1) ^ salt);
+      const r2 = hashF((i * 11 + 2) ^ salt);
+      const r3 = hashF((i * 11 + 3) ^ salt);
+      const r4 = hashF((i * 11 + 4) ^ salt);
+      const r5 = hashF((i * 11 + 5) ^ salt);
+      const r6 = hashF((i * 11 + 6) ^ salt);
+      const r7 = hashF((i * 11 + 7) ^ salt);
+      const r8 = hashF((i * 11 + 8) ^ salt);
 
-      const isFarDust = (i % 5) >= 3; // 60% near-rim embers + 40% far-field cosmic dust
+      const isFarDust = (i % 5) >= 2; // 60% chaotic cosmic spray + 40% dense rim embers
 
-      const segF = r1 * STAR_CURVE.segments;
+      // Organic non-uniform clumping along curve (breaks uniform fence spacing)
+      const clumpWarp = r1 + 0.08 * Math.sin(r1 * 18.85 + r7 * 6.28) + 0.04 * Math.cos(r1 * 37.7);
+      const uCurve = Math.max(0, Math.min(0.9999, clumpWarp));
+      const segF = uCurve * STAR_CURVE.segments;
       const segI = Math.min(STAR_CURVE.segments - 1, segF | 0);
       const frac = segF - segI;
 
+      const birthOff = (r7 - 0.35) * 0.05;
       const bx = STAR_CURVE.coords[segI * 2] * (1 - frac) + STAR_CURVE.coords[(segI + 1) * 2] * frac;
       const by = STAR_CURVE.coords[segI * 2 + 1] * (1 - frac) + STAR_CURVE.coords[(segI + 1) * 2 + 1] * frac;
-
       let nx = STAR_CURVE.normals[segI * 2] * (1 - frac) + STAR_CURVE.normals[(segI + 1) * 2] * frac;
       let ny = STAR_CURVE.normals[segI * 2 + 1] * (1 - frac) + STAR_CURVE.normals[(segI + 1) * 2 + 1] * frac;
       const nLen = Math.hypot(nx, ny) || 1;
       nx /= nLen;
       ny /= nLen;
 
-      const scatterSpan = isFarDust ? 1.45 : 0.95;
-      const scatter = (r2 - 0.5) * scatterSpan;
+      // Wide chaotic angular scatter for organic cosmic spray
+      const scatterSpan = isFarDust ? 2.45 : 1.55;
+      const scatter = (r2 - 0.5) * scatterSpan + (r8 - 0.5) * 0.65;
       const cosA = Math.cos(scatter);
       const sinA = Math.sin(scatter);
       const dx = nx * cosA - ny * sinA;
       const dy = nx * sinA + ny * cosA;
 
-      const signX = (i & 1) ? 1 : -1;
-      const signY = (i & 2) ? 1 : -1;
+      const signX = hashF((i * 13 + 3) ^ salt) > 0.5 ? 1 : -1;
+      const signY = hashF((i * 13 + 9) ^ salt) > 0.5 ? 1 : -1;
 
-      const expSample = -Math.log(Math.max(0.015, 1 - r3 * 0.985));
+      const expSample = -Math.log(Math.max(0.012, 1 - r3 * 0.988));
+      const rimCluster = Math.pow(r3, 2.35);
       const maxDist = isFarDust
-        ? (0.45 + expSample * 0.98)
-        : (0.14 + expSample * 0.42);
+        ? (0.18 + Math.pow(r8, 1.5) * 0.65 + expSample * 1.15)
+        : (0.04 + rimCluster * 0.38 + expSample * 0.24);
       const speed = isFarDust
-        ? (0.032 + r4 * 0.056)
-        : (0.072 + r4 * 0.125);
+        ? (0.018 + Math.pow(r4, 1.4) * 0.068)
+        : (0.042 + Math.pow(r4, 1.2) * 0.12);
 
       const styleVal = Math.max(0.001, r6);
       const encodedW = isFarDust ? -styleVal : styleVal;
 
       const base = i * stride;
-      arr[base] = signX * bx;
-      arr[base + 1] = signY * by;
+      arr[base] = signX * (bx + nx * birthOff);
+      arr[base + 1] = signY * (by + ny * birthOff);
       arr[base + 2] = signX * dx;
       arr[base + 3] = signY * dy;
       arr[base + 4] = r5;
@@ -319,7 +317,7 @@
   // ============================================================
   // Shaders
   // ============================================================
-  const BG_VS = `#version 300 es
+  const FULL_VS = `#version 300 es
   void main() {
     vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
     gl_Position = vec4(p, 0.0, 1.0);
@@ -362,6 +360,12 @@
   uniform int uUseSdfTex;
   uniform sampler2D uSdfTex;
   uniform vec2 uCurve[${CURVE_SEGMENTS + 1}];
+
+  // Dynamic 4-plume aim_spectrum corona (active when Orbital Stats stage is open)
+  uniform float uPlumeAmt;
+  uniform vec4 uPlumeAngles;
+  uniform vec4 uPlumeBoosts;
+  uniform vec3 uPlumeCols[4];
 
   out vec4 outColor;
 
@@ -407,6 +411,12 @@
 
     float dist = sqrt(minSq);
     return inside ? -dist : dist;
+  }
+
+  float sampleStarSdf(vec2 r) {
+    return (uUseSdfTex == 1)
+      ? texture(uSdfTex, r / ${SDF_DOMAIN.toFixed(2)}).r
+      : starSDFPolyline(r);
   }
 
   void main() {
@@ -462,7 +472,7 @@
       }
     }
 
-    // 12px theme-matched fine dot matrix with subtle cursor glow & pulse ripple (bg fill stays untouched)
+    // 12px theme-matched fine dot matrix with subtle cursor glow & pulse ripple
     if (uDotGridOn > 0.5) {
       float pitch = max(4.0, 12.0 * uDotScale);
       vec2 dotLocal = mod(frag, pitch) - 0.5 * pitch;
@@ -487,17 +497,109 @@
       }
     }
 
-    vec3 col = clamp(bg, 0.0, 1.0);
-
     vec2 cell = floor(frag / uCellSize);
     vec2 cellCenter = (cell + 0.5) * uCellSize;
-    vec2 rel = abs(cellCenter - center) / uStarRadius;
 
-    if (rel.x <= 1.01 && rel.y <= 1.01) {
-      float sd = (uUseSdfTex == 1)
-        ? texture(uSdfTex, rel / ${SDF_DOMAIN.toFixed(2)}).r
-        : starSDFPolyline(rel);
+    // Dynamic 4-Plume Aimed Dithered Spectrum Corona (when Orbital Stats is open)
+    if (uPlumeAmt > 0.008 && uPortraitDim < 0.9) {
+      vec2 dc = cellCenter - center;
+      float distPx = length(dc);
+      float outerR = uStarRadius * 0.72;
+      float dOut = max(0.0, distPx - outerR);
+      if (distPx < uStarRadius * 4.4) {
+        float ang = atan(dc.y, dc.x);
+        float innerRim = exp(-dOut / max(10.0, uStarRadius * 0.18)) * (0.86 + 0.14 * sin(ang * 5.0 - uTime * 2.1));
+        float midBand = exp(-dOut / max(48.0, uStarRadius * 1.05)) * min(1.0, dOut / 12.0) * 0.82;
+        float outerHalo = exp(-dOut / max(150.0, uStarRadius * 2.75)) * min(1.0, dOut / 28.0) * 0.52;
 
+        vec3 plumeCol = vec3(0.0);
+        float totalW = 0.0;
+        float maxDir = 0.0;
+        float angles[4] = float[4](uPlumeAngles.x, uPlumeAngles.y, uPlumeAngles.z, uPlumeAngles.w);
+        float boosts[4] = float[4](uPlumeBoosts.x, uPlumeBoosts.y, uPlumeBoosts.z, uPlumeBoosts.w);
+        for (int i = 0; i < 4; i++) {
+          float ca = 0.5 + 0.5 * cos(ang - angles[i]);
+          float w = pow(ca, 3.2) * (0.68 + 0.55 * boosts[i]);
+          plumeCol += uPlumeCols[i] * w;
+          totalW += w;
+          maxDir = max(maxDir, w);
+        }
+        plumeCol = totalW > 0.001 ? (plumeCol / totalW) : uColAccent;
+
+        vec2 radialDir = distPx > 1.0 ? (dc / distPx) : vec2(1.0, 0.0);
+        vec2 driftCell = floor((cellCenter - radialDir * (uTime * 11.0)) / uCellSize);
+        uvec2 dcId = uvec2(ivec2(driftCell) + 4096);
+        uvec2 sId = uvec2(cell);
+        float hStatic = hash2D(sId, uSeed ^ 0x5bd1e995u);
+        float hDrift = hash2D(dcId, uSeed ^ 0x27d4eb2du);
+        float twinkle = 0.5 + 0.5 * sin(uTime * (2.2 + hStatic * 4.5) + hStatic * 31.415);
+
+        float prob = (innerRim * 0.85 + midBand * (0.45 + 0.55 * maxDir) + outerHalo * maxDir) * uPlumeAmt * (1.0 - uPortraitDim);
+        float thresh = mix(hStatic, hDrift, smoothstep(0.0, uStarRadius * 1.4, dOut));
+        float hit = smoothstep(thresh - 0.08, thresh + 0.05, prob * (0.76 + 0.36 * twinkle));
+
+        float ambient = (innerRim * 0.22 + midBand * 0.14 * maxDir) * uPlumeAmt * (1.0 - uPortraitDim);
+        float pixelStr = hit * (0.34 + 0.66 * clamp(prob, 0.0, 1.0)) * (0.72 + 0.28 * twinkle);
+        if (uIsLight > 0.5) {
+          bg = mix(bg, plumeCol, clamp(ambient * 0.32 + pixelStr * 0.58, 0.0, 0.72));
+        } else {
+          bg += plumeCol * (ambient * 0.42 + pixelStr * 0.86);
+        }
+      }
+    }
+
+    vec3 col = clamp(bg, 0.0, 1.0);
+    vec2 rel = abs(cellCenter - center) / max(1.0, uStarRadius);
+
+    // Organic rim-hugging crisp stipple spray outside the 4-point star (pass.omp.sh arc style)
+    if (uPortraitDim < 0.995 && rel.x <= 1.95 && rel.y <= 1.95) {
+      vec2 clampedRel = min(rel, vec2(1.02));
+      float sdBase = sampleStarSdf(clampedRel);
+      float extraOut = length(max(rel - vec2(1.02), vec2(0.0)));
+      float sdOut = sdBase + extraOut;
+      if (sdOut > 0.0 && sdOut < 1.15) {
+        vec2 dcS = frag - center;
+        float angS = atan(dcS.y, dcS.x);
+        float clump = 0.52
+          + 0.26 * sin(angS * 5.0 + 1.1)
+          + 0.16 * cos(angS * 11.0 - 0.7)
+          + 0.12 * sin(angS * 19.0 + sdOut * 6.0);
+        vec2 rDir = length(dcS) > 1.0 ? (dcS / length(dcS)) : vec2(1.0, 0.0);
+        vec2 tDir = vec2(-rDir.y, rDir.x);
+        float swirlOff = sin(sdOut * 9.0 + angS * 4.0 + uTime * 0.7) * 6.0;
+        vec2 advPx = frag - rDir * (uTime * 14.0) + tDir * swirlOff;
+
+        uvec2 p1 = uvec2(ivec2(floor(advPx)) + 8192);
+        uvec2 p2 = uvec2(ivec2(floor(advPx * 0.5)) + 4096);
+        float h1p = hash2D(p1, uSeed ^ 0x6a09e667u);
+        float h2p = hash2D(p2, uSeed ^ 0xbb67ae85u);
+        float hTw = hash2D(p1, uSeed ^ 0x3c6ef372u);
+
+        float nearSpray = exp(-sdOut / 0.068) * 0.56;
+        float midSpray = exp(-sdOut / 0.26) * 0.16 * clump;
+        float farSpray = exp(-sdOut / 0.72) * 0.048 * clump;
+        float sprayProb = (nearSpray + midSpray + farSpray) * (1.0 - uPortraitDim);
+
+        float tw = pow(0.5 + 0.5 * sin(uTime * (2.6 + hTw * 5.8) + hTw * 43.0), 1.8);
+        bool hit1 = h1p < sprayProb * (0.68 + 0.48 * tw);
+        bool hit2 = (sdOut < 0.32) && (h2p < nearSpray * 0.42 * clump * (0.7 + 0.4 * tw));
+        if (hit1 || hit2) {
+          float whiteMix = clamp((0.55 + 0.45 * hTw) * ${SPRAY_CRISP.toFixed(2)}, 0.0, 1.0);
+          vec3 speckCol = uIsLight > 0.5
+            ? mix(uColMid, uColRim, whiteMix)
+            : mix(uColBright, vec3(0.98, 0.99, 1.0), whiteMix);
+          if (hTw > 0.90) speckCol = mix(speckCol, uColAccent, 0.65);
+          float br = (hit2 ? 0.92 : 0.78) * (0.52 + 0.48 * tw) * (1.0 - uPortraitDim) * smoothstep(1.12, 0.02, sdOut);
+          col = uIsLight > 0.5
+            ? mix(col, speckCol, clamp(br * 0.72, 0.0, 0.85))
+            : clamp(mix(col, speckCol, clamp(br * (0.42 + 0.52 * ${SPRAY_CRISP.toFixed(2)}), 0.0, 0.96)), 0.0, 1.0);
+        }
+      }
+    }
+
+    // Star body (completely hidden when uPortraitDim >= 0.995 so zero ghosting behind portrait)
+    if (uPortraitDim < 0.995 && rel.x <= 1.01 && rel.y <= 1.01) {
+      float sd = sampleStarSdf(rel);
       if (sd <= 0.0) {
         float dIn = -sd;
         float depthNorm = clamp(dIn / ${CONCAVITY.toFixed(2)}, 0.0, 1.0);
@@ -573,7 +675,6 @@
           starColor = mix(starColor, emberCol, ember * 0.80 * (1.0 - coreMask * 0.35 * uHollow));
         }
 
-        // Completely fade the star into the clean grain canvas while Hakimi portrait is active
         starColor = mix(starColor, bg, uPortraitDim);
         col = clamp(starColor, 0.0, 1.0);
       }
@@ -595,8 +696,8 @@
   uniform float uCellSize;
   uniform float uStarRadius;
   uniform float uSpreadRadius;
-  uniform float uSpread;
   uniform float uPortraitDim;
+  uniform float uIsLight;
   uniform vec2 uMouse;
   uniform vec2 uMouseVel;
   uniform float uMouseActive;
@@ -615,22 +716,25 @@
   void main() {
     bool isFarDust = aParams.w < 0.0;
     float style = abs(aParams.w);
-
     float life = fract(aParams.x + uTime * aParams.y);
 
-    float effSpread = isFarDust ? uSpread : mix(1.0, uSpread, 0.30);
+    float effSpread = (isFarDust ? 4.4 : 2.1) * ${SPRAY_SPREAD.toFixed(2)};
     float reachBasis = isFarDust ? uSpreadRadius : uStarRadius;
     float pulseKick = exp(-uPulseAge * 3.2) * uPulseAmp * (isFarDust ? 18.0 : 10.0) * smoothstep(0.0, 0.35, life);
-    float travel = pow(life, isFarDust ? 0.78 : 0.88) * aParams.z * effSpread * reachBasis + pulseKick;
-
+    float travel = pow(life, isFarDust ? 0.72 : 0.85) * aParams.z * effSpread * reachBasis + pulseKick;
     vec2 perp = vec2(-aDir.y, aDir.x);
-    float swayAmp = isFarDust ? (10.0 * life) : (4.0 * life);
-    float sway = sin(life * (isFarDust ? 4.2 : 5.6) + aParams.x * 31.4159) * swayAmp;
 
-    vec2 posPx = uCenter
-      + aOrigin * uStarRadius
-      + aDir * (uCellSize * 0.75 + travel)
-      + perp * sway;
+    // Chaotic curl-like 2D turbulent drift (organic shattered starlight instead of neat radial rays)
+    float ph1 = aParams.x * 62.8318 + style * 17.3;
+    float ph2 = aParams.z * 23.7 + aParams.y * 91.0;
+    float eddyAmp = (isFarDust ? 38.0 : 15.0) * ${SPRAY_CHAOS.toFixed(2)} * pow(life, 0.85);
+    vec2 basePos = uCenter + aOrigin * uStarRadius + aDir * (uCellSize * 0.65 + travel);
+    vec2 curl = vec2(
+      sin(basePos.y * 0.017 + uTime * 0.65 + ph1) + 0.55 * cos(basePos.x * 0.029 - uTime * 0.42 + ph2),
+      cos(basePos.x * 0.017 - uTime * 0.58 + ph2) + 0.55 * sin(basePos.y * 0.029 + uTime * 0.48 + ph1)
+    );
+    float tanJitter = sin(life * (3.2 + style * 5.0) + ph1) * (isFarDust ? 22.0 : 9.0) * ${SPRAY_CHAOS.toFixed(2)} * life;
+    vec2 posPx = basePos + curl * eddyAmp + perp * tanJitter;
 
     vec2 toP = posPx - uMouse;
     float mDist = length(toP);
@@ -643,9 +747,7 @@
       posPx += away * push + uMouseVel * (windMask * 0.42) + swirl * (windMask * 6.0);
     }
 
-    float pSize = isFarDust
-      ? ((style > 0.78 && life < 0.55) ? max(1.0, uCellSize) : max(1.0, uCellSize * 0.5))
-      : ((style > 0.56 && life < 0.72) ? max(1.0, uCellSize) : max(1.0, uCellSize * 0.5));
+    float pSize = (style > 0.80 && life < 0.62) ? max(1.0, uCellSize) : 1.0;
     vec2 snapped = (floor(posPx / pSize) + 0.5) * pSize;
 
     vec2 ndc = (snapped / uResolution) * 2.0 - 1.0;
@@ -653,15 +755,20 @@
     gl_PointSize = pSize;
 
     float birthIn = smoothstep(0.0, isFarDust ? 0.04 : 0.025, life);
-    float dimOut = pow(1.0 - life, isFarDust ? 1.48 : 2.35);
-    float microFlutter = 0.85 + 0.15 * sin(uTime * (4.0 + aParams.y * 14.0) + aParams.x * 57.0);
+    float dimOut = pow(1.0 - life, isFarDust ? 1.38 : 2.15);
+    float twinkle = 0.48 + 0.52 * pow(0.5 + 0.5 * sin(uTime * (3.6 + aParams.y * 24.0) + aParams.x * 79.0), 2.4);
     float windSpark = 1.0 + windMask * 0.35 + exp(-uPulseAge * 3.5) * uPulseAmp * 0.30;
 
-    vAlpha = clamp(birthIn * dimOut * microFlutter * windSpark * (isFarDust ? 0.86 : 1.0), 0.0, 1.0) * (1.0 - uPortraitDim);
+    vAlpha = clamp(birthIn * dimOut * twinkle * windSpark * (isFarDust ? 0.92 : 1.0), 0.0, 1.0) * (1.0 - uPortraitDim);
 
     vec3 birthCol = mix(uPtBirthA, uPtBirthB, style);
     vec3 c = mix(birthCol, uPtMid, smoothstep(0.0, 0.45, life));
     vec3 baseCol = mix(c, uPtTail, smoothstep(0.45, 0.95, life));
+
+    if (style < 0.52) {
+      vec3 crispStar = uIsLight > 0.5 ? uPtBirthA : mix(vec3(0.94, 0.97, 1.0), uPtBirthA, style * 1.4);
+      baseCol = mix(baseCol, crispStar, clamp(${SPRAY_CRISP.toFixed(2)} * 0.88, 0.0, 1.0));
+    }
 
     if (style > 0.88) {
       vec3 acc = (fract(aParams.x * 17.3) > 0.5) ? uColAccent : uColAccentAlt;
@@ -682,6 +789,115 @@
   void main() {
     if (vAlpha <= 0.004) discard;
     outColor = vec4(vColor * vAlpha, vAlpha);
+  }`;
+
+  // GPU WebGL2 True Luminance-Ramp ASCII Condense Portrait Shader
+  const PORTRAIT_FS = `#version 300 es
+  precision highp float;
+
+  uniform vec2 uRes;
+  uniform vec4 uRect;
+  uniform float uDpr;
+  uniform float uTime;
+  uniform float uReveal;
+  uniform float uExit;
+  uniform float uPitch;
+  uniform float uContrast;
+  uniform float uAlpha;
+  uniform float uColorMix;
+  uniform float uIsEgg;
+  uniform float uIsLight;
+  uniform vec2 uMouseCss;
+  uniform float uMouseActive;
+  uniform vec3 uColDeep;
+  uniform vec3 uColMid;
+  uniform vec3 uColHi;
+  uniform vec3 uColGold;
+  uniform vec3 uColGoldHi;
+  uniform sampler2D uPortraitTex;
+  uniform sampler2D uAtlasTex;
+  uniform float uAtlasCount;
+
+  out vec4 outColor;
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  vec4 samplePortrait(vec2 uv) {
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+    vec4 tex = texture(uPortraitTex, uv);
+    if (tex.a <= 0.015) return vec4(0.0);
+    float rawLum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+    float silLum = mix(0.22, 1.0, rawLum) * tex.a;
+    float edgeX = smoothstep(0.0, 0.03, uv.x) * smoothstep(1.0, 0.97, uv.x);
+    float edgeY = smoothstep(0.0, 0.025, uv.y) * smoothstep(1.0, 0.975, uv.y);
+    float lum = pow(clamp(silLum * edgeX * edgeY, 0.0, 1.0), 1.0 / max(0.3, uContrast));
+    return vec4(tex.rgb, lum);
+  }
+
+  vec3 shadeColor(vec3 origRgb, float lum, float spark, float spotlight) {
+    vec3 themeCol;
+    if (uIsEgg > 0.5) {
+      themeCol = mix(uColMid, uColGold, smoothstep(0.18, 0.62, lum));
+      themeCol = mix(themeCol, uColGoldHi, smoothstep(0.62, 0.95, lum));
+    } else {
+      themeCol = mix(uColDeep, uColMid, smoothstep(0.08, 0.52, lum));
+      themeCol = mix(themeCol, uColHi, smoothstep(0.52, 0.88, lum));
+      themeCol = mix(themeCol, uColGold, smoothstep(0.76, 0.98, lum) * 0.55 + spark * 0.35);
+    }
+    vec3 vividOrig = uIsLight > 0.5 ? mix(origRgb, origRgb * 0.72, 0.35) : clamp(origRgb * 1.12, 0.0, 1.0);
+    vec3 col = mix(themeCol, vividOrig, uColorMix);
+    if (spotlight > 0.01) {
+      col = mix(col, uIsEgg > 0.5 ? uColGoldHi : uColGold, spotlight * 0.42);
+    }
+    return col;
+  }
+
+  void main() {
+    if (uReveal <= 0.002 || uExit >= 0.998) discard;
+
+    vec2 css = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
+    vec2 rel = css - uRect.xy;
+    if (rel.x < -12.0 || rel.y < -12.0 || rel.x > uRect.z + 12.0 || rel.y > uRect.w + 12.0) discard;
+
+    // Stardust condense scale & randomized cell materialize/dissolve
+    float s = mix(1.14, 1.0, uReveal) * mix(1.0, 0.92, uExit);
+    float cellH = max(5.2, uPitch * 1.6);
+    float cellW = cellH * 0.62;
+    vec2 cellId = floor(rel / vec2(cellW, cellH));
+    vec2 cellLocal = fract(rel / vec2(cellW, cellH));
+
+    float n = hash12(cellId);
+    float inWave = smoothstep(n * 0.65, n * 0.65 + 0.35, uReveal);
+    float outWave = 1.0 - smoothstep(n * 0.65, n * 0.65 + 0.35, uExit);
+    float waveFront = inWave * outWave;
+    if (waveFront <= 0.004) discard;
+
+    vec2 rawUv = ((cellId + 0.5) * vec2(cellW, cellH)) / uRect.zw;
+    vec2 uv = (rawUv - 0.5) * s + 0.5;
+    vec4 sp = samplePortrait(uv);
+    float breath = 0.95 + 0.05 * sin(uTime * 1.9 - uv.y * 4.2 + uv.x * 2.0);
+    float lum = sp.a * breath;
+    if (lum <= 0.035) discard;
+
+    float spotlight = exp(-length(css - uMouseCss) / 115.0) * uMouseActive;
+    float edgeSpark = (1.0 - inWave) * inWave * 4.0;
+    float scrambleAmt = clamp(edgeSpark * 0.95 + spotlight * 0.52, 0.0, 1.0);
+    float glyphNorm = scrambleAmt > 0.18
+      ? mix(lum, hash12(cellId + floor(uTime * 16.0)), scrambleAmt * 0.65)
+      : lum;
+    float idx = clamp(floor(glyphNorm * (uAtlasCount - 0.01)), 0.0, uAtlasCount - 1.0);
+    float glyphCov = texture(uAtlasTex, vec2((idx + cellLocal.x) / uAtlasCount, cellLocal.y)).a;
+    if (glyphCov <= 0.02) discard;
+
+    float spark = smoothstep(0.88, 0.99, n);
+    vec3 outCol = mix(shadeColor(sp.rgb, lum, spark, spotlight), uColGoldHi, clamp(edgeSpark * 0.72, 0.0, 1.0));
+    float outAlpha = glyphCov * (0.36 + 0.64 * lum) * waveFront * uAlpha;
+    if (outAlpha <= 0.004) discard;
+    outColor = vec4(outCol * outAlpha, outAlpha);
   }`;
 
   const compileShader = (ctx, type, src) => {
@@ -720,10 +936,10 @@
   };
 
   // ============================================================
-  // Blank-Click Breaching Hakimi Portrait Layer (Code-Fill + Halftone + 5% SSR)
+  // Blank-Click GPU WebGL2 ASCII Condense Hakimi Portrait Layer
   // ============================================================
   const createHakimiAssetStore = () => {
-    const registry = globalThis.__hakiauraHomeHakimiAssets || { regular: [], easterEggs: [], easterEggChance: 0.05 };
+    const registry = globalThis.__hakiauraHomeHakimiAssets || { regular: [], easterEggs: [], easterEggChance: 0.06 };
     const regular = Array.isArray(registry.regular) ? registry.regular : [];
     const easterEggs = Array.isArray(registry.easterEggs) ? registry.easterEggs : [];
     const allEntries = [...regular, ...easterEggs];
@@ -732,10 +948,6 @@
     const inflight = new Map();
     let lastRegularId = '';
     let disposed = false;
-
-    const firstMeta = allEntries[0] || {};
-    const W = firstMeta.width || HAKIMI_CFG.maskW;
-    const H = firstMeta.height || HAKIMI_CFG.maskH;
 
     const ensureEntry = (idOrMeta) => {
       const meta = typeof idOrMeta === 'string' ? byId.get(idOrMeta) : idOrMeta;
@@ -746,59 +958,19 @@
       const p = new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          try {
-            if (disposed) {
-              resolve(null);
-              return;
-            }
-            const ew = meta.width || W;
-            const eh = meta.height || H;
-            const baseCanvas = document.createElement('canvas');
-            baseCanvas.width = ew;
-            baseCanvas.height = eh;
-            const baseCtx = baseCanvas.getContext('2d', { willReadFrequently: true });
-
-            const hiCanvas = document.createElement('canvas');
-            hiCanvas.width = ew;
-            hiCanvas.height = eh;
-            const hiCtx = hiCanvas.getContext('2d');
-
-            if (!baseCtx || !hiCtx) {
-              resolve(null);
-              return;
-            }
-
-            baseCtx.clearRect(0, 0, ew, eh);
-            baseCtx.drawImage(img, 0, 0, ew, eh);
-            const imgData = baseCtx.getImageData(0, 0, ew, eh);
-            const basePixels = imgData.data;
-
-            const hiThresh = meta.goldenBoost ? 0.54 : 0.58;
-            const hiSpan = 1 - hiThresh;
-            const hiData = hiCtx.createImageData(ew, eh);
-            const hd = hiData.data;
-            for (let i = 0; i < basePixels.length; i += 4) {
-              const a = basePixels[i + 3] / 255;
-              if (a > hiThresh) {
-                const hiA = Math.round(((a - hiThresh) / hiSpan) * 255);
-                hd[i] = 255;
-                hd[i + 1] = 255;
-                hd[i + 2] = 255;
-                hd[i + 3] = hiA;
-              }
-            }
-            hiCtx.putImageData(hiData, 0, 0);
-
-            const decoded = { width: ew, height: eh, baseCanvas, hiCanvas, basePixels, meta };
-            cache.set(meta.id, decoded);
-            resolve(decoded);
-          } catch (err) {
-            console.warn(`[hakiaura] Hakimi asset "${meta.id}" decode failed:`, err);
+          inflight.delete(meta.id);
+          if (disposed) {
             resolve(null);
-          } finally {
-            inflight.delete(meta.id);
-            img.removeAttribute('src');
+            return;
           }
+          const decoded = {
+            width: meta.width || PORTRAIT_CFG.assetW,
+            height: meta.height || PORTRAIT_CFG.assetH,
+            img,
+            meta,
+          };
+          cache.set(meta.id, decoded);
+          resolve(decoded);
         };
         img.onerror = () => {
           inflight.delete(meta.id);
@@ -813,7 +985,7 @@
 
     const pickMeta = (forceId) => {
       if (forceId && byId.has(forceId)) return byId.get(forceId);
-      const eggChance = Number.isFinite(registry.easterEggChance) ? registry.easterEggChance : 0.05;
+      const eggChance = Number.isFinite(registry.easterEggChance) ? registry.easterEggChance : 0.06;
       if (easterEggs.length > 0 && Math.random() < eggChance) {
         return easterEggs[Math.floor(Math.random() * easterEggs.length)];
       }
@@ -824,258 +996,179 @@
       return chosen;
     };
 
-    const dispose = () => {
-      disposed = true;
-      for (const item of cache.values()) {
-        item.basePixels = null;
-        item.baseCanvas.width = 0;
-        item.baseCanvas.height = 0;
-        item.hiCanvas.width = 0;
-        item.hiCanvas.height = 0;
-      }
-      cache.clear();
-      inflight.clear();
-    };
-
     return {
-      width: W,
-      height: H,
       allEntries,
       getEntrySync: (id) => cache.get(id) || null,
       ensureEntry,
       pickMeta,
       preloadAll: () => Promise.all(allEntries.map((e) => ensureEntry(e))),
-      dispose,
+      dispose() {
+        disposed = true;
+        cache.clear();
+        inflight.clear();
+      },
     };
   };
 
-  const computeHakimiPose = (p, H, meta) => {
-    const u = Math.max(0, Math.min(1, p));
-    const fullBody = meta?.bottomFade === false;
-    const isEgg = Boolean(meta?.goldenBoost);
-    const restMistY = fullBody ? H * 0.99 : H * 0.94;
-    let offsetY = 0;
-    let mistY = restMistY;
-    if (u < 0.24) {
-      const t = u / 0.24;
-      if (isEgg) {
-        const c1 = 1.70158;
-        const c3 = c1 + 1;
-        const t1 = t - 1;
-        const bounce = 1 + c3 * t1 * t1 * t1 + c1 * t1 * t1;
-        offsetY = (1 - bounce) * 42;
-        mistY = H * (0.64 + (restMistY / H - 0.64) * Math.min(1, 1 - (1 - t) ** 3));
-      } else {
-        const easeOut = 1 - (1 - t) ** 3;
-        offsetY = (1 - easeOut) * 46;
-        mistY = H * (0.64 + (restMistY / H - 0.64) * easeOut);
-      }
-    } else if (u <= 0.74) {
-      const hoverT = (u - 0.24) / 0.5;
-      offsetY = Math.sin(hoverT * Math.PI * 2) * (isEgg ? 4.5 : 3.5);
-      mistY = restMistY;
-    } else {
-      const t = (u - 0.74) / 0.26;
-      const easeIn = t * t * t;
-      offsetY = easeIn * 54;
-      mistY = H * (restMistY / H - (restMistY / H - 0.64) * easeIn);
+  const buildAsciiAtlasCanvas = () => {
+    const chars = Array.from(PORTRAIT_CFG.charset);
+    const cellW = 32;
+    const cellH = 48;
+    const c = document.createElement('canvas');
+    c.width = cellW * chars.length;
+    c.height = cellH;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 36px "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      chars.forEach((ch, i) => {
+        ctx.fillText(ch, i * cellW + cellW * 0.5, cellH * 0.53);
+      });
     }
-    const fade = Math.min(1, u * 11, (1 - u) * 9);
-    const splashFactor = u < 0.28 ? 1 - u / 0.28 : u > 0.72 ? (u - 0.72) / 0.28 : 0;
-    return { u, offsetY, mistY, fade, splashFactor, fullBody };
+    return { canvas: c, count: chars.length };
   };
 
-  const buildWaveMaskedLayer = (targetCtx, sourceCanvas, W, H, pose) => {
-    targetCtx.clearRect(0, 0, W, H);
-    targetCtx.save();
-    targetCtx.drawImage(sourceCanvas, 0, pose.offsetY, W, H);
-
-    if (pose.splashFactor > 0.08) {
-      targetCtx.fillStyle = '#ffffff';
-      for (let i = 0; i < 6; i += 1) {
-        const xDrop = W * (0.28 + i * 0.088) + Math.sin(pose.u * 14 + i) * 5;
-        const yDrop = Math.min(H - 3, pose.mistY - 6) - Math.abs(Math.sin(pose.u * 12 + i * 1.3)) * 16 * pose.splashFactor;
-        const rad = (1.4 + (i % 3) * 0.7) * Math.min(1, pose.splashFactor * 1.2);
-        targetCtx.beginPath();
-        targetCtx.arc(xDrop, yDrop, rad, 0, Math.PI * 2);
-        targetCtx.fill();
-      }
-    }
-
-    if (!(pose.fullBody && pose.mistY >= H * 0.985)) {
-      targetCtx.globalCompositeOperation = 'destination-out';
-      targetCtx.beginPath();
-      targetCtx.moveTo(0, H);
-      for (let x = 0; x <= W; x += 12) {
-        const wave = Math.sin(x * 0.045 + pose.u * Math.PI * 6) * 4.5;
-        targetCtx.lineTo(x, pose.mistY + wave);
-      }
-      targetCtx.lineTo(W, H);
-      targetCtx.closePath();
-      targetCtx.fillStyle = '#000000';
-      targetCtx.fill();
-
-      const featherGrad = targetCtx.createLinearGradient(0, pose.mistY - 14, 0, pose.mistY + 6);
-      featherGrad.addColorStop(0, 'rgba(0,0,0,0)');
-      featherGrad.addColorStop(1, 'rgba(0,0,0,1)');
-      targetCtx.fillStyle = featherGrad;
-      targetCtx.fillRect(0, pose.mistY - 14, W, 22);
-    }
-    targetCtx.restore();
-  };
-
-  const createHakimiLayer = (homeRoot, onSplash, onActiveChange) => {
+  const createHakimiLayer = (homeRoot, onActiveChange, onExitProgress) => {
     const canvas = document.createElement('canvas');
     canvas.className = HAKIMI_CANVAS_CLASS;
     canvas.setAttribute('data-hakiaura-own', '1');
     canvas.setAttribute('aria-hidden', 'true');
     homeRoot.appendChild(canvas);
 
-    const ctx = canvas.getContext('2d');
+    const gl = canvas.getContext('webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'default',
+    });
+
     const assets = createHakimiAssetStore();
-    const W = assets.width;
-    const H = assets.height;
+    let prog = null;
+    let vao = null;
+    let portraitTex = null;
+    let atlasTex = null;
+    let atlasCount = 12;
+    let loc = null;
+    let webglDead = !gl;
 
-    const frameMask = document.createElement('canvas');
-    frameMask.width = W;
-    frameMask.height = H;
-    const frameMaskCtx = frameMask.getContext('2d');
-
-    const frameHiMask = document.createElement('canvas');
-    frameHiMask.width = W;
-    frameHiMask.height = H;
-    const frameHiMaskCtx = frameHiMask.getContext('2d');
-
-    const compCanvas = document.createElement('canvas');
-    const compCtx = compCanvas.getContext('2d');
-
-    const letterBase = document.createElement('canvas');
-    const letterBaseCtx = letterBase.getContext('2d');
-    const letterHi = document.createElement('canvas');
-    const letterHiCtx = letterHi.getContext('2d');
-    const letterGold = document.createElement('canvas');
-    const letterGoldCtx = letterGold.getContext('2d');
-
-    let width = 0;
-    let height = 0;
-    let sceneWidth = 0;
-    let sceneHeight = 0;
-    let sceneLeft = 0;
-    let sceneTop = 0;
+    let cssW = 0;
+    let cssH = 0;
     let dpr = 1;
     let startedAt = -1;
-    let lastPaint = -Infinity;
+    let lastPaint = 0;
     let rafId = 0;
-    let mode = 'dots'; // First trigger flips to 'code'
     let activeEntry = null;
-    let splashed = false;
     let disposed = false;
-    let themeCache = null;
+    let paletteCache = null;
 
-    const readTheme = (force = false) => {
-      if (themeCache && !force) return themeCache;
-      const cs = getComputedStyle(canvas);
-      themeCache = {
-        fontFamily: (cs.getPropertyValue('--font-mono') || cs.fontFamily || 'monospace').trim(),
-        canvasBg: (cs.getPropertyValue('--hakiaura-canvas') || '#131a14').trim(),
-        codeInk: (cs.getPropertyValue('--hakiaura-home-hakimi-ink') || '#5ea37c').trim(),
-        dotInk: (cs.getPropertyValue('--hakiaura-home-hakimi-dot') || '#549672').trim(),
-        hiInk: (cs.getPropertyValue('--hakiaura-home-hakimi-hi') || '#9ed9b8').trim(),
-        warmInk: (cs.getPropertyValue('--hakiaura-home-hakimi-warm') || '#d9bd78').trim(),
-        goldBrightInk: (cs.getPropertyValue('--hakiaura-home-hakimi-gold-bright') || '#e8d49c').trim(),
-        deepInk: (cs.getPropertyValue('--hakiaura-home-hakimi-deep') || '#2f5c44').trim(),
-        crestInk: (cs.getPropertyValue('--hakiaura-home-ripple-crest') || '#ebc975').trim(),
-        accentGlow: (cs.getPropertyValue('--hakiaura-accent') || '#57b885').trim(),
+    let mouseCssX = -9999;
+    let mouseCssY = -9999;
+    let mouseActive = 0;
+    let mouseTarget = 0;
+
+    const readPortraitPalette = () => {
+      const rootEl = document.documentElement;
+      const cs = getComputedStyle(rootEl);
+      const isLight = rootEl.getAttribute('data-hakiaura-scheme') === 'light';
+      return {
+        isLight: isLight ? 1.0 : 0.0,
+        deep: parseCssColor01(cs.getPropertyValue('--hakiaura-home-hakimi-deep'), isLight ? [132 / 255, 122 / 255, 180 / 255] : [47 / 255, 92 / 255, 68 / 255]),
+        mid: parseCssColor01(cs.getPropertyValue('--hakiaura-home-hakimi-ink'), isLight ? [84 / 255, 77 / 255, 150 / 255] : [96 / 255, 184 / 255, 136 / 255]),
+        hi: parseCssColor01(cs.getPropertyValue('--hakiaura-home-hakimi-hi'), isLight ? [44 / 255, 36 / 255, 96 / 255] : [176 / 255, 238 / 255, 202 / 255]),
+        gold: parseCssColor01(cs.getPropertyValue('--hakiaura-home-hakimi-warm'), isLight ? [196 / 255, 124 / 255, 42 / 255] : [240 / 255, 206 / 255, 124 / 255]),
+        goldHi: parseCssColor01(cs.getPropertyValue('--hakiaura-home-hakimi-gold-bright'), isLight ? [136 / 255, 74 / 255, 18 / 255] : [255 / 255, 244 / 255, 204 / 255]),
       };
-      return themeCache;
     };
 
-    const rebuildLettering = () => {
-      if (!letterBaseCtx || !letterHiCtx || !letterGoldCtx || sceneWidth <= 0 || sceneHeight <= 0) return;
-      const theme = readTheme(true);
-      const cw = Math.ceil(sceneWidth * dpr);
-      const ch = Math.ceil(sceneHeight * dpr);
+    const getPalette = () => {
+      if (!paletteCache) paletteCache = readPortraitPalette();
+      return paletteCache;
+    };
 
-      letterBase.width = cw;
-      letterBase.height = ch;
-      letterHi.width = cw;
-      letterHi.height = ch;
-      letterGold.width = cw;
-      letterGold.height = ch;
-      compCanvas.width = cw;
-      compCanvas.height = ch;
-
-      letterBaseCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      letterHiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      letterGoldCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      letterBaseCtx.clearRect(0, 0, sceneWidth, sceneHeight);
-      letterHiCtx.clearRect(0, 0, sceneWidth, sceneHeight);
-      letterGoldCtx.clearRect(0, 0, sceneWidth, sceneHeight);
-
-      letterBaseCtx.font = `500 ${HAKIMI_CFG.fontSize}px ${theme.fontFamily}`;
-      letterBaseCtx.textBaseline = 'middle';
-      letterHiCtx.font = `700 ${HAKIMI_CFG.fontSize}px ${theme.fontFamily}`;
-      letterHiCtx.textBaseline = 'middle';
-      letterGoldCtx.font = `700 ${HAKIMI_CFG.fontSize}px ${theme.fontFamily}`;
-      letterGoldCtx.textBaseline = 'middle';
-
-      let seed = 0x9e3779b9;
-      const rand = () => {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        return seed / 0x100000000;
-      };
-
-      const fs = HAKIMI_CFG.fontSize;
-      for (let y = fs; y < sceneHeight; y += fs * 1.06) {
-        for (let x = -rand() * fs * 10; x < sceneWidth; ) {
-          const text = HAKIMI_CFG.phrases[Math.floor(rand() * HAKIMI_CFG.phrases.length)];
-          const w = letterBaseCtx.measureText(text).width;
-          const a = 0.58 + rand() * 0.32;
-          letterBaseCtx.fillStyle = theme.codeInk;
-          letterBaseCtx.globalAlpha = a;
-          letterBaseCtx.fillText(text, x, y);
-
-          const isWarm = rand() > 0.74;
-          letterHiCtx.fillStyle = isWarm ? theme.warmInk : theme.hiInk;
-          letterHiCtx.globalAlpha = 0.82 + rand() * 0.14;
-          letterHiCtx.fillText(text, x, y);
-
-          letterGoldCtx.fillStyle = rand() > 0.35 ? theme.warmInk : theme.goldBrightInk;
-          letterGoldCtx.globalAlpha = 0.84 + rand() * 0.12;
-          letterGoldCtx.fillText(text, x, y);
-
-          x += w + fs * (0.22 + rand() * 0.32);
-        }
+    const buildGl = () => {
+      if (!gl) {
+        webglDead = true;
+        return;
       }
-      letterBaseCtx.globalAlpha = 1;
-      letterHiCtx.globalAlpha = 1;
-      letterGoldCtx.globalAlpha = 1;
+      try {
+        prog = createProgram(gl, FULL_VS, PORTRAIT_FS);
+        vao = gl.createVertexArray();
+        portraitTex = gl.createTexture();
+        atlasTex = gl.createTexture();
+
+        loc = Object.fromEntries([
+          'uRes', 'uRect', 'uDpr', 'uTime', 'uReveal', 'uExit', 'uPitch', 'uContrast',
+          'uAlpha', 'uColorMix', 'uIsEgg', 'uIsLight', 'uMouseCss', 'uMouseActive',
+          'uColDeep', 'uColMid', 'uColHi', 'uColGold', 'uColGoldHi',
+          'uPortraitTex', 'uAtlasTex', 'uAtlasCount',
+        ].map((n) => [n, gl.getUniformLocation(prog, n)]));
+
+        const atlas = buildAsciiAtlasCanvas();
+        atlasCount = atlas.count;
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas.canvas);
+        atlas.canvas.width = 0;
+        atlas.canvas.height = 0;
+      } catch (err) {
+        console.warn('[hakiaura] home portrait WebGL2 init failed:', err);
+        webglDead = true;
+      }
     };
 
-    const layout = () => {
-      if (!ctx) return;
-      const w = homeRoot.clientWidth;
-      const h = homeRoot.clientHeight;
-      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (w <= 0 || h <= 0) return;
-      if (w === width && h === height && nextDpr === dpr) return;
-      width = w;
-      height = h;
-      dpr = nextDpr;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      sceneWidth = Math.min(Math.max(w * 0.56, 460), h * 1.15, 760);
-      sceneHeight = (sceneWidth * H) / W;
-      sceneLeft = (w - sceneWidth) / 2;
-      sceneTop = h * 0.38 - sceneHeight / 2;
-      rebuildLettering();
+    const uploadPortraitTex = (entry) => {
+      if (webglDead || !gl || !portraitTex || !entry?.img) return;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, portraitTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, entry.img);
     };
 
     const clear = () => {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, width, height);
+      if (webglDead || !gl || canvas.width === 0 || canvas.height === 0) return;
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    };
+
+    const layout = () => {
+      if (webglDead || disposed) return;
+      const w = homeRoot.clientWidth;
+      const h = homeRoot.clientHeight;
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      if (w <= 0 || h <= 0) return;
+      cssW = w;
+      cssH = h;
+      dpr = nextDpr;
+      if (startedAt >= 0) {
+        const bw = Math.max(1, Math.round(w * dpr));
+        const bh = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== bw || canvas.height !== bh) {
+          canvas.width = bw;
+          canvas.height = bh;
+          gl.viewport(0, 0, bw, bh);
+        }
+      }
+    };
+
+    const releaseBuffer = () => {
+      if (canvas.width !== 0 || canvas.height !== 0) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
     };
 
     const stop = () => {
@@ -1085,125 +1178,80 @@
       }
       const wasPlaying = startedAt >= 0;
       startedAt = -1;
+      activeEntry = null;
       clear();
+      releaseBuffer();
+      if (typeof onExitProgress === 'function') onExitProgress(0);
       if (wasPlaying && typeof onActiveChange === 'function') {
         onActiveChange(false, null);
       }
     };
 
-    const renderSceneToCtx = (targetCtx, entry, renderMode, progress, left, top, sw, sh) => {
-      if (!entry || !entry.basePixels || !frameMaskCtx || !frameHiMaskCtx || !compCtx) return;
-
-      const theme = readTheme();
-      const ew = entry.width;
-      const eh = entry.height;
-      const isEgg = Boolean(entry.meta?.goldenBoost);
-      const pose = computeHakimiPose(progress, eh, entry.meta);
-
-      if (renderMode === 'code') {
-        buildWaveMaskedLayer(frameMaskCtx, entry.baseCanvas, ew, eh, pose);
-        buildWaveMaskedLayer(frameHiMaskCtx, entry.hiCanvas, ew, eh, pose);
-
-        compCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        compCtx.clearRect(0, 0, sw, sh);
-        compCtx.globalCompositeOperation = 'source-over';
-        compCtx.fillStyle = isEgg ? theme.crestInk : theme.accentGlow;
-        compCtx.fillRect(0, 0, sw, sh);
-        compCtx.globalCompositeOperation = 'destination-in';
-        compCtx.drawImage(frameMask, 0, 0, sw, sh);
-        compCtx.globalCompositeOperation = 'source-over';
-
-        targetCtx.save();
-        targetCtx.globalAlpha = (isEgg ? 0.06 : 0.045) * pose.fade;
-        targetCtx.drawImage(compCanvas, left, top, sw, sh);
-        targetCtx.restore();
-
-        compCtx.clearRect(0, 0, sw, sh);
-        compCtx.drawImage(letterBase, 0, 0, sw, sh);
-        compCtx.globalCompositeOperation = 'destination-in';
-        compCtx.drawImage(frameMask, 0, 0, sw, sh);
-        compCtx.globalCompositeOperation = 'source-over';
-
-        targetCtx.save();
-        targetCtx.globalAlpha = Math.min(1, HAKIMI_CFG.activeOpacity * 0.92) * pose.fade;
-        targetCtx.drawImage(compCanvas, left, top, sw, sh);
-        targetCtx.restore();
-
-        const shimmer = 0.85 + 0.15 * Math.sin(pose.u * Math.PI * 4);
-        compCtx.clearRect(0, 0, sw, sh);
-        compCtx.drawImage(isEgg ? letterGold : letterHi, 0, 0, sw, sh);
-        compCtx.globalCompositeOperation = 'destination-in';
-        compCtx.drawImage(frameHiMask, 0, 0, sw, sh);
-        compCtx.globalCompositeOperation = 'source-over';
-
-        targetCtx.save();
-        targetCtx.globalAlpha = Math.min(1, HAKIMI_CFG.activeOpacity * (isEgg ? 1.05 : 0.95) * shimmer) * pose.fade;
-        targetCtx.drawImage(compCanvas, left, top, sw, sh);
-        targetCtx.restore();
+    const drawFrame = (now) => {
+      if (webglDead || !gl || !prog || startedAt < 0 || !activeEntry) return;
+      const elapsed = now - startedAt;
+      if (elapsed >= PORTRAIT_CFG.durationMs) {
+        stop();
         return;
       }
 
-      const step = HAKIMI_CFG.dotStep;
-      const cellW = (sw / ew) * step;
-      const cellH = (sh / eh) * step;
-      const shiftY = pose.offsetY;
-      const skipMist = pose.fullBody && pose.mistY >= eh * 0.985;
-
-      targetCtx.save();
-      for (let sy = 0; sy < eh; sy += step) {
-        const srcY = Math.round(sy - shiftY);
-        if (srcY < 0 || srcY >= eh) continue;
-        for (let sx = 0; sx < ew; sx += step) {
-          const lum = entry.basePixels[(srcY * ew + sx) * 4 + 3] / 255;
-          if (lum < 0.08) continue;
-          let mistFade = 1;
-          if (!skipMist) {
-            const waveY = pose.mistY + Math.sin(sx * 0.045 + pose.u * Math.PI * 6) * 4.5;
-            if (sy >= waveY) continue;
-            mistFade = sy > waveY - 12 ? Math.max(0, (waveY - sy) / 12) : 1;
-          }
-          const alpha = lum * mistFade;
-          if (alpha < 0.08) continue;
-
-          let color = theme.dotInk;
-          if (lum < 0.42) {
-            color = theme.deepInk;
-          } else if (isEgg && lum > 0.65) {
-            color = (sx + sy) % 4 === 0 ? theme.goldBrightInk : theme.warmInk;
-          } else if (lum > 0.78) {
-            color = (sx + sy) % 8 === 0 ? theme.warmInk : theme.hiInk;
-          }
-
-          targetCtx.fillStyle = color;
-          targetCtx.globalAlpha = Math.min(1, (0.24 + alpha * 0.76) * HAKIMI_CFG.activeOpacity * pose.fade * 0.88);
-          targetCtx.beginPath();
-          targetCtx.arc(
-            left + (sx + step * 0.5) * (sw / ew),
-            top + (sy + step * 0.5) * (sh / eh),
-            Math.min(cellW, cellH) * 0.48 * Math.pow(alpha, 0.75),
-            0,
-            Math.PI * 2,
-          );
-          targetCtx.fill();
-        }
+      const bw = Math.max(1, Math.round(cssW * dpr));
+      const bh = Math.max(1, Math.round(cssH * dpr));
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw;
+        canvas.height = bh;
+        gl.viewport(0, 0, bw, bh);
       }
-      targetCtx.restore();
-    };
 
-    const paintFrame = (now) => {
-      if (!ctx || startedAt < 0 || !activeEntry) return;
-      clear();
-      const progress = (now - startedAt) / HAKIMI_CFG.durationMs;
-      if (progress >= 1) {
-        startedAt = -1;
-        if (typeof onActiveChange === 'function') onActiveChange(false, null);
-        return;
+      mouseActive += (mouseTarget - mouseActive) * 0.2;
+
+      const rawReveal = clamp01((elapsed - PORTRAIT_CFG.curtainDelayMs) / PORTRAIT_CFG.revealMs);
+      const reveal = 1 - Math.pow(1 - rawReveal, 3);
+      let exitFrac = 0;
+      if (elapsed > PORTRAIT_CFG.durationMs - PORTRAIT_CFG.exitMs) {
+        exitFrac = clamp01((elapsed - (PORTRAIT_CFG.durationMs - PORTRAIT_CFG.exitMs)) / PORTRAIT_CFG.exitMs);
       }
-      if (!splashed && progress >= 0.78) {
-        splashed = true;
-        if (typeof onSplash === 'function') onSplash();
-      }
-      renderSceneToCtx(ctx, activeEntry, mode, progress, sceneLeft, sceneTop, sceneWidth, sceneHeight);
+      if (typeof onExitProgress === 'function') onExitProgress(exitFrac);
+
+      const pw = Math.min(Math.max(cssW * 0.50, 440), cssH * 1.04, 720) * PORTRAIT_CFG.scale;
+      const ph = (pw * (activeEntry.height || PORTRAIT_CFG.assetH)) / (activeEntry.width || PORTRAIT_CFG.assetW);
+      const pl = (cssW - pw) * 0.5;
+      const pt = (cssH - 96) * 0.44 - ph * 0.5;
+      const pal = getPalette();
+
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(prog);
+      gl.bindVertexArray(vao);
+      gl.uniform2f(loc.uRes, bw, bh);
+      gl.uniform4f(loc.uRect, pl, pt, pw, ph);
+      gl.uniform1f(loc.uDpr, dpr);
+      gl.uniform1f(loc.uTime, now * 0.001);
+      gl.uniform1f(loc.uReveal, reveal);
+      gl.uniform1f(loc.uExit, exitFrac * exitFrac);
+      gl.uniform1f(loc.uPitch, PORTRAIT_CFG.pitch);
+      gl.uniform1f(loc.uContrast, PORTRAIT_CFG.contrast);
+      gl.uniform1f(loc.uAlpha, PORTRAIT_CFG.alpha);
+      gl.uniform1f(loc.uColorMix, PORTRAIT_CFG.colorMix);
+      gl.uniform1f(loc.uIsEgg, activeEntry.meta?.goldenBoost ? 1.0 : 0.0);
+      gl.uniform1f(loc.uIsLight, pal.isLight);
+      gl.uniform2f(loc.uMouseCss, mouseCssX, mouseCssY);
+      gl.uniform1f(loc.uMouseActive, mouseActive);
+      gl.uniform3fv(loc.uColDeep, pal.deep);
+      gl.uniform3fv(loc.uColMid, pal.mid);
+      gl.uniform3fv(loc.uColHi, pal.hi);
+      gl.uniform3fv(loc.uColGold, pal.gold);
+      gl.uniform3fv(loc.uColGoldHi, pal.goldHi);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, portraitTex);
+      gl.uniform1i(loc.uPortraitTex, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.uniform1i(loc.uAtlasTex, 1);
+      gl.uniform1f(loc.uAtlasCount, atlasCount);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
     const tick = (now) => {
@@ -1212,143 +1260,115 @@
         if (startedAt >= 0 && isMotionReduced) stop();
         return;
       }
-      if (now - lastPaint + 0.5 >= 1000 / HAKIMI_CFG.frameRate) {
-        paintFrame(now);
+      if (now - lastPaint >= 24) {
         lastPaint = now;
+        drawFrame(now);
       }
       if (startedAt >= 0) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
-    const startPlayback = (entry, nextMode) => {
-      if (disposed || document.hidden || isMotionReduced || startedAt >= 0 || !entry) return false;
-      layout();
-      if (width <= 0 || height <= 0) return false;
+    const startPlayback = (entry) => {
+      if (disposed || webglDead || document.hidden || isMotionReduced || startedAt >= 0 || !entry) return false;
       activeEntry = entry;
-      mode = nextMode;
-      splashed = false;
       startedAt = performance.now();
-      lastPaint = -Infinity;
+      lastPaint = 0;
+      layout();
+      if (cssW <= 0 || cssH <= 0) {
+        startedAt = -1;
+        activeEntry = null;
+        return false;
+      }
+      uploadPortraitTex(entry);
+      if (typeof onExitProgress === 'function') onExitProgress(0);
       if (typeof onActiveChange === 'function') onActiveChange(true, entry.meta);
-      paintFrame(startedAt);
-      lastPaint = startedAt;
+      drawFrame(startedAt);
       if (!rafId) rafId = requestAnimationFrame(tick);
       return true;
     };
 
-    const play = (forceMode, forceId) => {
-      if (disposed || document.hidden || isMotionReduced || !ctx) return false;
+    const play = (_ignoredMode, forceId) => {
+      if (disposed || webglDead || document.hidden || isMotionReduced) return false;
       if (startedAt >= 0) return false;
       const meta = assets.pickMeta(forceId);
       if (!meta) return false;
-      const nextMode = forceMode || (mode === 'code' ? 'dots' : 'code');
       const cached = assets.getEntrySync(meta.id);
-      if (cached) {
-        return startPlayback(cached, nextMode);
-      }
+      if (cached) return startPlayback(cached);
       void assets.ensureEntry(meta).then((decoded) => {
-        if (decoded && !disposed) startPlayback(decoded, nextMode);
+        if (decoded && !disposed) startPlayback(decoded);
       });
       return true;
     };
 
-    const setHidden = (sleeping, releaseVram = document.hidden) => {
-      if (sleeping || document.hidden) {
-        if (startedAt >= 0) {
-          stop();
-        } else if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-        if (releaseVram && (canvas.width !== 0 || canvas.height !== 0)) {
-          canvas.width = 0;
-          canvas.height = 0;
-        }
-      } else {
-        if (canvas.width === 0 || canvas.height === 0) layout();
-        if (startedAt >= 0 && !rafId) {
-          rafId = requestAnimationFrame(tick);
-        }
-      }
+    const onContextLost = (e) => {
+      e.preventDefault();
+      stop();
+    };
+    const onContextRestored = () => {
+      if (disposed) return;
+      webglDead = false;
+      buildGl();
     };
 
-    const renderPreview = async (previewMode = 'code', progress = 0.48, forceId = 'catgirl') => {
-      const targetMeta = assets.pickMeta(forceId);
-      const entry = targetMeta ? await assets.ensureEntry(targetMeta) : null;
-      if (!entry) return null;
-      const pw = 880;
-      const ph = 520;
-      const prevSw = sceneWidth;
-      const prevSh = sceneHeight;
-      const prevDpr = dpr;
-      dpr = 1;
-      sceneWidth = 620;
-      sceneHeight = (sceneWidth * entry.height) / entry.width;
-      rebuildLettering();
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
 
-      const out = document.createElement('canvas');
-      out.width = pw;
-      out.height = ph;
-      const octx = out.getContext('2d');
-      octx.fillStyle = readTheme().canvasBg;
-      octx.fillRect(0, 0, pw, ph);
-      renderSceneToCtx(octx, entry, previewMode, progress, (pw - sceneWidth) / 2, (ph - sceneHeight) / 2, sceneWidth, sceneHeight);
-      const url = out.toDataURL('image/png');
-
-      dpr = prevDpr;
-      sceneWidth = prevSw;
-      sceneHeight = prevSh;
-      if (sceneWidth > 0 && sceneHeight > 0) rebuildLettering();
-      return url;
-    };
-
-    layout();
-    void assets.preloadAll();
+    if (!webglDead) {
+      buildGl();
+      layout();
+      void assets.preloadAll();
+    }
 
     return {
       canvas,
       layout,
       stop,
       isPlaying: () => startedAt >= 0,
+      updatePointer(localX, localY) {
+        mouseCssX = localX;
+        mouseCssY = localY;
+        mouseTarget = 1;
+      },
+      clearPointer() {
+        mouseTarget = 0;
+      },
       refreshTheme() {
-        themeCache = null;
-        rebuildLettering();
+        paletteCache = null;
       },
       play,
-      setHidden,
-      renderPreview,
+      setHidden(sleeping) {
+        if (sleeping || document.hidden) {
+          stop();
+        }
+      },
       getStatus: () => ({
         playing: startedAt >= 0,
-        mode,
+        mode: 'ascii-condense',
         activeId: activeEntry?.meta?.id || null,
         poolCount: assets.allEntries.length,
-        sceneWidth: Math.round(sceneWidth),
-        sceneHeight: Math.round(sceneHeight),
       }),
       dispose() {
         disposed = true;
         stop();
+        canvas.removeEventListener('webglcontextlost', onContextLost);
+        canvas.removeEventListener('webglcontextrestored', onContextRestored);
+        try {
+          if (gl) {
+            if (prog) gl.deleteProgram(prog);
+            if (vao) gl.deleteVertexArray(vao);
+            if (portraitTex) gl.deleteTexture(portraitTex);
+            if (atlasTex) gl.deleteTexture(atlasTex);
+          }
+        } catch {}
         assets.dispose();
-        frameMask.width = 0;
-        frameMask.height = 0;
-        frameHiMask.width = 0;
-        frameHiMask.height = 0;
-        compCanvas.width = 0;
-        compCanvas.height = 0;
-        letterBase.width = 0;
-        letterBase.height = 0;
-        letterHi.width = 0;
-        letterHi.height = 0;
-        letterGold.width = 0;
-        letterGold.height = 0;
         canvas.remove();
       },
     };
   };
 
   // ============================================================
-  // Split 2-Canvas Gemini Star Stage Layer
+  // Split 2-Canvas Gemini Star Stage Layer (with Orbital Glide & 4-Plume Corona)
   // ============================================================
   const createStarStage = (homeRoot, stageEl, getStarAnchorEl) => {
     const bgCanvas = document.createElement('canvas');
@@ -1396,11 +1416,27 @@
     let canvasScale = 1;
     let cachedRect = null;
 
-    // Live star geometry in buffer pixel coordinates (gl_FragCoord space, y=0 at bottom)
+    // Smoothed live star geometry vs target geometry (buffer pixel space, y=0 at bottom)
     let starCx = 0;
     let starCy = 0;
     let starRadiusBuf = 0;
+    let targetCx = 0;
+    let targetCy = 0;
+    let targetRadiusBuf = 0;
     let hasAnchorGeom = false;
+    let snappedInitial = false;
+
+    // Orbital Stats stage override
+    let statsStageOpen = false;
+    let statsCoreCss = null; // { cxCss, cyCss, radiusCss } | null
+    const plumeAngles = new Float32Array([0.4, 2.0, 3.6, 5.1]);
+    const plumeBoosts = new Float32Array([0.3, 0.3, 0.3, 0.3]);
+    const plumeCols = new Float32Array([
+      114 / 255, 209 / 255, 158 / 255,
+      96 / 255, 204 / 255, 216 / 255,
+      235 / 255, 201 / 255, 117 / 255,
+      232 / 255, 150 / 255, 104 / 255,
+    ]);
 
     let paletteCache = null;
     let modelCache = null;
@@ -1420,6 +1456,10 @@
     const fx = {
       mouseX: -9999,
       mouseY: -9999,
+      mouseCssX: 0,
+      mouseCssY: 0,
+      smoothCssX: 0,
+      smoothCssY: 0,
       velX: 0,
       velY: 0,
       mouseActive: 0,
@@ -1428,8 +1468,10 @@
       starHoverTarget: 0,
       focusAmt: 0,
       focusTarget: 0,
+      portraitPlaying: false,
+      portraitExitFrac: 0,
       portraitDim: 0,
-      portraitTarget: 0,
+      plumeAmt: 0,
       pulseAge: 10,
       pulseAmp: 0,
     };
@@ -1507,7 +1549,7 @@
         return;
       }
       try {
-        bgProg = createProgram(glBg, BG_VS, BG_FS);
+        bgProg = createProgram(glBg, FULL_VS, BG_FS);
         ptProg = createProgram(glPt, PT_VS, PT_FS);
 
         bgLoc = {
@@ -1544,6 +1586,10 @@
           useSdfTex: glBg.getUniformLocation(bgProg, 'uUseSdfTex'),
           sdfTex: glBg.getUniformLocation(bgProg, 'uSdfTex'),
           curve: glBg.getUniformLocation(bgProg, 'uCurve'),
+          plumeAmt: glBg.getUniformLocation(bgProg, 'uPlumeAmt'),
+          plumeAngles: glBg.getUniformLocation(bgProg, 'uPlumeAngles'),
+          plumeBoosts: glBg.getUniformLocation(bgProg, 'uPlumeBoosts'),
+          plumeCols: glBg.getUniformLocation(bgProg, 'uPlumeCols'),
         };
 
         ptLoc = {
@@ -1553,8 +1599,8 @@
           cell: glPt.getUniformLocation(ptProg, 'uCellSize'),
           radius: glPt.getUniformLocation(ptProg, 'uStarRadius'),
           spreadRadius: glPt.getUniformLocation(ptProg, 'uSpreadRadius'),
-          spread: glPt.getUniformLocation(ptProg, 'uSpread'),
           portraitDim: glPt.getUniformLocation(ptProg, 'uPortraitDim'),
+          isLight: glPt.getUniformLocation(ptProg, 'uIsLight'),
           mouse: glPt.getUniformLocation(ptProg, 'uMouse'),
           mouseVel: glPt.getUniformLocation(ptProg, 'uMouseVel'),
           mouseActive: glPt.getUniformLocation(ptProg, 'uMouseActive'),
@@ -1679,29 +1725,48 @@
       }
     };
 
-    // Align the reduced Gemini star strictly to the reserved upper .hakiaura-home-star-anchor slot
     const syncAnchorGeometry = () => {
       if (bufW <= 0 || bufH <= 0) return;
       const homeRect = homeRoot.getBoundingClientRect();
       cachedRect = homeRect;
+
+      if (statsStageOpen && statsCoreCss) {
+        targetCx = statsCoreCss.cxCss * canvasScale;
+        targetCy = bufH - statsCoreCss.cyCss * canvasScale;
+        targetRadiusBuf = Math.max(46, statsCoreCss.radiusCss * canvasScale);
+        hasAnchorGeom = true;
+        return;
+      }
+
       const anchor = typeof getStarAnchorEl === 'function' ? getStarAnchorEl() : null;
       if (anchor && anchor.isConnected) {
         const ar = anchor.getBoundingClientRect();
         if (ar.width > 16 && ar.height > 16 && homeRect.width > 0 && homeRect.height > 0) {
           const cxCss = ar.left + ar.width * 0.5 - homeRect.left;
           const cyCss = ar.top + ar.height * 0.5 - homeRect.top;
-          const radCss = Math.min(ar.width, ar.height) * 0.48;
-          starCx = cxCss * canvasScale;
-          starCy = bufH - cyCss * canvasScale;
-          starRadiusBuf = Math.max(40, radCss * canvasScale);
+          const radCss = Math.min(ar.width, ar.height) * 0.485;
+          targetCx = cxCss * canvasScale;
+          targetCy = bufH - cyCss * canvasScale;
+          targetRadiusBuf = Math.max(44, radCss * canvasScale);
           hasAnchorGeom = true;
+          if (!snappedInitial) {
+            starCx = targetCx;
+            starCy = targetCy;
+            starRadiusBuf = targetRadiusBuf;
+            snappedInitial = true;
+          }
           return;
         }
       }
       if (!hasAnchorGeom) {
-        starCx = bufW * 0.5;
-        starCy = bufH * (1.0 - FALLBACK_STAR_Y);
-        starRadiusBuf = Math.min(bufW, bufH) * FALLBACK_RADIUS_SCALE;
+        targetCx = bufW * 0.5;
+        targetCy = bufH * (1.0 - FALLBACK_STAR_Y);
+        targetRadiusBuf = Math.min(bufW, bufH) * FALLBACK_RADIUS_SCALE;
+        if (!snappedInitial) {
+          starCx = targetCx;
+          starCy = targetCy;
+          starRadiusBuf = targetRadiusBuf;
+        }
       }
     };
 
@@ -1722,8 +1787,6 @@
       const resized = !document.hidden ? applyBufferSize(W, H) : false;
       if (resized) bufferDirty = true;
       syncAnchorGeometry();
-      // Resizing a WebGL2 (alpha: false) canvas immediately clears its buffer to solid black;
-      // repaint synchronously in the same layout/resize tick so no black frame is ever presented.
       if (!document.hidden && (resized || bufferDirty || isMotionReduced || paused)) {
         drawSingleFrame(0);
         lastPaint = performance.now();
@@ -1738,18 +1801,41 @@
 
       if (!isMotionReduced) {
         simTime += dt;
+        const posK = Math.min(1, dt * 7.5);
+        if (targetRadiusBuf > 0) {
+          starCx += (targetCx - starCx) * posK;
+          starCy += (targetCy - starCy) * posK;
+          starRadiusBuf += (targetRadiusBuf - starRadiusBuf) * posK;
+        }
+
+        const pSmooth = 1 - Math.exp(-dt / 0.28);
+        fx.smoothCssX += (fx.mouseCssX - fx.smoothCssX) * pSmooth;
+        fx.smoothCssY += (fx.mouseCssY - fx.smoothCssY) * pSmooth;
+
         const lerpRate = Math.min(1, dt * 8.5);
         fx.mouseActive += (fx.mouseTarget - fx.mouseActive) * lerpRate;
         fx.starHover += (fx.starHoverTarget - fx.starHover) * lerpRate;
         fx.focusAmt += (fx.focusTarget - fx.focusAmt) * Math.min(1, dt * 5.0);
-        const dimRate = fx.portraitTarget > fx.portraitDim ? 7.5 : 3.8;
-        fx.portraitDim += (fx.portraitTarget - fx.portraitDim) * Math.min(1, dt * dimRate);
-        if (Math.abs(fx.portraitTarget - fx.portraitDim) < 0.002) {
-          fx.portraitDim = fx.portraitTarget;
-        }
+
+        // 100% clean star hide while portrait is visible; re-emerge smoothly at portrait exit >= 72%
+        const hideStar = fx.portraitPlaying && fx.portraitExitFrac < 0.72;
+        const dimTarget = hideStar ? 1.0 : (statsStageOpen && !statsCoreCss ? 0.65 : 0.0);
+        const dimRate = dimTarget > fx.portraitDim ? 10.5 : 4.2;
+        fx.portraitDim += (dimTarget - fx.portraitDim) * Math.min(1, dt * dimRate);
+        if (dimTarget >= 1.0 && fx.portraitDim > 0.996) fx.portraitDim = 1.0;
+        if (dimTarget <= 0.0 && fx.portraitDim < 0.004) fx.portraitDim = 0.0;
+
+        const plumeTarget = (statsStageOpen && statsCoreCss) ? PLUME_STRENGTH : 0.0;
+        fx.plumeAmt += (plumeTarget - fx.plumeAmt) * Math.min(1, dt * 5.2);
+        if (plumeTarget <= 0.0 && fx.plumeAmt < 0.003) fx.plumeAmt = 0.0;
+
         fx.velX *= Math.pow(0.04, dt);
         fx.velY *= Math.pow(0.04, dt);
         fx.pulseAge += dt;
+      } else if (targetRadiusBuf > 0) {
+        starCx = targetCx;
+        starCy = targetCy;
+        starRadiusBuf = targetRadiusBuf;
       }
 
       const W = bufW;
@@ -1762,7 +1848,7 @@
       const pal = getThemePalette();
       const mod = getModelAccent();
 
-      // Pass 1 (z=0): Background grain + hollow-corona Gemini star in upper window
+      // Pass 1 (z=0): Grain + dot matrix + 4-plume corona + rim spray + Gemini star
       glBg.disable(glBg.BLEND);
       glBg.useProgram(bgProg);
       glBg.bindVertexArray(bgVao);
@@ -1797,13 +1883,17 @@
       glBg.uniform1f(bgLoc.radius, starRadius);
       glBg.uniform1ui(bgLoc.seed, BASE_SEED >>> 0);
       glBg.uniform1i(bgLoc.useSdfTex, useSdfTex);
+      glBg.uniform1f(bgLoc.plumeAmt, fx.plumeAmt);
+      glBg.uniform4f(bgLoc.plumeAngles, plumeAngles[0], plumeAngles[1], plumeAngles[2], plumeAngles[3]);
+      glBg.uniform4f(bgLoc.plumeBoosts, plumeBoosts[0], plumeBoosts[1], plumeBoosts[2], plumeBoosts[3]);
+      glBg.uniform3fv(bgLoc.plumeCols, plumeCols);
       if (useSdfTex === 1 && sdfTex) {
         glBg.activeTexture(glBg.TEXTURE0);
         glBg.bindTexture(glBg.TEXTURE_2D, sdfTex);
       }
       glBg.drawArrays(glBg.TRIANGLES, 0, 3);
 
-      // Pass 2 (z=2): Premultiplied dual-population dispersing particles above quote & portrait
+      // Pass 2 (z=2): 7,200 chaotic cosmic star-spray particles
       glPt.clearColor(0, 0, 0, 0);
       glPt.clear(glPt.COLOR_BUFFER_BIT);
       if (fx.portraitDim < 0.995) {
@@ -1817,8 +1907,8 @@
         glPt.uniform1f(ptLoc.cell, CELL_SIZE);
         glPt.uniform1f(ptLoc.radius, starRadius);
         glPt.uniform1f(ptLoc.spreadRadius, spreadRadius);
-        glPt.uniform1f(ptLoc.spread, SPREAD);
         glPt.uniform1f(ptLoc.portraitDim, fx.portraitDim);
+        glPt.uniform1f(ptLoc.isLight, pal.isLight);
         glPt.uniform2f(ptLoc.mouse, fx.mouseX, fx.mouseY);
         glPt.uniform2f(ptLoc.mouseVel, fx.velX, fx.velY);
         glPt.uniform1f(ptLoc.mouseActive, fx.mouseActive);
@@ -1895,7 +1985,7 @@
       const gy = bufH - localY * canvasScale;
       const rx = Math.abs(gx - cx) / starRadius;
       const ry = Math.abs(gy - cy) / starRadius;
-      return starSDFJS(rx, ry) <= 0.04;
+      return starSDFJS(rx, ry) <= 0.05;
     };
 
     let lastPtrX = null;
@@ -1904,8 +1994,10 @@
     const updatePointer = (clientX, clientY, allowHover) => {
       const rect = cachedRect || homeRoot.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0) return false;
-      const gx = (clientX - rect.left) * canvasScale;
-      const gy = bufH - (clientY - rect.top) * canvasScale;
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      const gx = localX * canvasScale;
+      const gy = bufH - localY * canvasScale;
       if (lastPtrX !== null) {
         const dvx = (gx - lastPtrX) * 1.4;
         const dvy = (gy - lastPtrY) * 1.4;
@@ -1916,6 +2008,8 @@
       lastPtrY = gy;
       fx.mouseX = gx;
       fx.mouseY = gy;
+      fx.mouseCssX = localX;
+      fx.mouseCssY = localY;
       fx.mouseTarget = 1;
 
       const overStar = Boolean(allowHover && hitTestStar(clientX, clientY));
@@ -1935,8 +2029,45 @@
     };
 
     const setPortraitActive = (active) => {
-      fx.portraitTarget = active ? 1 : 0;
+      fx.portraitPlaying = Boolean(active);
+      if (!active) fx.portraitExitFrac = 0;
     };
+
+    const setPortraitExitFrac = (f) => {
+      fx.portraitExitFrac = clamp01(f);
+    };
+
+    const setStatsStage = (open, coreGeom = null) => {
+      statsStageOpen = Boolean(open);
+      statsCoreCss = open && coreGeom ? coreGeom : null;
+      syncAnchorGeometry();
+      if ((paused || isMotionReduced) && !document.hidden) drawSingleFrame(0);
+    };
+
+    const setPlumeTelemetry = (angles4, boosts4, cols12) => {
+      if (angles4 && angles4.length >= 4) plumeAngles.set(angles4);
+      if (boosts4 && boosts4.length >= 4) plumeBoosts.set(boosts4);
+      if (cols12 && cols12.length >= 12) plumeCols.set(cols12);
+    };
+
+    const getLiveStarCss = () => {
+      const inv = canvasScale > 0 ? 1 / canvasScale : 1;
+      return {
+        cx: starCx * inv,
+        cy: (bufH - starCy) * inv,
+        r: starRadiusBuf * inv,
+      };
+    };
+
+    const getLivePointerCss = () => ({
+      x: fx.mouseCssX,
+      y: fx.mouseCssY,
+      smoothX: fx.smoothCssX,
+      smoothY: fx.smoothCssY,
+      active: fx.mouseActive,
+      w: cssW,
+      h: cssH,
+    });
 
     const setHidden = (sleeping, releaseVram = document.hidden) => {
       paused = Boolean(sleeping || document.hidden);
@@ -1953,9 +2084,7 @@
           drawSingleFrame(0);
           lastPaint = lastNow;
         }
-        if (!isMotionReduced) {
-          wake();
-        }
+        if (!isMotionReduced) wake();
       }
     };
 
@@ -2022,6 +2151,11 @@
       hitTestStar,
       setFocus,
       setPortraitActive,
+      setPortraitExitFrac,
+      setStatsStage,
+      setPlumeTelemetry,
+      getLiveStarCss,
+      getLivePointerCss,
       triggerPulse,
       setHidden,
       syncModel: bindModelObserver,
@@ -2039,25 +2173,20 @@
         paletteCache = null;
         modelCache = null;
         readModelAccent();
-        if (!document.hidden && bufW > 0 && bufH > 0) {
-          drawSingleFrame(0);
-        }
+        if (!document.hidden && bufW > 0 && bufH > 0) drawSingleFrame(0);
       },
       setDotGridEnabled(enabled) {
         const next = Boolean(enabled);
         if (next === dotGridOn) return;
         dotGridOn = next;
         bufferDirty = true;
-        if (!disposed && !webglDead && !document.hidden && bufW > 0 && bufH > 0) {
-          drawSingleFrame(0);
-        }
+        if (!disposed && !webglDead && !document.hidden && bufW > 0 && bufH > 0) drawSingleFrame(0);
       },
       getStatus: () => ({
         webgl2: !webglDead,
         useSdfTex: Boolean(useSdfTex),
         cellSize: CELL_SIZE,
-        hollow: HOLLOW,
-        spread: SPREAD,
+        concavity: CONCAVITY,
         particles: PARTICLE_COUNT,
         starRadius: Math.round(starRadiusBuf),
         starCx: Math.round(starCx),
@@ -2085,7 +2214,7 @@
   };
 
   // ============================================================
-  // Editorial Home Hero (Upper Star Anchor + Strictly Below Quote)
+  // Editorial Home Hero (Upper Star Anchor + Dual-Rule Eyebrow + Quote)
   // ============================================================
   const createHomeHero = (homeRoot, onAnchorMounted) => {
     let greetingEl = null;
@@ -2116,26 +2245,15 @@
     const PAUSE_PUNCT_RE = /^[，。！？；：、—.,!?;:…]$/;
 
     const clearTypeTimers = () => {
-      if (typeTimer) {
-        clearTimeout(typeTimer);
-        typeTimer = 0;
-      }
-      if (holdTimer) {
-        clearTimeout(holdTimer);
-        holdTimer = 0;
-      }
-      if (clearTimer) {
-        clearTimeout(clearTimer);
-        clearTimer = 0;
-      }
+      if (typeTimer) { clearTimeout(typeTimer); typeTimer = 0; }
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+      if (clearTimer) { clearTimeout(clearTimer); clearTimer = 0; }
     };
 
     const formatFullQuote = (q) => `“${q.text}”`;
-
     const setCaretTyping = (isTyping) => {
       if (caretEl) caretEl.setAttribute('data-typing', isTyping ? '1' : '0');
     };
-
     const setAuthorVisible = (visible) => {
       if (authorEl) authorEl.setAttribute('data-revealed', visible ? '1' : '0');
     };
@@ -2254,11 +2372,9 @@
         return;
       }
       if (!canAnimateNow()) return;
-      if (phase === 'holding') {
-        scheduleHoldTimer(holdRemainingMs);
-      } else if (phase === 'typing') {
-        stepTypeNext();
-      } else if (phase === 'preblink') {
+      if (phase === 'holding') scheduleHoldTimer(holdRemainingMs);
+      else if (phase === 'typing') stepTypeNext();
+      else if (phase === 'preblink') {
         typeTimer = setTimeout(() => {
           typeTimer = 0;
           if (canAnimateNow()) stepTypeNext();
@@ -2275,7 +2391,6 @@
       hero.setAttribute('data-stage-active', stageActive ? '1' : '0');
       hero.setAttribute('data-egg-active', eggActive ? '1' : '0');
 
-      // Reserved upper star anchor slot — sits outside hero-main so star never shifts when quote fades
       const starAnchor = document.createElement('div');
       starAnchor.className = 'hakiaura-home-star-anchor';
       starAnchor.setAttribute('aria-hidden', 'true');
@@ -2283,9 +2398,18 @@
       const main = document.createElement('div');
       main.className = 'hakiaura-home-hero-main';
 
+      // Approved dual-rule eyebrow (─── HAKIAURA ───)
       const eyebrow = document.createElement('span');
       eyebrow.className = 'hakiaura-home-hero-eyebrow';
-      eyebrow.textContent = 'HAKIAURA';
+      const ruleL = document.createElement('span');
+      ruleL.className = 'hakiaura-home-eyebrow-rule';
+      ruleL.setAttribute('aria-hidden', 'true');
+      const eyeText = document.createElement('span');
+      eyeText.textContent = 'HAKIAURA';
+      const ruleR = document.createElement('span');
+      ruleR.className = 'hakiaura-home-eyebrow-rule is-right';
+      ruleR.setAttribute('aria-hidden', 'true');
+      eyebrow.append(ruleL, eyeText, ruleR);
 
       const quote = document.createElement('blockquote');
       quote.className = 'hakiaura-home-hero-quote';
@@ -2339,10 +2463,7 @@
 
     const detach = () => {
       clearTypeTimers();
-      if (revealTimer) {
-        clearTimeout(revealTimer);
-        revealTimer = 0;
-      }
+      if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; }
       heroEl?.remove();
       greetingEl?.removeAttribute(HERO_ATTR);
       heroEl = null;
@@ -2388,10 +2509,7 @@
 
     const setStageActive = (playing, meta) => {
       if (disposed) return;
-      if (revealTimer) {
-        clearTimeout(revealTimer);
-        revealTimer = 0;
-      }
+      if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; }
       if (playing) {
         Hakiaura.homeStats?.close?.();
         clearTypeTimers();
@@ -2456,7 +2574,7 @@
   let mounted = null;
 
   const INTERACTIVE_UI_SEL =
-    'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ps-drawer, .hakiaura-ps-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-backdrop, .hakiaura-home-stats, .hakiaura-ctx-menu';
+    'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ps-drawer, .hakiaura-ps-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-backdrop, .hakiaura-dcard, .hakiaura-stats-nav-pill, .hakiaura-stats-empty, .hakiaura-ctx-menu';
 
   const isInteractiveTarget = (target) => {
     if (!target || typeof target.closest !== 'function') return false;
@@ -2506,13 +2624,15 @@
 
     const hakimi = createHakimiLayer(
       homeRoot,
-      null,
       (playing, meta) => {
         stage?.setPortraitActive(playing);
         hero?.setStageActive(playing, meta);
         if (!playing) {
           stage?.triggerPulse(0.55);
         }
+      },
+      (exitFrac) => {
+        stage?.setPortraitExitFrac(exitFrac);
       },
     );
 
@@ -2537,14 +2657,17 @@
       else homeRoot.removeAttribute(STAR_HOVER_ATTR);
     };
 
-    const statsCanTrigger = () =>
-      Boolean(Hakiaura.getPref('homeStatsCard', true)) && !Hakiaura.homeStats?.isOpen?.();
+    const statsCanTrigger = () => Boolean(Hakiaura.getPref('homeStatsCard', true));
 
     const onPointerEnter = () => {
       stage.syncAnchorGeometry();
     };
 
     const onPointerMove = (ev) => {
+      const rect = homeRoot.getBoundingClientRect();
+      if (hakimi.isPlaying()) {
+        hakimi.updatePointer(ev.clientX - rect.left, ev.clientY - rect.top);
+      }
       const allowHover = statsCanTrigger() && !hakimi.isPlaying() && !isInteractiveTarget(ev.target);
       const overStar = stage.updatePointer(ev.clientX, ev.clientY, allowHover);
       setStarHoverAttr(overStar);
@@ -2552,11 +2675,12 @@
 
     const onPointerLeave = () => {
       stage.clearPointer();
+      hakimi.clearPointer();
       setStarHoverAttr(false);
     };
 
     const onPointerDown = (ev) => {
-      if (ev.button !== 0 || Hakiaura.homeStats?.isOpen?.() || hakimi.isPlaying() || isInteractiveTarget(ev.target)) {
+      if (ev.button !== 0 || isInteractiveTarget(ev.target)) {
         downValid = false;
         downInStar = false;
         return;
@@ -2564,7 +2688,7 @@
       downX = ev.clientX;
       downY = ev.clientY;
       downValid = true;
-      downInStar = stage.hitTestStar(ev.clientX, ev.clientY);
+      downInStar = !hakimi.isPlaying() && stage.hitTestStar(ev.clientX, ev.clientY);
     };
 
     const onClick = (ev) => {
@@ -2573,22 +2697,34 @@
       downValid = false;
       downInStar = false;
 
-      if (Hakiaura.homeStats?.isOpen?.() || hakimi.isPlaying() || isInteractiveTarget(ev.target)) return;
+      if (isInteractiveTarget(ev.target)) return;
       if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 8) return;
 
+      // Clicking star toggles Orbital Stats stage (open when closed, close when open)
       if (wasInStar && stage.hitTestStar(ev.clientX, ev.clientY)) {
         if (statsCanTrigger()) {
           stage.triggerPulse(1.0);
           setStarHoverAttr(false);
-          stage.clearPointer();
-          Hakiaura.homeStats?.open?.();
+          if (Hakiaura.homeStats?.isOpen?.()) Hakiaura.homeStats.close();
+          else Hakiaura.homeStats?.open?.();
         }
         return;
       }
 
-      // Blank-space click outside the star fades star/particles/quote out and plays Hakimi portrait
+      if (Hakiaura.homeStats?.isOpen?.()) {
+        Hakiaura.homeStats.close();
+        return;
+      }
+
+      if (hakimi.isPlaying()) {
+        hakimi.stop();
+        return;
+      }
+
+      // Blank-space click outside the star hides star/particles/quote and plays GPU ASCII Hakimi
       if (!isMotionReduced) {
         setStarHoverAttr(false);
+        stage.triggerPulse(0.85);
         hakimi.play();
       }
     };
@@ -2675,7 +2811,7 @@
   const onSleepChange = (sleeping) => {
     if (!mounted) return;
     mounted.stage.setHidden(sleeping, Boolean(document.hidden));
-    mounted.hakimi.setHidden(sleeping, Boolean(document.hidden));
+    mounted.hakimi.setHidden(sleeping);
     mounted.hero.setPaused(sleeping || document.hidden);
   };
 
@@ -2683,8 +2819,17 @@
     if (!mounted) return;
     const sleeping = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
     mounted.stage.setHidden(sleeping, Boolean(document.hidden));
-    mounted.hakimi.setHidden(sleeping, Boolean(document.hidden));
+    mounted.hakimi.setHidden(sleeping);
     mounted.hero.setPaused(sleeping);
+  };
+
+  // Bridge for 62-home-stats.js Orbital Stage synchronization
+  Hakiaura.homeStageBridge = {
+    setStatsStage: (open, coreGeom) => mounted?.stage.setStatsStage(open, coreGeom),
+    setPlumeTelemetry: (angles4, boosts4, cols12) => mounted?.stage.setPlumeTelemetry(angles4, boosts4, cols12),
+    getLiveStarCss: () => mounted?.stage.getLiveStarCss() || null,
+    getLivePointerCss: () => mounted?.stage.getLivePointerCss() || null,
+    triggerPulse: (strength = 0.9) => mounted?.stage.triggerPulse(strength),
   };
 
   globalThis.__hakiauraHomeStage = {
@@ -2700,40 +2845,22 @@
             hero: mounted.hero.getStatus(),
           }
         : { mounted: false, quotePoolSize: getHomeQuotePoolSize() },
-    renderPreview: async (mode = 'code', progress = 0.48, assetId = 'catgirl') => {
-      if (mounted) return mounted.hakimi.renderPreview(mode, progress, assetId);
-      const dummy = document.createElement('div');
-      dummy.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:960px;height:600px;pointer-events:none;';
-      document.body.appendChild(dummy);
-      const layer = createHakimiLayer(dummy);
-      try {
-        return await layer.renderPreview(mode, progress, assetId);
-      } finally {
-        layer.dispose();
-        dummy.remove();
-      }
-    },
     smokeTestOffscreen: () => {
       const c = document.createElement('canvas');
       const gl = c.getContext('webgl2');
       let bgOk = false;
       let ptOk = false;
+      let prOk = false;
       if (gl) {
-        try {
-          const p1 = createProgram(gl, BG_VS, BG_FS);
-          bgOk = Boolean(p1);
-          gl.deleteProgram(p1);
-        } catch {}
-        try {
-          const p2 = createProgram(gl, PT_VS, PT_FS);
-          ptOk = Boolean(p2);
-          gl.deleteProgram(p2);
-        } catch {}
+        try { const p1 = createProgram(gl, FULL_VS, BG_FS); bgOk = Boolean(p1); gl.deleteProgram(p1); } catch {}
+        try { const p2 = createProgram(gl, PT_VS, PT_FS); ptOk = Boolean(p2); gl.deleteProgram(p2); } catch {}
+        try { const p3 = createProgram(gl, FULL_VS, PORTRAIT_FS); prOk = Boolean(p3); gl.deleteProgram(p3); } catch {}
       }
       return {
         webgl2: Boolean(gl),
         bgOk,
         ptOk,
+        prOk,
         sdfSamples: getBakedSdfHalf().length,
         particles: PARTICLE_COUNT,
       };
@@ -2765,6 +2892,7 @@
     unsubscribeSleep();
     document.removeEventListener('visibilitychange', onVisibilityChange);
     unmountHomeStage();
+    delete Hakiaura.homeStageBridge;
     delete globalThis.__hakiauraHomeStage;
   });
 })();
