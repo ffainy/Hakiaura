@@ -115,6 +115,8 @@
 }
 
 .hakiaura-settings-icon-btn {
+  position: relative;
+  isolation: isolate;
   width: 2rem;
   height: 2rem;
   border-radius: var(--hakiaura-radius-sm);
@@ -127,22 +129,38 @@
   font-size: 1.125rem;
   line-height: 1;
   cursor: pointer;
-  transition:
-    background-color var(--hakiaura-dur-fast) ease,
-    border-color var(--hakiaura-dur-fast) ease,
-    color var(--hakiaura-dur-fast) ease,
-    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
+  transition: color 150ms ease;
 }
 
-.hakiaura-settings-icon-btn:hover {
-  background: var(--hakiaura-control-hover-bg);
-  border-color: var(--hakiaura-control-hover-border);
+.hakiaura-settings-icon-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition: opacity 150ms ease, transform 210ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-settings-icon-btn:hover,
+.hakiaura-settings-icon-btn:focus-visible {
   color: var(--hakiaura-control-hover-ink);
-  transform: translateY(-1px);
+  outline: none;
 }
 
-.hakiaura-settings-icon-btn:active {
-  transform: scale(var(--hakiaura-press-scale));
+.hakiaura-settings-icon-btn:hover::before,
+.hakiaura-settings-icon-btn:focus-visible::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.hakiaura-settings-icon-btn:active::before {
+  transform: scale(0.93);
+  transition-duration: 90ms;
 }
 
 .hakiaura-settings-icon-btn svg {
@@ -153,7 +171,12 @@
 }
 
 .hakiaura-settings-icon-btn:hover svg {
-  transform: scale(1.08);
+  transform: scale(1.06);
+}
+
+.hakiaura-settings-icon-btn:active svg {
+  transform: scale(0.90);
+  transition-duration: 90ms;
 }
 
 .hakiaura-settings-main {

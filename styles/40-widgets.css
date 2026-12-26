@@ -1765,6 +1765,8 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
 
 /* Outline Trigger & Popover */
 .hakiaura-outline-trigger {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1772,21 +1774,83 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   width: 28px;
   height: 28px;
   padding: 0;
-  border-radius: var(--hakiaura-radius-pill);
+  border-radius: var(--hakiaura-radius-sm);
   border: 1px solid transparent;
   background: transparent;
   color: var(--hakiaura-control-ink);
   cursor: pointer;
   -webkit-app-region: no-drag;
   app-region: no-drag;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: color 150ms ease;
+}
+
+.hakiaura-outline-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition:
+    opacity 150ms ease,
+    transform 210ms var(--hakiaura-ease-spring),
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.hakiaura-outline-trigger svg {
+  transition: transform 180ms var(--hakiaura-ease-spring), color 150ms ease;
 }
 
 .hakiaura-outline-trigger:hover,
+.hakiaura-outline-trigger:focus-visible {
+  color: var(--hakiaura-control-hover-ink);
+  outline: none;
+}
+
+.hakiaura-outline-trigger:hover::before,
+.hakiaura-outline-trigger:focus-visible::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.hakiaura-outline-trigger:active::before {
+  transform: scale(0.93);
+  transition-duration: 90ms;
+}
+
+.hakiaura-outline-trigger:active svg {
+  transform: scale(0.90);
+  transition-duration: 90ms;
+}
+
 .hakiaura-outline-trigger.is-active {
-  background: var(--hakiaura-control-hover-bg);
-  border-color: var(--hakiaura-control-hover-border);
-  color: var(--hakiaura-selected-accent);
+  color: var(--hakiaura-icon-chip-active-ink);
+}
+
+.hakiaura-outline-trigger.is-active::before {
+  opacity: 1;
+  transform: scale(1);
+  background: var(--hakiaura-icon-chip-active-bg);
+  box-shadow: var(--hakiaura-icon-chip-active-shadow);
+}
+
+.hakiaura-outline-trigger.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 11px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--hakiaura-radius-pill);
+  background: var(--hakiaura-icon-chip-indicator);
+  box-shadow: 0 0 7px var(--hakiaura-icon-chip-indicator-glow);
+  pointer-events: none;
 }
 
 .hakiaura-outline-panel {

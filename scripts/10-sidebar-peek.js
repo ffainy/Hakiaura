@@ -217,6 +217,49 @@
         proxyBtn.removeAttribute(FOOTER_ACTIVE_ATTR);
       }
     }
+
+    ensureFooterDockGlide(footer);
+  };
+
+  let dockGlideFooter = null;
+  let dockGlideOverHandler = null;
+  let dockGlideLeaveHandler = null;
+
+  const ensureFooterDockGlide = (footer) => {
+    if (!footer) return;
+    let glideEl = footer.querySelector(':scope > .hakiaura-dock-glide');
+    if (!glideEl) {
+      glideEl = document.createElement('span');
+      glideEl.className = 'hakiaura-dock-glide';
+      glideEl.setAttribute('data-hakiaura-own', '1');
+      glideEl.setAttribute('aria-hidden', 'true');
+      footer.appendChild(glideEl);
+    }
+    if (dockGlideFooter === footer) return;
+    if (dockGlideFooter && dockGlideOverHandler && dockGlideLeaveHandler) {
+      dockGlideFooter.removeEventListener('pointerover', dockGlideOverHandler);
+      dockGlideFooter.removeEventListener('pointerleave', dockGlideLeaveHandler);
+      dockGlideFooter.removeEventListener('pointercancel', dockGlideLeaveHandler);
+    }
+    dockGlideFooter = footer;
+    dockGlideOverHandler = (ev) => {
+      const btn = ev.target?.closest?.('[data-testid="settings-button"], button[data-hakiaura-footer-proxy]');
+      if (!btn || !footer.contains(btn)) return;
+      const pill = footer.querySelector(':scope > .hakiaura-dock-glide');
+      if (!pill) return;
+      pill.style.width = `${btn.offsetWidth}px`;
+      pill.style.height = `${btn.offsetHeight}px`;
+      pill.style.setProperty('--hakiaura-dock-gx', `${btn.offsetLeft}px`);
+      pill.style.setProperty('--hakiaura-dock-gy', `${btn.offsetTop}px`);
+      pill.classList.add('is-visible');
+    };
+    dockGlideLeaveHandler = () => {
+      const pill = footer.querySelector(':scope > .hakiaura-dock-glide');
+      if (pill) pill.classList.remove('is-visible');
+    };
+    footer.addEventListener('pointerover', dockGlideOverHandler);
+    footer.addEventListener('pointerleave', dockGlideLeaveHandler);
+    footer.addEventListener('pointercancel', dockGlideLeaveHandler);
   };
 
   const scheduleFooterSync = () => {
@@ -267,6 +310,16 @@
     try { footerObserver?.disconnect(); } catch {}
     footerObserver = null;
     footerObservedRoot = null;
+
+    if (dockGlideFooter && dockGlideOverHandler && dockGlideLeaveHandler) {
+      dockGlideFooter.removeEventListener('pointerover', dockGlideOverHandler);
+      dockGlideFooter.removeEventListener('pointerleave', dockGlideLeaveHandler);
+      dockGlideFooter.removeEventListener('pointercancel', dockGlideLeaveHandler);
+    }
+    dockGlideFooter = null;
+    dockGlideOverHandler = null;
+    dockGlideLeaveHandler = null;
+    document.querySelectorAll('.hakiaura-dock-glide').forEach((el) => el.remove());
 
     document.querySelectorAll(`button[${FOOTER_PROXY_ATTR}]`).forEach((btn) => btn.remove());
     document.querySelectorAll(`[${NAV_EMPTY_ATTR}]`).forEach((el) => el.removeAttribute(NAV_EMPTY_ATTR));

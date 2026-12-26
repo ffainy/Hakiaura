@@ -1160,6 +1160,42 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-control-ink': p.fgControl,
     '--hakiaura-control-hover-ink': p.fg,
 
+    // Unified Icon Chip (Scheme A: Tinted Glass Chip) & Sidebar Floating Capsule Dock
+    '--hakiaura-icon-chip-hover-bg': isLight
+      ? `linear-gradient(180deg, ${rgba(highlightRgb, 0.78)} 0%, ${rgba(accentRgb, 0.068)} 100%)`
+      : `linear-gradient(180deg, ${rgba(highlightRgb, 0.105)} 0%, ${rgba(accentRgb, 0.08)} 100%)`,
+    '--hakiaura-icon-chip-hover-shadow': isLight
+      ? `0 2px 6px -1px ${rgba(shadowRgb, 0.09)}, 0 1px 2px ${rgba(shadowRgb, 0.05)}, inset 0 1px 0 ${rgba(highlightRgb, 0.90)}, inset 0 0 0 1px ${rgba(accentRgb, 0.11)}`
+      : `0 3px 10px -2px ${rgba(shadowRgb, 0.42)}, inset 0 1px 0 ${rgba(highlightRgb, 0.14)}, inset 0 0 0 1px ${rgba(accentBrightRgb, 0.16)}`,
+    '--hakiaura-icon-chip-active-bg': isLight
+      ? `linear-gradient(180deg, ${rgba(accentRgb, 0.125)} 0%, ${rgba(accentRgb, 0.065)} 100%)`
+      : `linear-gradient(180deg, ${rgba(accentRgb, 0.20)} 0%, ${rgba(accentRgb, 0.10)} 100%)`,
+    '--hakiaura-icon-chip-active-shadow': isLight
+      ? `inset 0 1px 0 ${rgba(highlightRgb, 0.72)}, inset 0 0 0 1px ${rgba(accentRgb, 0.17)}`
+      : `inset 0 1px 0 ${rgba(highlightRgb, 0.16)}, inset 0 0 0 1px ${rgba(accentBrightRgb, 0.26)}`,
+    '--hakiaura-icon-chip-active-ink': isLight
+      ? mixHex(p.accent, p.accentDeep, 0.28)
+      : mixHex(p.accentBright, '#ffffff', 0.14),
+    '--hakiaura-icon-chip-indicator': isLight ? p.accent : p.accentBright,
+    '--hakiaura-icon-chip-indicator-glow': rgba(accentRgb, isLight ? 0.56 : 0.66),
+    '--hakiaura-icon-chip-danger-bg': isLight
+      ? `linear-gradient(180deg, ${rgba(dangerRgb, 0.15)} 0%, ${rgba(dangerRgb, 0.09)} 100%)`
+      : `linear-gradient(180deg, ${rgba(dangerRgb, 0.24)} 0%, ${rgba(dangerRgb, 0.14)} 100%)`,
+    '--hakiaura-icon-chip-danger-shadow': isLight
+      ? `0 2px 6px -1px ${rgba(dangerRgb, 0.14)}, inset 0 1px 0 ${rgba(highlightRgb, 0.65)}, inset 0 0 0 1px ${rgba(dangerRgb, 0.22)}`
+      : `0 3px 10px -2px ${rgba(shadowRgb, 0.44)}, inset 0 1px 0 ${rgba(highlightRgb, 0.12)}, inset 0 0 0 1px ${rgba(dangerRgb, 0.30)}`,
+    '--hakiaura-dock-capsule-bg': rgba(surfaceRgb, isLight ? 0.74 : 0.78),
+    '--hakiaura-dock-capsule-border': rgba(tintRgb, 0.13),
+    '--hakiaura-dock-capsule-shadow': isLight
+      ? `0 4px 14px -4px ${rgba(shadowRgb, 0.11)}, inset 0 1px 0 ${rgba(highlightRgb, 0.86)}`
+      : `0 6px 18px -4px ${rgba(shadowRgb, 0.48)}, inset 0 1px 0 ${rgba(highlightRgb, 0.09)}`,
+    '--hakiaura-dock-glide-bg': isLight
+      ? `linear-gradient(180deg, ${rgba(highlightRgb, 0.84)} 0%, ${rgba(tintRgb, 0.065)} 100%)`
+      : `linear-gradient(180deg, ${rgba(highlightRgb, 0.115)} 0%, ${rgba(accentRgb, 0.08)} 100%)`,
+    '--hakiaura-dock-glide-shadow': isLight
+      ? `0 2px 7px -2px ${rgba(shadowRgb, 0.12)}, inset 0 1px 0 ${rgba(highlightRgb, 0.92)}, inset 0 0 0 1px ${rgba(tintRgb, 0.11)}`
+      : `0 3px 10px -2px ${rgba(shadowRgb, 0.44)}, inset 0 1px 0 ${rgba(highlightRgb, 0.15)}, inset 0 0 0 1px ${rgba(tintRgb, 0.13)}`,
+
     // Conversation stage & avatars
     '--hakiaura-aura-primary-rgb': rgbStr(accentRgb),
     '--hakiaura-aura-secondary-rgb': rgbStr(secondaryRgb),
@@ -1664,6 +1700,23 @@ html, body {
     '--hakiaura-dot-grid-size': '12px',
     '--hakiaura-dot-base-subtle': dotBaseSubtleColor,
     '--hakiaura-dot-glow-subtle': dotGlowSubtleColor,
+    '--hakiaura-icon-chip-hover-bg': isLight
+      ? `linear-gradient(180deg, ${rgba(highlightRgb, 0.78)} 0%, ${rgba(accentRgb, 0.068)} 100%)`
+      : `linear-gradient(180deg, ${rgba(highlightRgb, 0.105)} 0%, ${rgba(accentRgb, 0.08)} 100%)`,
+    '--hakiaura-icon-chip-hover-shadow': isLight
+      ? `0 2px 6px -1px ${rgba(shadowRgb, 0.09)}, 0 1px 2px ${rgba(shadowRgb, 0.05)}, inset 0 1px 0 ${rgba(highlightRgb, 0.90)}, inset 0 0 0 1px ${rgba(accentRgb, 0.11)}`
+      : `0 3px 10px -2px ${rgba(shadowRgb, 0.42)}, inset 0 1px 0 ${rgba(highlightRgb, 0.14)}, inset 0 0 0 1px ${rgba(accentBrightRgb, 0.16)}`,
+    '--hakiaura-icon-chip-active-bg': isLight
+      ? `linear-gradient(180deg, ${rgba(accentRgb, 0.125)} 0%, ${rgba(accentRgb, 0.065)} 100%)`
+      : `linear-gradient(180deg, ${rgba(accentRgb, 0.20)} 0%, ${rgba(accentRgb, 0.10)} 100%)`,
+    '--hakiaura-icon-chip-active-shadow': isLight
+      ? `inset 0 1px 0 ${rgba(highlightRgb, 0.72)}, inset 0 0 0 1px ${rgba(accentRgb, 0.17)}`
+      : `inset 0 1px 0 ${rgba(highlightRgb, 0.16)}, inset 0 0 0 1px ${rgba(accentBrightRgb, 0.26)}`,
+    '--hakiaura-icon-chip-active-ink': isLight
+      ? mixHex(p.accent, p.accentDeep, 0.28)
+      : mixHex(p.accentBright, '#ffffff', 0.14),
+    '--hakiaura-icon-chip-indicator': isLight ? p.accent : p.accentBright,
+    '--hakiaura-icon-chip-indicator-glow': rgba(accentRgb, isLight ? 0.56 : 0.66),
   };
 
   const grainSpec = {

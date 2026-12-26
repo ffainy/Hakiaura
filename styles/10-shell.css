@@ -44,21 +44,137 @@
 
 /* 2.40 Top-Left Application Logo Menu Trigger + Native Antigravity Logo with Theme Accent Glaze */
 html[data-hakiaura] body [data-testid="app-logo-menu-trigger"] {
+  position: relative !important;
+  isolation: isolate;
   border: 1px solid transparent !important;
   border-radius: var(--hakiaura-radius-sm) !important;
+  background: transparent !important;
   color: var(--hakiaura-control-ink) !important;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease !important;
+  transition: color 150ms ease !important;
 }
 
-html[data-hakiaura] body [data-testid="app-logo-menu-trigger"]:is(:hover, :focus-visible, [data-popup-open]) {
-  background: var(--hakiaura-control-hover-bg) !important;
-  border-color: var(--hakiaura-control-hover-border) !important;
+html[data-hakiaura] body [data-testid="app-logo-menu-trigger"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition:
+    opacity 150ms ease,
+    transform 210ms var(--hakiaura-ease-spring),
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+html[data-hakiaura] body [data-testid="app-logo-menu-trigger"]:is(:hover, :focus-visible) {
+  background: transparent !important;
+  border-color: transparent !important;
   color: var(--hakiaura-control-hover-ink) !important;
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
+  box-shadow: none !important;
+}
+
+html[data-hakiaura] body [data-testid="app-logo-menu-trigger"]:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-hakiaura] body [data-testid="app-logo-menu-trigger"][data-popup-open] {
+  background: transparent !important;
+  color: var(--hakiaura-icon-chip-active-ink) !important;
+}
+
+html[data-hakiaura] body [data-testid="app-logo-menu-trigger"][data-popup-open]::before {
+  opacity: 1;
+  transform: scale(1);
+  background: var(--hakiaura-icon-chip-active-bg);
+  box-shadow: var(--hakiaura-icon-chip-active-shadow);
+}
+
+html[data-hakiaura] body [data-testid="app-logo-menu-trigger"]:active::before {
+  transform: scale(0.93);
+  transition-duration: 90ms;
+}
+
+/* Custom Window Controls (Minimize / Maximize / Close) aligned with Scheme A Tinted Glass Chip */
+html[data-hakiaura] body :is([data-testid="window-control-minimize"], [data-testid="window-control-maximize"]) {
+  position: relative !important;
+  isolation: isolate;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  background: transparent !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition: color 150ms ease !important;
+}
+
+html[data-hakiaura] body :is([data-testid="window-control-minimize"], [data-testid="window-control-maximize"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition: opacity 150ms ease, transform 210ms var(--hakiaura-ease-spring);
+}
+
+html[data-hakiaura] body :is([data-testid="window-control-minimize"], [data-testid="window-control-maximize"]):is(:hover, :focus-visible) {
+  background: transparent !important;
+  color: var(--hakiaura-control-hover-ink) !important;
+}
+
+html[data-hakiaura] body :is([data-testid="window-control-minimize"], [data-testid="window-control-maximize"]):is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-hakiaura] body :is([data-testid="window-control-minimize"], [data-testid="window-control-maximize"]):active::before {
+  transform: scale(0.93);
+  transition-duration: 90ms;
+}
+
+html[data-hakiaura] body [data-testid="window-control-close"] > span {
+  position: relative !important;
+  isolation: isolate;
+  border-radius: var(--hakiaura-radius-sm) !important;
+  background: transparent !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition: color 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="window-control-close"] > span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-danger-bg);
+  box-shadow: var(--hakiaura-icon-chip-danger-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition: opacity 150ms ease, transform 210ms var(--hakiaura-ease-spring);
+}
+
+html[data-hakiaura] body [data-testid="window-control-close"]:is(:hover, :focus-visible) > span {
+  background: transparent !important;
+  color: var(--error) !important;
+}
+
+html[data-hakiaura] body [data-testid="window-control-close"]:is(:hover, :focus-visible) > span::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-hakiaura] body [data-testid="window-control-close"]:active > span::before {
+  transform: scale(0.93);
+  transition-duration: 90ms;
 }
 
 /* Render native Antigravity logo silhouette with theme dual-accent gradient glaze (zero DOM intrusion) */
@@ -312,11 +428,7 @@ html[data-hakiaura] body [data-testid="sidebar-navigation-items"] :is(
   height: 24px !important;
   border-radius: var(--hakiaura-radius-xs) !important;
   color: var(--hakiaura-control-ink) !important;
-  transition:
-    opacity 150ms ease,
-    background-color 150ms ease,
-    color 150ms ease,
-    transform 150ms ease !important;
+  transition: opacity 150ms ease, color 150ms ease !important;
 }
 
 html[data-hakiaura] body [data-testid="sidebar-navigation-items"] [data-testid="plugins-nav-collapse-button"][aria-expanded="false"] {
@@ -327,9 +439,7 @@ html[data-hakiaura] body [data-testid="sidebar-navigation-items"] :is(
   [data-testid="plugins-nav-collapse-button"],
   [data-testid="plugins-nav-more-button"]
 ):is(:hover, :focus-visible, [aria-expanded="true"]:not([data-testid="plugins-nav-collapse-button"])) {
-  background: var(--hakiaura-control-hover-bg) !important;
-  color: var(--foreground) !important;
-  transform: scale(1.06);
+  color: var(--hakiaura-control-hover-ink) !important;
 }
 
 /* Unified top sidebar MCP / Plugin app entries (harmonized with Projects & conversation rows) */
@@ -471,16 +581,11 @@ html[data-hakiaura] body [data-testid="plugin-nav-items"] [data-testid="plugin-s
   right: var(--hakiaura-space-1) !important;
   border-radius: var(--hakiaura-radius-xs) !important;
   color: var(--hakiaura-control-ink) !important;
-  transition:
-    opacity 150ms ease,
-    background-color 140ms ease,
-    color 140ms ease,
-    transform 120ms ease !important;
+  transition: opacity 150ms ease, color 140ms ease !important;
 }
 
 html[data-hakiaura] body [data-testid="plugin-nav-items"] [data-testid="plugin-sidebar-more-button"]:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  background: var(--hakiaura-control-hover-bg) !important;
-  color: var(--foreground) !important;
+  color: var(--hakiaura-control-hover-ink) !important;
 }
 
 html[data-hakiaura] body [data-testid="plugin-sidebar-drag-placeholder"] {
@@ -490,14 +595,51 @@ html[data-hakiaura] body [data-testid="plugin-sidebar-drag-placeholder"] {
   background: color-mix(in srgb, var(--hakiaura-accent) 8%, transparent) !important;
 }
 
+/* ============================================================================
+   Sidebar Bottom Floating Glass Capsule Dock (Dock 1 + Sliding Magic Pill)
+   ============================================================================ */
 div:has(> [data-testid="settings-button"]) {
-  display: flex !important;
+  position: relative !important;
+  isolation: isolate !important;
+  display: inline-flex !important;
   flex-direction: row !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: var(--hakiaura-space-1) !important;
-  padding: var(--hakiaura-space-2) var(--hakiaura-space-2) var(--hakiaura-space-1) !important;
-  border-top: 1px solid var(--hakiaura-border-subtle) !important;
+  width: fit-content !important;
+  max-width: calc(100% - 8px) !important;
+  margin: 2px auto 4px !important;
+  gap: 4px !important;
+  padding: 4px 5px !important;
+  border: 1px solid var(--hakiaura-dock-capsule-border) !important;
+  border-radius: 13px !important;
+  background: var(--hakiaura-dock-capsule-bg) !important;
+  backdrop-filter: blur(12px) saturate(1.15) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.15) !important;
+  box-shadow: var(--hakiaura-dock-capsule-shadow) !important;
+}
+
+.hakiaura-dock-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 9px;
+  background: var(--hakiaura-dock-glide-bg);
+  box-shadow: var(--hakiaura-dock-glide-shadow);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(var(--hakiaura-dock-gx, 0px), var(--hakiaura-dock-gy, 0px), 0) scale(0.86);
+  transform-origin: center;
+  transition:
+    transform 220ms var(--hakiaura-ease-smooth),
+    width 220ms var(--hakiaura-ease-smooth),
+    height 220ms var(--hakiaura-ease-smooth),
+    opacity 150ms ease;
+}
+
+.hakiaura-dock-glide.is-visible {
+  opacity: 1;
+  transform: translate3d(var(--hakiaura-dock-gx, 0px), var(--hakiaura-dock-gy, 0px), 0) scale(1);
 }
 
 [data-testid="settings-button"] > span:not(:has(svg)) {
@@ -506,40 +648,79 @@ div:has(> [data-testid="settings-button"]) {
 
 [data-testid="settings-button"],
 button[data-hakiaura-footer-proxy] {
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  width: auto !important;
-  height: 32px !important;
-  min-height: 32px !important;
+  position: relative !important;
+  z-index: 1 !important;
+  overflow: visible !important;
+  flex: 0 1 38px !important;
+  width: 38px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
   padding: 0 !important;
   gap: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   border: none !important;
-  border-radius: var(--hakiaura-radius-sm) !important;
+  border-radius: 9px !important;
   background: transparent !important;
-  color: var(--muted-foreground) !important;
+  box-shadow: none !important;
+  color: var(--hakiaura-control-ink) !important;
   cursor: pointer !important;
   user-select: none !important;
   outline: none !important;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease !important;
+  transition: color 150ms ease !important;
+}
+
+button[data-hakiaura-footer-proxy="hakiaura-settings"] {
+  color: var(--hakiaura-gold) !important;
 }
 
 [data-testid="settings-button"]:hover,
 [data-testid="settings-button"]:focus-visible,
 button[data-hakiaura-footer-proxy]:hover,
 button[data-hakiaura-footer-proxy]:focus-visible {
-  background: var(--hakiaura-hover-wash) !important;
-  color: var(--foreground) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--hakiaura-control-hover-ink) !important;
+}
+
+button[data-hakiaura-footer-proxy="hakiaura-settings"]:hover,
+button[data-hakiaura-footer-proxy="hakiaura-settings"]:focus-visible {
+  color: var(--hakiaura-selected-accent) !important;
 }
 
 [data-testid="settings-button"][data-hakiaura-active="true"],
 button[data-hakiaura-footer-proxy][data-hakiaura-active="true"] {
-  background: var(--sidebar-secondary) !important;
-  color: var(--hakiaura-selected-accent) !important;
+  background: transparent !important;
+  color: var(--hakiaura-icon-chip-active-ink) !important;
+}
+
+[data-testid="settings-button"][data-hakiaura-active="true"]::before,
+button[data-hakiaura-footer-proxy][data-hakiaura-active="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-active-bg);
+  box-shadow: var(--hakiaura-icon-chip-active-shadow);
+}
+
+[data-testid="settings-button"][data-hakiaura-active="true"]::after,
+button[data-hakiaura-footer-proxy][data-hakiaura-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 11px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--hakiaura-radius-pill);
+  background: var(--hakiaura-icon-chip-indicator);
+  box-shadow: 0 0 7px var(--hakiaura-icon-chip-indicator-glow);
+  pointer-events: none;
 }
 
 button[data-hakiaura-footer-proxy] svg,
@@ -547,17 +728,21 @@ button[data-hakiaura-footer-proxy] svg,
   width: 16px !important;
   height: 16px !important;
   display: block !important;
-  transition: transform 180ms var(--hakiaura-ease-smooth) !important;
+  transition: transform 200ms var(--hakiaura-ease-spring), color 150ms ease !important;
 }
 
-[data-testid="settings-button"]:hover svg,
-button[data-hakiaura-footer-proxy]:hover svg {
-  transform: scale(1.1) !important;
+[data-testid="settings-button"]:hover svg {
+  transform: rotate(38deg) !important;
+}
+
+button[data-hakiaura-footer-proxy="hakiaura-settings"]:hover svg {
+  transform: rotate(28deg) scale(1.07) !important;
 }
 
 [data-testid="settings-button"]:active svg,
 button[data-hakiaura-footer-proxy]:active svg {
-  transform: scale(0.92) !important;
+  transform: scale(0.89) !important;
+  transition-duration: 90ms !important;
 }
 
 /* ============================================================================
@@ -627,11 +812,7 @@ html body [data-testid="section-header"] h2 {
 }
 
 [data-testid="section-header"] button.agy-button-icon-sm {
-  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease !important;
-}
-
-[data-testid="section-header"] button.agy-button-icon-sm:hover {
-  transform: scale(1.06);
+  transition: color 150ms ease !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="project-header-container"]) {
@@ -1611,16 +1792,84 @@ html body [data-side-panel-strip="true"] .agy-aux-tab.bg-secondary::after {
   box-shadow: 0 0 8px color-mix(in srgb, var(--hakiaura-selected-accent) 60%, transparent);
 }
 
-html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id]),
-html body [data-side-panel-strip="true"] [data-testid="side-panel-new-tab-button"] {
-  border-radius: 7px !important;
-  transition: background-color 140ms ease, color 140ms ease !important;
+html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id]) {
+  position: relative !important;
+  isolation: isolate;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition: color 150ms ease !important;
 }
 
-html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id]):hover,
-html body [data-side-panel-strip="true"] [data-testid="side-panel-new-tab-button"]:hover {
-  background: var(--hakiaura-control-hover-bg) !important;
-  color: var(--foreground) !important;
+html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-danger-bg);
+  box-shadow: var(--hakiaura-icon-chip-danger-shadow);
+  opacity: 0;
+  transform: scale(0.74);
+  transition: opacity 140ms ease, transform 200ms var(--hakiaura-ease-spring);
+}
+
+html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id]):hover {
+  background: transparent !important;
+  color: var(--error) !important;
+}
+
+html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id]):hover::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html body [data-side-panel-strip="true"] .agy-aux-tab button:not([data-tab-id]):active::before {
+  transform: scale(0.92);
+  transition-duration: 90ms;
+}
+
+/* Native File Tree mini Refresh button inside right aux pane */
+html[data-hakiaura] body [data-side-panel-body="true"] button[aria-label="Refresh"]:not(.agy-button) {
+  position: relative !important;
+  isolation: isolate;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition: color 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-side-panel-body="true"] button[aria-label="Refresh"]:not(.agy-button)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition: opacity 140ms ease, transform 200ms var(--hakiaura-ease-spring);
+}
+
+html[data-hakiaura] body [data-side-panel-body="true"] button[aria-label="Refresh"]:not(.agy-button) svg {
+  transition: transform 180ms var(--hakiaura-ease-spring);
+}
+
+html[data-hakiaura] body [data-side-panel-body="true"] button[aria-label="Refresh"]:not(.agy-button):hover {
+  background: transparent !important;
+  color: var(--hakiaura-control-hover-ink) !important;
+}
+
+html[data-hakiaura] body [data-side-panel-body="true"] button[aria-label="Refresh"]:not(.agy-button):hover::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-hakiaura] body [data-side-panel-body="true"] button[aria-label="Refresh"]:not(.agy-button):hover svg {
+  transform: rotate(42deg);
 }
 
 /* Unified stochastic grain + optional 12px reactive dot-grid backdrop for right aux pane */
@@ -1759,11 +2008,13 @@ html[data-hakiaura] [data-testid="suggested-actions-section"] {
 
 .hakiaura-toolbar-pin-btn,
 .hakiaura-settings-trigger {
+  position: relative;
+  isolation: isolate;
   width: 28px;
   height: 28px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--hakiaura-radius-pill);
+  border-radius: var(--hakiaura-radius-sm);
   background: transparent;
   color: var(--hakiaura-control-ink);
   display: inline-flex;
@@ -1773,43 +2024,83 @@ html[data-hakiaura] [data-testid="suggested-actions-section"] {
   cursor: pointer;
   -webkit-app-region: no-drag;
   app-region: no-drag;
+  transition: color 150ms ease;
+}
+
+.hakiaura-toolbar-pin-btn::before,
+.hakiaura-settings-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease,
-    transform 120ms ease;
+    opacity 150ms ease,
+    transform 210ms var(--hakiaura-ease-spring),
+    background 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .hakiaura-toolbar-pin-btn:hover,
 .hakiaura-toolbar-pin-btn:focus-visible,
 .hakiaura-settings-trigger:hover,
 .hakiaura-settings-trigger:focus-visible {
-  background: var(--hakiaura-control-hover-bg);
-  border-color: var(--hakiaura-control-hover-border);
   color: var(--hakiaura-control-hover-ink);
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   outline: none;
+}
+
+.hakiaura-toolbar-pin-btn:hover::before,
+.hakiaura-toolbar-pin-btn:focus-visible::before,
+.hakiaura-settings-trigger:hover::before,
+.hakiaura-settings-trigger:focus-visible::before {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .hakiaura-toolbar-pin-btn.is-active,
 .hakiaura-settings-trigger.is-active {
-  background: color-mix(in srgb, var(--hakiaura-accent) 18%, transparent);
-  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 38%, transparent);
-  color: var(--hakiaura-selected-accent);
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    0 0 10px color-mix(in srgb, var(--hakiaura-accent) 22%, transparent);
+  color: var(--hakiaura-icon-chip-active-ink);
 }
 
-.hakiaura-toolbar-pin-btn.is-active:hover,
-.hakiaura-settings-trigger.is-active:hover {
-  background: color-mix(in srgb, var(--hakiaura-accent) 26%, transparent);
+.hakiaura-toolbar-pin-btn.is-active::before,
+.hakiaura-settings-trigger.is-active::before {
+  opacity: 1;
+  transform: scale(1);
+  background: var(--hakiaura-icon-chip-active-bg);
+  box-shadow: var(--hakiaura-icon-chip-active-shadow);
 }
 
-.hakiaura-toolbar-pin-btn:active,
-.hakiaura-settings-trigger:active {
-  transform: scale(0.94);
+.hakiaura-toolbar-pin-btn.is-active::after,
+.hakiaura-settings-trigger.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 11px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--hakiaura-radius-pill);
+  background: var(--hakiaura-icon-chip-indicator);
+  box-shadow: 0 0 7px var(--hakiaura-icon-chip-indicator-glow);
+  pointer-events: none;
+}
+
+.hakiaura-toolbar-pin-btn:active::before,
+.hakiaura-settings-trigger:active::before {
+  transform: scale(0.93);
+  transition-duration: 90ms;
+}
+
+.hakiaura-toolbar-pin-btn:active svg,
+.hakiaura-toolbar-pin-btn:active .hakiaura-toolbar-pin-icon,
+.hakiaura-settings-trigger:active svg {
+  transform: scale(0.90) !important;
+  transition-duration: 90ms !important;
 }
 
 .hakiaura-toolbar-pin-icon {
@@ -1819,6 +2110,7 @@ html[data-hakiaura] [data-testid="suggested-actions-section"] {
   object-fit: contain;
   display: block;
   pointer-events: none;
+  transition: transform 180ms var(--hakiaura-ease-spring);
 }
 
 .hakiaura-toolbar-pin-btn svg,
@@ -1827,6 +2119,11 @@ html[data-hakiaura] [data-testid="suggested-actions-section"] {
   height: 18px;
   display: block;
   pointer-events: none;
+  transition: transform 200ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-settings-trigger:hover svg {
+  transform: rotate(28deg) scale(1.07);
 }
 
 html[data-hakiaura] [role="menuitem"][data-hakiaura-has-pin="1"] {
@@ -1835,6 +2132,8 @@ html[data-hakiaura] [role="menuitem"][data-hakiaura-has-pin="1"] {
 }
 
 .hakiaura-menu-pin-btn {
+  position: relative;
+  isolation: isolate;
   margin-left: auto;
   width: 24px;
   height: 24px;
@@ -1849,39 +2148,55 @@ html[data-hakiaura] [role="menuitem"][data-hakiaura-has-pin="1"] {
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
-    opacity 140ms ease,
-    transform 120ms ease;
+  transition: color 140ms ease, opacity 140ms ease;
+}
+
+.hakiaura-menu-pin-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition: opacity 140ms ease, transform 200ms var(--hakiaura-ease-spring);
 }
 
 [role="menuitem"]:hover > .hakiaura-menu-pin-btn,
 .hakiaura-menu-pin-btn:hover,
 .hakiaura-menu-pin-btn:focus-visible {
-  opacity: 0.95;
+  opacity: 0.96;
   outline: none;
 }
 
 .hakiaura-menu-pin-btn:hover {
-  background: var(--hakiaura-control-hover-bg);
-  color: var(--foreground);
+  color: var(--hakiaura-control-hover-ink);
+}
+
+.hakiaura-menu-pin-btn:hover::before,
+.hakiaura-menu-pin-btn:focus-visible::before {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .hakiaura-menu-pin-btn.is-pinned {
   opacity: 1;
-  color: var(--hakiaura-selected-accent);
-  background: color-mix(in srgb, var(--hakiaura-accent) 16%, transparent);
-  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 32%, transparent);
+  color: var(--hakiaura-icon-chip-active-ink);
 }
 
-.hakiaura-menu-pin-btn.is-pinned:hover {
-  background: color-mix(in srgb, var(--hakiaura-accent) 24%, transparent);
+.hakiaura-menu-pin-btn.is-pinned::before {
+  opacity: 1;
+  transform: scale(1);
+  background: var(--hakiaura-icon-chip-active-bg);
+  box-shadow: var(--hakiaura-icon-chip-active-shadow);
 }
 
-.hakiaura-menu-pin-btn:active {
+.hakiaura-menu-pin-btn:active::before {
   transform: scale(0.92);
+  transition-duration: 90ms;
 }
 
 .hakiaura-menu-pin-btn svg {
@@ -1889,4 +2204,9 @@ html[data-hakiaura] [role="menuitem"][data-hakiaura-has-pin="1"] {
   height: 13px;
   display: block;
   pointer-events: none;
+  transition: transform 160ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-menu-pin-btn:active svg {
+  transform: scale(0.90);
 }

@@ -17,11 +17,11 @@ html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):no
     transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth) !important;
 }
 
-html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(:disabled):not([aria-disabled="true"]):hover {
+html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(.agy-button-icon-lg):not(.agy-button-icon):not(.agy-button-icon-sm):not([data-testid="settings-button"]):not(:disabled):not([aria-disabled="true"]):hover {
   transform: translateY(-1px);
 }
 
-html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(:disabled):not([aria-disabled="true"]):active {
+html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(.agy-button-icon-lg):not(.agy-button-icon):not(.agy-button-icon-sm):not([data-testid="settings-button"]):not(:disabled):not([aria-disabled="true"]):active {
   transform: scale(var(--hakiaura-press-scale)) !important;
   transition-duration: var(--hakiaura-dur-fast) !important;
 }
@@ -61,14 +61,14 @@ html[data-hakiaura] body .agy-button:is(.bg-red-500, .bg-error):not(:disabled):n
 }
 
 /* Secondary / Muted / Outline Buttons */
-html[data-hakiaura] body .agy-button:is(.bg-secondary, .bg-muted):not(.agy-send-button):not([data-testid="send-button"]) {
+html[data-hakiaura] body .agy-button:is(.bg-secondary, .bg-muted):not(.agy-send-button):not([data-testid="send-button"]):not(.agy-button-icon-lg):not(.agy-button-icon):not(.agy-button-icon-sm) {
   background: var(--hakiaura-hover-wash) !important;
   border: 1px solid var(--hakiaura-control-border) !important;
   color: var(--secondary-foreground) !important;
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
 
-html[data-hakiaura] body .agy-button:is(.bg-secondary, .bg-muted):not(.agy-send-button):not([data-testid="send-button"]):not(:disabled):not([aria-disabled="true"]):hover {
+html[data-hakiaura] body .agy-button:is(.bg-secondary, .bg-muted):not(.agy-send-button):not([data-testid="send-button"]):not(.agy-button-icon-lg):not(.agy-button-icon):not(.agy-button-icon-sm):not(:disabled):not([aria-disabled="true"]):hover {
   background: rgba(var(--hakiaura-tint-rgb), 0.13) !important;
   border-color: var(--hakiaura-control-hover-border) !important;
   color: var(--foreground) !important;
@@ -84,27 +84,118 @@ html[data-hakiaura] body .agy-button.bg-transparent.border-border:not([data-test
   color: var(--foreground) !important;
 }
 
-/* Icon Buttons: Circular in Titlebar/Headers, Soft 8px Rounded in Embedded Containers */
-html[data-hakiaura] body :is([data-main-content-header], .agy-titlebar, [data-testid="pane-titlebar-toolbar"]) .agy-button-icon-lg {
-  border-radius: var(--hakiaura-radius-pill) !important;
+/* Unified Icon Buttons — Scheme A: Tinted Glass Chip (8px standard / 6px compact squircle) */
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]) {
+  isolation: isolate;
   border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--hakiaura-control-ink) !important;
+  transition: color 150ms ease !important;
 }
 
-html[data-hakiaura] body :is([data-main-content-header], .agy-titlebar, [data-testid="pane-titlebar-toolbar"]) .agy-button-icon-lg:not(:disabled):not([aria-disabled="true"]):hover {
-  background: var(--hakiaura-control-hover-bg) !important;
-  border-color: var(--hakiaura-control-hover-border) !important;
-  color: var(--hakiaura-control-hover-ink) !important;
-  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.absolute):not(.fixed):not([data-testid="plugin-sidebar-more-button"]):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]) {
+  position: relative !important;
 }
 
-html[data-hakiaura] body .agy-button:is(.agy-button-icon, .agy-button-icon-sm) {
+html[data-hakiaura] body .agy-button.agy-button-icon-lg:not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]) {
   border-radius: var(--hakiaura-radius-sm) !important;
 }
 
-html[data-hakiaura] body .agy-button:is(.agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(:disabled):not([aria-disabled="true"]):hover {
-  background: var(--hakiaura-control-hover-bg) !important;
-  color: var(--foreground) !important;
+html[data-hakiaura] body .agy-button:is(.agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]) {
+  border-radius: var(--hakiaura-radius-xs) !important;
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition:
+    opacity 150ms ease,
+    transform 210ms var(--hakiaura-ease-spring),
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]) > svg {
+  transition: transform 180ms var(--hakiaura-ease-spring), color 150ms ease !important;
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]):not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--hakiaura-control-hover-ink) !important;
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]):not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]):not(:disabled):not([aria-disabled="true"]):active::before {
+  transform: scale(0.93);
+  transition-duration: 90ms;
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]):not(:disabled):not([aria-disabled="true"]):active > svg {
+  transform: scale(0.90) !important;
+  transition-duration: 90ms !important;
+}
+
+/* Toggled / Open Active State for Icon Buttons */
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]):is(.bg-secondary, [aria-pressed="true"], [data-state="on"], [data-popup-open]) {
+  color: var(--hakiaura-icon-chip-active-ink) !important;
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]):is(.bg-secondary, [aria-pressed="true"], [data-state="on"], [data-popup-open])::before {
+  opacity: 1;
+  transform: scale(1);
+  background: var(--hakiaura-icon-chip-active-bg);
+  box-shadow: var(--hakiaura-icon-chip-active-shadow);
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon-lg, .agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):not(.agy-send-button):not([data-testid="send-button"]):not([data-hakiaura-attach-btn="1"]):not([aria-label="Add context"]):is(.bg-secondary, [aria-pressed="true"], [data-state="on"])::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 11px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--hakiaura-radius-pill);
+  background: var(--hakiaura-icon-chip-indicator);
+  box-shadow: 0 0 7px var(--hakiaura-icon-chip-indicator-glow);
+  pointer-events: none;
+}
+
+html[data-hakiaura] body .agy-button:is(.agy-button-icon, .agy-button-icon-sm):not(.bg-primary):not(.bg-red-500):not(.bg-error):is(.bg-secondary, [aria-pressed="true"], [data-state="on"])::after {
+  width: 9px;
+  bottom: 1.5px;
+}
+
+/* Semantic Micro-Motion on Key Navigation & Utility Icons */
+html[data-hakiaura] body .agy-button-icon-lg[aria-label="Go Back"]:not(:disabled):not([aria-disabled="true"]):hover > svg {
+  transform: translateX(-1.8px);
+}
+
+html[data-hakiaura] body .agy-button-icon-lg[aria-label="Go Forward"]:not(:disabled):not([aria-disabled="true"]):hover > svg {
+  transform: translateX(1.8px);
+}
+
+html[data-hakiaura] body .agy-button-icon-lg[data-testid="sidebar-search-button"]:not(:disabled):not([aria-disabled="true"]):hover > svg {
+  transform: scale(1.08) rotate(-8deg);
+}
+
+html[data-hakiaura] body .agy-button-icon-lg[data-testid="file-view-refresh"]:not(:disabled):not([aria-disabled="true"]):hover > svg {
+  transform: rotate(42deg);
 }
 
 /* ----------------------------------------------------------------------------

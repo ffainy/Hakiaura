@@ -254,13 +254,41 @@ html[data-hakiaura] body [data-testid="bottom-terminal-panel-resize-handle"]:hov
 }
 
 html[data-hakiaura] body [data-testid="preview-url-bar-open-new-tab"] {
+  position: relative !important;
+  isolation: isolate;
   border-radius: var(--hakiaura-radius-xs) !important;
-  transition: background-color 140ms ease, color 140ms ease !important;
+  background: transparent !important;
+  color: var(--hakiaura-control-ink) !important;
+  transition: color 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="preview-url-bar-open-new-tab"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--hakiaura-icon-chip-hover-bg);
+  box-shadow: var(--hakiaura-icon-chip-hover-shadow);
+  opacity: 0;
+  transform: scale(0.76);
+  transition: opacity 150ms ease, transform 210ms var(--hakiaura-ease-spring);
 }
 
 html[data-hakiaura] body [data-testid="preview-url-bar-open-new-tab"]:hover {
-  background: var(--hakiaura-control-hover-bg) !important;
-  color: var(--foreground) !important;
+  background: transparent !important;
+  color: var(--hakiaura-control-hover-ink) !important;
+}
+
+html[data-hakiaura] body [data-testid="preview-url-bar-open-new-tab"]:hover::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-hakiaura] body [data-testid="preview-url-bar-open-new-tab"]:active::before {
+  transform: scale(0.93);
+  transition-duration: 90ms;
 }
 
 /* ----------------------------------------------------------------------------
