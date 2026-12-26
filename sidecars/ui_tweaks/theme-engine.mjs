@@ -1,6 +1,63 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
+import { deflateSync } from 'node:zlib';
+
+// Pre-bake a deterministic 64x64 monochrome noise PNG once at module load
+// so user bubbles avoid expensive per-bubble runtime SVG <feTurbulence> filters.
+const PNG_CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) {
+      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function pngChunk(type, data) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  let crc = 0xffffffff;
+  for (let i = 0; i < typeBuf.length; i += 1) crc = PNG_CRC_TABLE[(crc ^ typeBuf[i]) & 0xff] ^ (crc >>> 8);
+  for (let i = 0; i < data.length; i += 1) crc = PNG_CRC_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+function buildGrainPngDataUri(size = 64, seed = 0x51a9c3) {
+  const raw = Buffer.alloc((size * 2 + 1) * size); // Grayscale + Alpha (color type 4)
+  let s = seed >>> 0;
+  for (let y = 0; y < size; y += 1) {
+    const rowOff = y * (size * 2 + 1);
+    raw[rowOff] = 0; // filter None
+    for (let x = 0; x < size; x += 1) {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      const lum = (s >>> 24) & 0xff;
+      const alpha = Math.round(((s >>> 16) & 0xff) * 0.20);
+      raw[rowOff + 1 + x * 2] = lum;
+      raw[rowOff + 2 + x * 2] = alpha;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 4; // grayscale + alpha
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw, { level: 6 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  return `url("data:image/png;base64,${png.toString('base64')}")`;
+}
+
+const USER_BUBBLE_GRAIN_PNG_URI = buildGrainPngDataUri(64);
 
 export const DEFAULT_THEME_ID = 'moss-forest';
 export const DEFAULT_MODEL_COLOR_MODE = 'harmonized';
@@ -891,8 +948,8 @@ export function compileTheme(theme, options = {}) {
     ? `${userBubbleTopHi}, 0 8px 22px -8px ${rgba(shadowRgb, 0.17)}, 0 2px 6px ${rgba(shadowRgb, 0.07)}`
     : `${userBubbleTopHi}, 0 10px 26px -8px ${rgba(shadowRgb, 0.52)}, 0 2px 6px ${rgba(shadowRgb, 0.28)}`;
   const userBubbleBlur = isLight ? 'blur(8px) saturate(1.25)' : 'blur(8px) saturate(1.4)';
-  const userBubbleGrainUri = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E")`;
-  const userBubbleGrainOpacity = isLight ? '0.33' : '0.252';
+  const userBubbleGrainUri = USER_BUBBLE_GRAIN_PNG_URI;
+  const userBubbleGrainOpacity = isLight ? '0.28' : '0.22';
   const userBubbleGlint = `linear-gradient(90deg, transparent 0%, ${rgba(secondaryRgb, isLight ? 0.72 : 0.78)} 68%, ${rgba(secondaryRgb, 0.18)} 100%)`;
 
   const userBubbleCodeBg = isLight

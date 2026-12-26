@@ -114,15 +114,21 @@ html body [data-testid="conversation-navigator-card"] > span:nth-child(3) > span
   contain: layout style;
 }
 
-/* Freeze animations inside offscreen historical turns & when window sleeps */
+/* Freeze animations inside offscreen historical turns & when window sleeps (indexed, zero `*`) */
 html[data-hakiaura] [data-hakiaura-offscreen="1"],
-html[data-hakiaura] [data-hakiaura-offscreen="1"] *,
+html[data-hakiaura] [data-hakiaura-offscreen="1"] :is(.shimmer-active, .animate-pulse, .animate-spin, .hakiaura-msg-avatar, [data-testid="status-loading-spinner"]),
 html[data-hakiaura] [data-hakiaura-offscreen="1"]::before,
 html[data-hakiaura] [data-hakiaura-offscreen="1"]::after,
 html[data-hakiaura][data-hakiaura-sleeping="1"] .shimmer-active,
 html[data-hakiaura][data-hakiaura-sleeping="1"] .animate-pulse,
 html[data-hakiaura][data-hakiaura-sleeping="1"] .animate-spin {
   animation-play-state: paused !important;
+}
+
+/* Safe style containment on conversation turns (never `paint`: outer avatars sit outside bounds) */
+html[data-hakiaura] [data-testid="agent-response"],
+html[data-hakiaura] [data-testid="user-message"] {
+  contain: style;
 }
 
 /* Home-matched static stochastic pixel grain + sparse film speckles + warm sky dust (zero rAF cost) */
@@ -254,30 +260,43 @@ html[data-hakiaura][data-hakiaura-dot-grid="0"] .hakiaura-conv-backdrop-grid {
   );
 }
 
-/* Scroll Top & Bottom Edge Feathering (alpha mask keeps .hakiaura-conv-backdrop continuous) */
+/* Scroll Top & Bottom Edge Feathering (lightweight edge strips avoid full-viewport mask RenderPass) */
 html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"] {
   position: relative !important;
 }
 
-html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"] + div.pointer-events-none.bottom-0 {
-  display: none !important;
+html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"]::before,
+html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  pointer-events: none;
 }
 
-html[data-hakiaura] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] {
-  -webkit-mask-image: linear-gradient(
+html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"]::before {
+  top: 0;
+  height: 18px;
+  background: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0) 0px,
-    rgba(0, 0, 0, 1) 22px,
-    rgba(0, 0, 0, 1) calc(100% - 14px),
-    rgba(0, 0, 0, 0) 100%
-  ) !important;
-  mask-image: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0) 0px,
-    rgba(0, 0, 0, 1) 22px,
-    rgba(0, 0, 0, 1) calc(100% - 14px),
-    rgba(0, 0, 0, 0) 100%
-  ) !important;
+    color-mix(in srgb, var(--hakiaura-canvas) 82%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"]::after {
+  bottom: 0;
+  height: 14px;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--hakiaura-canvas) 76%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"] + div.pointer-events-none.bottom-0 {
+  display: none !important;
 }
 
 /* Floating Composer Dock: let conversation scroll seamlessly behind the frosted composer */
@@ -341,13 +360,17 @@ html body [data-testid="user-message-bubble"] {
     background 180ms ease !important;
 }
 
-/* Drop blur layer for offscreen historical user bubbles to keep scrolling light */
+/* Drop blur & grain layer for offscreen historical user bubbles to keep scrolling light */
 html[data-hakiaura] [data-hakiaura-offscreen="1"] [data-testid="user-message-bubble"] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-/* Subtle fine paper/frost grain overlay */
+html[data-hakiaura] [data-hakiaura-offscreen="1"] [data-testid="user-message-bubble"]::before {
+  display: none !important;
+}
+
+/* Subtle fine paper/frost grain overlay (pre-baked 64x64 monochrome PNG, zero SVG filter cost) */
 html body [data-testid="user-message-bubble"]::before {
   content: "";
   position: absolute;
@@ -355,8 +378,10 @@ html body [data-testid="user-message-bubble"]::before {
   border-radius: inherit;
   pointer-events: none;
   background-image: var(--hakiaura-user-bubble-grain);
-  mix-blend-mode: overlay;
-  opacity: var(--hakiaura-user-bubble-grain-opacity, 0.25);
+  background-size: 64px 64px;
+  image-rendering: pixelated;
+  mix-blend-mode: normal;
+  opacity: var(--hakiaura-user-bubble-grain-opacity, 0.22);
 }
 
 /* Delicate gilded top edge shimmer */
@@ -487,14 +512,16 @@ html[data-hakiaura] [data-testid="agent-response"] {
     0 0 14px -4px rgba(var(--hakiaura-aura-primary-rgb), 0.28);
 }
 
-/* Model-Linked Thinking / Streaming Breathing Halo */
+/* Model-Linked Thinking / Streaming Breathing Halo (compositor-only transform + opacity) */
 .hakiaura-msg-avatar.is-agent::before {
   content: "";
   position: absolute;
   inset: -3px;
   border-radius: calc(var(--hakiaura-avatar-radius, 11px) + 3px);
-  border: 1.5px solid rgba(var(--hakiaura-aura-primary-rgb), 0.58);
-  box-shadow: 0 0 16px rgba(var(--hakiaura-aura-primary-rgb), 0.36);
+  border: 1.5px solid rgba(var(--hakiaura-aura-primary-rgb), 0.72);
+  box-shadow:
+    0 0 16px -1px rgba(var(--hakiaura-aura-primary-rgb), 0.44),
+    0 0 24px -4px rgba(var(--hakiaura-aura-secondary-rgb), 0.24);
   opacity: 0;
   transform: scale(0.94);
   pointer-events: none;
@@ -503,20 +530,12 @@ html[data-hakiaura] [data-testid="agent-response"] {
 
 @keyframes hakiauraAvatarRingPulse {
   0%, 100% {
-    opacity: 0.72;
+    opacity: 0.76;
     transform: scale(1);
-    border-color: rgba(var(--hakiaura-aura-primary-rgb), 0.72);
-    box-shadow:
-      0 0 14px -1px rgba(var(--hakiaura-aura-primary-rgb), 0.48),
-      0 0 24px -4px rgba(var(--hakiaura-aura-secondary-rgb), 0.24);
   }
   50% {
     opacity: 0.22;
     transform: scale(1.13);
-    border-color: rgba(var(--hakiaura-aura-secondary-rgb), 0.52);
-    box-shadow:
-      0 0 22px 2px rgba(var(--hakiaura-aura-primary-rgb), 0.28),
-      0 0 28px 0 rgba(var(--hakiaura-aura-secondary-rgb), 0.34);
   }
 }
 

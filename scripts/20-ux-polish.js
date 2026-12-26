@@ -12,12 +12,15 @@
   const THOUGHT_SCROLL_ATTR = 'data-hakiaura-thought-scroll';
   const THOUGHT_CARD_ATTR = 'data-hakiaura-thought-card';
   const THOUGHT_EXPAND_COOLDOWN_MS = 280;
-  const THOUGHT_EXPAND_BATCH = 6;
+  const THOUGHT_EXPAND_BATCH = 2;
+  const THOUGHT_STAGGER_MS = 120;
 
   const caretPrevState = new WeakMap();
   const thoughtUserCollapsed = new WeakSet();
   const thoughtExpandState = new WeakMap();
   const thoughtProgrammaticClicks = new WeakSet();
+  const nearViewportThoughts = new WeakSet();
+  const observedThoughtBtns = new Map();
 
   let caretRaf = 0;
   let caretTypingTimer = null;
@@ -375,6 +378,7 @@
     if (isInComposerEditor(ev.target)) queueSmoothCaret(false, true);
   };
   const onScroll = (ev) => {
+    if (!isInComposerEditor(document.activeElement)) return;
     if (ev.target && ev.target.closest?.('[data-testid="agent-input-box"]')) {
       queueSmoothCaret(false, false);
     }
@@ -404,8 +408,44 @@
     return null;
   };
 
+  const ensureThoughtObserved = (triggerBtn) => {
+    if (!triggerBtn || observedThoughtBtns.has(triggerBtn) || nearViewportThoughts.has(triggerBtn)) return;
+    if (typeof Hakiaura.observeIntersection !== 'function') {
+      nearViewportThoughts.add(triggerBtn);
+      return;
+    }
+    const unsub = Hakiaura.observeIntersection(
+      triggerBtn,
+      (entry) => {
+        if (Hakiaura.destroyed || !triggerBtn.isConnected) return;
+        if (entry.isIntersecting) {
+          nearViewportThoughts.add(triggerBtn);
+          const off = observedThoughtBtns.get(triggerBtn);
+          if (off) {
+            try { off(); } catch {}
+            observedThoughtBtns.delete(triggerBtn);
+          }
+          if (thoughtRetryTimer === null) {
+            thoughtRetryTimer = setTimeout(() => {
+              thoughtRetryTimer = null;
+              if (!Hakiaura.destroyed) syncThoughtBlocks();
+            }, 30);
+          }
+        }
+      },
+      { rootMargin: '320px 0px', threshold: 0 },
+    );
+    observedThoughtBtns.set(triggerBtn, unsub);
+  };
+
   const syncThoughtBlocks = () => {
     if (Hakiaura.destroyed) return;
+    for (const [btn, unsub] of observedThoughtBtns.entries()) {
+      if (!btn.isConnected) {
+        try { unsub(); } catch {}
+        observedThoughtBtns.delete(btn);
+      }
+    }
     const triggers = document.querySelectorAll(THOUGHT_TRIGGER_SEL);
     const activeToolGroups = new Set();
     const now = Date.now();
@@ -454,6 +494,11 @@
         thoughtExpandState.set(triggerBtn, st);
         continue;
       }
+      if (!thinking && !nearViewportThoughts.has(triggerBtn)) {
+        ensureThoughtObserved(triggerBtn);
+        thoughtExpandState.set(triggerBtn, st);
+        continue;
+      }
       if (st.wasThinking && !thinking) {
         st.attempts = 0;
         st.wasThinking = false;
@@ -470,7 +515,7 @@
         continue;
       }
       if (expandedThisPass >= THOUGHT_EXPAND_BATCH) {
-        needRetryMs = needRetryMs ? Math.min(needRetryMs, 90) : 90;
+        needRetryMs = needRetryMs ? Math.min(needRetryMs, THOUGHT_STAGGER_MS) : THOUGHT_STAGGER_MS;
         break;
       }
       st.attempts += 1;
@@ -526,11 +571,19 @@
 
   Hakiaura.subscribeSync(() => {
     syncThoughtBlocks();
-    if (!document.querySelector(`.${CARET_CLASS}`) && Hakiaura.shouldDeferMount?.('smoothCaret')) return;
+    const caretEl = document.querySelector(`.${CARET_CLASS}`);
+    if (!caretEl && Hakiaura.shouldDeferMount?.('smoothCaret')) return;
+    if (!isInComposerEditor(document.activeElement) && caretEl?.getAttribute(CARET_VISIBLE_ATTR) !== '1') {
+      return;
+    }
     syncSmoothCaret(false);
   });
 
   Hakiaura.registerCleanup(() => {
+    for (const unsub of observedThoughtBtns.values()) {
+      try { unsub(); } catch {}
+    }
+    observedThoughtBtns.clear();
     if (caretRaf) {
       cancelAnimationFrame(caretRaf);
       caretRaf = 0;
