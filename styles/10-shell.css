@@ -894,21 +894,42 @@ html body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-scr
   }
 }
 
+/* Render Fastpick's dimmed blurred scrim on a sibling ::before leaf so the
+   viewport wrapper never becomes a Backdrop Root that blocks .agy-fastpick blur */
 html body [data-testid="fast-pick-viewport"] {
   padding-top: 15vh !important;
-  background: var(--hakiaura-backdrop-scrim) !important;
+  background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-html body [data-testid="fast-pick-viewport"][data-open] {
+html body [data-testid="fast-pick-viewport"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--hakiaura-backdrop-focus-scrim);
+  backdrop-filter: var(--hakiaura-backdrop-focus-blur);
+  -webkit-backdrop-filter: var(--hakiaura-backdrop-focus-blur);
+  pointer-events: none;
+}
+
+html body [data-testid="fast-pick-viewport"] > * {
+  position: relative;
+  z-index: 1;
+}
+
+html body [data-testid="fast-pick-viewport"][data-open]::before {
   animation: hakiauraFastpickBackdropIn 160ms ease-out !important;
 }
 
 html body [data-testid="fast-pick-viewport"][data-closed] {
+  pointer-events: none !important;
+}
+
+html body [data-testid="fast-pick-viewport"][data-closed]::before {
   animation: hakiauraFastpickBackdropOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
   transition: none !important;
-  pointer-events: none !important;
 }
 
 /* Do NOT retain forwards/will-change on modal-shell, otherwise Chromium creates a backdrop-root that blocks .agy-fastpick blur */

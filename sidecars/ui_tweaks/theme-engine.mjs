@@ -788,6 +788,8 @@ export function compileTheme(theme, options = {}) {
     ? `0 6px 20px -4px ${rgba(shadowRgb, 0.10)}, 0 20px 48px -12px ${rgba(shadowRgb, 0.16)}`
     : `0 8px 24px -4px ${rgba(shadowRgb, 0.44)}, 0 24px 56px -12px ${rgba(shadowRgb, 0.54)}`;
   const backdropScrim = rgba(shadowRgb, isLight ? 0.10 : 0.22);
+  const backdropFocusScrim = rgba(shadowRgb, isLight ? 0.16 : 0.42);
+  const backdropFocusBlur = 'blur(6px)';
 
   const borderSubtle = rgba(tintRgb, isLight ? 0.13 : 0.10);
   const borderStrong = rgba(tintRgb, isLight ? 0.24 : 0.18);
@@ -1027,6 +1029,8 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-glass-control-bg': glassControlBg,
     '--hakiaura-glass-tooltip-blur': 'blur(12px) saturate(1.2)',
     '--hakiaura-backdrop-scrim': backdropScrim,
+    '--hakiaura-backdrop-focus-scrim': backdropFocusScrim,
+    '--hakiaura-backdrop-focus-blur': backdropFocusBlur,
     '--hakiaura-tooltip-bg': rgba(tooltipBase, isLight ? 0.86 : 0.82),
     '--hakiaura-tooltip-shadow': isLight
       ? `0 2px 8px -2px ${rgba(shadowRgb, 0.08)}, 0 8px 18px -6px ${rgba(shadowRgb, 0.10)}`

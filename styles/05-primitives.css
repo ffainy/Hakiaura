@@ -443,9 +443,16 @@ html[data-hakiaura] body [data-base-ui-portal] :is([class*="bg-black/"], [class*
   animation-fill-mode: none !important;
 }
 
+/* Dimmed + subtly blurred focus scrim behind AGY Settings modal (sibling of .settings-modal-backdrop) */
+html[data-hakiaura] body [data-testid="modal-backdrop"]:has(~ .settings-modal-backdrop) {
+  background: var(--hakiaura-backdrop-focus-scrim) !important;
+  backdrop-filter: var(--hakiaura-backdrop-focus-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-backdrop-focus-blur) !important;
+}
+
 html[data-hakiaura] body .agy-dialog:not([class*="rounded-none"]),
 html[data-hakiaura] body .quick-input-widget,
-html[data-hakiaura] body [role="dialog"][data-modal-shell]:not([class*="rounded-none"]):not(.agy-fastpick):not(.quick-input-widget):not(.hakiaura-ps-drawer):not(.hakiaura-settings-drawer):not(.settings-modal-container):not([data-hakiaura-settings-host="1"]):not([data-testid="voice-picker"]) {
+html[data-hakiaura] body [role="dialog"][data-modal-shell]:not([class*="rounded-none"]):not(.agy-fastpick):not(.quick-input-widget):not(:has(.agy-fastpick)):not(:has(.quick-input-widget)):not(.hakiaura-ps-drawer):not(.hakiaura-settings-drawer):not(.settings-modal-container):not([data-hakiaura-settings-host="1"]):not([data-testid="voice-picker"]) {
   background: var(--hakiaura-glass-modal-surface) !important;
   backdrop-filter: var(--hakiaura-glass-modal-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur) !important;

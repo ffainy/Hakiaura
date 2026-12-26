@@ -6,8 +6,10 @@
   position: fixed;
   inset: 0;
   z-index: 10045;
-  background: var(--hakiaura-backdrop-scrim);
-  animation: hakiauraSettingsFadeIn 150ms ease-out forwards;
+  background: var(--hakiaura-backdrop-focus-scrim);
+  backdrop-filter: var(--hakiaura-backdrop-focus-blur);
+  -webkit-backdrop-filter: var(--hakiaura-backdrop-focus-blur);
+  animation: hakiauraSettingsFadeIn 150ms ease-out;
 }
 
 @keyframes hakiauraSettingsFadeIn {
@@ -39,8 +41,7 @@
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   font-size: 0.875rem;
   line-height: 1.45;
-  opacity: 0;
-  animation: hakiauraSettingsPopIn 180ms var(--hakiaura-ease-spring) forwards;
+  animation: hakiauraSettingsPopIn 180ms var(--hakiaura-ease-spring);
 }
 
 @keyframes hakiauraSettingsPopIn {

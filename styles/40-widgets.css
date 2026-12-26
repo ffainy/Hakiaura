@@ -7,7 +7,9 @@
   position: fixed;
   inset: 0;
   z-index: 10040;
-  background: var(--hakiaura-backdrop-scrim);
+  background: var(--hakiaura-backdrop-focus-scrim);
+  backdrop-filter: var(--hakiaura-backdrop-focus-blur);
+  -webkit-backdrop-filter: var(--hakiaura-backdrop-focus-blur);
   animation: hakiauraPsFadeIn 150ms ease-out;
 }
 
