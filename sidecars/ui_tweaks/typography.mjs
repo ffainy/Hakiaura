@@ -616,11 +616,11 @@ export const ZONE_DEFINITIONS = [
     path: 'composer.contextBar',
     description: '新对话输入框上方上下文选择栏（环境 / 工作区 / 分支）',
     selectors: [
-      'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"])',
-      'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) :is(span, div, p, code):not(.codicon):not(.google-symbols)',
-      'html body .agy-home[data-hakiaura-home-stage="1"] [data-hakiaura-home-composer-wrap="1"] > :not(.surface-composer):not(.surface-composer-card):not(#antigravity\\.agentSidePanelInputBox):not([data-testid="suggested-actions-section"]):not([data-hakiaura-own="1"]) :is(button, a, span):not(.codicon):not(.google-symbols)',
+      'html body :is([data-testid="location-selector-trigger"], [data-testid="project-selector-trigger"], [data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"])',
+      'html body :is([data-testid="location-selector-trigger"], [data-testid="project-selector-trigger"], [data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) :is(span, div, p, code):not(.codicon):not(.google-symbols)',
+      'html body .agy-home [data-testid="input-box-bottom-toolbar"] :is(button, a, span):not([data-testid="input-cancel-button"]):not([data-testid="input-cancel-button"] *):not(.codicon):not(.google-symbols)',
     ],
-    inspectSelector: '[data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]',
+    inspectSelector: '[data-testid="location-selector-trigger"], [data-testid="project-selector-trigger"], [data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]',
   },
   {
     path: 'composer.input',
