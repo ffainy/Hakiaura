@@ -57,6 +57,7 @@
   let peekState = 'closed';
   let requireReenter = false;
   let isResizingPeek = false;
+  let cachedSidebarRight = 0;
   let pointerButtons = 0;
   let lastPointerX = -1;
   let lastPointerY = -1;
@@ -67,10 +68,14 @@
   let closeTimer = null;
   let lockRetryTimer = null;
   let settleTimer = null;
-  let settleDeadline = 0;
+  let settleTransitionEl = null;
+  let settleTransitionHandler = null;
   let observer = null;
   let footerObserver = null;
   let footerObservedRoot = null;
+  let footerAttrObserver = null;
+  let footerObservedNav = null;
+  let footerObservedDock = null;
   let footerSyncRaf = null;
   let footerRetryTimer = null;
 
@@ -107,6 +112,11 @@
       clearTimeout(settleTimer);
       settleTimer = null;
     }
+    if (settleTransitionEl && settleTransitionHandler) {
+      settleTransitionEl.removeEventListener('transitionend', settleTransitionHandler);
+    }
+    settleTransitionEl = null;
+    settleTransitionHandler = null;
   };
 
   const getButtonLabelText = (el, fallback) => {
@@ -225,6 +235,30 @@
     }
 
     ensureFooterDockGlide(footer);
+    attachFooterAttrObserver(navWrapper, footer);
+  };
+
+  const attachFooterAttrObserver = (navWrapper, footer) => {
+    if (Hakiaura.destroyed || typeof MutationObserver !== 'function') return;
+    if (footerObservedNav === navWrapper && footerObservedDock === footer && footerAttrObserver) return;
+    try { footerAttrObserver?.disconnect(); } catch {}
+    footerObservedNav = navWrapper || null;
+    footerObservedDock = footer || null;
+    if (!navWrapper && !footer) {
+      footerAttrObserver = null;
+      return;
+    }
+    footerAttrObserver = new MutationObserver(() => {
+      scheduleFooterSync();
+    });
+    const opts = {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'aria-current', 'data-active', 'data-selected'],
+    };
+    if (navWrapper) footerAttrObserver.observe(navWrapper, opts);
+    if (footer) footerAttrObserver.observe(footer, opts);
   };
 
   let dockGlideFooter = null;
@@ -292,13 +326,13 @@
     try { footerObserver?.disconnect(); } catch {}
     footerObservedRoot = pane0;
     footerObserver = new MutationObserver(() => {
-      scheduleFooterSync();
+      if (!footerObservedDock?.isConnected || !footerObservedNav?.isConnected) {
+        scheduleFooterSync();
+      }
     });
     footerObserver.observe(pane0, {
       childList: true,
       subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'aria-current', 'data-active', 'data-selected'],
     });
     syncSidebarFooterDock();
     ensurePeekResizer();
@@ -316,6 +350,10 @@
     try { footerObserver?.disconnect(); } catch {}
     footerObserver = null;
     footerObservedRoot = null;
+    try { footerAttrObserver?.disconnect(); } catch {}
+    footerAttrObserver = null;
+    footerObservedNav = null;
+    footerObservedDock = null;
 
     if (dockGlideFooter && dockGlideOverHandler && dockGlideLeaveHandler) {
       dockGlideFooter.removeEventListener('pointerover', dockGlideOverHandler);
@@ -367,6 +405,7 @@
 
   const savePeekWidth = (w) => {
     const clamped = clampPeekWidth(w);
+    cachedSidebarRight = clamped;
     document.documentElement.style.setProperty(PEEK_WIDTH_VAR, `${clamped}px`);
     try {
       localStorage.setItem(PEEK_WIDTH_STORAGE_KEY, String(clamped));
@@ -417,6 +456,13 @@
     if (resizer.getAttribute('title') !== nextTitle) resizer.setAttribute('title', nextTitle);
   };
 
+  const refreshCachedSidebarRight = () => {
+    const inner = getInner();
+    const rect = inner?.getBoundingClientRect();
+    cachedSidebarRight = rect && rect.width > 40 ? rect.right : 256;
+    return cachedSidebarRight;
+  };
+
   const setPeekState = (next) => {
     if (Hakiaura.destroyed) return;
     peekState = next;
@@ -424,8 +470,12 @@
     const inner = getInner();
     if (inner) {
       ensurePeekResizer();
-      if (next === 'open') inner.setAttribute(OCCLUDER_ATTR, 'true');
-      else inner.removeAttribute(OCCLUDER_ATTR);
+      if (next === 'open') {
+        inner.setAttribute(OCCLUDER_ATTR, 'true');
+        refreshCachedSidebarRight();
+      } else {
+        inner.removeAttribute(OCCLUDER_ATTR);
+      }
     }
   };
 
@@ -473,9 +523,7 @@
 
   const isPointerInKeepAliveZone = (x, y) => {
     if (x < 0 || y < 0) return false;
-    const inner = getInner();
-    const rect = inner?.getBoundingClientRect();
-    const sidebarRight = rect && rect.width > 40 ? rect.right : 256;
+    const sidebarRight = cachedSidebarRight > 40 ? cachedSidebarRight : 256;
     if (y >= TITLEBAR_SAFE_Y && y <= 72 && x <= Math.max(180, sidebarRight)) return true;
     if (y < TITLEBAR_SAFE_Y) return false;
     return x <= sidebarRight + EXIT_CUSHION_PX;
@@ -549,29 +597,43 @@
     ensurePeekResizer();
     document.documentElement.setAttribute(PEEK_INSTANT_ATTR, 'true');
     setPeekState('closed');
-    void getInner()?.offsetWidth;
-    document.documentElement.removeAttribute(PEEK_INSTANT_ATTR);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!Hakiaura.destroyed) {
+          document.documentElement.removeAttribute(PEEK_INSTANT_ATTR);
+        }
+      });
+    });
   };
 
   const waitForCollapseSettle = () => {
     clearSettleTimer();
-    settleDeadline = Date.now() + SETTLE_FALLBACK_MS;
-    const tick = () => {
-      if (Hakiaura.destroyed || !isSidebarCollapsed()) {
-        clearSettleTimer();
-        return;
-      }
-      const split = getSplit();
-      const pane0 = getPane0();
-      const isClosing = split?.getAttribute('data-split-transition') === 'closing';
-      const paneWidth = pane0 ? pane0.getBoundingClientRect().width : 0;
-      if ((!isClosing && paneWidth <= 2) || Date.now() >= settleDeadline) {
+    if (Hakiaura.destroyed || !isSidebarCollapsed()) return;
+    const split = getSplit();
+    const isClosing = split?.getAttribute('data-split-transition') === 'closing';
+    if (!isClosing) {
+      activatePeekReady();
+      return;
+    }
+    const pane0 = getPane0();
+    if (pane0) {
+      settleTransitionEl = pane0;
+      settleTransitionHandler = (ev) => {
+        if (ev.target !== pane0) return;
+        if (Hakiaura.destroyed || !isSidebarCollapsed()) {
+          clearSettleTimer();
+          return;
+        }
         activatePeekReady();
-        return;
+      };
+      pane0.addEventListener('transitionend', settleTransitionHandler);
+    }
+    settleTimer = setTimeout(() => {
+      settleTimer = null;
+      if (!Hakiaura.destroyed && isSidebarCollapsed()) {
+        activatePeekReady();
       }
-      settleTimer = setTimeout(tick, SETTLE_POLL_MS);
-    };
-    tick();
+    }, SETTLE_FALLBACK_MS);
   };
 
   const deactivatePeek = () => {
@@ -592,7 +654,13 @@
     if (Hakiaura.destroyed) return;
     attachFooterObserver();
     const collapsed = isSidebarCollapsed();
-    if (collapsed === wasCollapsed) return;
+    if (collapsed === wasCollapsed) {
+      if (collapsed && !peekReady && settleTimer !== null) {
+        const isClosing = getSplit()?.getAttribute('data-split-transition') === 'closing';
+        if (!isClosing) activatePeekReady();
+      }
+      return;
+    }
     wasCollapsed = collapsed;
     if (collapsed) waitForCollapseSettle();
     else deactivatePeek();
@@ -600,6 +668,8 @@
 
   const onMouseMove = (e) => {
     if (Hakiaura.destroyed) return;
+    if (!isResizingPeek && (!peekReady || !wasCollapsed)) return;
+
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     if (typeof e.buttons === 'number') pointerButtons = e.buttons;
@@ -608,9 +678,6 @@
       savePeekWidth(e.clientX);
       return;
     }
-
-    syncCollapsedState();
-    if (!peekReady || !isSidebarCollapsed()) return;
 
     if (requireReenter && e.clientX > EDGE_TRIGGER_X + 12) {
       requireReenter = false;
@@ -634,9 +701,7 @@
       return;
     }
 
-    const inner = getInner();
-    const rect = inner?.getBoundingClientRect();
-    const sidebarRight = rect && rect.width > 40 ? rect.right : 256;
+    const sidebarRight = cachedSidebarRight > 40 ? cachedSidebarRight : 256;
     const isFastLeave = e.clientY >= TITLEBAR_SAFE_Y && e.clientX > sidebarRight + FAST_EXIT_OFFSET_PX;
     scheduleClose(isFastLeave ? CLOSE_DELAY_FAST_MS : CLOSE_DELAY_NORMAL_MS);
   };

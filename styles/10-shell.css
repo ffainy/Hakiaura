@@ -263,7 +263,6 @@ html[data-hakiaura-sidebar-peek="closed"] [data-testid="sidebar-split"] > div:fi
   transition:
     transform 190ms cubic-bezier(0.4, 0, 1, 1),
     opacity 150ms ease-in,
-    box-shadow 150ms ease-in,
     visibility 0s linear 190ms !important;
 }
 
@@ -280,7 +279,6 @@ html[data-hakiaura-sidebar-peek="open"] [data-testid="sidebar-split"] > div:firs
   transition:
     transform 220ms var(--hakiaura-ease-spring),
     opacity 160ms ease-out,
-    box-shadow 220ms ease-out,
     visibility 0s linear 0s !important;
 }
 
@@ -324,7 +322,7 @@ html[data-hakiaura-sidebar-peek-resizing="true"] [data-hakiaura-peek-resizer]::a
 }
 
 html[data-hakiaura-sidebar-peek-resizing="true"],
-html[data-hakiaura-sidebar-peek-resizing="true"] * {
+html[data-hakiaura-sidebar-peek-resizing="true"] body {
   cursor: col-resize !important;
   user-select: none !important;
   -webkit-user-select: none !important;
@@ -632,8 +630,6 @@ html[data-hakiaura] body [data-testid="plugin-sidebar-drag-placeholder"] {
   transform-origin: center;
   transition:
     transform 220ms var(--hakiaura-ease-smooth),
-    width 220ms var(--hakiaura-ease-smooth),
-    height 220ms var(--hakiaura-ease-smooth),
     opacity 150ms ease;
 }
 
@@ -760,11 +756,9 @@ button[data-hakiaura-footer-proxy]:active svg {
 @keyframes hakiauraThinkingSpinnerGlow {
   0%, 100% {
     opacity: 1;
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hakiaura-thinking-row-color) 58%, transparent));
   }
   50% {
-    opacity: 0.72;
-    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--hakiaura-thinking-row-color) 28%, transparent));
+    opacity: 0.58;
   }
 }
 
@@ -1020,6 +1014,7 @@ html body [data-testid="conversation-row-sidebar"][data-selected="true"]:hover:h
 html body [data-testid="conversation-row-sidebar"] [data-testid="status-loading-spinner"] {
   color: var(--hakiaura-thinking-row-color) !important;
   opacity: 1 !important;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hakiaura-thinking-row-color) 42%, transparent));
   animation: hakiauraThinkingSpinnerGlow 2.2s ease-in-out infinite !important;
 }
 

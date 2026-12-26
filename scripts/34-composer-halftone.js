@@ -579,7 +579,7 @@
         for (const inst of insts.values()) {
           if (!inst.visible) continue;
           if (inst.thinking || inst.thinkingSmooth > 0.01) return true;
-          if (inst.focused || Math.abs((inst.focused ? 1 : 0) - inst.focusSmooth) > 0.01) return true;
+          if (Math.abs((inst.focused ? 1 : 0) - inst.focusSmooth) > 0.01) return true;
           if (inst.palDirty) return true;
           const pdt = nowSec - inst.pulseAt;
           if (pdt >= 0 && pdt < 1.35 && inst.pulseAmp > 0) return true;
@@ -1221,8 +1221,11 @@
       const padX = gaps.padX;
       const padTop = 10;
       const padBottom = gaps.padBottom;
-      const radiusRaw = parseFloat(getComputedStyle(card).borderBottomLeftRadius);
-      const corner = Number.isFinite(radiusRaw) && radiusRaw > 4 ? Math.min(24, radiusRaw) : 16;
+      if (inst.cachedCorner === undefined) {
+        const radiusRaw = parseFloat(getComputedStyle(card).borderBottomLeftRadius);
+        inst.cachedCorner = Number.isFinite(radiusRaw) && radiusRaw > 4 ? Math.min(24, radiusRaw) : 16;
+      }
+      const corner = inst.cachedCorner;
 
       const totalW = Math.ceil(rect.width + padX * 2);
       const totalH = Math.ceil(rect.height + padTop + padBottom);
@@ -1404,7 +1407,36 @@
       return null;
     };
 
-    inst.unsubResize = observeTarget(card, () => syncGeometry());
+    const scheduleSyncGeometry = () => {
+      if (Hakiaura.destroyed || !card.isConnected) return;
+      const split = document.querySelector('[data-testid="sidebar-split"]');
+      if (split && split.hasAttribute('data-split-transition')) {
+        if (inst.geomDeferTimer) clearTimeout(inst.geomDeferTimer);
+        inst.geomDeferTimer = setTimeout(() => {
+          inst.geomDeferTimer = 0;
+          scheduleSyncGeometry();
+        }, 240);
+        return;
+      }
+      if (inst.geomRaf) return;
+      inst.geomRaf = requestAnimationFrame(() => {
+        inst.geomRaf = 0;
+        syncGeometry();
+      });
+    };
+    inst.scheduleSyncGeometry = scheduleSyncGeometry;
+    inst.cleanups.push(() => {
+      if (inst.geomRaf) {
+        cancelAnimationFrame(inst.geomRaf);
+        inst.geomRaf = 0;
+      }
+      if (inst.geomDeferTimer) {
+        clearTimeout(inst.geomDeferTimer);
+        inst.geomDeferTimer = 0;
+      }
+    });
+
+    inst.unsubResize = observeTarget(card, () => scheduleSyncGeometry());
     // Also watch the bounding pane so opening/closing/resizing sidebars immediately reclamps padX
     const bindPaneObserver = () => {
       if (inst.paneEl && inst.paneEl.isConnected) return;
@@ -1416,7 +1448,7 @@
       const paneEl = findBoundingPane(card);
       if (paneEl && paneEl !== card && paneEl !== document.body) {
         inst.paneEl = paneEl;
-        inst.unsubPaneResize = observeTarget(paneEl, () => syncGeometry());
+        inst.unsubPaneResize = observeTarget(paneEl, () => scheduleSyncGeometry());
       }
     };
     inst.bindPaneObserver = bindPaneObserver;
@@ -1658,7 +1690,7 @@
   const onWindowResize = () => {
     if (Hakiaura.destroyed || !enabled) return;
     for (const inst of instances.values()) {
-      inst.syncGeometry();
+      inst.scheduleSyncGeometry?.();
     }
   };
   const onVisibilityChange = () => {
@@ -1669,6 +1701,7 @@
 
   const unsubTheme = Hakiaura.onThemeChange?.(() => {
     for (const inst of instances.values()) {
+      inst.cachedCorner = undefined;
       inst.syncColors(false, false);
     }
   });
