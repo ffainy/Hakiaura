@@ -1196,6 +1196,17 @@ export function compileTheme(theme, options = {}) {
       ? `0 2px 7px -2px ${rgba(shadowRgb, 0.12)}, inset 0 1px 0 ${rgba(highlightRgb, 0.92)}, inset 0 0 0 1px ${rgba(tintRgb, 0.11)}`
       : `0 3px 10px -2px ${rgba(shadowRgb, 0.44)}, inset 0 1px 0 ${rgba(highlightRgb, 0.15)}, inset 0 0 0 1px ${rgba(tintRgb, 0.13)}`,
 
+    // Right Aux Pane Tab (Soft Mist Jade Chip + 1px bottom accent hairline)
+    '--hakiaura-aux-tab-active-bg': isLight
+      ? `linear-gradient(180deg, ${rgba(surfaceRgb, 0.92)} 0%, ${rgba(surfaceRgb, 0.74)} 100%)`
+      : `linear-gradient(180deg, ${rgba(highlightRgb, 0.085)} 0%, ${rgba(tintRgb, 0.04)} 100%)`,
+    '--hakiaura-aux-tab-active-shadow': isLight
+      ? `0 1px 4px -1px ${rgba(shadowRgb, 0.09)}, 0 1px 2px ${rgba(shadowRgb, 0.04)}, inset 0 1px 0 ${rgba(highlightRgb, 0.95)}, inset 0 0 0 1px ${rgba(tintRgb, 0.11)}`
+      : `0 2px 6px -2px ${rgba(shadowRgb, 0.42)}, inset 0 1px 0 ${rgba(highlightRgb, 0.11)}, inset 0 0 0 1px ${rgba(tintRgb, 0.11)}`,
+    '--hakiaura-aux-tab-hover-bg': rgba(tintRgb, isLight ? 0.055 : 0.05),
+    '--hakiaura-aux-tab-accent-line': rgba(isLight ? accentRgb : accentBrightRgb, isLight ? 0.76 : 0.78),
+    '--hakiaura-aux-tab-accent-glow': rgba(accentRgb, isLight ? 0.24 : 0.34),
+
     // Conversation stage & avatars
     '--hakiaura-aura-primary-rgb': rgbStr(accentRgb),
     '--hakiaura-aura-secondary-rgb': rgbStr(secondaryRgb),
