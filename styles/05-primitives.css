@@ -351,13 +351,16 @@ html[data-hakiaura] body .agy-selection-pill {
   box-shadow: var(--hakiaura-glass-float-shadow) !important;
 }
 
-html[data-hakiaura] body .agy-toast {
+/* Never override `position` on .toast-root: Base UI stacks multiple toasts via
+   position: absolute (bottom: 0; right: 0) + CSS transform/scale offsets. */
+html[data-hakiaura] body :is(.agy-toast, .toast-root) {
   background: var(--hakiaura-glass-float-surface) !important;
   backdrop-filter: var(--hakiaura-glass-float-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
   border: 1px solid var(--hakiaura-glass-float-border) !important;
   border-radius: var(--hakiaura-radius-overlay-md) !important;
   box-shadow: var(--hakiaura-glass-float-shadow) !important;
+  color: var(--foreground) !important;
 }
 
 /* Tooltips */
@@ -507,20 +510,8 @@ html[data-hakiaura] body .agy-shortcut-keycap {
 }
 
 /* ----------------------------------------------------------------------------
-   6. Edge-Case Host Components (Toasts, React Tooltips, Xterm, Action Rows)
+   6. Edge-Case Host Components (React Tooltips, Xterm, Action Rows)
    ---------------------------------------------------------------------------- */
-html[data-hakiaura] body .toast-root {
-  position: relative !important;
-  background: var(--hakiaura-glass-float-surface) !important;
-  backdrop-filter: var(--hakiaura-glass-float-blur) !important;
-  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
-  border: 1px solid var(--hakiaura-glass-float-border) !important;
-  border-left: 3px solid var(--hakiaura-accent-bright) !important;
-  border-radius: var(--hakiaura-radius-overlay-md) !important;
-  box-shadow: var(--hakiaura-glass-float-shadow) !important;
-  color: var(--foreground) !important;
-}
-
 html[data-hakiaura] body .reactTooltipComponenttooltip {
   background: var(--hakiaura-tooltip-bg) !important;
   backdrop-filter: var(--hakiaura-glass-tooltip-blur) !important;
