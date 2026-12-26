@@ -939,10 +939,9 @@ public static class MascotV4Builder {
     }
 
     // 3) Per-pose center / width tuning
-    double dx = (pose == "drag") ? 7.0 : 10.0;
+    double dx = (pose == "drag") ? 7.5 : 10.0;
     if (mult == 1) {
       if (pose == "drag") { crownCX = 34.0; dx = 8.0; }
-      else if (pose == "listening") { crownCX += 1.0; }
     }
 
     var a = new PoseAnchors();
@@ -974,19 +973,19 @@ public static class MascotV4Builder {
       surfR = symSurf;
     }
 
-    int embedY = (mult == 1) ? 5 : 6;
+    int embedY = (mult == 1) ? 5 : 5;
     a.EarLY = surfL + embedY;
     a.EarRY = surfR + embedY;
 
-    // 4b) Per-pose 1px visual symmetry polish after scalp measurement
+    // 4b) Per-pose 1-2px visual alignment polish for tilted/full-body poses
     if (mult == 1) {
-      if (pose == "listening") { a.EarLX += 1; a.EarLY += 1; a.EarRX += 1; a.EarRY -= 1; }
-      else if (pose == "thinking") { a.EarRX += 1; a.EarRY -= 1; }
-      else if (pose == "error") { a.EarRX += 1; a.EarRY -= 1; }
-      else if (pose == "compacting") { a.EarLX += 1; a.EarRX += 1; a.EarRY -= 1; }
+      if (pose == "listening") { a.EarLY += 1; a.EarRY += 1; }
+      else if (pose == "sleeping") { a.EarLX -= 1; a.EarLY += 2; a.EarRX -= 1; a.EarRY += 2; }
+      else if (pose == "drag") { a.EarLX -= 1; a.EarLY += 2; a.EarRX -= 1; a.EarRY += 3; }
     } else {
-      if (pose == "listening") { a.EarLX -= 1; a.EarRX -= 1; }
-      else if (pose == "compacting") { a.EarLY -= 1; a.EarRY -= 1; }
+      if (pose == "listening") { a.EarLY += 1; a.EarRX += 1; a.EarRY += 2; }
+      else if (pose == "sleeping") { a.EarLX -= 1; a.EarLY += 2; a.EarRX -= 1; a.EarRY += 2; }
+      else if (pose == "drag") { a.EarLX += 1; a.EarLY += 1; a.EarRX -= 1; a.EarRY += 2; }
     }
 
     // 5) Tail anchor relative to crownCX
@@ -1120,28 +1119,28 @@ public static class MascotV4Builder {
     Directory.CreateDirectory(verifyDir);
 
     var earLRoot = new Dictionary<string, double[]> {
-      { "normal", new[] { 0.72, 0.80 } },
-      { "droop",  new[] { 0.69, 1.00 } },
-      { "perk",   new[] { 0.72, 0.82 } },
-      { "flat",   new[] { 0.67, 1.09 } }
+      { "normal", new[] { 0.72, 0.78 } },
+      { "droop",  new[] { 0.78, 0.62 } },
+      { "perk",   new[] { 0.72, 0.80 } },
+      { "flat",   new[] { 0.80, 0.58 } }
     };
     var earRRoot = new Dictionary<string, double[]> {
-      { "normal", new[] { 0.28, 0.80 } },
-      { "droop",  new[] { 0.31, 1.00 } },
-      { "perk",   new[] { 0.28, 0.82 } },
-      { "flat",   new[] { 0.33, 1.00 } }
+      { "normal", new[] { 0.28, 0.78 } },
+      { "droop",  new[] { 0.22, 0.62 } },
+      { "perk",   new[] { 0.28, 0.80 } },
+      { "flat",   new[] { 0.20, 0.58 } }
     };
     var chibiEarLRoot = new Dictionary<string, double[]> {
-      { "normal", new[] { 0.72, 0.80 } },
-      { "droop",  new[] { 0.625, 0.917 } },
-      { "perk",   new[] { 0.72, 0.82 } },
-      { "flat",   new[] { 0.611, 1.00 } }
+      { "normal", new[] { 0.72, 0.78 } },
+      { "droop",  new[] { 0.74, 0.64 } },
+      { "perk",   new[] { 0.72, 0.80 } },
+      { "flat",   new[] { 0.76, 0.56 } }
     };
     var chibiEarRRoot = new Dictionary<string, double[]> {
-      { "normal", new[] { 0.28, 0.80 } },
-      { "droop",  new[] { 0.375, 0.917 } },
-      { "perk",   new[] { 0.28, 0.82 } },
-      { "flat",   new[] { 0.389, 0.917 } }
+      { "normal", new[] { 0.28, 0.78 } },
+      { "droop",  new[] { 0.26, 0.64 } },
+      { "perk",   new[] { 0.28, 0.80 } },
+      { "flat",   new[] { 0.24, 0.56 } }
     };
     var tailRoot = new Dictionary<string, double[]> {
       { "idle",    new[] { 0.14, 0.82 } },
@@ -1159,6 +1158,7 @@ public static class MascotV4Builder {
     var pEarR = new Dictionary<string, RawImg>();
     var pTail = new Dictionary<string, RawImg>();
     var partDims = new Dictionary<string, int[]>();
+    var chibiPartDims = new Dictionary<string, int[]>();
     string[] ALL_POSES;
     bool hasSheetC = false;
 
@@ -1180,16 +1180,22 @@ public static class MascotV4Builder {
         string st = EAR_STATES[i];
         cEarL[st] = LoadBitmap(Path.Combine(chibiDir, "earL_" + st + ".png"));
         pEarL[st] = LoadBitmap(Path.Combine(pixelDir, "earL_" + st + ".png"));
+        int clw = (int)Math.Round(cEarL[st].W / (double)CHIBI_MULT), clh = (int)Math.Round(cEarL[st].H / (double)CHIBI_MULT);
         partDims["earL_" + st] = new[] { pEarL[st].W, pEarL[st].H, (int)Math.Round(pEarL[st].W * earLRoot[st][0]), (int)Math.Round(pEarL[st].H * earLRoot[st][1]) };
+        chibiPartDims["earL_" + st] = new[] { clw, clh, (int)Math.Round(clw * chibiEarLRoot[st][0]), (int)Math.Round(clh * chibiEarLRoot[st][1]) };
 
         cEarR[st] = LoadBitmap(Path.Combine(chibiDir, "earR_" + st + ".png"));
         pEarR[st] = LoadBitmap(Path.Combine(pixelDir, "earR_" + st + ".png"));
+        int crw = (int)Math.Round(cEarR[st].W / (double)CHIBI_MULT), crh = (int)Math.Round(cEarR[st].H / (double)CHIBI_MULT);
         partDims["earR_" + st] = new[] { pEarR[st].W, pEarR[st].H, (int)Math.Round(pEarR[st].W * earRRoot[st][0]), (int)Math.Round(pEarR[st].H * earRRoot[st][1]) };
+        chibiPartDims["earR_" + st] = new[] { crw, crh, (int)Math.Round(crw * chibiEarRRoot[st][0]), (int)Math.Round(crh * chibiEarRRoot[st][1]) };
 
         string tst = TAIL_STATES[i];
         cTail[tst] = LoadBitmap(Path.Combine(chibiDir, "tail_" + tst + ".png"));
         pTail[tst] = LoadBitmap(Path.Combine(pixelDir, "tail_" + tst + ".png"));
+        int ctw = (int)Math.Round(cTail[tst].W / (double)CHIBI_MULT), cth = (int)Math.Round(cTail[tst].H / (double)CHIBI_MULT);
         partDims["tail_" + tst] = new[] { pTail[tst].W, pTail[tst].H, (int)Math.Round(pTail[tst].W * tailRoot[tst][0]), (int)Math.Round(pTail[tst].H * tailRoot[tst][1]) };
+        chibiPartDims["tail_" + tst] = new[] { ctw, cth, (int)Math.Round(ctw * tailRoot[tst][0]), (int)Math.Round(cth * tailRoot[tst][1]) };
       }
     } else {
       hasSheetC = !string.IsNullOrEmpty(chibiSheetCName) && !string.IsNullOrEmpty(pixelSheetCName)
@@ -1302,44 +1308,50 @@ public static class MascotV4Builder {
       var cRawParts = ExtractParts12(cPartsSheet);
       var pRawParts = ExtractParts12(pPartsSheet);
 
-      double cEarScale = (17.5 * CHIBI_MULT) / cRawParts[0].H;
-      double pEarScale = 17.5 / pRawParts[0].H;
+      double cEarScale = (20.0 * CHIBI_MULT) / cRawParts[0].H;
+      double pEarScale = 19.5 / pRawParts[0].H;
       double cTailScale = (23.5 * CHIBI_MULT) / cRawParts[8].H;
       double pTailScale = 23.5 / pRawParts[8].H;
 
-      Func<RawImg, RawImg, double, double, string, Tuple<RawImg, RawImg, int, int>> buildPart = (rcp, rpp, cs, ps, name) => {
-        int lw = Math.Max(8, (int)Math.Round(rpp.W * ps));
-        int lh = Math.Max(8, (int)Math.Round(rpp.H * ps));
-        double cFit = Math.Min((lw * CHIBI_MULT - 2.0) / rcp.W, (lh * CHIBI_MULT - 2.0) / rcp.H);
-        double cOx = (lw * CHIBI_MULT - rcp.W * cFit) * 0.5;
-        double cOy = (lh * CHIBI_MULT - rcp.H * cFit) * 0.5;
-        var cOut = ResizeSmooth(rcp, lw * CHIBI_MULT, lh * CHIBI_MULT, cFit, cOx, cOy);
+      Func<RawImg, RawImg, double, double, string, Tuple<RawImg, RawImg, int[], int[]>> buildPart = (rcp, rpp, cs, ps, name) => {
+        int plw = Math.Max(8, (int)Math.Round(rpp.W * ps));
+        int plh = Math.Max(8, (int)Math.Round(rpp.H * ps));
+        int clw = Math.Max(8, (int)Math.Round((rcp.W * cs) / CHIBI_MULT));
+        int clh = Math.Max(8, (int)Math.Round((rcp.H * cs) / CHIBI_MULT));
 
-        double pFit = Math.Min((double)lw / rpp.W, (double)lh / rpp.H);
-        double pOx = (lw - rpp.W * pFit) * 0.5;
-        double pOy = (lh - rpp.H * pFit) * 0.5;
-        var pOut = ResamplePixelGrid(rpp, lw, lh, pFit, pOx, pOy);
+        double cFit = Math.Min((clw * CHIBI_MULT - 2.0) / rcp.W, (clh * CHIBI_MULT - 2.0) / rcp.H);
+        double cOx = (clw * CHIBI_MULT - rcp.W * cFit) * 0.5;
+        double cOy = (clh * CHIBI_MULT - rcp.H * cFit) * 0.5;
+        var cOut = ResizeSmooth(rcp, clw * CHIBI_MULT, clh * CHIBI_MULT, cFit, cOx, cOy);
+
+        double pFit = Math.Min((double)plw / rpp.W, (double)plh / rpp.H);
+        double pOx = (plw - rpp.W * pFit) * 0.5;
+        double pOy = (plh - rpp.H * pFit) * 0.5;
+        var pOut = ResamplePixelGrid(rpp, plw, plh, pFit, pOx, pOy);
 
         SavePng(cOut, Path.Combine(chibiDir, name + ".png"));
-        return Tuple.Create(cOut, pOut, lw, lh);
+        return Tuple.Create(cOut, pOut, new[] { plw, plh }, new[] { clw, clh });
       };
 
       for (int i = 0; i < 4; i++) {
         string st = EAR_STATES[i];
         var resL = buildPart(cRawParts[i], pRawParts[i], cEarScale, pEarScale, "earL_" + st);
         cEarL[st] = resL.Item1; pEarL[st] = resL.Item2;
-        partDims["earL_" + st] = new[] { resL.Item3, resL.Item4, (int)Math.Round(resL.Item3 * earLRoot[st][0]), (int)Math.Round(resL.Item4 * earLRoot[st][1]) };
+        partDims["earL_" + st] = new[] { resL.Item3[0], resL.Item3[1], (int)Math.Round(resL.Item3[0] * earLRoot[st][0]), (int)Math.Round(resL.Item3[1] * earLRoot[st][1]) };
+        chibiPartDims["earL_" + st] = new[] { resL.Item4[0], resL.Item4[1], (int)Math.Round(resL.Item4[0] * chibiEarLRoot[st][0]), (int)Math.Round(resL.Item4[1] * chibiEarLRoot[st][1]) };
 
         var resR = buildPart(cRawParts[4 + i], pRawParts[4 + i], cEarScale, pEarScale, "earR_" + st);
         cEarR[st] = resR.Item1; pEarR[st] = resR.Item2;
-        partDims["earR_" + st] = new[] { resR.Item3, resR.Item4, (int)Math.Round(resR.Item3 * earRRoot[st][0]), (int)Math.Round(resR.Item4 * earRRoot[st][1]) };
+        partDims["earR_" + st] = new[] { resR.Item3[0], resR.Item3[1], (int)Math.Round(resR.Item3[0] * earRRoot[st][0]), (int)Math.Round(resR.Item3[1] * earRRoot[st][1]) };
+        chibiPartDims["earR_" + st] = new[] { resR.Item4[0], resR.Item4[1], (int)Math.Round(resR.Item4[0] * chibiEarRRoot[st][0]), (int)Math.Round(resR.Item4[1] * chibiEarRRoot[st][1]) };
 
         string tst = TAIL_STATES[i];
         double tScaleC = (tst == "droop") ? (18.5 * CHIBI_MULT) / cRawParts[8 + i].H : cTailScale;
         double tScaleP = (tst == "droop") ? 18.5 / pRawParts[8 + i].H : pTailScale;
         var resT = buildPart(cRawParts[8 + i], pRawParts[8 + i], tScaleC, tScaleP, "tail_" + tst);
         cTail[tst] = resT.Item1; pTail[tst] = resT.Item2;
-        partDims["tail_" + tst] = new[] { resT.Item3, resT.Item4, (int)Math.Round(resT.Item3 * tailRoot[tst][0]), (int)Math.Round(resT.Item4 * tailRoot[tst][1]) };
+        partDims["tail_" + tst] = new[] { resT.Item3[0], resT.Item3[1], (int)Math.Round(resT.Item3[0] * tailRoot[tst][0]), (int)Math.Round(resT.Item3[1] * tailRoot[tst][1]) };
+        chibiPartDims["tail_" + tst] = new[] { resT.Item4[0], resT.Item4[1], (int)Math.Round(resT.Item4[0] * tailRoot[tst][0]), (int)Math.Round(resT.Item4[1] * tailRoot[tst][1]) };
       }
 
       Console.WriteLine("[4.5/6] Harmonizing pixel skin onto shared adaptive palette...");
@@ -1376,20 +1388,10 @@ public static class MascotV4Builder {
     metaSb.AppendLine("  },");
     metaSb.AppendLine("  \"chibiParts\": {");
     int cpk = 0;
-    foreach (var kv in partDims) {
-      string comma = (++cpk < partDims.Count) ? "," : "";
-      int crx = kv.Value[2], cry = kv.Value[3];
-      if (kv.Key.StartsWith("earL_")) {
-        string st = kv.Key.Substring(5);
-        crx = (int)Math.Round(kv.Value[0] * chibiEarLRoot[st][0]);
-        cry = (int)Math.Round(kv.Value[1] * chibiEarLRoot[st][1]);
-      } else if (kv.Key.StartsWith("earR_")) {
-        string st = kv.Key.Substring(5);
-        crx = (int)Math.Round(kv.Value[0] * chibiEarRRoot[st][0]);
-        cry = (int)Math.Round(kv.Value[1] * chibiEarRRoot[st][1]);
-      }
+    foreach (var kv in chibiPartDims) {
+      string comma = (++cpk < chibiPartDims.Count) ? "," : "";
       metaSb.AppendLine(string.Format("    \"{0}\": {{ \"w\": {1}, \"h\": {2}, \"rx\": {3}, \"ry\": {4} }}{5}",
-        kv.Key, kv.Value[0], kv.Value[1], crx, cry, comma));
+        kv.Key, kv.Value[0], kv.Value[1], kv.Value[2], kv.Value[3], comma));
     }
     metaSb.AppendLine("  },");
     metaSb.AppendLine("  \"anchors\": {");
@@ -1442,20 +1444,23 @@ public static class MascotV4Builder {
       int oyC = pad + row * cellH + 32;
       int oyP = pad + (row + rowsPerSkin) * cellH + 32;
 
-      var dEL = partDims["earL_" + aC.DefaultEar];
-      var dER = partDims["earR_" + aC.DefaultEar];
-      var dT  = partDims["tail_" + aC.DefaultTail];
+      var dELC = chibiPartDims["earL_" + aC.DefaultEar];
+      var dERC = chibiPartDims["earR_" + aC.DefaultEar];
+      var dTC  = chibiPartDims["tail_" + aC.DefaultTail];
+      var dELP = partDims["earL_" + aP.DefaultEar];
+      var dERP = partDims["earR_" + aP.DefaultEar];
+      var dTP  = partDims["tail_" + aP.DefaultTail];
 
-      Blit(vAll, cTail[aC.DefaultTail], ox + (aC.TailX - dT[2]) * CHIBI_MULT, oyC + (aC.TailY - dT[3]) * CHIBI_MULT);
-      Blit(vAll, cEarL[aC.DefaultEar],  ox + (aC.EarLX - dEL[2]) * CHIBI_MULT, oyC + (aC.EarLY - dEL[3]) * CHIBI_MULT);
-      Blit(vAll, cEarR[aC.DefaultEar],  ox + (aC.EarRX - dER[2]) * CHIBI_MULT, oyC + (aC.EarRY - dER[3]) * CHIBI_MULT);
+      Blit(vAll, cTail[aC.DefaultTail], ox + (aC.TailX - dTC[2]) * CHIBI_MULT, oyC + (aC.TailY - dTC[3]) * CHIBI_MULT);
       Blit(vAll, chibiBodies[pose],     ox, oyC);
+      Blit(vAll, cEarL[aC.DefaultEar],  ox + (aC.EarLX - dELC[2]) * CHIBI_MULT, oyC + (aC.EarLY - dELC[3]) * CHIBI_MULT);
+      Blit(vAll, cEarR[aC.DefaultEar],  ox + (aC.EarRX - dERC[2]) * CHIBI_MULT, oyC + (aC.EarRY - dERC[3]) * CHIBI_MULT);
 
       var pxComp = NewImg(LOG_W + 16, LOG_H + 12);
-      Blit(pxComp, pTail[aP.DefaultTail], (aP.TailX - dT[2]) + 4,  (aP.TailY - dT[3]) + 8);
-      Blit(pxComp, pEarL[aP.DefaultEar],  (aP.EarLX - dEL[2]) + 4, (aP.EarLY - dEL[3]) + 8);
-      Blit(pxComp, pEarR[aP.DefaultEar],  (aP.EarRX - dER[2]) + 4, (aP.EarRY - dER[3]) + 8);
+      Blit(pxComp, pTail[aP.DefaultTail], (aP.TailX - dTP[2]) + 4,  (aP.TailY - dTP[3]) + 8);
       Blit(pxComp, pixelBodies[pose],     4, 8);
+      Blit(pxComp, pEarL[aP.DefaultEar],  (aP.EarLX - dELP[2]) + 4, (aP.EarLY - dELP[3]) + 8);
+      Blit(pxComp, pEarR[aP.DefaultEar],  (aP.EarRX - dERP[2]) + 4, (aP.EarRY - dERP[3]) + 8);
       Blit(vAll, ScaleNearest(pxComp, CHIBI_MULT), ox - 4 * CHIBI_MULT, oyP - 8 * CHIBI_MULT);
     }
     SavePng(vAll, Path.Combine(verifyDir, "_verify-assembled-v4.png"));
@@ -1485,23 +1490,25 @@ public static class MascotV4Builder {
       }
       for (int c = 0; c < 4; c++) {
         string est = EAR_STATES[c];
-        var dEL = partDims["earL_" + est];
-        var dER = partDims["earR_" + est];
-        var dTC = partDims["tail_" + aC.DefaultTail];
-        var dTP = partDims["tail_" + aP.DefaultTail];
+        var dELC = chibiPartDims["earL_" + est];
+        var dERC = chibiPartDims["earR_" + est];
+        var dTC  = chibiPartDims["tail_" + aC.DefaultTail];
+        var dELP = partDims["earL_" + est];
+        var dERP = partDims["earR_" + est];
+        var dTP  = partDims["tail_" + aP.DefaultTail];
 
         int oxC = pad + c * eCellW + 8;
         Blit(vEars, cTail[aC.DefaultTail], oxC + (aC.TailX - dTC[2]) * CHIBI_MULT, oy + (aC.TailY - dTC[3]) * CHIBI_MULT);
-        Blit(vEars, cEarL[est],            oxC + (aC.EarLX - dEL[2]) * CHIBI_MULT, oy + (aC.EarLY - dEL[3]) * CHIBI_MULT);
-        Blit(vEars, cEarR[est],            oxC + (aC.EarRX - dER[2]) * CHIBI_MULT, oy + (aC.EarRY - dER[3]) * CHIBI_MULT);
         Blit(vEars, chibiBodies[pose],     oxC, oy);
+        Blit(vEars, cEarL[est],            oxC + (aC.EarLX - dELC[2]) * CHIBI_MULT, oy + (aC.EarLY - dELC[3]) * CHIBI_MULT);
+        Blit(vEars, cEarR[est],            oxC + (aC.EarRX - dERC[2]) * CHIBI_MULT, oy + (aC.EarRY - dERC[3]) * CHIBI_MULT);
 
         int oxP = pad + (c + 4) * eCellW + 24 + 8;
         var pxComp = NewImg(LOG_W + 16, LOG_H + 12);
         Blit(pxComp, pTail[aP.DefaultTail], (aP.TailX - dTP[2]) + 4,  (aP.TailY - dTP[3]) + 8);
-        Blit(pxComp, pEarL[est],            (aP.EarLX - dEL[2]) + 4, (aP.EarLY - dEL[3]) + 8);
-        Blit(pxComp, pEarR[est],            (aP.EarRX - dER[2]) + 4, (aP.EarRY - dER[3]) + 8);
         Blit(pxComp, pixelBodies[pose],     4, 8);
+        Blit(pxComp, pEarL[est],            (aP.EarLX - dELP[2]) + 4, (aP.EarLY - dELP[3]) + 8);
+        Blit(pxComp, pEarR[est],            (aP.EarRX - dERP[2]) + 4, (aP.EarRY - dERP[3]) + 8);
         Blit(vEars, ScaleNearest(pxComp, CHIBI_MULT), oxP - 4 * CHIBI_MULT, oy - 8 * CHIBI_MULT);
       }
     }

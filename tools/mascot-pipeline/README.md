@@ -13,8 +13,8 @@
 
 ### 图层顺序（从后到前）
 1. **Tail (`z-index: 0`)**：4 态独立尾巴（`idle` / `swish` / `droop` / `bristle`），按角色锚点挂载在身体右后侧。
-2. **EarL / EarR (`z-index: 1`)**：4 态独立左右耳（`normal` / `droop` / `perk` / `flat`），埋入头顶轮廓内消除接缝。
-3. **Body (`z-index: 2`)**：12 态无耳无尾前景身体（8 个睁眼态自动生成 `half` / `blink`，`idle` 额外生成 `lookL` / `lookR`）。
+2. **Body (`z-index: 1`)**：18 态无耳无尾身体（双发髻收低偏后、贴合设定图；睁眼态自动生成 `half` / `blink`，`idle` 额外生成 `lookL` / `lookR`）。
+3. **EarL / EarR (`z-index: 2`)**：4 态独立左右耳（`normal` / `droop` / `perk` / `flat`），前挂于发冠与双发髻之前，底缘带贴合发色的弧形毛绒发簇自然衔接，垂耳与飞机耳绝不被发髻遮挡。
 
 ### 标准 12 姿势 + 可选 Sheet C 扩展 6 姿势（共 18 态）
 

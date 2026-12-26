@@ -1049,10 +1049,10 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   object-fit: contain;
   object-position: center bottom;
   pointer-events: none;
-  z-index: 2;
+  z-index: 1;
 }
 
-/* Tail & Ears sit behind foreground head/body so hair crown & silhouette naturally mask roots */
+/* Tail sits behind body; cat ears mount in front of lowered twin buns & head crown */
 .hakiaura-mascot-tail,
 .hakiaura-mascot-ear {
   position: absolute;
@@ -1069,7 +1069,7 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 }
 
 .hakiaura-mascot-ear {
-  z-index: 1;
+  z-index: 2;
 }
 
 .hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-tail,

@@ -1,7 +1,7 @@
 /*
  * Hakiaura Core Desktop Mascot Engine — Hakimi V4 Modular Rig (AGY Desktop Exclusive)
  * - Dual Hakimi skins (default: hakimi-pixel 72x68 native grid-locked pixel art, optional: hakimi 288x272 HD chibi)
- * - Full modular layered character rig: behind-body dynamic 4-state tail + independent 4-state cat ears + earless/tailless body
+ * - Full modular layered character rig: behind-body dynamic 4-state tail + earless/tailless body + front-mounted 4-state cat ears
  * - Natural random blinking (half/full + double-blink + idle glance) decoupled from CSS motion
  * - 4-state cat ears (normal/droop/perk/flat) & 4-state cat tail (idle/swish/droop/bristle):
  *   native hard-alpha frame swaps on pixel skin, layered sprite swaps + spring physics on chibi skin
@@ -888,9 +888,9 @@
             );
           };
           drawPart(tailIm, `tail_${tailKey}`, anc.tail);
+          ctx.drawImage(bodyIm, padL * mult, padT * mult, lw * mult, lh * mult);
           drawPart(earLIm, `earL_${earKeyL}`, anc.earL);
           drawPart(earRIm, `earR_${earKeyR}`, anc.earR);
-          ctx.drawImage(bodyIm, padL * mult, padT * mult, lw * mult, lh * mult);
           const url = canvas.toDataURL('image/png');
           cloneSpriteCache.set(skinId, url);
           if (state.clonesLayer && !Hakiaura.destroyed && activeName === skinId) {
@@ -2283,9 +2283,9 @@
     bodyImg.draggable = false;
 
     rig.appendChild(tailImg);
+    rig.appendChild(bodyImg);
     rig.appendChild(earL);
     rig.appendChild(earR);
-    rig.appendChild(bodyImg);
     root.appendChild(rig);
 
     const hit = document.createElement('span');
