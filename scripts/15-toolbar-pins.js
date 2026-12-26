@@ -350,6 +350,7 @@
         const start = fk ? rootEl[fk]?.current || rootEl[fk] : null;
         if (start) {
           const queue = [start];
+          let head = 0;
           let visited = 0;
           let sawPluginsCtx = false;
           let sawLikelyEmptyHostContext = false;
@@ -357,8 +358,8 @@
           const pluginEntries = [];
           const pluginsKnownIds = new Set();
 
-          while (queue.length && visited < 6000) {
-            const f = queue.shift();
+          while (head < queue.length && visited < 6000) {
+            const f = queue[head++];
             visited += 1;
             const val = f?.memoizedProps?.value;
             if (val && typeof val === 'object') {
@@ -579,6 +580,9 @@
   }
 
   function findActiveTitlebarToolbar() {
+    if (typeof Hakiaura.getActiveTitlebarToolbar === 'function') {
+      return Hakiaura.getActiveTitlebarToolbar();
+    }
     const split = document.querySelector('[data-testid="aux-pane-split"]');
     const root = split?.firstElementChild || document;
     const list = Array.from(root.querySelectorAll('[data-testid="pane-titlebar-toolbar"]'));
@@ -1215,7 +1219,9 @@
 
   function onRouteChange() {
     if (Hakiaura.destroyed) return;
-    hostDiscoveryCache.at = 0;
+    if (window.location.pathname.startsWith('/customizations')) {
+      hostDiscoveryCache.at = 0;
+    }
     Hakiaura.scheduleSync();
   }
 
@@ -1282,7 +1288,7 @@
     attrObserver.observe(observeTarget, {
       subtree: true,
       attributes: true,
-      attributeFilter: ['data-aux-pane-open', 'data-active-tab-id', 'aria-selected'],
+      attributeFilter: ['data-aux-pane-open', 'data-active-tab-id'],
     });
   }
 

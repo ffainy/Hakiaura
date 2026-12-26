@@ -2796,8 +2796,17 @@
   document.addEventListener('pointerdown', onGlobalPointerDown, { passive: true, capture: true });
   document.addEventListener('keydown', onGlobalKeyDown, { passive: true });
   document.addEventListener('input', onComposerInput, { passive: true, capture: true });
+  let mascotSyncRaf = 0;
+  const scheduleSyncMascot = () => {
+    if (Hakiaura.destroyed || mascotSyncRaf) return;
+    mascotSyncRaf = requestAnimationFrame(() => {
+      mascotSyncRaf = 0;
+      if (!Hakiaura.destroyed) syncMascot();
+    });
+  };
+
   const unsubscribeSleep = Hakiaura.onSleepChange(onSleepChange);
-  const unsubscribeLsUpdate = Hakiaura.onLsUpdate ? Hakiaura.onLsUpdate(() => syncMascot()) : () => {};
+  const unsubscribeLsUpdate = Hakiaura.onLsUpdate ? Hakiaura.onLsUpdate(scheduleSyncMascot) : () => {};
   const unsubscribeLsEvent = Hakiaura.onLsEvent ? Hakiaura.onLsEvent(handleLsEvent) : () => {};
   const unsubscribeQuotaEvent = Hakiaura.onQuotaEvent ? Hakiaura.onQuotaEvent(handleQuotaEvent) : () => {};
   const unsubscribeLocale = I18n?.onLocaleChange?.(() => {
@@ -2808,8 +2817,12 @@
     }
   }) || null;
   window.addEventListener('blur', closeSkinMenu);
-  Hakiaura.subscribeSync(syncMascot);
+  Hakiaura.subscribeSync(scheduleSyncMascot);
   Hakiaura.registerCleanup(() => {
+    if (mascotSyncRaf) {
+      cancelAnimationFrame(mascotSyncRaf);
+      mascotSyncRaf = 0;
+    }
     unsubscribeLocale?.();
     Hakiaura.mascot = null;
     document.removeEventListener('pointerdown', onGlobalPointerDown, true);

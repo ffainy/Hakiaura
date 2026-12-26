@@ -201,12 +201,13 @@
       return;
     }
     if (!triggerBtn?.isConnected && Hakiaura.shouldDeferMount?.('outlineTrigger')) return;
-    const toolbars = Array.from(document.querySelectorAll('[data-testid="pane-titlebar-toolbar"]')).filter((tb) => {
-      if (!tb.isConnected) return false;
-      const r = tb.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
-    });
-    const toolbar = toolbars[toolbars.length - 1] || null;
+    const toolbar = typeof Hakiaura.getActiveTitlebarToolbar === 'function'
+      ? Hakiaura.getActiveTitlebarToolbar()
+      : Array.from(document.querySelectorAll('[data-testid="pane-titlebar-toolbar"]')).find((tb) => {
+          if (!tb.isConnected) return false;
+          const r = tb.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        }) || null;
     if (!toolbar) {
       if (triggerBtn?.isConnected) triggerBtn.remove();
       return;

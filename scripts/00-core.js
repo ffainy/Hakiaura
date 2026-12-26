@@ -500,21 +500,57 @@
     return cur || null;
   };
 
+  // Per-sync active titlebar toolbar cache & model Fiber props cache
+  let cachedToolbarEl = undefined;
+  const modelFiberCache = new WeakMap();
+  const MODEL_FIBER_CACHE_TTL_MS = 1500;
+
+  const getActiveTitlebarToolbar = () => {
+    if (cachedToolbarEl !== undefined && (cachedToolbarEl === null || cachedToolbarEl.isConnected)) {
+      return cachedToolbarEl;
+    }
+    const split = document.querySelector('[data-testid="aux-pane-split"]');
+    const root = split?.firstElementChild || document;
+    const list = root.querySelectorAll('[data-testid="pane-titlebar-toolbar"]');
+    let picked = null;
+    for (let i = 0; i < list.length; i += 1) {
+      const tb = list[i];
+      if (!tb.isConnected) continue;
+      const r = tb.getBoundingClientRect?.();
+      if (!r || (r.width > 0 && r.height > 0)) {
+        picked = tb;
+        break;
+      }
+    }
+    cachedToolbarEl = picked || list[0] || null;
+    return cachedToolbarEl;
+  };
+
   const getModelFiberProps = (modelBtn) => {
     if (!modelBtn) return null;
+    const labelSig = modelBtn.getAttribute?.('data-model-label') || modelBtn.textContent || '';
+    const now = performance.now();
+    const cached = modelFiberCache.get(modelBtn);
+    if (cached && cached.label === labelSig && now - cached.at < MODEL_FIBER_CACHE_TTL_MS) {
+      return cached.props;
+    }
+    let found = null;
     try {
       const fk = Object.keys(modelBtn).find((k) => k.startsWith('__reactFiber$'));
       for (let cur = fk && modelBtn[fk], d = 0; cur && d < 35; cur = cur.return, d += 1) {
         const mp = cur.memoizedProps;
         if (mp && Array.isArray(mp.modelOptions) && typeof mp.setSelectedModel === 'function') {
-          return mp;
+          found = mp;
+          break;
         }
         if (mp && mp.value && Array.isArray(mp.value.modelOptions) && typeof mp.value.setSelectedModel === 'function') {
-          return mp.value;
+          found = mp.value;
+          break;
         }
       }
     } catch {}
-    return null;
+    modelFiberCache.set(modelBtn, { label: labelSig, at: now, props: found });
+    return found;
   };
 
   const findHostReduxStore = () => {
@@ -911,7 +947,6 @@
         }
       }
     }
-    scheduleSync();
   };
 
   const requestQuotaSummary = (force = false) =>
@@ -1030,6 +1065,7 @@
       syncPendingWhileSleep = true;
       return;
     }
+    cachedToolbarEl = undefined;
     const now = Date.now();
     const gap = now - lastSyncAt;
     lastSyncAt = now;
@@ -1126,6 +1162,26 @@
     return true;
   };
 
+  const isOwnMutation = (m) => {
+    if (m.target && isOwnNode(m.target)) return true;
+    if (m.type !== 'childList') return false;
+    const added = m.addedNodes;
+    const removed = m.removedNodes;
+    const total = (added?.length || 0) + (removed?.length || 0);
+    if (total === 0) return false;
+    if (added) {
+      for (let i = 0; i < added.length; i += 1) {
+        if (!isOwnNode(added[i])) return false;
+      }
+    }
+    if (removed) {
+      for (let i = 0; i < removed.length; i += 1) {
+        if (!isOwnNode(removed[i])) return false;
+      }
+    }
+    return true;
+  };
+
   const start = () => {
     if (destroyed || started) return;
     started = true;
@@ -1138,7 +1194,7 @@
         if (destroyed) return;
         for (let i = 0; i < mutations.length; i += 1) {
           const m = mutations[i];
-          if (m.target && isOwnNode(m.target)) continue;
+          if (isOwnMutation(m)) continue;
           if (m.target && isInsideEditor(m.target) && !mutationHasControl(m)) continue;
           lastBodyMutationAt = performance.now();
           scheduleSync();
@@ -1175,6 +1231,7 @@
     scheduleSync,
     start,
     getModelFiberProps,
+    getActiveTitlebarToolbar,
     findHostReduxStore,
     resolveActiveCascadeId,
     getLsState,

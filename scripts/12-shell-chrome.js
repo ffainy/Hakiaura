@@ -52,12 +52,17 @@
   };
 
   // ── 1b. Composite Input Shell Detector (non-.agy-field bordered wrappers) ──
+  const checkedInputs = new WeakSet();
   const syncCompositeFields = () => {
     if (Hakiaura.destroyed) return;
+    if (!document.querySelector('[data-hakiaura-settings-host="1"], .settings-modal-container, [data-testid="settings-main-scroller"], [role="dialog"]:not(.agy-overlay), [data-base-ui-portal]')) {
+      return;
+    }
     const inputs = document.querySelectorAll(COMPOSITE_INPUT_SEL);
     for (let i = 0; i < inputs.length; i += 1) {
       const input = inputs[i];
-      if (!input || Hakiaura.isOwnNode(input)) continue;
+      if (!input || Hakiaura.isOwnNode(input) || checkedInputs.has(input)) continue;
+      checkedInputs.add(input);
       if (input.getAttribute(FIELD_INNER_ATTR) === '1' && input.closest(`[${FIELD_SHELL_ATTR}="1"]`)) {
         continue;
       }
@@ -113,10 +118,11 @@
     Hakiaura.measure(syncTitleBarOverlay);
   });
 
+  Hakiaura.measure(syncTitleBarOverlay);
+
   Hakiaura.subscribeSync(() => {
     syncSettingsHosts();
     syncCompositeFields();
-    syncTitleBarOverlay();
   });
 
   Hakiaura.registerCleanup(() => {

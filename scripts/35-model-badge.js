@@ -39,6 +39,9 @@
   const triggerObservers = new Map();
   const micObservers = new Map();
   const trayResizeCleanups = new Map(); // hostEl -> unsubFn
+  const trayAuxBtnsMap = new WeakMap(); // hostEl -> auxBtns[]
+  const trayGeomCache = new WeakMap();  // hostEl -> { left, top, width, height }
+  const trayPendingMeasure = new WeakSet();
 
   const GEMINI4_ELEMENT_NAMES = {
     neon: 'Neon',
@@ -470,45 +473,65 @@
     return null;
   };
 
-  const positionTrayBg = (host, auxBtns) => {
-    if (!host || !host.isConnected || !auxBtns.length) return;
-    let bg = host.querySelector(`:scope > .${AUX_TRAY_BG_CLASS}`);
-    if (!bg) {
-      bg = document.createElement('span');
-      bg.className = AUX_TRAY_BG_CLASS;
-      bg.setAttribute('data-hakiaura-own', '1');
-      bg.setAttribute('aria-hidden', 'true');
-      host.insertBefore(bg, host.firstChild);
+  const schedulePositionTrayBg = (host) => {
+    if (!host || !host.isConnected || trayPendingMeasure.has(host)) return;
+    trayPendingMeasure.add(host);
+    Hakiaura.measure(() => {
+      trayPendingMeasure.delete(host);
+      if (Hakiaura.destroyed || !host.isConnected) return;
+      const auxBtns = (trayAuxBtnsMap.get(host) || []).filter((b) => b.isConnected);
+      if (!auxBtns.length) return;
+      const hr = host.getBoundingClientRect();
+      if (hr.width < 10 || hr.height < 10) return;
+
+      let minL = Infinity;
+      let maxR = -Infinity;
+      let minT = Infinity;
+      let maxB = -Infinity;
+      for (let i = 0; i < auxBtns.length; i += 1) {
+        const r = auxBtns[i].getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        if (r.left < minL) minL = r.left;
+        if (r.right > maxR) maxR = r.right;
+        if (r.top < minT) minT = r.top;
+        if (r.bottom > maxB) maxB = r.bottom;
+      }
+      if (!Number.isFinite(minL) || maxR <= minL) return;
+
+      const padX = 4;
+      const padY = 2;
+      const left = Math.round((minL - hr.left - padX) * 10) / 10;
+      const top = Math.round((minT - hr.top - padY) * 10) / 10;
+      const width = Math.round((maxR - minL + padX * 2) * 10) / 10;
+      const height = Math.round((maxB - minT + padY * 2) * 10) / 10;
+      const prev = trayGeomCache.get(host);
+      if (prev && prev.left === left && prev.top === top && prev.width === width && prev.height === height) return;
+      trayGeomCache.set(host, { left, top, width, height });
+
+      Hakiaura.mutate(() => {
+        if (Hakiaura.destroyed || !host.isConnected) return;
+        let bg = host.querySelector(`:scope > .${AUX_TRAY_BG_CLASS}`);
+        if (!bg) {
+          bg = document.createElement('span');
+          bg.className = AUX_TRAY_BG_CLASS;
+          bg.setAttribute('data-hakiaura-own', '1');
+          bg.setAttribute('aria-hidden', 'true');
+          host.insertBefore(bg, host.firstChild);
+        }
+        bg.style.left = `${left}px`;
+        bg.style.top = `${top}px`;
+        bg.style.width = `${width}px`;
+        bg.style.height = `${height}px`;
+      });
+    });
+  };
+
+  const sameBtnList = (a, b) => {
+    if (!a || !b || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i += 1) {
+      if (a[i] !== b[i]) return false;
     }
-
-    const hr = host.getBoundingClientRect();
-    if (hr.width < 10 || hr.height < 10) return;
-
-    let minL = Infinity;
-    let maxR = -Infinity;
-    let minT = Infinity;
-    let maxB = -Infinity;
-    for (let i = 0; i < auxBtns.length; i += 1) {
-      const r = auxBtns[i].getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) continue;
-      if (r.left < minL) minL = r.left;
-      if (r.right > maxR) maxR = r.right;
-      if (r.top < minT) minT = r.top;
-      if (r.bottom > maxB) maxB = r.bottom;
-    }
-    if (!Number.isFinite(minL) || maxR <= minL) return;
-
-    const padX = 4;
-    const padY = 2;
-    const left = Math.round((minL - hr.left - padX) * 10) / 10;
-    const top = Math.round((minT - hr.top - padY) * 10) / 10;
-    const width = Math.round((maxR - minL + padX * 2) * 10) / 10;
-    const height = Math.round((maxB - minT + padY * 2) * 10) / 10;
-
-    bg.style.left = `${left}px`;
-    bg.style.top = `${top}px`;
-    bg.style.width = `${width}px`;
-    bg.style.height = `${height}px`;
+    return true;
   };
 
   const syncFooterInstruments = () => {
@@ -566,11 +589,18 @@
         }
       });
 
-      positionTrayBg(host, auxBtns);
+      const prevBtns = trayAuxBtnsMap.get(host);
+      const btnsChanged = !sameBtnList(prevBtns, auxBtns);
+      trayAuxBtnsMap.set(host, auxBtns);
 
-      if (!trayResizeCleanups.has(host) && typeof Hakiaura.observeResize === 'function') {
+      const isNewHost = !trayResizeCleanups.has(host);
+      if (isNewHost || btnsChanged) {
+        schedulePositionTrayBg(host);
+      }
+
+      if (isNewHost && typeof Hakiaura.observeResize === 'function') {
         const unsub = Hakiaura.observeResize(host, () => {
-          if (!Hakiaura.destroyed) positionTrayBg(host, auxBtns.filter((b) => b.isConnected));
+          if (!Hakiaura.destroyed) schedulePositionTrayBg(host);
         });
         trayResizeCleanups.set(host, unsub);
       }

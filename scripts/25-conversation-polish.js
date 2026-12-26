@@ -185,17 +185,24 @@
 
   const syncComposerDockHeight = (view, st, dock) => {
     if (!view || !dock || !dock.isConnected) return;
-    const h = Math.ceil(dock.getBoundingClientRect().height);
-    if (h > 0 && h !== st.lastDockH) {
-      st.lastDockH = h;
-      view.style.setProperty('--hakiaura-composer-dock-h', `${h}px`);
-    }
+    Hakiaura.measure(() => {
+      if (Hakiaura.destroyed || !view.isConnected || !dock.isConnected) return;
+      const h = Math.ceil(dock.getBoundingClientRect().height);
+      if (h > 0 && h !== st.lastDockH) {
+        st.lastDockH = h;
+        Hakiaura.mutate(() => {
+          if (!Hakiaura.destroyed && view.isConnected) {
+            view.style.setProperty('--hakiaura-composer-dock-h', `${h}px`);
+          }
+        });
+      }
+    });
   };
 
   const ensureViewportObserved = (view, st) => {
     const viewport = view.querySelector(VIEWPORT_SEL) || view;
     const dock = resolveComposerDock(view);
-    if (!viewport || typeof ResizeObserver !== 'function') return;
+    if (!viewport || typeof Hakiaura.observeResize !== 'function') return;
     if (
       resizeObservers.has(view) &&
       st.viewportEl === viewport &&
@@ -203,35 +210,31 @@
       st.dockEl === dock &&
       (!dock || dock.isConnected)
     ) {
-      syncComposerDockHeight(view, st, dock);
       return;
     }
-    const prev = resizeObservers.get(view);
-    if (prev) {
-      try { prev.disconnect(); } catch {}
+    const prevUnsubs = resizeObservers.get(view);
+    if (prevUnsubs) {
+      for (let i = 0; i < prevUnsubs.length; i += 1) {
+        try { prevUnsubs[i](); } catch {}
+      }
       resizeObservers.delete(view);
     }
-    const ro = new ResizeObserver((entries) => {
+    const unsubs = [];
+    unsubs.push(Hakiaura.observeResize(viewport, (entry) => {
       if (Hakiaura.destroyed) return;
-      let viewportResized = false;
-      for (let i = 0; i < entries.length; i += 1) {
-        const entry = entries[i];
-        if (entry.target === dock) {
-          syncComposerDockHeight(view, st, dock);
-        } else if (entry.target === viewport) {
-          const rect = entry.contentRect;
-          if (rect) st.visible = rect.width > 0 && rect.height > 0;
-          viewportResized = true;
-        }
-      }
-      if (viewportResized) measureViewLayout(view, st);
-    });
-    ro.observe(viewport);
+      const rect = entry.contentRect;
+      if (rect) st.visible = rect.width > 0 && rect.height > 0;
+      Hakiaura.measure(() => {
+        if (!Hakiaura.destroyed && view.isConnected) measureViewLayout(view, st);
+      });
+    }));
     if (dock) {
-      ro.observe(dock);
+      unsubs.push(Hakiaura.observeResize(dock, () => {
+        if (!Hakiaura.destroyed) syncComposerDockHeight(view, st, dock);
+      }));
       syncComposerDockHeight(view, st, dock);
     }
-    resizeObservers.set(view, ro);
+    resizeObservers.set(view, unsubs);
     st.viewportEl = viewport;
     st.dockEl = dock;
   };
@@ -520,9 +523,11 @@
         triggerObservers.delete(trigger);
       }
     }
-    for (const [view, ro] of resizeObservers.entries()) {
+    for (const [view, unsubs] of resizeObservers.entries()) {
       if (!view.isConnected) {
-        try { ro.disconnect(); } catch {}
+        for (let i = 0; i < unsubs.length; i += 1) {
+          try { unsubs[i](); } catch {}
+        }
         resizeObservers.delete(view);
       }
     }
@@ -549,8 +554,10 @@
     }
     triggerObservers.clear();
 
-    for (const ro of resizeObservers.values()) {
-      try { ro.disconnect(); } catch {}
+    for (const unsubs of resizeObservers.values()) {
+      for (let i = 0; i < unsubs.length; i += 1) {
+        try { unsubs[i](); } catch {}
+      }
     }
     resizeObservers.clear();
 
