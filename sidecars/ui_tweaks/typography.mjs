@@ -360,7 +360,7 @@ export const ZONE_DEFINITIONS = [
     description: '左上角窗口菜单触发器及弹出菜单（2.40 Logo Menu / 旧版菜单栏）',
     selectors: [
       'html body [data-testid="app-logo-menu-trigger"]',
-      'html body [data-testid^="app-logo-menu"] :is([role="menuitem"], span):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
+      'html body [data-testid^="app-logo-menu"] :is([role="menuitem"], span):not(.codicon):not(.google-symbols)',
       'html body [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]',
     ],
     inspectSelector: '[data-testid="app-logo-menu-trigger"], [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]',
@@ -370,7 +370,7 @@ export const ZONE_DEFINITIONS = [
     description: '顶部栏当前会话/路径面包屑',
     selectors: [
       'html body [data-testid="breadcrumb-segment"]',
-      'html body [data-testid="breadcrumb-segment"] :is(span, a, button):not(svg):not(svg *)',
+      'html body [data-testid="breadcrumb-segment"] :is(span, a, button)',
     ],
     inspectSelector: '[data-testid="breadcrumb-segment"]',
   },
@@ -379,7 +379,7 @@ export const ZONE_DEFINITIONS = [
     description: '顶部栏右侧按钮与插件钉选组',
     selectors: [
       'html body [data-testid="pane-titlebar-toolbar"] button',
-      'html body [data-testid="pane-titlebar-toolbar"] span:not(svg):not(svg *)',
+      'html body [data-testid="pane-titlebar-toolbar"] span',
     ],
     inspectSelector: '[data-testid="pane-titlebar-toolbar"] button',
   },
@@ -428,7 +428,7 @@ export const ZONE_DEFINITIONS = [
     description: '左侧栏会话列表行标题',
     selectors: [
       'html body[data-agy-font] [data-testid="conversation-row-sidebar"]',
-      'html body [data-testid="conversation-row-sidebar"] :is(span, p):not([data-testid="sidebar-row-shortcut-badge"]):not(svg):not(svg *)',
+      'html body [data-testid="conversation-row-sidebar"] :is(span, p):not([data-testid="sidebar-row-shortcut-badge"])',
     ],
     inspectSelector: '[data-testid="conversation-row-sidebar"]',
   },
@@ -614,9 +614,9 @@ export const ZONE_DEFINITIONS = [
     description: '新对话输入框上方上下文选择栏（环境 / 工作区 / 分支）',
     selectors: [
       'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"])',
-      'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) :is(span, div, p, code):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
-      'html body .agy-home :has(> [data-testid="branch-pill-trigger"], > [data-testid="jj-worktree-selector-trigger"]) :is(button, a, span):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
-      'html body .agy-home :not(:has([data-testid="home-greeting"])):has(> .surface-composer, > .surface-composer-card, > #antigravity\\.agentSidePanelInputBox) > :not(.surface-composer):not(.surface-composer-card):not(#antigravity\\.agentSidePanelInputBox):not([data-testid="suggested-actions-section"]):not([data-hakiaura-own="1"]) :is(button, a, span):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
+      'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) :is(span, div, p, code):not(.codicon):not(.google-symbols)',
+      'html body .agy-home :has(> [data-testid="branch-pill-trigger"], > [data-testid="jj-worktree-selector-trigger"]) :is(button, a, span):not(.codicon):not(.google-symbols)',
+      'html body .agy-home :not(:has([data-testid="home-greeting"])):has(> .surface-composer, > .surface-composer-card, > #antigravity\\.agentSidePanelInputBox) > :not(.surface-composer):not(.surface-composer-card):not(#antigravity\\.agentSidePanelInputBox):not([data-testid="suggested-actions-section"]):not([data-hakiaura-own="1"]) :is(button, a, span):not(.codicon):not(.google-symbols)',
     ],
     inspectSelector: '[data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]',
   },
@@ -679,8 +679,8 @@ export const ZONE_DEFINITIONS = [
     path: 'rightPane.tabs',
     description: 'AGY 右侧栏顶部标签页标题',
     selectors: [
-      'html body [data-side-panel-strip="true"] .agy-aux-tab :is(button, a, span):not(svg):not(svg *)',
-      'html body [data-testid="aux-pane-split"] > div:has([data-testid="side-panel-sash"]) + div .agy-layout-vars.border-b :is(button, a, span):not(svg):not(svg *)',
+      'html body [data-side-panel-strip="true"] .agy-aux-tab :is(button, a, span)',
+      'html body [data-testid="aux-pane-split"] > div:has([data-testid="side-panel-sash"]) + div .agy-layout-vars.border-b :is(button, a, span)',
     ],
     inspectSelector: '[data-side-panel-strip="true"] .agy-aux-tab button[data-tab-id]',
   },
@@ -689,7 +689,7 @@ export const ZONE_DEFINITIONS = [
     description: 'AGY 原生右侧栏代码查看器与编辑器（与 Markdown 预览隔离）',
     selectors: [
       'html body [data-side-panel-body="true"] .file-viewer-root',
-      'html body [data-side-panel-body="true"] .file-viewer-root :is(.code-line, .line-content):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
+      'html body [data-side-panel-body="true"] .file-viewer-root :is(.code-line, .line-content):not(.codicon):not(.google-symbols)',
       'html body [data-side-panel-body="true"] :is(.monaco-editor, .monaco-editor .view-lines)',
     ],
     inspectSelector: '[data-side-panel-body="true"] .file-viewer-root .line-content, [data-side-panel-body="true"] .monaco-editor .view-lines',
@@ -701,7 +701,7 @@ export const ZONE_DEFINITIONS = [
     description: '弹出菜单与下拉选项（模型列表、右键菜单、选择器）',
     selectors: [
       'html body :is([role="menu"], [role="listbox"], [role="menuitem"], [role="option"])',
-      'html body :is([role="menu"], [role="listbox"]) :is(button, a, span):not(.codicon):not(.google-symbols):not(svg):not(svg *)',
+      'html body :is([role="menu"], [role="listbox"]) :is(button, a, span):not(.codicon):not(.google-symbols)',
     ],
     inspectSelector: '[role="menu"], [role="listbox"]',
   },

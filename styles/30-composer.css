@@ -102,15 +102,12 @@ html[data-hakiaura] .surface-composer-card {
 }
 
 html[data-hakiaura] .surface-composer-card :is(
-  div:has([data-lexical-editor="true"]) > :is(div, span, p):is(.pointer-events-none, .select-none, [aria-hidden="true"]),
-  div:has([data-lexical-editor="true"]) > :is(div, span, p):is(.pointer-events-none, .select-none, [aria-hidden="true"]) *,
-  [data-lexical-editor="true"] ~ :is(div, span, p),
-  [data-lexical-editor="true"] ~ :is(div, span, p) *,
+  [data-lexical-editor="true"] ~ :is(div, span, p):is(.pointer-events-none, .select-none, [aria-hidden="true"]),
   [data-lexical-editor="true"]::before,
   [contenteditable="true"]::before,
   [data-placeholder],
   [class*="placeholder" i]
-):not([data-lexical-editor="true"]):not([data-lexical-editor="true"] *):not(.agy-composer-footer):not(.agy-composer-footer *):not([data-testid="input-box-bottom-toolbar"]):not([data-testid="input-box-bottom-toolbar"] *):not([data-testid="chat-composer-attachments"]):not([data-testid="chat-composer-attachments"] *):not(.hakiaura-smooth-caret):not(.hakiaura-mascot):not(.hakiaura-mascot *):not([data-hakiaura-own="1"]):not([data-hakiaura-own="1"] *) {
+):not([data-lexical-editor="true"]):not(.agy-composer-footer):not([data-testid="input-box-bottom-toolbar"]):not([data-testid="chat-composer-attachments"]):not(.hakiaura-smooth-caret):not(.hakiaura-mascot):not([data-hakiaura-own="1"]) {
   color: color-mix(in srgb, var(--hakiaura-fg-placeholder, var(--muted-foreground)) 72%, var(--foreground)) !important;
 }
 

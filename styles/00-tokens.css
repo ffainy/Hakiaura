@@ -63,7 +63,7 @@
   }
 }
 
-html[data-hakiaura] ::selection {
+html[data-hakiaura]::selection {
   background: var(--bg-selection);
 }
 
@@ -112,44 +112,44 @@ html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
   .code-block,
   .font-mono,
   .monaco-editor,
-  .monaco-editor *,
   .xterm,
-  .xterm *,
   .file-viewer-root,
-  .file-viewer-root *,
   .agy-shortcut-keycap,
   [data-testid="sidebar-row-shortcut-badge"],
   [data-testid="new-conversation-shortcut"],
   [data-testid="user-message-actions"],
-  [data-testid="user-message-actions"] *,
   [data-testid="worked-for-collapsible"],
-  [data-testid="worked-for-collapsible"] *,
   [data-testid="tool-group-collapsible"],
-  [data-testid="tool-group-collapsible"] *,
   [data-testid="system-message-row"],
-  [data-testid="system-message-row"] *,
   [data-testid="context-usage-indicator"],
   .hakiaura-prism-hud,
-  .hakiaura-prism-hud *,
   .hakiaura-prism-popover,
-  .hakiaura-prism-popover *,
   [data-testid="model-selector-trigger"],
   [data-testid="permissions-selector-trigger"],
   [data-lexical-editor="true"],
-  [data-lexical-editor="true"] *,
   input,
   textarea,
   .hakiaura-theme-pill,
   .hakiaura-ps-badge,
   .hakiaura-ps-preview-slug,
   .context-scope-mention button.text-link,
-  .context-scope-mention button.text-link *,
   svg,
   .codicon,
   .google-symbols,
-  .katex,
-  .katex *
+  .katex
 ) {
+  text-shadow: none !important;
+}
+
+/* Indexed reset for prose descendants inside excluded containers (replaces universal `*` branches) */
+html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
+  [data-testid="worked-for-collapsible"],
+  [data-testid="tool-group-collapsible"],
+  [data-testid="system-message-row"],
+  [data-testid="user-message-actions"],
+  .hakiaura-prism-hud,
+  .hakiaura-prism-popover
+) :is(p, li, dt, dd, blockquote, td, th, h1, h2, h3, h4, h5, h6, span) {
   text-shadow: none !important;
 }
 

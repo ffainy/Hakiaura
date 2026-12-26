@@ -7,16 +7,15 @@
   const REINDEX_PREF = 'perfTailwindReindex';
   const FREEZE_PREF = 'perfOffscreenFreeze';
 
-  // ── 1. Tailwind `&:is(:where(.group...) *)` Dynamic Re-indexing ───────────
-  // Rewrites Blink-unindexable `&:is(:where(.group...) *)` rules into
-  // `:where(.group...) &` while preserving specificity (0 for :where) and cascade order.
+  // ── 1. Tailwind `&:is(:where(.group...) *)` / `peer ... ~ *` Re-indexing ──
+  // Rewrites Blink-unindexable `&:is(:where(.group...) ... *)` and
+  // `&:is(:where(.peer...) ... ~ *)` rules into `:where(...) &` / `~ &`
+  // while preserving specificity (0 for :where) and cascade order.
   const processedSheets = new WeakSet();
-  const SIMPLE_GROUP_RE = /^:where\(\s*([.a-zA-Z0-9_\\/:[\]="\-]+)\s*\)\s+\*$/;
 
   const rewriteGroupIsSelector = (selectorText) => {
-    if (!selectorText || !selectorText.includes(':is(:where(') || !selectorText.includes(' *)')) {
-      return null;
-    }
+    if (!selectorText || !selectorText.includes(':is(:where(')) return null;
+    if (!selectorText.includes(' *)') && !selectorText.includes(' ~ *)')) return null;
     // Only touch simple single-selector nested rules without top-level commas
     if (selectorText.includes(',')) return null;
     const prefix = '&:is(';
@@ -35,11 +34,19 @@
     if (depth !== 0) return null;
 
     const inner = selectorText.slice(prefix.length, -1).trim();
-    const match = inner.match(SIMPLE_GROUP_RE);
-    if (!match) return null;
-    const groupCompound = match[1];
-    if (!groupCompound.startsWith('.group')) return null;
-    return `:where(${groupCompound}) &`;
+    if (!inner.startsWith(':where(.group') && !inner.startsWith(':where(.peer')) return null;
+
+    if (inner.endsWith(' ~ *')) {
+      const head = inner.slice(0, -4).trim();
+      if (!head) return null;
+      return `${head} ~ &`;
+    }
+    if (inner.endsWith(' *')) {
+      const head = inner.slice(0, -2).trim();
+      if (!head) return null;
+      return `${head} &`;
+    }
+    return null;
   };
 
   const walkRuleList = (rules) => {
