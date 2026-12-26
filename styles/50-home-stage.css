@@ -69,13 +69,12 @@ html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"][data-hakiaura-star-h
 
 /* Keep host wrappers around home-greeting free of stacking-context traps so
    Hero text (z=1) stays under particles (z=2) while stats stage (z=20) stays above */
-html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] :has([data-testid="home-greeting"]):not(.hakiaura-home-hero) {
+html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] [data-hakiaura-home-greeting-wrap="1"] {
   z-index: auto !important;
 }
 
 /* Keep host composer dock & workspace controls cleanly above dispersing particles */
-html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] :not(:has([data-testid="home-greeting"])):has(> .surface-composer, > #antigravity\.agentSidePanelInputBox),
-html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] > :not(:has([data-testid="home-greeting"])):has(.surface-composer-card, #antigravity\.agentSidePanelInputBox) {
+html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"] [data-hakiaura-home-composer-wrap="1"] {
   position: relative;
   z-index: 6;
 }

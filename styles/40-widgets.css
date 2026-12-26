@@ -91,12 +91,12 @@
 /* While the periodic modal is open, hide overlapping mascot FX/clones (whose top
    edge intersects the bottom ~36px of the modal) and pause animated layers behind
    the frosted glass so Chromium Viz partial-swap never tears a bright bottom strip. */
-body:has(> .hakiaura-ps-drawer) .hakiaura-mascot-fx,
-body:has(> .hakiaura-ps-drawer) .hakiaura-mascot-clones {
+html[data-hakiaura-ps-open="1"] .hakiaura-mascot-fx,
+html[data-hakiaura-ps-open="1"] .hakiaura-mascot-clones {
   visibility: hidden !important;
 }
 
-body:has(> .hakiaura-ps-drawer) :is(
+html[data-hakiaura-ps-open="1"] :is(
   .hakiaura-mascot-rig,
   .hakiaura-mascot-clone,
   .hakiaura-mascot-fx-p,

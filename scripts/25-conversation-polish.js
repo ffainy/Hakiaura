@@ -324,8 +324,39 @@
     return st && st.visible !== null ? st.visible : view.offsetParent !== null;
   };
 
+  const syncLayoutTags = (view) => {
+    if (!view || !view.isConnected) return;
+    const viewport = view.querySelector(VIEWPORT_SEL);
+    if (viewport) {
+      if (view.getAttribute('data-hakiaura-has-viewport') !== '1') {
+        view.setAttribute('data-hakiaura-has-viewport', '1');
+      }
+      const vpWrap = viewport.parentElement;
+      if (vpWrap && vpWrap !== view && vpWrap.getAttribute('data-hakiaura-viewport-wrap') !== '1') {
+        vpWrap.setAttribute('data-hakiaura-viewport-wrap', '1');
+      }
+    } else if (view.hasAttribute('data-hakiaura-has-viewport')) {
+      view.removeAttribute('data-hakiaura-has-viewport');
+    }
+    const dock = resolveComposerDock(view);
+    if (dock && dock.getAttribute('data-hakiaura-composer-dock') !== '1') {
+      dock.setAttribute('data-hakiaura-composer-dock', '1');
+    }
+  };
+
+  const syncNavigatorHostTag = () => {
+    const nav = document.querySelector('[data-testid="conversation-navigator"]');
+    const host = nav?.parentElement;
+    if (host && host !== document.body && host.getAttribute('data-hakiaura-conv-nav-host') !== '1') {
+      host.setAttribute('data-hakiaura-conv-nav-host', '1');
+    }
+  };
+
   const syncConversationView = (view, assets, assetsSig, currentPath) => {
     if (!view || !view.isConnected) return;
+    // Apply lightweight structural tags immediately before quiet-window defer
+    // so the floating composer dock never flashes unpositioned on conv switch.
+    syncLayoutTags(view);
     const st = getViewState(view);
 
     if (st.path !== currentPath) {
@@ -496,6 +527,7 @@
       }
     }
 
+    syncNavigatorHostTag();
     const assets = getAvatarAssets();
     const assetsSig = computeAssetsSig(assets);
     const currentPath = String(location.pathname || '');
@@ -529,8 +561,12 @@
       view.removeAttribute('data-hakiaura-aura-tone');
       view.removeAttribute('data-hakiaura-conv-thinking');
       view.removeAttribute('data-hakiaura-avatar-layout');
+      view.removeAttribute('data-hakiaura-has-viewport');
       view.style.removeProperty('--hakiaura-composer-dock-h');
     });
+    document.querySelectorAll('[data-hakiaura-viewport-wrap]').forEach((el) => el.removeAttribute('data-hakiaura-viewport-wrap'));
+    document.querySelectorAll('[data-hakiaura-composer-dock]').forEach((el) => el.removeAttribute('data-hakiaura-composer-dock'));
+    document.querySelectorAll('[data-hakiaura-conv-nav-host]').forEach((el) => el.removeAttribute('data-hakiaura-conv-nav-host'));
     document.querySelectorAll(AGENT_RESP_SEL).forEach((resp) => {
       resp.removeAttribute('data-hakiaura-has-avatar');
       resp.removeAttribute('data-hakiaura-agent-thinking');

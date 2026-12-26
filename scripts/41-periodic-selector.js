@@ -48,6 +48,7 @@
     cleanupSpotlight();
     lastAtomKey = '';
     lastPreviewKey = '';
+    document.documentElement?.removeAttribute?.('data-hakiaura-ps-open');
     if (backdropEl) {
       backdropEl.remove();
       backdropEl = null;
@@ -609,6 +610,7 @@
 
     document.body.appendChild(backdropEl);
     document.body.appendChild(drawerEl);
+    document.documentElement?.setAttribute?.('data-hakiaura-ps-open', '1');
     renderDrawer();
   };
 

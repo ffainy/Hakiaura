@@ -1,7 +1,7 @@
 /* ============================================================================
    Conversation Navigator (right-docked rail + frosted serif hover preview card)
    ============================================================================ */
-div:has(> [data-testid="conversation-navigator"]) {
+[data-hakiaura-conv-nav-host="1"] {
   left: 0 !important;
   right: 0 !important;
   width: auto !important;
@@ -16,10 +16,7 @@ div:has(> [data-testid="conversation-navigator"]) {
   transform: translateX(calc(100cqi + 48px - 100% - 16px)) !important;
 }
 
-[data-hover-card-popup]:has([data-testid="conversation-navigator-card"])[data-side="right"],
-body:has([data-testid="conversation-navigator"] [data-popup-open]) [data-hover-card-popup][data-side="right"],
-body:has([data-testid="conversation-navigator"]:hover) [data-hover-card-popup][data-side="right"],
-body:has([data-testid="conversation-navigator"]:focus-within) [data-hover-card-popup][data-side="right"] {
+[data-hover-card-popup]:has([data-testid="conversation-navigator-card"])[data-side="right"] {
   translate: calc(-100% - var(--anchor-width, 28px) - 20px) 0 !important;
 }
 
@@ -258,11 +255,11 @@ html[data-hakiaura][data-hakiaura-dot-grid="0"] .hakiaura-conv-backdrop-grid {
 }
 
 /* Scroll Top & Bottom Edge Feathering (alpha mask keeps .hakiaura-conv-backdrop continuous) */
-html[data-hakiaura] [data-testid="conversation-view"] div:has(> [data-testid="autoscroll-viewport"]) {
+html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"] {
   position: relative !important;
 }
 
-html[data-hakiaura] [data-testid="conversation-view"] div:has(> [data-testid="autoscroll-viewport"]) + div.pointer-events-none.bottom-0 {
+html[data-hakiaura] [data-testid="conversation-view"] [data-hakiaura-viewport-wrap="1"] + div.pointer-events-none.bottom-0 {
   display: none !important;
 }
 
@@ -284,7 +281,7 @@ html[data-hakiaura] [data-testid="conversation-view"] [data-testid="autoscroll-v
 }
 
 /* Floating Composer Dock: let conversation scroll seamlessly behind the frosted composer */
-html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscroll-viewport"]) > div:has([data-testid="agent-input-box"], .surface-composer-card, .agy-takeover-frame) {
+html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-has-viewport="1"] > [data-hakiaura-composer-dock="1"] {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
@@ -293,7 +290,7 @@ html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscro
   pointer-events: none !important;
 }
 
-html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscroll-viewport"]) > div:has([data-testid="agent-input-box"], .surface-composer-card, .agy-takeover-frame) :is(
+html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-has-viewport="1"] > [data-hakiaura-composer-dock="1"] :is(
   #antigravity\.agentSidePanelInputBox,
   .agy-takeover-frame,
   [data-testid="queued-messages-card"],
@@ -310,11 +307,11 @@ html[data-hakiaura] [data-testid="conversation-view"] [data-testid="autoscroll-v
 }
 
 /* Lift scroll-to-bottom button & reading lock pill cleanly above the floating composer dock */
-html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscroll-viewport"]) .agy-scroll-bottom:not(.top-4) {
+html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-has-viewport="1"] .agy-scroll-bottom:not(.top-4) {
   bottom: calc(var(--hakiaura-composer-dock-h, 112px) + 12px) !important;
 }
 
-html[data-hakiaura] [data-testid="conversation-view"]:has([data-testid="autoscroll-viewport"]) .hakiaura-reading-pill {
+html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-has-viewport="1"] .hakiaura-reading-pill {
   bottom: calc(var(--hakiaura-composer-dock-h, 112px) + 16px) !important;
 }
 

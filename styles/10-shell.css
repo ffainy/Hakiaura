@@ -354,21 +354,21 @@ div[data-hakiaura-nav-empty="1"] + div.h-px + div {
   padding-top: var(--hakiaura-space-2) !important;
 }
 
-div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) {
+[data-hakiaura-nav-wrap="1"]:not([data-hakiaura-nav-empty="1"]) {
   padding: var(--hakiaura-space-1) var(--hakiaura-space-2) 0 !important;
 }
 
-div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) > [data-testid="sidebar-navigation-items"] {
+[data-hakiaura-nav-wrap="1"]:not([data-hakiaura-nav-empty="1"]) > [data-testid="sidebar-navigation-items"] {
   gap: var(--hakiaura-space-1) !important;
 }
 
-div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) + div.h-px {
+[data-hakiaura-nav-wrap="1"]:not([data-hakiaura-nav-empty="1"]) + div.h-px {
   height: 0 !important;
   margin: var(--hakiaura-space-2) 0 0 !important;
   background: transparent !important;
 }
 
-div:has(> [data-testid="sidebar-navigation-items"]):not([data-hakiaura-nav-empty="1"]) + div.h-px + div {
+[data-hakiaura-nav-wrap="1"]:not([data-hakiaura-nav-empty="1"]) + div.h-px + div {
   padding-top: var(--hakiaura-space-2) !important;
 }
 
@@ -598,7 +598,7 @@ html[data-hakiaura] body [data-testid="plugin-sidebar-drag-placeholder"] {
 /* ============================================================================
    Sidebar Bottom Floating Glass Capsule Dock (Dock 1 + Sliding Magic Pill)
    ============================================================================ */
-div:has(> [data-testid="settings-button"]) {
+[data-hakiaura-footer-dock="1"] {
   position: relative !important;
   isolation: isolate !important;
   display: inline-flex !important;
@@ -1741,12 +1741,12 @@ html body [data-side-panel-strip="true"] {
 /* Match top-right overlay masks (maximize/aux-toggle group & window-controls-reserve)
    to the aux tab strip while the side panel is open, eliminating the bright canvas patch
    and keeping the 1px strip bottom border continuous to the right window edge. */
-html[data-hakiaura] body .agy-inset-shell div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]),
-html[data-hakiaura] body .agy-inset-shell div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]) + [data-testid="window-controls-reserve"] {
+html[data-hakiaura] body .agy-inset-shell > div > div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]),
+html[data-hakiaura] body .agy-inset-shell > div > div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]) + [data-testid="window-controls-reserve"] {
   background: color-mix(in srgb, var(--hakiaura-sidebar-bg) 62%, var(--background)) !important;
 }
 
-html[data-hakiaura] body .agy-inset-shell div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]) + [data-testid="window-controls-reserve"] {
+html[data-hakiaura] body .agy-inset-shell > div > div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]) + [data-testid="window-controls-reserve"] {
   border-bottom: 1px solid var(--hakiaura-border-subtle) !important;
   box-sizing: border-box !important;
 }

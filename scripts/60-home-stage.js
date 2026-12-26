@@ -2461,9 +2461,32 @@
       return hero;
     };
 
+    const clearStageLayoutTags = () => {
+      homeRoot.querySelectorAll('[data-hakiaura-home-greeting-wrap]').forEach((el) => el.removeAttribute('data-hakiaura-home-greeting-wrap'));
+      homeRoot.querySelectorAll('[data-hakiaura-home-composer-wrap]').forEach((el) => el.removeAttribute('data-hakiaura-home-composer-wrap'));
+    };
+
+    const syncStageLayoutTags = (target) => {
+      for (let cur = target?.parentElement; cur && cur !== homeRoot; cur = cur.parentElement) {
+        if (!cur.classList.contains('hakiaura-home-hero') && cur.getAttribute('data-hakiaura-home-greeting-wrap') !== '1') {
+          cur.setAttribute('data-hakiaura-home-greeting-wrap', '1');
+        }
+      }
+      const composer = homeRoot.querySelector('.surface-composer-card, #antigravity\\.agentSidePanelInputBox');
+      if (composer) {
+        for (let cur = composer.parentElement; cur && cur !== homeRoot; cur = cur.parentElement) {
+          if (cur.hasAttribute('data-hakiaura-home-greeting-wrap')) break;
+          if (cur.getAttribute('data-hakiaura-home-composer-wrap') !== '1') {
+            cur.setAttribute('data-hakiaura-home-composer-wrap', '1');
+          }
+        }
+      }
+    };
+
     const detach = () => {
       clearTypeTimers();
       if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; }
+      clearStageLayoutTags();
       heroEl?.remove();
       greetingEl?.removeAttribute(HERO_ATTR);
       heroEl = null;
@@ -2491,8 +2514,11 @@
         greetingEl.setAttribute(HERO_ATTR, '1');
         heroEl = buildHeroDom();
         greetingEl.appendChild(heroEl);
+        syncStageLayoutTags(target);
         startTypingQuote(currentQuote);
         if (typeof onAnchorMounted === 'function') onAnchorMounted();
+      } else {
+        syncStageLayoutTags(target);
       }
     };
 

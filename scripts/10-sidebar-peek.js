@@ -145,6 +145,9 @@
     const navItems = document.querySelector('[data-testid="sidebar-navigation-items"]');
     const navWrapper = navItems?.parentElement;
     if (navWrapper) {
+      if (navWrapper.getAttribute('data-hakiaura-nav-wrap') !== '1') {
+        navWrapper.setAttribute('data-hakiaura-nav-wrap', '1');
+      }
       const hasVisibleExtra = Array.from(navItems.children).some((child) => !isHiddenTopNavChild(child));
       if (!hasVisibleExtra) {
         if (navWrapper.getAttribute(NAV_EMPTY_ATTR) !== '1') {
@@ -158,6 +161,9 @@
     const settingsBtn = document.querySelector('[data-testid="settings-button"]');
     const footer = settingsBtn?.parentElement;
     if (!settingsBtn || !footer) return;
+    if (footer.getAttribute('data-hakiaura-footer-dock') !== '1') {
+      footer.setAttribute('data-hakiaura-footer-dock', '1');
+    }
 
     if (!('hakiauraOrigTitle' in settingsBtn.dataset)) {
       settingsBtn.dataset.hakiauraOrigTitle = settingsBtn.getAttribute('title') ?? '__NONE__';
@@ -323,6 +329,8 @@
 
     document.querySelectorAll(`button[${FOOTER_PROXY_ATTR}]`).forEach((btn) => btn.remove());
     document.querySelectorAll(`[${NAV_EMPTY_ATTR}]`).forEach((el) => el.removeAttribute(NAV_EMPTY_ATTR));
+    document.querySelectorAll('[data-hakiaura-nav-wrap]').forEach((el) => el.removeAttribute('data-hakiaura-nav-wrap'));
+    document.querySelectorAll('[data-hakiaura-footer-dock]').forEach((el) => el.removeAttribute('data-hakiaura-footer-dock'));
     const settingsBtn = document.querySelector('[data-testid="settings-button"]');
     if (settingsBtn) {
       settingsBtn.removeAttribute(FOOTER_ACTIVE_ATTR);
