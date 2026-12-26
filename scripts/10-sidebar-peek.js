@@ -158,7 +158,17 @@
       if (navWrapper.getAttribute('data-hakiaura-nav-wrap') !== '1') {
         navWrapper.setAttribute('data-hakiaura-nav-wrap', '1');
       }
-      const hasVisibleExtra = Array.from(navItems.children).some((child) => !isHiddenTopNavChild(child));
+      const children = navItems.children;
+      for (let i = 0; i < children.length; i += 1) {
+        const child = children[i];
+        if (child && child.nodeType === 1 && child.querySelector(':scope > [data-testid="plugins-button"]')) {
+          const val = child.querySelector('[data-testid="plugins-nav-collapse-button"]') ? '1' : '0';
+          if (child.getAttribute('data-hakiaura-plugins-section') !== val) {
+            child.setAttribute('data-hakiaura-plugins-section', val);
+          }
+        }
+      }
+      const hasVisibleExtra = Array.from(children).some((child) => !isHiddenTopNavChild(child));
       if (!hasVisibleExtra) {
         if (navWrapper.getAttribute(NAV_EMPTY_ATTR) !== '1') {
           navWrapper.setAttribute(NAV_EMPTY_ATTR, '1');
@@ -369,6 +379,7 @@
     document.querySelectorAll(`[${NAV_EMPTY_ATTR}]`).forEach((el) => el.removeAttribute(NAV_EMPTY_ATTR));
     document.querySelectorAll('[data-hakiaura-nav-wrap]').forEach((el) => el.removeAttribute('data-hakiaura-nav-wrap'));
     document.querySelectorAll('[data-hakiaura-footer-dock]').forEach((el) => el.removeAttribute('data-hakiaura-footer-dock'));
+    document.querySelectorAll('[data-hakiaura-plugins-section]').forEach((el) => el.removeAttribute('data-hakiaura-plugins-section'));
     const settingsBtn = document.querySelector('[data-testid="settings-button"]');
     if (settingsBtn) {
       settingsBtn.removeAttribute(FOOTER_ACTIVE_ATTR);
@@ -801,8 +812,55 @@
     deactivatePeek();
   }
 
+  const prevThinkingRows = new Set();
+  const prevThinkingGroups = new Set();
+
+  const syncSidebarThinkingRows = () => {
+    if (Hakiaura.destroyed) return;
+    const nextRows = new Set();
+    const nextGroups = new Set();
+    const spinners = document.querySelectorAll('[data-testid="conversation-list-sidebar"] [data-testid="status-loading-spinner"]');
+    for (let i = 0; i < spinners.length; i += 1) {
+      const sp = spinners[i];
+      const row = sp.closest('[data-testid="conversation-row-sidebar"]');
+      if (row) nextRows.add(row);
+      const grp = sp.closest('div.pl-5');
+      if (grp) nextGroups.add(grp);
+    }
+    for (const row of prevThinkingRows) {
+      if (!nextRows.has(row)) {
+        if (row.isConnected) row.removeAttribute('data-hakiaura-row-thinking');
+        prevThinkingRows.delete(row);
+      }
+    }
+    for (const row of nextRows) {
+      if (!prevThinkingRows.has(row)) {
+        row.setAttribute('data-hakiaura-row-thinking', '1');
+        prevThinkingRows.add(row);
+      } else if (row.getAttribute('data-hakiaura-row-thinking') !== '1') {
+        row.setAttribute('data-hakiaura-row-thinking', '1');
+      }
+    }
+    for (const grp of prevThinkingGroups) {
+      if (!nextGroups.has(grp)) {
+        if (grp.isConnected) grp.removeAttribute('data-hakiaura-group-thinking');
+        prevThinkingGroups.delete(grp);
+      }
+    }
+    for (const grp of nextGroups) {
+      if (!prevThinkingGroups.has(grp)) {
+        grp.setAttribute('data-hakiaura-group-thinking', '1');
+        prevThinkingGroups.add(grp);
+      } else if (grp.getAttribute('data-hakiaura-group-thinking') !== '1') {
+        grp.setAttribute('data-hakiaura-group-thinking', '1');
+      }
+    }
+  };
+
   syncSidebarFooterDock();
+  syncSidebarThinkingRows();
   attachFooterObserver();
+  Hakiaura.subscribeSync(syncSidebarThinkingRows);
 
   observer = new MutationObserver(() => {
     syncCollapsedState();
@@ -833,6 +891,16 @@
     clearSettleTimer();
     stopPeekResize();
     cleanupSidebarFooterDock();
+    for (const row of prevThinkingRows) {
+      if (row.isConnected) row.removeAttribute('data-hakiaura-row-thinking');
+    }
+    prevThinkingRows.clear();
+    for (const grp of prevThinkingGroups) {
+      if (grp.isConnected) grp.removeAttribute('data-hakiaura-group-thinking');
+    }
+    prevThinkingGroups.clear();
+    document.querySelectorAll('[data-hakiaura-row-thinking]').forEach((el) => el.removeAttribute('data-hakiaura-row-thinking'));
+    document.querySelectorAll('[data-hakiaura-group-thinking]').forEach((el) => el.removeAttribute('data-hakiaura-group-thinking'));
     try { observer?.disconnect(); } catch {}
     observer = null;
     document.removeEventListener('mousemove', onMouseMove, true);

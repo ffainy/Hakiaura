@@ -409,8 +409,8 @@ export const ZONE_DEFINITIONS = [
     selectors: [
       'html body [data-testid="conversation-list-sidebar"] [data-testid="section-header"]',
       'html body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] :is(h2, span)',
-      'html body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"]',
-      'html body [data-testid="sidebar-navigation-items"] > div:has([data-testid="plugins-nav-collapse-button"]) > [data-testid="plugins-button"] > span.truncate',
+      'html body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"]',
+      'html body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"] > span.truncate',
     ],
     inspectSelector: '[data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2',
   },
@@ -615,8 +615,7 @@ export const ZONE_DEFINITIONS = [
     selectors: [
       'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"])',
       'html body :is([data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]) :is(span, div, p, code):not(.codicon):not(.google-symbols)',
-      'html body .agy-home :has(> [data-testid="branch-pill-trigger"], > [data-testid="jj-worktree-selector-trigger"]) :is(button, a, span):not(.codicon):not(.google-symbols)',
-      'html body .agy-home :not(:has([data-testid="home-greeting"])):has(> .surface-composer, > .surface-composer-card, > #antigravity\\.agentSidePanelInputBox) > :not(.surface-composer):not(.surface-composer-card):not(#antigravity\\.agentSidePanelInputBox):not([data-testid="suggested-actions-section"]):not([data-hakiaura-own="1"]) :is(button, a, span):not(.codicon):not(.google-symbols)',
+      'html body .agy-home[data-hakiaura-home-stage="1"] [data-hakiaura-home-composer-wrap="1"] > :not(.surface-composer):not(.surface-composer-card):not(#antigravity\\.agentSidePanelInputBox):not([data-testid="suggested-actions-section"]):not([data-hakiaura-own="1"]) :is(button, a, span):not(.codicon):not(.google-symbols)',
     ],
     inspectSelector: '[data-testid="branch-pill-trigger"], [data-testid="jj-worktree-selector-trigger"]',
   },
@@ -680,7 +679,6 @@ export const ZONE_DEFINITIONS = [
     description: 'AGY 右侧栏顶部标签页标题',
     selectors: [
       'html body [data-side-panel-strip="true"] .agy-aux-tab :is(button, a, span)',
-      'html body [data-testid="aux-pane-split"] > div:has([data-testid="side-panel-sash"]) + div .agy-layout-vars.border-b :is(button, a, span)',
     ],
     inspectSelector: '[data-side-panel-strip="true"] .agy-aux-tab button[data-tab-id]',
   },
