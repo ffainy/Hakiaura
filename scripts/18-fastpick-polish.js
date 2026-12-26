@@ -1,0 +1,416 @@
+/*
+ * Hakiaura Fastpick Polish
+ * - 5-mode semantic color routing (Commands / Files / Conversations / Projects / Settings)
+ * - React-safe split accent shortcut keycaps + tabular timestamp tagging
+ * - Pointer-following radial spotlight (rAF-throttled, zero idle work)
+ * - Compact 30px keyboard-hint footer bar with live item count
+ */
+(() => {
+  const Hakiaura = globalThis.__hakiaura;
+  if (!Hakiaura) return;
+
+  const FASTPICK_SEL = '[data-testid="fastpick"]';
+  const PREFIX_SEL = '[data-testid="fastpick-prefix-trigger"]';
+  const INPUT_SEL = '[data-testid="fastpick-input"]';
+  const OPTION_SEL = '[role="option"]';
+  const MODE_ATTR = 'data-hakiaura-fp-mode';
+  const PTR_ATTR = 'data-hakiaura-fp-ptr';
+  const KBD_SRC_ATTR = 'data-hakiaura-kbd-src';
+  const KBD_GROUP_CLS = 'hakiaura-fp-kbd-group';
+  const FOOTER_CLS = 'hakiaura-fp-footer';
+
+  const FALLBACK_EN = {
+    'fastpick.footer.move': 'Move',
+    'fastpick.footer.select': 'Select',
+    'fastpick.footer.close': 'Close',
+    'fastpick.footer.items': '{count} items',
+  };
+  const FALLBACK_ZH = {
+    'fastpick.footer.move': '移动',
+    'fastpick.footer.select': '选择',
+    'fastpick.footer.close': '关闭',
+    'fastpick.footer.items': '{count} 项',
+  };
+
+  const t = (key, vars) => {
+    const res = typeof Hakiaura.t === 'function' ? Hakiaura.t(key, vars) : key;
+    if (res && res !== key) return res;
+    const isZh = /^zh/i.test(String(document.documentElement.getAttribute('data-hakiaura-locale') || navigator.language || ''));
+    const tmpl = (isZh ? FALLBACK_ZH[key] : FALLBACK_EN[key]) || key;
+    return vars ? tmpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? '')) : tmpl;
+  };
+
+  const attached = new Map(); // fastpickEl -> controller
+
+  const RELATIVE_TIME_RE = /^(\d+\s*[smhdwMy]|now|just\s+now|today|yesterday|\d+\s*(sec|min|hr|hour|day|wk|week|mo|month|yr|year)s?(\s+ago)?|刚刚|\d+\s*[秒分时天周月年]前?)$/i;
+  const SINGLE_KEY_RE = /^(Enter|Return|Esc|Escape|Tab|Backspace|Delete|Del|Space|Home|End|PgUp|PgDn|PageUp|PageDown|Insert|Ins|F[1-9]|F1[0-2]|[↑↓←→⌘⌥⇧⌃⏎⌫⎋])$/i;
+  const MODIFIER_RE = /^(Ctrl|Control|Alt|Option|Opt|Shift|Cmd|Command|Meta|Win|Super|Mod)$/i;
+
+  const resolveMode = (fp) => {
+    const triggerText = String(fp.querySelector(PREFIX_SEL)?.textContent || '').trim().toLowerCase();
+    const ph = String(fp.querySelector(INPUT_SEL)?.getAttribute('placeholder') || '').trim().toLowerCase();
+    const probe = `${triggerText} ${ph}`;
+    if (/(^|\b)(command|commands|命令)/.test(probe)) return 'commands';
+    if (/(^|\b)(file|files|文件)/.test(probe)) return 'files';
+    if (/(^|\b)(conversation|conversations|对话)/.test(probe)) return 'conversations';
+    if (/(^|\b)(project|projects|项目)/.test(probe)) return 'projects';
+    if (/(^|\b)(setting|settings|设置)/.test(probe)) return 'settings';
+    return 'commands';
+  };
+
+  const splitShortcutTokens = (raw) => {
+    const s = String(raw || '').trim();
+    if (!s || s.length > 36) return null;
+    if (RELATIVE_TIME_RE.test(s)) return null;
+
+    if (s.includes('+')) {
+      // Handle trailing "+" key like "Ctrl++" or "Ctrl+Shift++"
+      const trailingPlus = s.endsWith('++');
+      const body = trailingPlus ? s.slice(0, -1) : s;
+      const parts = body.split('+').map((p) => p.trim()).filter(Boolean);
+      if (trailingPlus) parts.push('+');
+      if (parts.length < 2 || parts.length > 6) return null;
+      // At least one part must look like a modifier or known key
+      if (!parts.some((p) => MODIFIER_RE.test(p) || SINGLE_KEY_RE.test(p))) return null;
+      return parts;
+    }
+
+    if (SINGLE_KEY_RE.test(s)) return [s];
+
+    // Compact macOS modifier glyph sequences like "⌘⇧P" or "⌥↓"
+    if (/^[⌘⌥⇧⌃]+.{1,4}$/.test(s)) {
+      const glyphs = Array.from(s);
+      if (glyphs.length >= 2 && glyphs.length <= 5) return glyphs;
+    }
+
+    return null;
+  };
+
+  const clearSplitKeycaps = (srcSpan) => {
+    if (srcSpan.hasAttribute(KBD_SRC_ATTR)) {
+      srcSpan.removeAttribute(KBD_SRC_ATTR);
+    }
+    const next = srcSpan.nextElementSibling;
+    if (next && next.classList.contains(KBD_GROUP_CLS)) {
+      next.remove();
+    }
+  };
+
+  const syncOptionMeta = (opt) => {
+    // Trailing container in AGY fastpick options holds shortcuts (Commands) or relative timestamps (Conversations)
+    const trail = opt.children.length >= 2 ? opt.lastElementChild : null;
+    if (!trail) return;
+    const spans = trail.querySelectorAll(':scope > span:not([data-hakiaura-own])');
+    for (let i = 0; i < spans.length; i += 1) {
+      const span = spans[i];
+      if (span.children.length > 0) continue;
+      const raw = String(span.textContent || '').trim();
+      if (!raw) {
+        clearSplitKeycaps(span);
+        if (span.hasAttribute('data-hakiaura-fp-meta')) span.removeAttribute('data-hakiaura-fp-meta');
+        continue;
+      }
+
+      const tokens = splitShortcutTokens(raw);
+      if (tokens) {
+        if (span.hasAttribute('data-hakiaura-fp-meta')) span.removeAttribute('data-hakiaura-fp-meta');
+        const sig = tokens.join('|');
+        const existing = span.nextElementSibling;
+        if (span.getAttribute(KBD_SRC_ATTR) !== '1') {
+          span.setAttribute(KBD_SRC_ATTR, '1');
+        }
+        if (existing && existing.classList.contains(KBD_GROUP_CLS) && existing.getAttribute('data-hakiaura-kbd-sig') === sig) {
+          continue;
+        }
+        if (existing && existing.classList.contains(KBD_GROUP_CLS)) {
+          existing.remove();
+        }
+        const group = document.createElement('span');
+        group.className = KBD_GROUP_CLS;
+        group.setAttribute('data-hakiaura-own', '1');
+        group.setAttribute('data-hakiaura-kbd-sig', sig);
+        group.setAttribute('aria-hidden', 'true');
+        for (let k = 0; k < tokens.length; k += 1) {
+          const kbd = document.createElement('kbd');
+          kbd.className = 'hakiaura-fp-kbd';
+          kbd.textContent = tokens[k];
+          group.appendChild(kbd);
+        }
+        span.insertAdjacentElement('afterend', group);
+      } else {
+        clearSplitKeycaps(span);
+        if (RELATIVE_TIME_RE.test(raw)) {
+          if (span.getAttribute('data-hakiaura-fp-meta') !== 'time') {
+            span.setAttribute('data-hakiaura-fp-meta', 'time');
+          }
+        } else if (span.hasAttribute('data-hakiaura-fp-meta')) {
+          span.removeAttribute('data-hakiaura-fp-meta');
+        }
+      }
+    }
+  };
+
+  const ensureFooter = (fp, ctrl) => {
+    let footer = fp.querySelector(`:scope > .${FOOTER_CLS}`);
+    if (!footer) {
+      footer = document.createElement('div');
+      footer.className = FOOTER_CLS;
+      footer.setAttribute('data-hakiaura-own', '1');
+      footer.setAttribute('aria-hidden', 'true');
+
+      const hints = document.createElement('div');
+      hints.className = 'hakiaura-fp-foot-hints';
+
+      const mkGroup = (keys) => {
+        const g = document.createElement('span');
+        g.className = 'hakiaura-fp-foot-group';
+        for (let i = 0; i < keys.length; i += 1) {
+          const k = document.createElement('kbd');
+          k.className = 'hakiaura-fp-foot-kbd';
+          k.textContent = keys[i];
+          g.appendChild(k);
+        }
+        const lbl = document.createElement('span');
+        g.appendChild(lbl);
+        hints.appendChild(g);
+        return lbl;
+      };
+
+      const lblMove = mkGroup(['↑', '↓']);
+      const lblSelect = mkGroup(['Enter']);
+      const lblClose = mkGroup(['Esc']);
+
+      const status = document.createElement('div');
+      status.className = 'hakiaura-fp-foot-status';
+      const dot = document.createElement('span');
+      dot.className = 'hakiaura-fp-foot-dot';
+      const countEl = document.createElement('span');
+      status.append(dot, countEl);
+
+      footer.append(hints, status);
+      fp.appendChild(footer);
+      ctrl.footerRefs = { footer, lblMove, lblSelect, lblClose, countEl };
+    }
+
+    const refs = ctrl.footerRefs;
+    if (!refs) return;
+
+    const moveText = t('fastpick.footer.move');
+    const selectText = t('fastpick.footer.select');
+    const closeText = t('fastpick.footer.close');
+    if (refs.lblMove.textContent !== moveText) refs.lblMove.textContent = moveText;
+    if (refs.lblSelect.textContent !== selectText) refs.lblSelect.textContent = selectText;
+    if (refs.lblClose.textContent !== closeText) refs.lblClose.textContent = closeText;
+
+    // Count real option rows (exclude "Show N more..." plain text rows without child div)
+    const opts = fp.querySelectorAll(OPTION_SEL);
+    let count = 0;
+    for (let i = 0; i < opts.length; i += 1) {
+      if (opts[i].firstElementChild) count += 1;
+    }
+    const itemsText = count > 0 ? t('fastpick.footer.items', { count }) : '';
+    if (refs.countEl.textContent !== itemsText) refs.countEl.textContent = itemsText;
+    refs.countEl.parentElement.style.display = count > 0 ? '' : 'none';
+  };
+
+  const syncFastpickInstance = (fp, ctrl) => {
+    if (!fp || !fp.isConnected) return;
+
+    const mode = resolveMode(fp);
+    if (fp.getAttribute(MODE_ATTR) !== mode) {
+      fp.setAttribute(MODE_ATTR, mode);
+    }
+
+    const opts = fp.querySelectorAll(OPTION_SEL);
+    for (let i = 0; i < opts.length; i += 1) {
+      syncOptionMeta(opts[i]);
+    }
+
+    ensureFooter(fp, ctrl);
+  };
+
+  const detachInstance = (fp, ctrl) => {
+    if (!ctrl) return;
+    if (ctrl.rafId) {
+      cancelAnimationFrame(ctrl.rafId);
+      ctrl.rafId = 0;
+    }
+    if (ctrl.syncRafId) {
+      cancelAnimationFrame(ctrl.syncRafId);
+      ctrl.syncRafId = 0;
+    }
+    try { ctrl.mo?.disconnect(); } catch {}
+    try { ctrl.shell?.removeEventListener('animationend', ctrl.onAnimEnd); } catch {}
+    try { fp.removeEventListener('pointermove', ctrl.onPointerMove); } catch {}
+    try { fp.removeEventListener('pointerleave', ctrl.onPointerLeave); } catch {}
+    if (ctrl.activeRow && ctrl.activeRow.isConnected) {
+      ctrl.activeRow.removeAttribute(PTR_ATTR);
+    }
+    ctrl.activeRow = null;
+  };
+
+  const attachInstance = (fp) => {
+    const ctrl = {
+      mo: null,
+      rafId: 0,
+      syncRafId: 0,
+      lastEvent: null,
+      activeRow: null,
+      footerRefs: null,
+      shell: null,
+      onAnimEnd: null,
+      onPointerMove: null,
+      onPointerLeave: null,
+    };
+
+    // Realign AGY's fixed portal overlay-scrollbar once the shell entrance animation settles
+    const realignOverlayScrollbar = () => {
+      if (!fp.isConnected) return;
+      const lb = fp.querySelector('[role="listbox"]');
+      if (!lb) return;
+      const r = lb.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const sbs = document.querySelectorAll('[data-testid="overlay-scrollbar"]');
+      for (let i = 0; i < sbs.length; i += 1) {
+        const sb = sbs[i];
+        const cs = getComputedStyle(sb);
+        if (cs.position !== 'fixed') continue;
+        const z = parseInt(cs.zIndex, 10) || 0;
+        if (z < 5000) continue;
+        const sbR = sb.getBoundingClientRect();
+        if (Math.abs(sbR.top - r.top) < 40 && Math.abs(sbR.right - r.right) < 40) {
+          const targetLeft = Math.round((r.right - sbR.width - 2) * 100) / 100;
+          const targetTop = Math.round((r.top + 2) * 100) / 100;
+          const targetH = Math.max(0, Math.round(r.height - 4));
+          sb.style.left = `${targetLeft}px`;
+          sb.style.top = `${targetTop}px`;
+          sb.style.height = `${targetH}px`;
+        }
+      }
+    };
+
+    ctrl.shell = fp.closest('[data-modal-shell]');
+    ctrl.onAnimEnd = () => {
+      realignOverlayScrollbar();
+    };
+    if (ctrl.shell) {
+      ctrl.shell.addEventListener('animationend', ctrl.onAnimEnd, { passive: true });
+    }
+
+    const scheduleLocalSync = () => {
+      if (ctrl.syncRafId || Hakiaura.destroyed) return;
+      ctrl.syncRafId = requestAnimationFrame(() => {
+        ctrl.syncRafId = 0;
+        if (!Hakiaura.destroyed && fp.isConnected) {
+          syncFastpickInstance(fp, ctrl);
+        }
+      });
+    };
+
+    ctrl.onPointerMove = (e) => {
+      ctrl.lastEvent = e;
+      if (ctrl.rafId) return;
+      ctrl.rafId = requestAnimationFrame(() => {
+        ctrl.rafId = 0;
+        const ev = ctrl.lastEvent;
+        if (!ev || !fp.isConnected) return;
+        const row = ev.target?.closest?.(OPTION_SEL);
+        if (!row || !fp.contains(row)) {
+          if (ctrl.activeRow) {
+            ctrl.activeRow.removeAttribute(PTR_ATTR);
+            ctrl.activeRow = null;
+          }
+          return;
+        }
+        if (ctrl.activeRow && ctrl.activeRow !== row) {
+          ctrl.activeRow.removeAttribute(PTR_ATTR);
+        }
+        ctrl.activeRow = row;
+        const r = row.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          row.style.setProperty('--fp-row-x', `${Math.round(ev.clientX - r.left)}px`);
+          row.style.setProperty('--fp-row-y', `${Math.round(ev.clientY - r.top)}px`);
+          if (row.getAttribute(PTR_ATTR) !== '1') row.setAttribute(PTR_ATTR, '1');
+        }
+      });
+    };
+
+    ctrl.onPointerLeave = () => {
+      ctrl.lastEvent = null;
+      if (ctrl.rafId) {
+        cancelAnimationFrame(ctrl.rafId);
+        ctrl.rafId = 0;
+      }
+      if (ctrl.activeRow) {
+        ctrl.activeRow.removeAttribute(PTR_ATTR);
+        ctrl.activeRow = null;
+      }
+    };
+
+    fp.addEventListener('pointermove', ctrl.onPointerMove, { passive: true });
+    fp.addEventListener('pointerleave', ctrl.onPointerLeave, { passive: true });
+
+    if (typeof MutationObserver === 'function') {
+      ctrl.mo = new MutationObserver((records) => {
+        for (let i = 0; i < records.length; i += 1) {
+          const tNode = records[i].target;
+          if (tNode && tNode.nodeType === 1 && tNode.closest?.('[data-hakiaura-own="1"]')) {
+            continue;
+          }
+          scheduleLocalSync();
+          return;
+        }
+      });
+      ctrl.mo.observe(fp, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    }
+
+    attached.set(fp, ctrl);
+    syncFastpickInstance(fp, ctrl);
+  };
+
+  const syncAll = () => {
+    if (Hakiaura.destroyed) return;
+
+    for (const [fp, ctrl] of attached.entries()) {
+      if (!fp.isConnected) {
+        detachInstance(fp, ctrl);
+        attached.delete(fp);
+      }
+    }
+
+    const list = document.querySelectorAll(FASTPICK_SEL);
+    for (let i = 0; i < list.length; i += 1) {
+      const fp = list[i];
+      const existing = attached.get(fp);
+      if (!existing) attachInstance(fp);
+      else syncFastpickInstance(fp, existing);
+    }
+  };
+
+  Hakiaura.subscribeSync(syncAll);
+  const offLocale = typeof Hakiaura.onLocaleChange === 'function' ? Hakiaura.onLocaleChange(syncAll) : null;
+
+  Hakiaura.registerCleanup(() => {
+    try { offLocale?.(); } catch {}
+    for (const [fp, ctrl] of attached.entries()) {
+      detachInstance(fp, ctrl);
+      fp.removeAttribute(MODE_ATTR);
+      fp.querySelectorAll(`.${KBD_GROUP_CLS}, .${FOOTER_CLS}`).forEach((el) => {
+        try { el.remove(); } catch {}
+      });
+      fp.querySelectorAll(`[${KBD_SRC_ATTR}]`).forEach((el) => {
+        el.removeAttribute(KBD_SRC_ATTR);
+      });
+      fp.querySelectorAll('[data-hakiaura-fp-meta]').forEach((el) => {
+        el.removeAttribute('data-hakiaura-fp-meta');
+      });
+    }
+    attached.clear();
+  });
+
+  syncAll();
+})();

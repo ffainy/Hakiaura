@@ -653,5 +653,9 @@
   "prismHud.quota.health.critical": "Critical",
   "prismHud.quota.health.depleted": "Depleted",
   "prismHud.action.session": "Session Stats",
-  "prismHud.action.global": "Global Stats"
+  "prismHud.action.global": "Global Stats",
+  "fastpick.footer.move": "Move",
+  "fastpick.footer.select": "Select",
+  "fastpick.footer.close": "Close",
+  "fastpick.footer.items": "{count} items"
 }

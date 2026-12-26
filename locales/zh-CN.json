@@ -653,5 +653,9 @@
   "prismHud.quota.health.critical": "额度告急",
   "prismHud.quota.health.depleted": "额度已尽",
   "prismHud.action.session": "本对话统计",
-  "prismHud.action.global": "查看全局统计"
+  "prismHud.action.global": "查看全局统计",
+  "fastpick.footer.move": "移动",
+  "fastpick.footer.select": "选择",
+  "fastpick.footer.close": "关闭",
+  "fastpick.footer.items": "{count} 项"
 }
