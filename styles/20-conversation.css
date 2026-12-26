@@ -284,7 +284,7 @@ html[data-hakiaura] [data-testid="conversation-view"] [data-testid="autoscroll-v
 }
 
 /* ============================================================================
-   Conversation Prose, User Bubbles (Accent-Gold Spine), Avatars
+   Conversation Prose, User Bubbles (Frosted Accent Mist + Gilded Top Glint), Avatars
    ============================================================================ */
 html body .agy-user-bubble-frame {
   position: relative !important;
@@ -296,54 +296,61 @@ html body .agy-user-bubble-frame {
 html body [data-testid="user-message-bubble"] {
   position: relative !important;
   overflow: visible !important;
-  padding-right: var(--hakiaura-space-4) !important;
+  padding: 12px !important;
   background: var(--hakiaura-user-bubble-bg) !important;
   border: 1px solid var(--hakiaura-user-bubble-border) !important;
-  border-right-color: transparent !important;
-  border-radius: 14px 12px 12px 14px !important;
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-sm) !important;
+  border-radius: 15px 4px 15px 15px !important;
+  box-shadow: var(--hakiaura-user-bubble-shadow) !important;
+  backdrop-filter: var(--hakiaura-user-bubble-blur) !important;
+  -webkit-backdrop-filter: var(--hakiaura-user-bubble-blur) !important;
   transition:
     border-color 180ms ease,
-    box-shadow 180ms ease !important;
+    box-shadow 180ms ease,
+    background 180ms ease !important;
 }
 
+/* Drop blur layer for offscreen historical user bubbles to keep scrolling light */
+html[data-hakiaura] [data-hakiaura-offscreen="1"] [data-testid="user-message-bubble"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Subtle fine paper/frost grain overlay */
+html body [data-testid="user-message-bubble"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--hakiaura-user-bubble-grain);
+  mix-blend-mode: overlay;
+  opacity: var(--hakiaura-user-bubble-grain-opacity, 0.25);
+}
+
+/* Delicate gilded top edge shimmer */
 html body [data-testid="user-message-bubble"]::after {
   content: "";
   position: absolute;
-  inset: -1px;
-  box-sizing: border-box;
-  border-radius: inherit;
-  border: 0 solid transparent;
-  border-right-width: 3px;
+  top: -1px;
+  left: 16%;
+  right: 12px;
+  height: 1.5px;
+  border-radius: 999px;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    var(--hakiaura-gold) 8%,
-    var(--hakiaura-accent-bright) 92%
-  ) border-box;
-  mask:
-    linear-gradient(rgba(0, 0, 0, 1) 0 0) padding-box,
-    linear-gradient(rgba(0, 0, 0, 1) 0 0) border-box;
-  mask-composite: exclude;
-  clip-path: inset(0 0 0 calc(100% - 12px));
-  opacity: 0.94;
+  background: var(--hakiaura-user-bubble-glint);
+  opacity: 0.60;
   transition: opacity 180ms ease;
 }
 
 html body .agy-user-bubble-frame:hover [data-testid="user-message-bubble"],
 html body [data-testid="user-input-step"]:hover [data-testid="user-message-bubble"] {
   border-color: var(--hakiaura-user-bubble-hover-border) !important;
-  border-right-color: transparent !important;
-  box-shadow:
-    inset 0 1px 0 var(--hakiaura-card-highlight),
-    var(--hakiaura-card-shadow-md) !important;
+  box-shadow: var(--hakiaura-user-bubble-hover-shadow) !important;
 }
 
 html body .agy-user-bubble-frame:hover [data-testid="user-message-bubble"]::after,
 html body [data-testid="user-input-step"]:hover [data-testid="user-message-bubble"]::after {
-  opacity: 1;
+  opacity: 0.85;
 }
 
 /* ============================================================================
@@ -373,7 +380,7 @@ html[data-hakiaura] [data-testid="agent-response"] {
 .hakiaura-msg-avatar.is-user {
   position: absolute;
   top: 0;
-  right: calc((var(--hakiaura-avatar-size, 34px) + var(--hakiaura-avatar-gap, 12px)) * -1);
+  right: calc((var(--hakiaura-avatar-size, 34px) + var(--hakiaura-user-avatar-gap, 10px)) * -1);
   pointer-events: auto;
 }
 
@@ -424,15 +431,13 @@ html[data-hakiaura] [data-testid="agent-response"] {
   pointer-events: none;
 }
 
-/* User Avatar: Warm Secondary Accent Frame */
+/* User Avatar: Subtle Jade/Paper Rim */
 .hakiaura-msg-avatar.is-user .hakiaura-msg-avatar-inner {
+  border-radius: var(--hakiaura-user-avatar-radius, 10px);
   background: var(--hakiaura-user-avatar-bg);
-  border: 1.5px solid rgba(var(--hakiaura-gold-rgb), 0.48);
+  border: 1px solid var(--hakiaura-user-avatar-border);
   color: var(--hakiaura-gold);
-  box-shadow:
-    inset 0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.28),
-    0 4px 14px -3px rgba(var(--hakiaura-shadow-rgb), 0.28),
-    0 0 14px -4px rgba(var(--hakiaura-gold-rgb), 0.24);
+  box-shadow: var(--hakiaura-user-avatar-shadow);
 }
 
 /* Hakimi Avatar: Model-Linked Border & Ambient Tint */
@@ -645,6 +650,12 @@ html body [data-side-panel-body="true"] .md-divider-spacing :not(pre) > code {
   margin-inline: 0.08em !important;
   border-radius: 5px !important;
   font-weight: 450;
+}
+
+/* Keep inline code crisp inside the frosted user message bubble */
+html body [data-testid="user-message-bubble"] :not(pre) > code {
+  background: var(--hakiaura-user-bubble-code-bg, var(--hakiaura-inline-code-bg)) !important;
+  border-color: var(--hakiaura-user-bubble-code-border, var(--hakiaura-inline-code-border)) !important;
 }
 
 /* Avoid double-boxed code when wrapped inside hyperlinks or file-mention tags */

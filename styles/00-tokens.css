@@ -46,6 +46,8 @@
   --hakiaura-avatar-size: 34px;
   --hakiaura-avatar-radius: 11px;
   --hakiaura-avatar-gap: var(--hakiaura-space-3);
+  --hakiaura-user-avatar-radius: 10px;
+  --hakiaura-user-avatar-gap: 10px;
 }
 
 /* Reduced Motion: disable micro-interactions & long animations globally */

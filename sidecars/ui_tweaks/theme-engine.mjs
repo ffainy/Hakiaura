@@ -709,6 +709,7 @@ export function compileTheme(theme, options = {}) {
   const surfaceRgb = parseHexRgb(p.surface);
   const surfaceRaisedRgb = parseHexRgb(p.surfaceRaised);
   const surfaceGlassRgb = parseHexRgb(p.surfaceGlass);
+  const secondarySurfaceRgb = parseHexRgb(p.secondarySurface);
   const mutedSurfaceRgb = parseHexRgb(p.mutedSurface);
   const composerRgb = parseHexRgb(p.composer);
   const userBubbleRgb = parseHexRgb(p.userBubble);
@@ -871,15 +872,46 @@ export function compileTheme(theme, options = {}) {
   const dotGlowSubtleColor = rgba(dotGlowRgb, isLight ? 0.18 : 0.17);
   const vignetteEdge = rgba(shadowRgb, isLight ? 0.09 : 0.34);
 
-  const userBubbleBg = isLight
-    ? `linear-gradient(270deg, ${rgba(accentRgb, 0.13)} 0%, ${rgba(userBubbleRgb, 0.92)} 38%, ${rgba(surfaceRgb, 0.97)} 100%)`
-    : `linear-gradient(270deg, ${rgba(accentRgb, 0.115)} 0%, ${rgba(mixRgb(userBubbleRgb, surfaceRaisedRgb, 0.4), 0.88)} 38%, ${rgba(surfaceRgb, 0.94)} 100%)`;
-  const userBubbleBorder = rgba(isLight ? accentRgb : tintRgb, isLight ? 0.26 : 0.16);
-  const userBubbleHoverBorder = rgba(accentBrightRgb, isLight ? 0.44 : 0.28);
+  // User message bubble: frosted accent-tinted mist with top-light lift, subtle paper grain & gilded top glint
+  const userBubbleHighBase = isLight
+    ? mixRgb(secondarySurfaceRgb, shadowRgb, 0.02)
+    : mixRgb(surfaceRaisedRgb, tintRgb, 0.08);
+  const userBubbleElevated = isLight
+    ? mixRgb(surfaceRgb, userBubbleHighBase, 0.634)
+    : mixRgb(canvasRgb, userBubbleHighBase, 0.702);
+  const userBubbleBase = mixRgb(userBubbleElevated, accentRgb, isLight ? 0.065 : 0.048);
+  const userBubbleTop = isLight
+    ? mixRgb(userBubbleBase, highlightRgb, 0.34)
+    : mixRgb(userBubbleBase, highlightRgb, 0.055);
+  const userBubbleBot = isLight
+    ? mixRgb(userBubbleBase, shadowRgb, 0.03)
+    : mixRgb(userBubbleBase, shadowRgb, 0.14);
+  const userBubbleBg = `linear-gradient(180deg, ${rgba(userBubbleTop, 0.40)} 0%, ${rgba(userBubbleBase, 0.40)} 58%, ${rgba(userBubbleBot, 0.40)} 100%)`;
 
-  const userAvatarBg = isLight
-    ? `linear-gradient(145deg, ${mixHex(p.userBubble, p.secondary, 0.18)} 0%, ${p.surface} 100%)`
-    : `linear-gradient(145deg, ${mixHex(p.surfaceRaised, p.secondary, 0.10)} 0%, ${p.surfaceGlass} 100%)`;
+  const userBubbleBorderRgb = isLight ? accentRgb : accentBrightRgb;
+  const userBubbleBorder = rgba(userBubbleBorderRgb, isLight ? 0.224 : 0.184);
+  const userBubbleHoverBorder = rgba(userBubbleBorderRgb, isLight ? 0.31 : 0.30);
+
+  const userBubbleTopHi = `inset 0 1px 0 ${rgba(highlightRgb, isLight ? 0.425 : 0.055)}`;
+  const userBubbleShadow = isLight
+    ? `${userBubbleTopHi}, 0 4px 14px -6px ${rgba(shadowRgb, 0.13)}, 0 1px 3px ${rgba(shadowRgb, 0.05)}`
+    : `${userBubbleTopHi}, 0 6px 18px -6px ${rgba(shadowRgb, 0.42)}, 0 1px 3px ${rgba(shadowRgb, 0.24)}`;
+  const userBubbleHoverShadow = isLight
+    ? `${userBubbleTopHi}, 0 8px 22px -8px ${rgba(shadowRgb, 0.17)}, 0 2px 6px ${rgba(shadowRgb, 0.07)}`
+    : `${userBubbleTopHi}, 0 10px 26px -8px ${rgba(shadowRgb, 0.52)}, 0 2px 6px ${rgba(shadowRgb, 0.28)}`;
+  const userBubbleBlur = isLight ? 'blur(8px) saturate(1.25)' : 'blur(8px) saturate(1.4)';
+  const userBubbleGrainUri = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E")`;
+  const userBubbleGrainOpacity = isLight ? '0.33' : '0.252';
+  const userBubbleGlint = `linear-gradient(90deg, transparent 0%, ${rgba(secondaryRgb, isLight ? 0.72 : 0.78)} 68%, ${rgba(secondaryRgb, 0.18)} 100%)`;
+
+  const userBubbleCodeBg = isLight
+    ? rgba(surfaceRgb, 0.72)
+    : rgba(mixRgb(recessedRgb, shadowRgb, 0.35), 0.68);
+  const userBubbleCodeBorder = rgba(tintRgb, isLight ? 0.20 : 0.14);
+
+  const userAvatarBg = rgba(surfaceRgb, 0.92);
+  const userAvatarBorder = rgba(tintRgb, isLight ? 0.18 : 0.16);
+  const userAvatarShadow = `0 2px 8px -2px ${rgba(shadowRgb, isLight ? 0.12 : 0.30)}`;
 
   // HUD 4-tier tones
   const hudHighDot = sem.success;
@@ -1151,7 +1183,17 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-user-bubble-bg': userBubbleBg,
     '--hakiaura-user-bubble-border': userBubbleBorder,
     '--hakiaura-user-bubble-hover-border': userBubbleHoverBorder,
+    '--hakiaura-user-bubble-shadow': userBubbleShadow,
+    '--hakiaura-user-bubble-hover-shadow': userBubbleHoverShadow,
+    '--hakiaura-user-bubble-blur': userBubbleBlur,
+    '--hakiaura-user-bubble-grain': userBubbleGrainUri,
+    '--hakiaura-user-bubble-grain-opacity': userBubbleGrainOpacity,
+    '--hakiaura-user-bubble-glint': userBubbleGlint,
+    '--hakiaura-user-bubble-code-bg': userBubbleCodeBg,
+    '--hakiaura-user-bubble-code-border': userBubbleCodeBorder,
     '--hakiaura-user-avatar-bg': userAvatarBg,
+    '--hakiaura-user-avatar-border': userAvatarBorder,
+    '--hakiaura-user-avatar-shadow': userAvatarShadow,
     '--hakiaura-agent-avatar-base': rgba(isLight ? surfaceRgb : surfaceGlassRgb, isLight ? 0.96 : 0.94),
     '--hakiaura-error-avatar-base': rgba(isLight ? mixRgb(surfaceRgb, dangerRgb, 0.08) : [24, 18, 19], 0.95),
     '--hakiaura-table-bg': rgba(isLight ? surfaceRgb : recessedRgb, isLight ? 0.72 : 0.48),
