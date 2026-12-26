@@ -1738,6 +1738,19 @@ html body [data-side-panel-strip="true"] {
   border-bottom: 1px solid var(--hakiaura-border-subtle) !important;
 }
 
+/* Match top-right overlay masks (maximize/aux-toggle group & window-controls-reserve)
+   to the aux tab strip while the side panel is open, eliminating the bright canvas patch
+   and keeping the 1px strip bottom border continuous to the right window edge. */
+html[data-hakiaura] body .agy-inset-shell div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]),
+html[data-hakiaura] body .agy-inset-shell div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]) + [data-testid="window-controls-reserve"] {
+  background: color-mix(in srgb, var(--hakiaura-sidebar-bg) 62%, var(--background)) !important;
+}
+
+html[data-hakiaura] body .agy-inset-shell div:has(> [data-testid="toggle-aux-sidebar"][aria-expanded="true"]) + [data-testid="window-controls-reserve"] {
+  border-bottom: 1px solid var(--hakiaura-border-subtle) !important;
+  box-sizing: border-box !important;
+}
+
 html body [data-side-panel-strip="true"] > div:first-child {
   gap: var(--hakiaura-space-1) !important;
   padding-block: var(--hakiaura-space-1) !important;
