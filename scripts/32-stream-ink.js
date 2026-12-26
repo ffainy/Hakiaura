@@ -179,12 +179,12 @@
   const seedExistingTextLengths = (root) => {
     if (!root) return;
     const responses = root.querySelectorAll('[data-testid="agent-response"]');
-    for (let i = 0; i < responses.length; i += 1) {
-      const walker = document.createTreeWalker(responses[i], NodeFilter.SHOW_TEXT);
-      let cur;
-      while ((cur = walker.nextNode())) {
-        textLens.set(cur, cur.nodeValue ? cur.nodeValue.length : 0);
-      }
+    if (responses.length === 0) return;
+    const target = responses[responses.length - 1];
+    const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+    let cur;
+    while ((cur = walker.nextNode())) {
+      textLens.set(cur, cur.nodeValue ? cur.nodeValue.length : 0);
     }
   };
 

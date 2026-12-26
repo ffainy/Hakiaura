@@ -238,6 +238,17 @@
     }
   };
 
+  const countLines = (str) => {
+    if (!str) return 1;
+    let count = 1;
+    let idx = str.indexOf('\n');
+    while (idx !== -1) {
+      count += 1;
+      idx = str.indexOf('\n', idx + 1);
+    }
+    return count;
+  };
+
   // ── 3. Long Code Block Collapse + Sticky Header + Anti-Jump Compensation ──
   const syncCodeBlockFolding = () => {
     if (!codeFoldEnabled) return;
@@ -252,8 +263,7 @@
       for (let i = 0; i < pres.length; i += 1) {
         const pre = pres[i];
         if (Hakiaura.isOwnNode(pre)) continue;
-        const text = pre.textContent || '';
-        const lineCount = text.split('\n').length;
+        const lineCount = countLines(pre.textContent || '');
         pre.setAttribute(CODE_BOUND_ATTR, '1');
         if (lineCount < CODE_FOLD_MIN_LINES) continue;
 

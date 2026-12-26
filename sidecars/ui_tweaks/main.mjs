@@ -130,13 +130,19 @@ function httpGet(host, port, reqPath, timeoutMs = 2000) {
   });
 }
 
+let portFileCache = { mtimeMs: -1, value: null };
 function readActivePort() {
   try {
+    const st = statSync(PORT_FILE);
+    if (st.mtimeMs === portFileCache.mtimeMs) return portFileCache.value;
     const raw = readFileSync(PORT_FILE, 'utf8');
     const firstLine = raw.split(/\r?\n/)[0]?.trim() || '';
     const port = Number.parseInt(firstLine, 10);
-    return Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;
+    const value = Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;
+    portFileCache = { mtimeMs: st.mtimeMs, value };
+    return value;
   } catch {
+    portFileCache = { mtimeMs: -1, value: null };
     return null;
   }
 }
@@ -245,20 +251,28 @@ function loadCompiledThemeBundle(preferredId = '', preferredModelMode = '') {
   };
 }
 
+let hostConfigCache = { mtimeMs: -1, value: true };
 function isPluginEnabled() {
   try {
+    const st = statSync(HOST_CONFIG_FILE);
+    if (st.mtimeMs === hostConfigCache.mtimeMs) return hostConfigCache.value;
     const raw = readFileSync(HOST_CONFIG_FILE, 'utf8').replace(/^\uFEFF/, '');
     const parsed = JSON.parse(raw);
     const plugins = parsed?.plugins;
-    if (!plugins || typeof plugins !== 'object') return true;
-    const candidates = new Set([PLUGIN_NAME.toLowerCase(), basename(PLUGIN_ROOT).toLowerCase()]);
-    for (const [key, val] of Object.entries(plugins)) {
-      if (candidates.has(key.toLowerCase()) && val?.enabled === false) {
-        return false;
+    let enabled = true;
+    if (plugins && typeof plugins === 'object') {
+      const candidates = new Set([PLUGIN_NAME.toLowerCase(), basename(PLUGIN_ROOT).toLowerCase()]);
+      for (const [key, val] of Object.entries(plugins)) {
+        if (candidates.has(key.toLowerCase()) && val?.enabled === false) {
+          enabled = false;
+          break;
+        }
       }
     }
-    return true;
+    hostConfigCache = { mtimeMs: st.mtimeMs, value: enabled };
+    return enabled;
   } catch {
+    hostConfigCache = { mtimeMs: -1, value: true };
     return true;
   }
 }
@@ -3438,10 +3452,14 @@ function startDaemon() {
         ...managed.swarmTargets.map((target) => ({ target, kind: 'swarm' })),
       ];
       const liveIds = new Set(wanted.map(({ target }) => target.id || target.webSocketDebuggerUrl));
+      const nowMs = Date.now();
       for (const [id, entry] of sessions.entries()) {
         if (!liveIds.has(id) || entry.session.closed) {
           entry.session.close();
           sessions.delete(id);
+        } else if (entry.kind === 'host' && nowMs - (entry.lastConsoleDiscardAt || 0) >= 60_000) {
+          entry.lastConsoleDiscardAt = nowMs;
+          entry.session.send('Runtime.discardConsoleEntries').catch(() => {});
         }
       }
       for (const id of targetStates.keys()) {
