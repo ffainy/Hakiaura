@@ -527,7 +527,7 @@
   };
 
   const READ_PAGE_PREFS = [
-    'inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard',
+    'inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard', 'userBubbleCode',
     'composerDrafts', 'contextMenu', 'outlineNav', 'prismHud',
   ];
   const ATMOSPHERE_PAGE_PREFS = ['dotGrid', 'composerHalftone', 'homeStatsCard'];
@@ -1727,6 +1727,7 @@
     appendPrefSwitchRow(readingCard, 'readingLock', true, t('settings.pref.readingLock.title'), t('settings.pref.readingLock.desc'));
     appendPrefSwitchRow(readingCard, 'codeBlockFold', true, t('settings.pref.codeBlockFold.title'), t('settings.pref.codeBlockFold.desc'));
     appendPrefSwitchRow(readingCard, 'singleTildeGuard', true, t('settings.pref.singleTildeGuard.title'), t('settings.pref.singleTildeGuard.desc'));
+    appendPrefSwitchRow(readingCard, 'userBubbleCode', true, t('settings.pref.userBubbleCode.title'), t('settings.pref.userBubbleCode.desc'));
 
     const toolsCard = createSection(page, t('settings.section.tools')).card;
     appendPrefSwitchRow(toolsCard, 'composerDrafts', true, t('settings.pref.composerDrafts.title'), t('settings.pref.composerDrafts.desc'));

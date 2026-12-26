@@ -76,7 +76,7 @@ html[data-hakiaura]::selection {
 html[data-hakiaura]:not([data-hakiaura-ink-text="0"]) :is(
   [data-testid="agent-response"] :is(p, li, dt, dd, blockquote, td, th, h1, h2, h3, h4, h5, h6),
   [data-testid="user-message-content"],
-  [data-testid="user-message-content"] :is(p, li, span),
+  [data-testid="user-message-content"] :is(p, li, span):not(.hakiaura-uc-tok):not(.hakiaura-uc-lang),
   [data-side-panel-body="true"] .md-divider-spacing :is(p, li, dt, dd, blockquote, td, th, h1, h2, h3, h4, h5, h6)
 ) {
   text-shadow: var(--hakiaura-ink-prose-shadow);

@@ -59,6 +59,8 @@
   "settings.pref.codeBlockFold.desc": "Completed code blocks of 48+ lines get a sticky one-click fold with scroll viewport compensation.",
   "settings.pref.singleTildeGuard.title": "Single-tilde (~) strikethrough fix",
   "settings.pref.singleTildeGuard.desc": "Visually restores ~100ms ranges and ~/ paths mistakenly parsed as strikethrough.",
+  "settings.pref.userBubbleCode.title": "User bubble code rendering",
+  "settings.pref.userBubbleCode.desc": "Lightweight parser for inline code (`code`) and fenced code blocks (```) in user message bubbles with syntax tinting and one-click copy.",
   "settings.section.atmosphere": "Atmosphere & Visual Effects",
   "settings.pref.dotGrid.title": "Fine dot-grid backdrop & cursor glow",
   "settings.pref.dotGrid.desc": "Overlays a 12px theme-matched dot matrix on the home stage, conversation, and right sidebar with soft cursor illumination (turn off to keep grain only).",
@@ -657,5 +659,8 @@
   "fastpick.footer.move": "Move",
   "fastpick.footer.select": "Select",
   "fastpick.footer.close": "Close",
-  "fastpick.footer.items": "{count} items"
+  "fastpick.footer.items": "{count} items",
+  "userCode.copy": "Copy code",
+  "userCode.copied": "Copied",
+  "userCode.codeLabel": "code"
 }

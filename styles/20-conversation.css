@@ -703,14 +703,28 @@ html body [data-side-panel-body="true"] .md-divider-spacing :not(pre) > code {
   font-weight: 450;
 }
 
-/* Keep inline code crisp inside the frosted user message bubble */
-html body [data-testid="user-message-bubble"] :not(pre) > code {
-  background: var(--hakiaura-user-bubble-code-bg, var(--hakiaura-inline-code-bg)) !important;
-  border-color: var(--hakiaura-user-bubble-code-border, var(--hakiaura-inline-code-border)) !important;
+/* Keep inline code crisp and high-contrast inside the frosted user message bubble */
+html[data-hakiaura] body [data-testid="user-message-bubble"] :not(pre) > code {
+  background: color-mix(in srgb, var(--hakiaura-code-block-bg) 88%, rgba(var(--hakiaura-shadow-rgb), 0.36)) !important;
+  border: 1px solid rgba(var(--hakiaura-tint-rgb), 0.22) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.06), inset 0 -1px 0 rgba(var(--hakiaura-shadow-rgb), 0.24) !important;
+  color: color-mix(in srgb, var(--hakiaura-inline-code-color) 82%, var(--foreground)) !important;
+  padding: 0.12em 0.46em !important;
+  margin-inline: 0.16em !important;
+  border-radius: 5.5px !important;
+  font-weight: 500 !important;
+  text-shadow: none !important;
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] body [data-testid="user-message-bubble"] :not(pre) > code {
+  background: color-mix(in srgb, var(--hakiaura-inline-code-color) 10%, transparent) !important;
+  border-color: color-mix(in srgb, var(--hakiaura-inline-code-color) 22%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 0 rgba(var(--hakiaura-shadow-rgb), 0.04) !important;
+  color: color-mix(in srgb, var(--hakiaura-inline-code-color) 76%, var(--foreground)) !important;
 }
 
 /* Avoid double-boxed code when wrapped inside hyperlinks or file-mention tags */
-html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) :is(a, .context-scope-mention) > code {
+html[data-hakiaura] body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) :is(a, .context-scope-mention) > code {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -731,7 +745,7 @@ html body :is([data-testid="agent-response"], [data-testid="user-message"], [dat
 /* Single authoritative fenced code block surface (velvet obsidian well in dark, luminous specimen paper in light) */
 html body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) :is(
   .md-code-surface,
-  pre:not(:has(> .md-code-surface)):not(.md-code-surface *),
+  pre:not(.hakiaura-user-codeblock-pre):not(:has(> .md-code-surface)):not(.md-code-surface *),
   .code-block:not(.md-code-surface *)
 ) {
   background: var(--hakiaura-code-block-bg) !important;
@@ -1164,4 +1178,151 @@ html[data-hakiaura] del[data-hakiaura-tilde-fix="1"] {
 html[data-hakiaura] del[data-hakiaura-tilde-fix="1"]::before,
 html[data-hakiaura] del[data-hakiaura-tilde-fix="1"]::after {
   content: "~";
+}
+
+/* ============================================================================
+   User Bubble Lightweight Code Block & Inline Code Renderer (24-user-code.js)
+   ============================================================================ */
+html[data-hakiaura] [data-hakiaura-user-code-src="1"] {
+  display: none !important;
+}
+
+.hakiaura-user-code-view {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hakiaura-user-codeblock {
+  white-space: normal;
+  margin-block: 6px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--hakiaura-code-block-bg);
+  border: 1px solid var(--hakiaura-code-block-border);
+  box-shadow: var(--hakiaura-code-block-shadow, none);
+  text-shadow: none !important;
+}
+
+.hakiaura-user-code-view > .hakiaura-user-codeblock:first-child {
+  margin-top: 2px;
+}
+
+.hakiaura-user-code-view > .hakiaura-user-codeblock:last-child {
+  margin-bottom: 2px;
+}
+
+.hakiaura-user-codeblock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px 0 10px;
+  background: var(--hakiaura-code-header-bg, rgba(var(--hakiaura-tint-rgb), 0.035));
+  border-bottom: 1px solid var(--hakiaura-code-header-border, var(--hakiaura-border-subtle));
+}
+
+.hakiaura-uc-lang {
+  font-family: var(--hakiaura-typo-font-code, var(--font-mono, ui-monospace, monospace));
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: lowercase;
+  color: var(--muted-foreground);
+  text-shadow: none !important;
+}
+
+.hakiaura-user-codeblock-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hakiaura-control-ink);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.hakiaura-user-codeblock-copy:hover {
+  background: var(--hakiaura-control-hover-bg);
+  color: var(--foreground);
+}
+
+.hakiaura-user-codeblock-copy:active {
+  transform: scale(0.92);
+}
+
+.hakiaura-user-codeblock-copy.is-copied {
+  color: var(--hakiaura-success, var(--hakiaura-accent-bright));
+}
+
+html[data-hakiaura] body [data-testid="user-message"] .hakiaura-user-codeblock pre.hakiaura-user-codeblock-pre {
+  margin: 0 !important;
+  padding: 8px 11px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 2;
+  font-family: var(--hakiaura-typo-font-code, var(--font-mono, ui-monospace, monospace));
+  font-size: 0.9em;
+  line-height: 1.52;
+  color: var(--syntax-default-fg, var(--foreground));
+  text-shadow: none !important;
+}
+
+.hakiaura-user-codeblock-pre code {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: inherit;
+  text-shadow: none !important;
+}
+
+.hakiaura-uc-tok {
+  text-shadow: none !important;
+}
+
+.hakiaura-uc-tok-comment {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+.hakiaura-uc-tok-string {
+  color: var(--syntax-string);
+}
+
+.hakiaura-uc-tok-keyword {
+  color: var(--syntax-keyword);
+}
+
+.hakiaura-uc-tok-number {
+  color: var(--syntax-number);
+}
+
+.hakiaura-uc-tok-const {
+  color: var(--syntax-constant);
+}
+
+.hakiaura-uc-tok-fn {
+  color: var(--syntax-function);
+}
+
+.hakiaura-uc-tok-prop {
+  color: var(--syntax-property);
+}
+
+.hakiaura-uc-tok-punct {
+  color: var(--syntax-punctuation);
 }

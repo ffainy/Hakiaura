@@ -59,6 +59,8 @@
   "settings.pref.codeBlockFold.desc": "已完成输出的 ≥48 行长代码块支持吸顶一键折叠并补偿滚动视口。",
   "settings.pref.singleTildeGuard.title": "单波浪线 (~) 误删修复",
   "settings.pref.singleTildeGuard.desc": "自动视觉还原被误判为删除线的 ~100ms 范围与 ~/路径。",
+  "settings.pref.userBubbleCode.title": "用户气泡代码块渲染",
+  "settings.pref.userBubbleCode.desc": "轻量解析用户发言气泡中的行内代码（`code`）与围栏代码块（```），提供语法着色与一键复制。",
   "settings.section.atmosphere": "氛围与视觉动效",
   "settings.pref.dotGrid.title": "精细点阵背景与鼠标微光",
   "settings.pref.dotGrid.desc": "在首页、正文页与右侧栏叠加 12px 主题精细点阵，随鼠标移动柔和点亮局部点阵（关闭后仅保留微噪点质感）。",
@@ -657,5 +659,8 @@
   "fastpick.footer.move": "移动",
   "fastpick.footer.select": "选择",
   "fastpick.footer.close": "关闭",
-  "fastpick.footer.items": "{count} 项"
+  "fastpick.footer.items": "{count} 项",
+  "userCode.copy": "复制代码",
+  "userCode.copied": "已复制",
+  "userCode.codeLabel": "code"
 }

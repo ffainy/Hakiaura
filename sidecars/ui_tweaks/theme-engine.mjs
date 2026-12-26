@@ -953,9 +953,11 @@ export function compileTheme(theme, options = {}) {
   const userBubbleGlint = `linear-gradient(90deg, transparent 0%, ${rgba(secondaryRgb, isLight ? 0.72 : 0.78)} 68%, ${rgba(secondaryRgb, 0.18)} 100%)`;
 
   const userBubbleCodeBg = isLight
-    ? rgba(surfaceRgb, 0.72)
-    : rgba(mixRgb(recessedRgb, shadowRgb, 0.35), 0.68);
-  const userBubbleCodeBorder = rgba(tintRgb, isLight ? 0.20 : 0.14);
+    ? rgba(mixRgb(secondaryRgb, tintRgb, 0.50), 0.14)
+    : rgba(mixRgb(recessedRgb, shadowRgb, 0.42), 0.86);
+  const userBubbleCodeBorder = isLight
+    ? rgba(mixRgb(secondaryRgb, tintRgb, 0.45), 0.32)
+    : rgba(tintRgb, 0.22);
 
   const userAvatarBg = rgba(surfaceRgb, 0.92);
   const userAvatarBorder = rgba(tintRgb, isLight ? 0.18 : 0.16);

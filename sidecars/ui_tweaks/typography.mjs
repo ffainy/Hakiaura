@@ -457,7 +457,7 @@ export const ZONE_DEFINITIONS = [
     selectors: [
       'html body [data-testid="user-message-bubble"]',
       'html body [data-testid="user-message-content"]',
-      'html body [data-testid="user-message-content"] :is(p, ul, ol, li, span):not(.codicon):not(.google-symbols)',
+      'html body [data-testid="user-message-content"] :is(p, ul, ol, li, span):not(.codicon):not(.google-symbols):not(.hakiaura-uc-tok):not(.hakiaura-uc-lang)',
     ],
     inspectSelector: '[data-testid="user-message-content"], [data-testid="user-message-bubble"]',
   },
@@ -571,6 +571,9 @@ export const ZONE_DEFINITIONS = [
     selectors: [
       'html body [data-testid="agent-response"] pre',
       'html body [data-testid="agent-response"] pre code',
+      'html body [data-testid="user-message"] pre',
+      'html body [data-testid="user-message"] pre code',
+      'html body [data-testid="user-message"] .hakiaura-uc-tok',
       'html body [data-testid="agent-response"] .code-block',
       'html body [data-testid="agent-response"] .code-block .line-content',
       'html body [data-testid="agent-response"] code[class*="language-"]',
