@@ -185,6 +185,7 @@ html[data-hakiaura] :is(
   .agy-dialog .overflow-y-auto,
   .hakiaura-ps-body,
   .hakiaura-settings-body,
+  .hakiaura-font-picker-menu,
   .hakiaura-stats-body
 )::-webkit-scrollbar {
   width: 5px !important;
@@ -203,6 +204,7 @@ html[data-hakiaura] :is(
   .agy-dialog .overflow-y-auto,
   .hakiaura-ps-body,
   .hakiaura-settings-body,
+  .hakiaura-font-picker-menu,
   .hakiaura-stats-body
 )::-webkit-scrollbar-track {
   background: transparent !important;
@@ -215,6 +217,7 @@ html[data-hakiaura] :is(
   .agy-dialog .overflow-y-auto,
   .hakiaura-ps-body,
   .hakiaura-settings-body,
+  .hakiaura-font-picker-menu,
   .hakiaura-stats-body
 )::-webkit-scrollbar-thumb {
   background-color: var(--hakiaura-scrollbar-thumb) !important;
@@ -246,6 +249,7 @@ html[data-hakiaura] :is(
   .agy-dialog .overflow-y-auto,
   .hakiaura-ps-body,
   .hakiaura-settings-body,
+  .hakiaura-font-picker-menu,
   .hakiaura-stats-body
 ):hover::-webkit-scrollbar-thumb {
   background-color: var(--hakiaura-scrollbar-thumb-hover) !important;

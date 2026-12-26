@@ -753,12 +753,14 @@
     menu.setAttribute('role', 'listbox');
     menu.hidden = true;
 
-    wrap.append(input, toggle, menu);
+    wrap.append(input, toggle);
 
     let isOpen = false;
     let filtering = false;
     let filteredFonts = [];
     let instance = null;
+    let scrollHost = null;
+    let positionRaf = 0;
 
     const getAvailableFonts = () => {
       const state = getSystemFontsState();
@@ -776,19 +778,81 @@
       return merged;
     };
 
+    const positionMenu = () => {
+      if (!isOpen) return;
+      if (!wrap.isConnected) {
+        close();
+        return;
+      }
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
+        close();
+        return;
+      }
+      if (scrollHost?.isConnected) {
+        const hostRect = scrollHost.getBoundingClientRect();
+        if (rect.bottom <= hostRect.top + 4 || rect.top >= hostRect.bottom - 4) {
+          close();
+          return;
+        }
+      }
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      const pad = 8;
+      const gap = 4;
+      const maxHeightCap = 256;
+      const spaceBelow = vh - rect.bottom - pad - gap;
+      const spaceAbove = rect.top - pad - gap;
+      const openUp = spaceBelow < 140 && spaceAbove > spaceBelow;
+      const available = Math.max(96, Math.floor(openUp ? spaceAbove : spaceBelow));
+      const width = Math.max(160, Math.round(rect.width));
+      const left = Math.min(Math.max(pad, Math.round(rect.left)), Math.max(pad, vw - width - pad));
+      menu.style.left = `${left}px`;
+      menu.style.width = `${width}px`;
+      menu.style.maxHeight = `${Math.min(maxHeightCap, available)}px`;
+      if (openUp) {
+        menu.style.top = '';
+        menu.style.bottom = `${Math.round(vh - rect.top + gap)}px`;
+        menu.dataset.placement = 'top';
+      } else {
+        menu.style.bottom = '';
+        menu.style.top = `${Math.round(rect.bottom + gap)}px`;
+        menu.dataset.placement = 'bottom';
+      }
+    };
+
+    const schedulePosition = () => {
+      if (!isOpen || positionRaf) return;
+      positionRaf = requestAnimationFrame(() => {
+        positionRaf = 0;
+        positionMenu();
+      });
+    };
+
     const close = () => {
       if (!isOpen) return;
       isOpen = false;
+      if (positionRaf) {
+        cancelAnimationFrame(positionRaf);
+        positionRaf = 0;
+      }
+      document.removeEventListener('pointerdown', onDocPointerDown, true);
+      window.removeEventListener('resize', schedulePosition);
+      scrollHost?.removeEventListener('scroll', schedulePosition);
+      scrollHost = null;
       menu.hidden = true;
       menu.replaceChildren();
+      menu.remove();
+      wrap.classList.remove('is-open');
       input.setAttribute('aria-expanded', 'false');
-      document.removeEventListener('pointerdown', onDocPointerDown, true);
       if (activeFontPicker === instance) activeFontPicker = null;
     };
 
     const onDocPointerDown = (ev) => {
-      if (!wrap.contains?.(ev.target)) close();
+      if (!wrap.contains?.(ev.target) && !menu.contains?.(ev.target)) close();
     };
+
+    menu.addEventListener('click', (ev) => ev.stopPropagation());
 
     const choose = (name) => {
       input.value = name;
@@ -801,6 +865,7 @@
     const renderList = () => {
       if (!isOpen) return;
       const query = filtering ? input.value.trim().toLowerCase() : '';
+      const currentLower = input.value.trim().toLowerCase();
       const allFonts = getAvailableFonts();
       filteredFonts = query ? allFonts.filter((name) => name.toLowerCase().includes(query)) : allFonts;
       menu.replaceChildren();
@@ -811,10 +876,15 @@
       for (const name of filteredFonts) {
         const opt = document.createElement('button');
         opt.type = 'button';
-        opt.className = 'hakiaura-font-picker-option';
+        const isSelected = Boolean(currentLower) && name.toLowerCase() === currentLower;
+        opt.className = `hakiaura-font-picker-option${isSelected ? ' is-selected' : ''}`;
         opt.setAttribute('role', 'option');
+        opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
         opt.textContent = name;
         opt.style.fontFamily = `"${String(name).replace(/"/g, '\\"')}", sans-serif`;
+        opt.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+        });
         opt.addEventListener('click', (ev) => {
           ev.stopPropagation();
           choose(name);
@@ -827,18 +897,25 @@
       if (isOpen) {
         filtering = Boolean(shouldFilter);
         renderList();
+        positionMenu();
         return;
       }
       if (!getSystemFontsState()) requestSystemFonts(false);
       closeActiveFontPicker();
       isOpen = true;
       filtering = Boolean(shouldFilter);
+      if (menu.parentElement !== document.body) document.body.appendChild(menu);
       menu.hidden = false;
+      wrap.classList.add('is-open');
       input.setAttribute('aria-expanded', 'true');
       instance = { close, refresh: renderList, isOpen: () => isOpen };
       activeFontPicker = instance;
+      scrollHost = wrap.closest?.('.hakiaura-settings-body') || contentEl || null;
       document.addEventListener('pointerdown', onDocPointerDown, true);
+      window.addEventListener('resize', schedulePosition, { passive: true });
+      scrollHost?.addEventListener('scroll', schedulePosition, { passive: true });
       renderList();
+      positionMenu();
     };
 
     input.addEventListener('focus', () => open(false));
@@ -2386,7 +2463,10 @@
       setAvatarNotice(t('settings.avatars.updated', { slot: slotLabel(updatedSlot) }), false);
       return;
     }
-    if (activeTab === 'appearance' && document.activeElement?.closest?.('.hakiaura-settings-font-editor')) {
+    if (
+      activeTab === 'appearance' &&
+      (document.activeElement?.closest?.('.hakiaura-settings-font-editor') || activeFontPicker?.isOpen?.())
+    ) {
       return;
     }
     renderActiveTab();
