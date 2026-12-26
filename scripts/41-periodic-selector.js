@@ -22,6 +22,7 @@
   let spotRafId = 0;
   let spotCleanup = null;
   let lastAtomKey = '';
+  let lastPreviewKey = '';
 
   const esc = (s) =>
     String(s ?? '')
@@ -46,6 +47,7 @@
   const closeDrawer = () => {
     cleanupSpotlight();
     lastAtomKey = '';
+    lastPreviewKey = '';
     if (backdropEl) {
       backdropEl.remove();
       backdropEl = null;
@@ -153,6 +155,8 @@
     const previewEl = drawerEl.querySelector('.hakiaura-ps-preview');
 
     if (!tile || !tile.isLaunched) {
+      if (lastPreviewKey === '__empty__') return;
+      lastPreviewKey = '__empty__';
       drawerEl.setAttribute('data-active-theme', 'neon');
       if (saddleEl) {
         const wm = saddleEl.querySelector('.hakiaura-ps-saddle-watermark');
@@ -178,6 +182,10 @@
       }
       return;
     }
+
+    const previewKey = `${tile.symbol}:${tile.isSelected ? 1 : 0}:${tile.isPreviewOnly ? 1 : 0}:${currentEffortId}`;
+    if (lastPreviewKey === previewKey) return;
+    lastPreviewKey = previewKey;
 
     const fam = tile.family;
     const spec = tile.spec;
@@ -375,6 +383,7 @@
     if (!drawerEl || !activeModelBtn) return;
     cleanupSpotlight();
     lastAtomKey = '';
+    lastPreviewKey = '';
 
     const fp = Hakiaura.getModelFiberProps(activeModelBtn);
     if (!fp || !Array.isArray(fp.modelOptions)) {

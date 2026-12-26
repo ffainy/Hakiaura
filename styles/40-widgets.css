@@ -8,7 +8,7 @@
   inset: 0;
   z-index: 10040;
   background: var(--hakiaura-backdrop-scrim);
-  animation: hakiauraPsFadeIn 150ms ease-out forwards;
+  animation: hakiauraPsFadeIn 150ms ease-out;
 }
 
 @keyframes hakiauraPsFadeIn {
@@ -57,9 +57,8 @@
   height: auto;
   max-height: min(800px, calc(100vh - var(--hakiaura-space-12)));
   z-index: 10041;
-  background: var(--ps-bg);
-  backdrop-filter: var(--hakiaura-glass-modal-blur);
-  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur);
+  isolation: isolate;
+  background: transparent;
   color: var(--ps-text);
   border-radius: var(--hakiaura-radius-overlay-lg);
   border: 1px solid var(--ps-outline);
@@ -69,8 +68,41 @@
   flex-direction: column;
   box-sizing: border-box;
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
-  opacity: 0;
-  animation: hakiauraPsPopIn 190ms var(--hakiaura-ease-spring) forwards;
+  animation: hakiauraPsPopIn 190ms var(--hakiaura-ease-spring);
+}
+
+/* Isolate the frosted backdrop onto a static leaf layer (::after) so animated
+   descendants (Bohr atom, selected-tile sheen, spotlight) and the outer box-shadow
+   never live inside the backdrop-filter render pass or trigger partial-swap banding. */
+.hakiaura-ps-drawer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ps-bg);
+  backdrop-filter: var(--hakiaura-glass-modal-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur);
+  pointer-events: none;
+}
+
+/* While the periodic modal is open, hide overlapping mascot FX/clones (whose top
+   edge intersects the bottom ~36px of the modal) and pause animated layers behind
+   the frosted glass so Chromium Viz partial-swap never tears a bright bottom strip. */
+body:has(> .hakiaura-ps-drawer) .hakiaura-mascot-fx,
+body:has(> .hakiaura-ps-drawer) .hakiaura-mascot-clones {
+  visibility: hidden !important;
+}
+
+body:has(> .hakiaura-ps-drawer) :is(
+  .hakiaura-mascot-rig,
+  .hakiaura-mascot-clone,
+  .hakiaura-mascot-fx-p,
+  .hakiaura-mascot-fx-px,
+  .hakiaura-home-hero-caret,
+  .hakiaura-conv-backdrop-glow
+) {
+  animation-play-state: paused !important;
 }
 
 .hakiaura-ps-drawer::before {
@@ -270,13 +302,15 @@
   grid-row: 1 / 4;
   position: relative;
   margin: 0 var(--hakiaura-space-2) var(--hakiaura-space-1) var(--hakiaura-space-2);
-  padding: var(--hakiaura-space-2) var(--hakiaura-space-3) var(--hakiaura-space-2) var(--hakiaura-space-4);
+  padding: var(--hakiaura-space-2) var(--hakiaura-space-3) var(--hakiaura-space-2) 14px;
   border-radius: 11px;
   display: grid;
-  grid-template-columns: 1fr 118px;
+  grid-template-columns: 1fr 106px;
   align-items: center;
   gap: var(--hakiaura-space-2);
   min-width: 0;
+  min-height: 0;
+  contain: size layout;
   overflow: hidden;
   pointer-events: none;
   background:
@@ -351,26 +385,31 @@
   margin-top: var(--hakiaura-space-1);
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--hakiaura-space-1);
   font-family: var(--ps-font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
+  overflow: hidden;
 }
 
 .hakiaura-ps-spec-tag {
-  padding: var(--hakiaura-space-05) var(--hakiaura-space-2);
+  padding: var(--hakiaura-space-05) 5px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--ps-active-el) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--ps-active-el) 26%, transparent);
   color: var(--ps-text);
   line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hakiaura-ps-spec-badge {
-  padding: var(--hakiaura-space-05) var(--hakiaura-space-2);
+  padding: var(--hakiaura-space-05) 5px;
   border-radius: 4px;
   font-weight: 600;
   line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hakiaura-ps-spec-badge.is-new {
@@ -398,15 +437,15 @@
 .hakiaura-ps-atom-box {
   position: relative;
   z-index: 2;
-  width: 114px;
-  height: 114px;
+  width: 110px;
+  height: 110px;
   display: grid;
   place-items: center;
 }
 
 .hakiaura-ps-atom-svg {
-  width: 114px;
-  height: 114px;
+  width: 110px;
+  height: 110px;
   overflow: visible;
 }
 
@@ -654,7 +693,7 @@
   border-left: 3px solid var(--ps-active-el);
   box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight);
   border-radius: 11px;
-  min-height: 72px;
+  min-height: 84px;
   padding: var(--hakiaura-space-3) var(--hakiaura-space-4);
   display: flex;
   align-items: center;
@@ -742,6 +781,10 @@
   font-size: 12.2px;
   line-height: 1.45;
   color: var(--ps-text-var);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .hakiaura-ps-effort-rack {
@@ -1378,8 +1421,8 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   background:
     linear-gradient(180deg, rgba(var(--hakiaura-highlight-rgb), 0.08), transparent 55%),
     var(--hakiaura-b-bg);
-  backdrop-filter: var(--hakiaura-glass-float-blur);
-  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--hakiaura-b-border);
   color: var(--hakiaura-b-ink);
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
@@ -1391,10 +1434,11 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   border-radius: 15px 15px 6px 15px;
   white-space: nowrap;
   pointer-events: none;
+  visibility: hidden;
   opacity: 0;
   transform-origin: calc(100% - 18px) 100%;
   transform: translateY(6px) scale(0.88);
-  transition: opacity 150ms ease, transform 160ms ease;
+  transition: opacity 150ms ease, transform 160ms ease, visibility 0s linear 150ms;
   box-shadow:
     inset 0 1px 0 var(--hakiaura-card-highlight),
     0 8px 22px -4px rgba(var(--hakiaura-shadow-rgb), 0.24),
@@ -1432,11 +1476,15 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
 }
 
 .hakiaura-mascot-bubble.is-show {
+  visibility: visible;
   opacity: 1;
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
   transform: translateY(0) scale(1);
   transition:
     opacity 170ms ease-out,
-    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    visibility 0s;
 }
 
 .hakiaura-mascot-bubble[data-tone="love"] {
