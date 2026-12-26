@@ -72,7 +72,12 @@
 
   const HOME_QUOTE_CATEGORIES = [
     'dev', 'dev', 'dev', 'humor', 'humor', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev',
-    'dev', 'hakimi', 'ai', 'ai', 'ai', 'ai', 'hakimi', 'hakimi', 'hakimi', 'hakimi', 'hakimi', 'dev',
+    'hakimi', 'ai', 'ai', 'ai', 'hakimi', 'hakimi', 'hakimi', 'dev', 'dev', 'dev', 'dev', 'dev',
+    'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev',
+    'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev',
+    'dev', 'dev', 'dev', 'dev', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor',
+    'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'ai', 'ai', 'ai', 'ai',
+    'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai',
   ];
   const getHomeQuotePoolSize = () => HOME_QUOTE_CATEGORIES.length;
   const getHomeQuotes = () =>
