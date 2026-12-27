@@ -90,7 +90,7 @@
 
   const detectZone = (target) => {
     if (!target || typeof target.closest !== 'function') return null;
-    if (target.closest('.hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ctx-menu, .hakiaura-settings-drawer, .hakiaura-ps-drawer')) {
+    if (target.closest('.hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ctx-menu, .hakiaura-settings-drawer, .hakiaura-ps-drawer, .hakiaura-aura-tuner')) {
       return null;
     }
     if (target.closest('[data-testid="conversation-list-sidebar"], [data-testid="sidebar-split"] > div:first-child')) {

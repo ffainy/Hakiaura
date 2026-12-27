@@ -1792,6 +1792,32 @@
   box-shadow: 0 0 0 2px rgba(var(--hakiaura-accent-rgb), 0.28) !important;
 }
 
+/* Home Aura Preset Row Helpers */
+.hakiaura-aura-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hakiaura-space-2);
+  flex-wrap: wrap;
+}
+
+.hakiaura-aura-custom-badge {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+.hakiaura-aura-preset-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hakiaura-space-2);
+  flex-shrink: 0;
+}
+
+.hakiaura-aura-reset-btn {
+  min-height: 28px;
+  padding: 0 var(--hakiaura-space-2);
+  font-size: 0.75rem;
+}
+
 @media (max-width: 720px) {
   .hakiaura-settings-search-input {
     width: 7.5rem;

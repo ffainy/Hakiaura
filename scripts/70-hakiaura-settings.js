@@ -121,6 +121,7 @@
   let lastSearchResults = [];
   let searchHighlightTimer = null;
   let updateCheckRequested = false;
+  let auraLiveHintText = '';
   const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats'];
   const FONT_PRESETS = [
     'Inter', 'Segoe UI', 'Segoe UI Variable Text', 'Microsoft YaHei UI',
@@ -1747,12 +1748,84 @@
   const renderAtmosphereTab = (page) => {
     appendPageResetBar(page, () => {
       resetPrefKeys(ATMOSPHERE_PAGE_PREFS);
+      Hakiaura.homeAura?.resetAll?.();
+      auraLiveHintText = '';
       renderActiveTab();
     });
     const card = createSection(page, t('settings.section.atmosphere')).card;
     appendPrefSwitchRow(card, 'dotGrid', true, t('settings.pref.dotGrid.title'), t('settings.pref.dotGrid.desc'));
     appendPrefSwitchRow(card, 'composerHalftone', true, t('settings.pref.composerHalftone.title'), t('settings.pref.composerHalftone.desc'));
     appendPrefSwitchRow(card, 'homeStatsCard', true, t('settings.pref.homeStatsCard.title'), t('settings.pref.homeStatsCard.desc'));
+
+    const auraApi = Hakiaura.homeAura;
+    if (!auraApi) return;
+
+    const state = auraApi.getState();
+    const customized = auraApi.isCustomized();
+    const { card: auraCard } = createSection(page, t('settings.section.homeAura'));
+
+    // Preset selector row (Soft / Restrained / Sharp)
+    const presetRow = createTextEl('div', 'hakiaura-settings-row');
+    const presetTxt = createTextEl('div', 'hakiaura-settings-row-text');
+    const titleWrap = createTextEl('div', 'hakiaura-settings-row-title hakiaura-aura-title-wrap');
+    titleWrap.appendChild(createTextEl('span', '', t('settings.aura.preset.title')));
+    if (customized) {
+      titleWrap.appendChild(createTextEl('span', 'hakiaura-theme-pill is-active hakiaura-aura-custom-badge', t('settings.aura.customized')));
+    }
+    presetTxt.append(titleWrap, createTextEl('div', 'hakiaura-settings-row-desc', t('settings.aura.preset.desc')));
+
+    const presetControls = createTextEl('div', 'hakiaura-aura-preset-controls');
+    if (customized) {
+      const resetPresetBtn = createTextEl('button', 'hakiaura-settings-action-btn hakiaura-aura-reset-btn', t('settings.aura.advanced.resetPreset'));
+      resetPresetBtn.type = 'button';
+      resetPresetBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        auraApi.resetPreset();
+        renderActiveTab();
+      });
+      presetControls.appendChild(resetPresetBtn);
+    }
+    const presetSeg = createSegmented(
+      [
+        { id: 'soft', label: t('settings.aura.preset.soft') },
+        { id: 'restrained', label: t('settings.aura.preset.restrained') },
+        { id: 'sharp', label: t('settings.aura.preset.sharp') },
+      ],
+      state.preset,
+      (nextPreset) => {
+        auraApi.setPreset(nextPreset);
+        renderActiveTab();
+      },
+    );
+    presetControls.appendChild(presetSeg);
+    presetRow.append(presetTxt, presetControls);
+    auraCard.appendChild(presetRow);
+
+    // Direct live-tuning launch row (opens right-side tuner directly over Home Stage)
+    const isOnHome = Boolean(document.querySelector('.agy-home'));
+    const liveDesc = auraLiveHintText
+      ? auraLiveHintText
+      : t(isOnHome ? 'settings.aura.liveTune.descHome' : 'settings.aura.liveTune.descAway');
+    const liveBtn = createTextEl('button', 'hakiaura-settings-action-btn', t('settings.aura.liveTune.button'));
+    liveBtn.type = 'button';
+    liveBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (!document.querySelector('.agy-home')) {
+        auraLiveHintText = t('settings.aura.liveTune.needHome');
+        renderActiveTab();
+        return;
+      }
+      auraLiveHintText = '';
+      closeSettings();
+      requestAnimationFrame(() => {
+        Hakiaura.homeStats?.openTuner?.();
+      });
+    });
+    const liveRow = createRow(t('settings.aura.liveTune.title'), liveDesc, liveBtn);
+    if (auraLiveHintText) {
+      liveRow.querySelector('.hakiaura-settings-row-desc')?.classList.add('hakiaura-settings-update-status', 'is-update');
+    }
+    auraCard.appendChild(liveRow);
   };
 
   // ---------------------------------------------------------------------------
@@ -2056,6 +2129,11 @@
     };
     walk(contentEl);
     if (!target) return;
+    let anc = target.parentElement;
+    while (anc && anc !== contentEl) {
+      if (anc.tagName === 'DETAILS' && !anc.open) anc.open = true;
+      anc = anc.parentElement;
+    }
     target.classList.add('is-search-match');
     target.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     if (searchHighlightTimer !== null) clearTimeout(searchHighlightTimer);

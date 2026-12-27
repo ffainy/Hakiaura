@@ -18,12 +18,55 @@
   const PREF_KEY = 'homeStatsCard';
   const STAGE_CLASS = 'hakiaura-home-stats';
   const SAT_LAYER_CLASS = 'hakiaura-sat-layer';
+  const TUNER_CLASS = 'hakiaura-aura-tuner';
 
-  // Approved dynamic parameters (locked from home-redesign-lab preset)
-  const ORBIT_SPEED = 1.8;
+  // Approved dynamic parameters
+  const ORBIT_SPEED = 1.5;
   const DUST_SPEED = 1.0;
-  const DITHER_PX = 4;
-  const DITHER_OPACITY = 0.8;
+
+  const DEFAULT_AURA_CFG = {
+    palette: 'theme',
+    cardDustPx: 2,
+    cardDustOpacity: 0.56,
+    cardFloorNear: 0.42,
+    cardFlareBoost: 0.40,
+    showOrbitRing: false,
+    showSats: true,
+    starParticles: true,
+  };
+
+  const getAuraCfg = () => Hakiaura.homeAura?.getResolved?.() || DEFAULT_AURA_CFG;
+
+  const AURA_PALETTE_OVERRIDES = {
+    vivid: {
+      dark: [
+        [72, 238, 166],
+        [66, 214, 255],
+        [255, 208, 92],
+        [255, 132, 92],
+      ],
+      light: [
+        [98, 72, 212],
+        [22, 144, 184],
+        [218, 134, 28],
+        [218, 92, 68],
+      ],
+    },
+    omp: {
+      dark: [
+        [255, 136, 56],
+        [52, 232, 174],
+        [236, 86, 224],
+        [74, 128, 255],
+      ],
+      light: [
+        [216, 102, 34],
+        [28, 158, 120],
+        [176, 58, 178],
+        [58, 94, 208],
+      ],
+    },
+  };
 
   const BAYER_8 = new Uint8Array([
      0, 32,  8, 40,  2, 34, 10, 42,
@@ -51,6 +94,56 @@
     cache: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>',
     pulse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+    sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2.2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2.2" fill="currentColor" stroke="none"/><circle cx="10.5" cy="18" r="2.2" fill="currentColor" stroke="none"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  };
+
+  const TUNER_SLIDER_GROUPS = [
+    {
+      titleKey: 'settings.aura.group.dispersal',
+      items: [
+        { key: 'dispersalRadius', labelKey: 'settings.aura.param.dispersalRadius', min: 2.0, max: 6.5, step: 0.1, unit: '×R' },
+        { key: 'irregularity', labelKey: 'settings.aura.param.irregularity', min: 0.0, max: 1.0, step: 0.02 },
+        { key: 'armSharpness', labelKey: 'settings.aura.param.armSharpness', min: 1.5, max: 8.0, step: 0.1 },
+        { key: 'falloffCurve', labelKey: 'settings.aura.param.falloffCurve', min: 1.1, max: 3.4, step: 0.05 },
+        { key: 'edgeNoise', labelKey: 'settings.aura.param.edgeNoise', min: 0.0, max: 1.2, step: 0.02 },
+        { key: 'spiralTwist', labelKey: 'settings.aura.param.spiralTwist', min: 0.0, max: 1.8, step: 0.05 },
+        { key: 'deepBg', labelKey: 'settings.aura.param.deepBg', min: 0.0, max: 0.85, step: 0.02 },
+      ],
+    },
+    {
+      titleKey: 'settings.aura.group.particles',
+      items: [
+        { key: 'plumeStrength', labelKey: 'settings.aura.param.plumeStrength', min: 0.2, max: 1.4, step: 0.02 },
+        { key: 'dustStrength', labelKey: 'settings.aura.param.dustStrength', min: 0.2, max: 1.4, step: 0.02 },
+        { key: 'dustPx', labelKey: 'settings.aura.param.dustPx', min: 1.0, max: 2.5, step: 0.25, unit: 'px' },
+        { key: 'coreGlow', labelKey: 'settings.aura.param.coreGlow', min: 0.0, max: 0.45, step: 0.01 },
+        { key: 'swirlSpeed', labelKey: 'settings.aura.param.swirlSpeed', min: 0.0, max: 0.40, step: 0.01 },
+        { key: 'radialDrift', labelKey: 'settings.aura.param.radialDrift', min: 0.0, max: 20.0, step: 0.5 },
+        { key: 'hoverGlow', labelKey: 'settings.aura.param.hoverGlow', min: 0.0, max: 0.60, step: 0.02 },
+      ],
+    },
+    {
+      titleKey: 'settings.aura.group.cardDither',
+      items: [
+        { key: 'cardDustPx', labelKey: 'settings.aura.param.cardDustPx', min: 2, max: 5, step: 1, unit: 'px' },
+        { key: 'cardDustOpacity', labelKey: 'settings.aura.param.cardDustOpacity', min: 0.15, max: 1.0, step: 0.02 },
+        { key: 'cardFloorNear', labelKey: 'settings.aura.param.cardFloorNear', min: 0.0, max: 0.75, step: 0.02 },
+        { key: 'cardFlareBoost', labelKey: 'settings.aura.param.cardFlareBoost', min: 0.0, max: 1.0, step: 0.02 },
+      ],
+    },
+  ];
+
+  const TUNER_LAYERS = [
+    { key: 'starParticles', labelKey: 'settings.aura.layer.starParticles.title' },
+    { key: 'showSats', labelKey: 'settings.aura.layer.showSats.title' },
+    { key: 'showOrbitRing', labelKey: 'settings.aura.layer.showOrbitRing.title' },
+  ];
+
+  const formatTunerVal = (val, step, unit = '') => {
+    const num = Number(val);
+    const digits = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+    return `${Number.isFinite(num) ? num.toFixed(digits) : '0'}${unit}`;
   };
 
   const smoothstep = (e0, e1, x) => {
@@ -87,11 +180,22 @@
     return fallback;
   };
 
-  const makeFlareRgb = (rgb, isLight) => (
-    isLight
-      ? [Math.min(255, rgb[0] + 46), Math.min(255, rgb[1] + 46), Math.min(255, rgb[2] + 46)]
-      : [Math.min(255, Math.round(rgb[0] * 0.45 + 150)), Math.min(255, Math.round(rgb[1] * 0.45 + 150)), Math.min(255, Math.round(rgb[2] * 0.45 + 145))]
-  );
+  const makeFlareRgb = (rgb, isLight, boost = 0.40) => {
+    const b = Math.max(0, Math.min(1, Number(boost) || 0));
+    if (isLight) {
+      return [
+        Math.min(255, Math.round(rgb[0] + 38 * b)),
+        Math.min(255, Math.round(rgb[1] + 38 * b)),
+        Math.min(255, Math.round(rgb[2] + 38 * b)),
+      ];
+    }
+    const w = 0.48 * b;
+    return [
+      Math.min(255, Math.round(rgb[0] * (1 - w) + 245 * w)),
+      Math.min(255, Math.round(rgb[1] * (1 - w) + 245 * w)),
+      Math.min(255, Math.round(rgb[2] * (1 - w) + 245 * w)),
+    ];
+  };
 
   const rgbToHex = (rgb) => `#${rgb.map((v) => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')).join('')}`;
 
@@ -236,6 +340,10 @@
   let orbitRingEl = null;
   let hoverReadoutEl = null;
   let defaultLegendEl = null;
+  let tunerOpen = false;
+  let tunerEl = null;
+  let tunerBtnEl = null;
+  let tunerRefs = null;
 
   // Live animation state (active ONLY while stats stage is open)
   let animRafId = 0;
@@ -264,13 +372,15 @@
     const rootEl = document.documentElement;
     const cs = getComputedStyle(rootEl);
     const isLight = rootEl.getAttribute('data-hakiaura-scheme') === 'light';
-    const acc = parseRgb255(cs.getPropertyValue('--hakiaura-accent-bright'), isLight ? [84, 77, 150] : [114, 209, 158]);
-    const cyan = parseRgb255(cs.getPropertyValue('--hakiaura-chart-c3'), isLight ? [46, 123, 140] : [96, 204, 216]);
-    const gold = parseRgb255(cs.getPropertyValue('--hakiaura-gold'), isLight ? [200, 131, 50] : [235, 201, 117]);
-    const coral = parseRgb255(cs.getPropertyValue('--hakiaura-chart-orange'), isLight ? [196, 109, 51] : [232, 150, 104]);
+    const auraCfg = getAuraCfg();
+    const palOverride = AURA_PALETTE_OVERRIDES[auraCfg.palette]?.[isLight ? 'light' : 'dark'] || null;
+    const acc = palOverride ? palOverride[0] : parseRgb255(cs.getPropertyValue('--hakiaura-accent-bright'), isLight ? [84, 77, 150] : [114, 209, 158]);
+    const cyan = palOverride ? palOverride[1] : parseRgb255(cs.getPropertyValue('--hakiaura-chart-c3'), isLight ? [46, 123, 140] : [96, 204, 216]);
+    const gold = palOverride ? palOverride[2] : parseRgb255(cs.getPropertyValue('--hakiaura-gold'), isLight ? [200, 131, 50] : [235, 201, 117]);
+    const coral = palOverride ? palOverride[3] : parseRgb255(cs.getPropertyValue('--hakiaura-chart-orange'), isLight ? [196, 109, 51] : [232, 150, 104]);
     const gemini = parseRgb255(cs.getPropertyValue('--hakiaura-quota-gemini-dot'), isLight ? [47, 158, 109] : [92, 224, 158]);
     const claude = parseRgb255(cs.getPropertyValue('--hakiaura-quota-claude-dot'), isLight ? [204, 100, 63] : [232, 150, 104]);
-    return { isLight, acc, cyan, gold, coral, gemini, claude };
+    return { isLight, acc, cyan, gold, coral, gemini, claude, palOverride };
   };
 
   const resolveToneRgb = (tone, fallbackRgb) => {
@@ -293,12 +403,13 @@
     return ['star', 'burst', 'hex', 'bolt'][idx % 4];
   };
 
-  // Live 4px Bayer pixel-dust renderer per visible card
-  const drawCardDust = (dc, tNow, isLight) => {
+  // Live refined Bayer pixel-dust renderer per visible card (emblem-anchored, text-zone protected)
+  const drawCardDust = (dc, tNow, isLight, auraCfg = getAuraCfg()) => {
     const rect = dc.cardEl.getBoundingClientRect();
     if (rect.width < 20 || rect.height < 20) return;
-    const gw = Math.max(14, Math.ceil(rect.width / DITHER_PX));
-    const gh = Math.max(10, Math.ceil(rect.height / DITHER_PX));
+    const dpx = Math.max(2, Math.round(auraCfg.cardDustPx || 2));
+    const gw = Math.max(16, Math.ceil(rect.width / dpx));
+    const gh = Math.max(12, Math.ceil(rect.height / dpx));
     if (dc.gw !== gw || dc.gh !== gh) {
       dc.gw = gw;
       dc.gh = gh;
@@ -308,23 +419,25 @@
       dc.u32 = new Uint32Array(dc.imgData.data.buffer);
     }
 
-    const glow = Math.max(dc.near, dc.hover);
+    const floorNear = Math.max(0, Math.min(0.75, auraCfg.cardFloorNear ?? 0.42));
+    const effNear = floorNear + (1 - floorNear) * dc.near;
+    const glow = Math.max(effNear, dc.hover);
     const [cr, cg, cb] = dc.rgb;
-    const [fr, fg, fb] = dc.flareRgb;
+    const [fr, fg, fb] = makeFlareRgb(dc.rgb, isLight, auraCfg.cardFlareBoost ?? 0.40);
     const u32 = dc.u32;
     u32.fill(0);
 
-    const ox = dc.corner === 'tr' ? gw * 0.94 : dc.corner === 'tl' ? gw * 0.06 : gw * 0.50;
-    const oy = dc.corner === 'tc' ? -gh * 0.08 : gh * 0.06;
-    const reachBoost = 0.78 + 0.38 * glow;
-    const rx = (dc.corner === 'tc' ? gw * 0.64 : gw * 0.74) * reachBoost;
-    const ry = (dc.corner === 'tc' ? gh * 0.72 : gh * 0.78) * reachBoost;
-    const driftT = tNow * DUST_SPEED * 4.4;
-    const shimmerT = tNow * (1.6 + DUST_SPEED * 1.6);
-    const opMul = DITHER_OPACITY * (0.58 + 0.56 * glow);
+    const ox = dc.corner === 'tr' ? gw * 0.90 : dc.corner === 'tl' ? gw * 0.10 : gw * 0.50;
+    const oy = dc.corner === 'tc' ? -gh * 0.08 : gh * 0.14;
+    const reachBoost = 0.68 + 0.28 * glow;
+    const rx = (dc.corner === 'tc' ? gw * 0.58 : gw * 0.54) * reachBoost;
+    const ry = (dc.corner === 'tc' ? gh * 0.58 : gh * 0.62) * reachBoost;
+    const driftT = tNow * DUST_SPEED * 2.4;
+    const shimmerT = tNow * (1.2 + DUST_SPEED * 1.0);
+    const opMul = (auraCfg.cardDustOpacity ?? 0.56) * (0.58 + 0.52 * glow);
     const hasMouse = dc.hover > 0.05 && dc.mx >= 0;
-    const mgx = dc.mx / DITHER_PX;
-    const mgy = dc.my / DITHER_PX;
+    const mgx = dc.mx / dpx;
+    const mgy = dc.my / dpx;
     const slotSalt = (dc.slotIdx * 2654435761) >>> 0;
 
     for (let y = 0; y < gh; y += 1) {
@@ -332,7 +445,7 @@
       const dy2 = dy * dy;
       if (dy2 > 1.35) continue;
       const rowOff = y * gw;
-      const topBias = Math.max(0, 1 - y / (gh * 0.84)) * 0.22;
+      const topBias = Math.max(0, 1 - y / (gh * 0.42)) * 0.12;
 
       for (let x = 0; x < gw; x += 1) {
         const dx = (x - ox) / rx;
@@ -352,10 +465,16 @@
         const rndS = ((hs ^ (hs >>> 16)) >>> 0) / 4294967295;
 
         const tw = 0.5 + 0.5 * Math.sin(shimmerT * (0.9 + rndS * 1.9) + rndS * 18.84);
-        let density = Math.pow(Math.max(0, 1 - d + (rnd - 0.5) * 0.16), 1.55) + topBias * Math.max(0, 1 - d * 0.9);
+        let density = Math.pow(Math.max(0, 1 - d + (rnd - 0.5) * 0.16), 1.85) + topBias * Math.max(0, 1 - d * 0.9);
+        if (dc.corner !== 'tc') {
+          const xFrac = x / gw;
+          const textSide = dc.corner === 'tr' ? smoothstep(0.55, 0.25, xFrac) : smoothstep(0.45, 0.75, xFrac);
+          density *= (1.0 - textSide * 0.55);
+        }
         if (hasMouse) {
           const md = Math.hypot(x - mgx, y - mgy);
-          if (md < 14) density += (1 - md / 14) * 0.26 * dc.hover;
+          const mRad = 18 * (2 / dpx);
+          if (md < mRad) density += (1 - md / mRad) * 0.22 * dc.hover;
         }
         density *= (0.76 + 0.34 * tw) * (0.78 + 0.34 * glow);
         if (density <= 0.02) continue;
@@ -364,14 +483,14 @@
         const thresh = b * 0.72 + rnd * 0.28;
         if (density <= thresh) continue;
 
-        const alpha = Math.min(1, (0.30 + (density - thresh) * 1.45) * opMul);
+        const alpha = Math.min(1, (0.28 + (density - thresh) * 1.38) * opMul);
         if (alpha <= 0.02) continue;
 
-        const hot = Math.max(0, Math.min(1, (1 - d * 1.35) * (0.45 + 0.55 * glow) + (tw > 0.85 ? 0.25 : 0)));
+        const hot = Math.max(0, Math.min(1, (1 - d * 1.35) * (0.40 + 0.50 * glow) + (tw > 0.85 ? 0.22 : 0)));
         const r = (cr + (fr - cr) * hot) | 0;
         const g = (cg + (fg - cg) * hot) | 0;
         const bCol = (cb + (fb - cb) * hot) | 0;
-        const aByte = Math.min(255, Math.max(0, (alpha * (isLight ? 168 : 235)) | 0));
+        const aByte = Math.min(255, Math.max(0, (alpha * (isLight ? 156 : 205)) | 0));
         u32[rowOff + x] = (aByte << 24) | (bCol << 16) | (g << 8) | r;
       }
     }
@@ -415,10 +534,12 @@
     animLastNow = now;
     animTime += dt;
 
+    const auraCfg = getAuraCfg();
+    const floorNear = Math.max(0, Math.min(0.75, auraCfg.cardFloorNear ?? 0.42));
     const star = Hakiaura.homeStageBridge?.getLiveStarCss?.();
     const ptr = Hakiaura.homeStageBridge?.getLivePointerCss?.();
     const homeW = homeRootEl?.clientWidth || window.innerWidth;
-    const showSats = Boolean(star && star.r > 20 && homeW > 920 && satLayerEl);
+    const showSats = Boolean(auraCfg.showSats && star && star.r > 20 && homeW > 920 && satLayerEl);
     const baseOmega = ((Math.PI * 2) / 24) * ORBIT_SPEED;
     const repDecay = 1 - Math.exp(-dt / 0.2);
 
@@ -458,7 +579,8 @@
 
       const near = smoothstep(-0.1, 0.82, across);
       s.near = near;
-      if (s.cardEl) s.cardEl.style.setProperty('--hakiaura-near', near.toFixed(3));
+      const cssNear = floorNear + (1 - floorNear) * near;
+      if (s.cardEl) s.cardEl.style.setProperty('--hakiaura-near', cssNear.toFixed(3));
       if (s.dc) s.dc.near = near;
 
       if (s.el) {
@@ -475,7 +597,8 @@
       }
 
       plumeAngles[i] = s.azimuthGl;
-      plumeBoosts[i] = Math.max(near, s.dc?.hover || 0);
+      // Only pass smooth card-hover boost so background 4-color plumes never flash with 3D orbit depth
+      plumeBoosts[i] = s.dc?.hover || 0;
       plumeCols[i * 3] = s.color01[0];
       plumeCols[i * 3 + 1] = s.color01[1];
       plumeCols[i * 3 + 2] = s.color01[2];
@@ -483,14 +606,14 @@
 
     Hakiaura.homeStageBridge?.setPlumeTelemetry?.(plumeAngles, plumeBoosts, plumeCols);
 
-    // Paint per-card 4px Bayer dust at ~30fps
+    // Paint per-card Bayer dust at ~30fps
     if (activeDustCards.length > 0 && now - lastDustPaint >= 30) {
       lastDustPaint = now;
       const isLight = document.documentElement.getAttribute('data-hakiaura-scheme') === 'light';
       for (let i = 0; i < activeDustCards.length; i += 1) {
         const dc = activeDustCards[i];
         dc.hover += (dc.hoverTarget - dc.hover) * 0.22;
-        drawCardDust(dc, animTime, isLight);
+        drawCardDust(dc, animTime, isLight, auraCfg);
       }
     }
 
@@ -580,8 +703,9 @@
     poolKey = '',
     slotIdx = -1,
   }) => {
+    const auraCfg = getAuraCfg();
     const colorHex = rgbToHex(rgb);
-    const flareRgb = makeFlareRgb(rgb, isLight);
+    const flareRgb = makeFlareRgb(rgb, isLight, auraCfg.cardFlareBoost ?? 0.40);
     const el = document.createElement('div');
     el.className = `hakiaura-dcard${alignRight ? ' is-align-r' : ''}`;
     el.setAttribute('data-glow', glow);
@@ -700,8 +824,9 @@
   };
 
   const buildHeatmapRibbon = (r, colors) => {
+    const auraCfg = getAuraCfg();
     const rgb = colors.acc;
-    const flareRgb = makeFlareRgb(rgb, colors.isLight);
+    const flareRgb = makeFlareRgb(rgb, colors.isLight, auraCfg.cardFlareBoost ?? 0.40);
     const wrap = document.createElement('div');
     wrap.className = 'hakiaura-dcard hakiaura-heat-ribbon';
     wrap.setAttribute('data-glow', 'tc');
@@ -880,7 +1005,9 @@
     const topTone = r.topModel?.tone || '';
     const topShare = r.models?.[0]?.sharePct || 0;
     const topSub = topShare ? t('stats.kpi.topSub', { pct: topShare }) : '';
-    const topRgb = topTone ? resolveToneRgb(topTone, colors.gold) : colors.gold;
+    const topRgb = colors.palOverride
+      ? colors.gold
+      : (topTone ? resolveToneRgb(topTone, colors.gold) : colors.gold);
 
     const daysRange = activeRange === '7d' ? 7 : activeRange === '30d' ? 30 : Math.max(30, r.activeDays || 30);
     const daysPct = Math.min(100, Math.round(((r.activeDays || 0) / daysRange) * 100));
@@ -968,7 +1095,7 @@
       const strip = document.createElement('div');
       strip.className = 'hakiaura-dcard hakiaura-stats-overflow-strip';
       strip.setAttribute('data-glow', 'tc');
-      const flareRgb = makeFlareRgb(colors.acc, colors.isLight);
+      const flareRgb = makeFlareRgb(colors.acc, colors.isLight, getAuraCfg().cardFlareBoost ?? 0.40);
       strip.style.setProperty('--hakiaura-card-accent', rgbToHex(colors.acc));
       strip.style.setProperty('--hakiaura-card-accent-rgb', colors.acc.join(','));
       strip.style.setProperty('--hakiaura-card-flare', `rgb(${flareRgb.join(',')})`);
@@ -1121,6 +1248,7 @@
     }
     const ring = document.createElement('div');
     ring.className = 'hakiaura-orbit-ring';
+    ring.setAttribute('data-hidden', getAuraCfg().showOrbitRing ? '0' : '1');
     ornaments.appendChild(ring);
     orbitRingEl = ring;
     frag.appendChild(ornaments);
@@ -1226,6 +1354,19 @@
       }
     });
 
+    const tunerBtn = document.createElement('button');
+    tunerBtn.type = 'button';
+    tunerBtn.className = `hakiaura-stats-icon-btn is-tuner${tunerOpen ? ' is-active' : ''}`;
+    tunerBtn.title = t('stats.tuner.title');
+    tunerBtn.setAttribute('aria-label', t('stats.tuner.aria'));
+    tunerBtn.setAttribute('aria-expanded', tunerOpen ? 'true' : 'false');
+    tunerBtn.innerHTML = ICONS.sliders;
+    tunerBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      toggleTuner();
+    });
+    tunerBtnEl = tunerBtn;
+
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'hakiaura-stats-icon-btn is-return';
@@ -1237,7 +1378,7 @@
       closeCard();
     });
 
-    controls.append(refreshBtn, closeBtn);
+    controls.append(refreshBtn, tunerBtn, closeBtn);
     navPill.append(div2, controls);
     head.append(ruleL, navPill, ruleR);
     frag.appendChild(head);
@@ -1278,8 +1419,276 @@
     }
   };
 
+  // ============================================================
+  // Floating Right-Side Live Aura Tuner Drawer (live WYSIWYG over Home Stage)
+  // ============================================================
+  const syncTunerTriggerState = () => {
+    if (!tunerBtnEl) return;
+    tunerBtnEl.classList.toggle('is-active', tunerOpen);
+    tunerBtnEl.setAttribute('aria-expanded', tunerOpen ? 'true' : 'false');
+  };
+
+  const syncTunerUi = () => {
+    if (!tunerRefs || !Hakiaura.homeAura) return;
+    const auraApi = Hakiaura.homeAura;
+    const resolved = auraApi.getResolved();
+    const state = auraApi.getState();
+    const customized = auraApi.isCustomized();
+
+    if (tunerRefs.customBadge) tunerRefs.customBadge.hidden = !customized;
+    if (tunerRefs.resetBtn) tunerRefs.resetBtn.hidden = !customized;
+
+    for (const [id, btn] of tunerRefs.presetBtns) {
+      btn.classList.toggle('is-active', state.preset === id);
+    }
+    for (const [id, btn] of tunerRefs.paletteBtns) {
+      btn.classList.toggle('is-active', (resolved.palette || 'theme') === id);
+    }
+    for (const [key, item] of tunerRefs.sliders) {
+      const val = resolved[key];
+      if (document.activeElement !== item.input) item.input.value = String(val);
+      item.valEl.textContent = formatTunerVal(val, item.step, item.unit);
+    }
+    for (const [key, sw] of tunerRefs.switches) {
+      sw.setAttribute('aria-checked', resolved[key] ? 'true' : 'false');
+    }
+  };
+
+  const destroyTunerDom = () => {
+    tunerEl?.remove();
+    tunerEl = null;
+    tunerRefs = null;
+  };
+
+  const buildTunerDom = () => {
+    destroyTunerDom();
+    if (!homeRootEl || !Hakiaura.homeAura) return null;
+    const auraApi = Hakiaura.homeAura;
+
+    const panel = document.createElement('aside');
+    panel.className = TUNER_CLASS;
+    panel.setAttribute('data-hakiaura-own', '1');
+    panel.setAttribute('aria-label', t('stats.tuner.aria'));
+    panel.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    panel.addEventListener('click', (ev) => ev.stopPropagation());
+
+    const head = document.createElement('div');
+    head.className = 'hakiaura-aura-tuner-head';
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'hakiaura-aura-tuner-title-wrap';
+    const titleEl = document.createElement('span');
+    titleEl.className = 'hakiaura-aura-tuner-title';
+    titleEl.textContent = t('stats.tuner.title');
+    const customBadge = document.createElement('span');
+    customBadge.className = 'hakiaura-aura-tuner-badge';
+    customBadge.textContent = t('settings.aura.customized');
+    titleWrap.append(titleEl, customBadge);
+
+    const headActions = document.createElement('div');
+    headActions.className = 'hakiaura-aura-tuner-actions';
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'hakiaura-aura-tuner-reset';
+    resetBtn.textContent = t('settings.aura.advanced.resetPreset');
+    resetBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      auraApi.resetPreset();
+    });
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'hakiaura-stats-icon-btn';
+    closeBtn.title = t('stats.tuner.close');
+    closeBtn.setAttribute('aria-label', t('stats.tuner.close'));
+    closeBtn.innerHTML = ICONS.close;
+    closeBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeTuner();
+    });
+
+    headActions.append(resetBtn, closeBtn);
+    head.append(titleWrap, headActions);
+
+    const scroll = document.createElement('div');
+    scroll.className = 'hakiaura-aura-tuner-body';
+
+    const presetBtns = new Map();
+    const paletteBtns = new Map();
+    const sliders = new Map();
+    const switches = new Map();
+
+    // Presets (Soft / Restrained / Sharp)
+    const presetSec = document.createElement('div');
+    presetSec.className = 'hakiaura-aura-tuner-sec';
+    const presetLbl = document.createElement('div');
+    presetLbl.className = 'hakiaura-aura-tuner-sec-title';
+    presetLbl.textContent = t('settings.aura.preset.title');
+    const presetSeg = document.createElement('div');
+    presetSeg.className = 'hakiaura-aura-tuner-seg';
+    for (const [id, labelKey] of [
+      ['soft', 'settings.aura.preset.soft'],
+      ['restrained', 'settings.aura.preset.restrained'],
+      ['sharp', 'settings.aura.preset.sharp'],
+    ]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hakiaura-aura-tuner-seg-btn';
+      btn.textContent = t(labelKey);
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        auraApi.setPreset(id);
+      });
+      presetSeg.appendChild(btn);
+      presetBtns.set(id, btn);
+    }
+    presetSec.append(presetLbl, presetSeg);
+    scroll.appendChild(presetSec);
+
+    // Palette (Follow Theme / Vivid / Aurora)
+    const palSec = document.createElement('div');
+    palSec.className = 'hakiaura-aura-tuner-sec';
+    const palLbl = document.createElement('div');
+    palLbl.className = 'hakiaura-aura-tuner-sec-title';
+    palLbl.textContent = t('settings.aura.palette.title');
+    const palSeg = document.createElement('div');
+    palSeg.className = 'hakiaura-aura-tuner-seg';
+    for (const [id, labelKey] of [
+      ['theme', 'settings.aura.palette.theme'],
+      ['vivid', 'settings.aura.palette.vivid'],
+      ['omp', 'settings.aura.palette.omp'],
+    ]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hakiaura-aura-tuner-seg-btn';
+      btn.textContent = t(labelKey);
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        auraApi.setParam('palette', id);
+      });
+      palSeg.appendChild(btn);
+      paletteBtns.set(id, btn);
+    }
+    palSec.append(palLbl, palSeg);
+    scroll.appendChild(palSec);
+
+    // Parameter Slider Groups
+    for (const group of TUNER_SLIDER_GROUPS) {
+      const sec = document.createElement('div');
+      sec.className = 'hakiaura-aura-tuner-sec';
+      const st = document.createElement('div');
+      st.className = 'hakiaura-aura-tuner-sec-title';
+      st.textContent = t(group.titleKey);
+      sec.appendChild(st);
+
+      for (const spec of group.items) {
+        const row = document.createElement('div');
+        row.className = 'hakiaura-aura-tuner-slider';
+        const meta = document.createElement('div');
+        meta.className = 'hakiaura-aura-tuner-slider-meta';
+        const lbl = document.createElement('span');
+        lbl.textContent = t(spec.labelKey);
+        const valEl = document.createElement('code');
+        meta.append(lbl, valEl);
+
+        const inp = document.createElement('input');
+        inp.type = 'range';
+        inp.className = 'hakiaura-aura-tuner-range';
+        inp.min = String(spec.min);
+        inp.max = String(spec.max);
+        inp.step = String(spec.step);
+        inp.setAttribute('aria-label', t(spec.labelKey));
+        inp.addEventListener('input', () => {
+          const v = parseFloat(inp.value);
+          auraApi.setParam(spec.key, v);
+          valEl.textContent = formatTunerVal(v, spec.step, spec.unit);
+        });
+
+        row.append(meta, inp);
+        sec.appendChild(row);
+        sliders.set(spec.key, { input: inp, valEl, step: spec.step, unit: spec.unit || '' });
+      }
+      scroll.appendChild(sec);
+    }
+
+    // Layer Switches
+    const layerSec = document.createElement('div');
+    layerSec.className = 'hakiaura-aura-tuner-sec';
+    const layerTitle = document.createElement('div');
+    layerTitle.className = 'hakiaura-aura-tuner-sec-title';
+    layerTitle.textContent = t('settings.aura.group.layers');
+    layerSec.appendChild(layerTitle);
+
+    for (const spec of TUNER_LAYERS) {
+      const row = document.createElement('div');
+      row.className = 'hakiaura-aura-tuner-switch-row';
+      const lbl = document.createElement('span');
+      lbl.textContent = t(spec.labelKey);
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'hakiaura-aura-tuner-switch';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', 'false');
+      sw.setAttribute('aria-label', t(spec.labelKey));
+      const thumb = document.createElement('span');
+      thumb.className = 'hakiaura-aura-tuner-switch-thumb';
+      sw.appendChild(thumb);
+      sw.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const cur = Boolean(auraApi.getResolved()[spec.key]);
+        auraApi.setParam(spec.key, !cur);
+      });
+      row.append(lbl, sw);
+      layerSec.appendChild(row);
+      switches.set(spec.key, sw);
+    }
+    scroll.appendChild(layerSec);
+
+    panel.append(head, scroll);
+    homeRootEl.appendChild(panel);
+    tunerEl = panel;
+    tunerRefs = { customBadge, resetBtn, presetBtns, paletteBtns, sliders, switches };
+    syncTunerUi();
+    return panel;
+  };
+
+  const openTuner = () => {
+    if (Hakiaura.destroyed) return false;
+    if (!enabled) {
+      Hakiaura.setPref(PREF_KEY, true);
+      enabled = true;
+    }
+    if (!isOpen) {
+      openCard();
+      if (!isOpen) return false;
+    }
+    if (!tunerEl || !tunerEl.isConnected) {
+      buildTunerDom();
+    }
+    if (!tunerEl) return false;
+    tunerOpen = true;
+    tunerEl.setAttribute('data-open', '1');
+    syncTunerTriggerState();
+    syncTunerUi();
+    return true;
+  };
+
+  const closeTuner = () => {
+    if (!tunerOpen && !tunerEl) return;
+    tunerOpen = false;
+    syncTunerTriggerState();
+    destroyTunerDom();
+  };
+
+  const toggleTuner = () => {
+    if (tunerOpen) closeTuner();
+    else openTuner();
+  };
+
   const unmountCard = () => {
     stopAnimLoop();
+    closeTuner();
     Hakiaura.homeStageBridge?.setStatsStage?.(false, null);
     activeDustCards.length = 0;
     if (heroEl) {
@@ -1291,6 +1700,7 @@
     stageEl = null;
     satLayerEl = null;
     orbitRingEl = null;
+    tunerBtnEl = null;
     heroEl = null;
     homeRootEl = null;
     hoverReadoutEl = null;
@@ -1359,6 +1769,7 @@
 
   const closeCard = () => {
     if (!isOpen) return;
+    closeTuner();
     isOpen = false;
     stopAnimLoop();
     stageEl?.setAttribute('data-open', '0');
@@ -1378,7 +1789,11 @@
     if (!isOpen) return;
     if (ev.key === 'Escape') {
       ev.stopPropagation();
-      closeCard();
+      if (tunerOpen) {
+        closeTuner();
+      } else {
+        closeCard();
+      }
     }
   };
 
@@ -1425,9 +1840,29 @@
     if (isOpen && stageEl) renderCard();
   });
 
+  const unsubHomeAura = Hakiaura.homeAura?.onChange?.((resolved, _state, changedKey) => {
+    if (orbitRingEl) orbitRingEl.setAttribute('data-hidden', resolved.showOrbitRing ? '0' : '1');
+    if (tunerOpen) syncTunerUi();
+    if (!isOpen || !stageEl) return;
+    if (!changedKey || changedKey === 'preset' || changedKey === 'palette' || changedKey === 'resetPreset' || changedKey === 'resetAll' || changedKey === 'cardFlareBoost') {
+      renderCard();
+      return;
+    }
+    if (isMotionReduced) {
+      const isLight = document.documentElement.getAttribute('data-hakiaura-scheme') === 'light';
+      for (let i = 0; i < activeDustCards.length; i += 1) {
+        drawCardDust(activeDustCards[i], animTime, isLight, resolved);
+      }
+    }
+  }) || null;
+
   const unsubLocale = I18n?.onLocaleChange?.(() => {
     if (stageEl) stageEl.setAttribute('aria-label', t('stats.card.aria'));
     if (isOpen && stageEl) renderCard();
+    if (tunerOpen) {
+      buildTunerDom();
+      tunerEl?.setAttribute('data-open', '1');
+    }
   }) || null;
 
   const unsubSleep = Hakiaura.onSleepChange?.(onSleepOrVis) || null;
@@ -1442,6 +1877,9 @@
     toggle: toggleCard,
     isOpen: () => isOpen,
     refresh: () => requestData(true),
+    openTuner,
+    closeTuner,
+    isTunerOpen: () => tunerOpen,
   };
 
   Hakiaura.subscribeSync(syncHomeStats);
@@ -1453,6 +1891,7 @@
     unsubQuotaSummary();
     unsubPref();
     unsubTheme();
+    unsubHomeAura?.();
     unsubLocale?.();
     unsubSleep?.();
     document.removeEventListener('keydown', onKeyDown, true);

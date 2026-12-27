@@ -28,7 +28,7 @@
   const STAR_HOVER_ATTR = 'data-hakiaura-star-hover';
   const HERO_ATTR = 'data-hakiaura-hakimi-hero';
 
-  // Approved visual parameters (locked from home-redesign-lab preset)
+  // Approved visual parameters
   const CELL_SIZE = 2.0;
   const HOLLOW = 1.0;
   const CONCAVITY = 0.36;
@@ -37,11 +37,207 @@
   const SPRAY_CHAOS = 1.35;
   const SPRAY_CRISP = 1.0;
   const SPRAY_SPREAD = 2.0;
-  const PLUME_STRENGTH = 0.4;
   const MAX_PIXELS = 2_200_000;
   const SDF_TEX_SIZE = 256;
   const SDF_DOMAIN = 1.04;
   const BASE_SEED = 20261223;
+
+  // ============================================================
+  // Home Stage Dispersal Aura Presets & Unified Config Store
+  // Presets: soft (default, feathery dispersal) / restrained (compact) / sharp (crisp high-contrast)
+  // ============================================================
+  const AURA_PREF_KEY = 'homeAuraConfig';
+  const AURA_PRESET_ORDER = ['soft', 'restrained', 'sharp'];
+  const AURA_PALETTES = ['theme', 'vivid', 'omp'];
+
+  const AURA_PRESETS = {
+    soft: {
+      palette: 'theme',
+      dispersalRadius: 4.2,
+      irregularity: 0.72,
+      armSharpness: 4.2,
+      falloffCurve: 2.15,
+      edgeNoise: 0.78,
+      spiralTwist: 0.55,
+      deepBg: 0.0,
+      plumeStrength: 0.92,
+      dustStrength: 0.88,
+      dustPx: 1.5,
+      coreGlow: 0.16,
+      swirlSpeed: 0.10,
+      radialDrift: 7.5,
+      hoverGlow: 0.22,
+      cardDustPx: 2,
+      cardDustOpacity: 0.56,
+      cardFloorNear: 0.42,
+      cardFlareBoost: 0.40,
+      showOrbitRing: false,
+      showSats: true,
+      starParticles: true,
+    },
+    restrained: {
+      palette: 'theme',
+      dispersalRadius: 3.35,
+      irregularity: 0.64,
+      armSharpness: 4.8,
+      falloffCurve: 2.45,
+      edgeNoise: 0.68,
+      spiralTwist: 0.40,
+      deepBg: 0.0,
+      plumeStrength: 0.86,
+      dustStrength: 0.80,
+      dustPx: 1.25,
+      coreGlow: 0.14,
+      swirlSpeed: 0.08,
+      radialDrift: 6.0,
+      hoverGlow: 0.20,
+      cardDustPx: 2,
+      cardDustOpacity: 0.50,
+      cardFloorNear: 0.44,
+      cardFlareBoost: 0.36,
+      showOrbitRing: false,
+      showSats: true,
+      starParticles: true,
+    },
+    sharp: {
+      palette: 'omp',
+      dispersalRadius: 4.5,
+      irregularity: 0.78,
+      armSharpness: 4.4,
+      falloffCurve: 2.05,
+      edgeNoise: 0.85,
+      spiralTwist: 0.65,
+      deepBg: 0.52,
+      plumeStrength: 1.0,
+      dustStrength: 1.05,
+      dustPx: 1.25,
+      coreGlow: 0.20,
+      swirlSpeed: 0.12,
+      radialDrift: 8.5,
+      hoverGlow: 0.22,
+      cardDustPx: 2,
+      cardDustOpacity: 0.62,
+      cardFloorNear: 0.46,
+      cardFlareBoost: 0.46,
+      showOrbitRing: false,
+      showSats: true,
+      starParticles: true,
+    },
+  };
+
+  const AURA_PARAM_RANGES = {
+    dispersalRadius: [2.0, 6.5],
+    irregularity: [0.0, 1.0],
+    armSharpness: [1.5, 8.0],
+    falloffCurve: [1.1, 3.4],
+    edgeNoise: [0.0, 1.2],
+    spiralTwist: [0.0, 1.8],
+    deepBg: [0.0, 0.85],
+    plumeStrength: [0.2, 1.4],
+    dustStrength: [0.2, 1.4],
+    dustPx: [1.0, 2.5],
+    coreGlow: [0.0, 0.45],
+    swirlSpeed: [0.0, 0.40],
+    radialDrift: [0.0, 20.0],
+    hoverGlow: [0.0, 0.60],
+    cardDustPx: [2, 5],
+    cardDustOpacity: [0.15, 1.0],
+    cardFloorNear: [0.0, 0.75],
+    cardFlareBoost: [0.0, 1.0],
+  };
+
+  const AURA_BOOL_KEYS = new Set(['showOrbitRing', 'showSats', 'starParticles']);
+
+  const sanitizeAuraParam = (key, rawVal, fallback) => {
+    if (key === 'palette') return AURA_PALETTES.includes(rawVal) ? rawVal : fallback;
+    if (AURA_BOOL_KEYS.has(key)) return typeof rawVal === 'boolean' ? rawVal : fallback;
+    const range = AURA_PARAM_RANGES[key];
+    if (range) {
+      const n = Number(rawVal);
+      if (!Number.isFinite(n)) return fallback;
+      const clamped = Math.max(range[0], Math.min(range[1], n));
+      return key === 'cardDustPx' ? Math.round(clamped) : Math.round(clamped * 1000) / 1000;
+    }
+    return fallback;
+  };
+
+  const loadAuraState = () => {
+    const raw = Hakiaura.getPref(AURA_PREF_KEY, '');
+    let preset = 'soft';
+    const overrides = {};
+    if (raw && typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.preset === 'string' && Object.prototype.hasOwnProperty.call(AURA_PRESETS, parsed.preset)) {
+            preset = parsed.preset;
+          }
+          const base = AURA_PRESETS[preset];
+          const src = parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {};
+          for (const key of Object.keys(base)) {
+            if (Object.prototype.hasOwnProperty.call(src, key)) {
+              const clean = sanitizeAuraParam(key, src[key], base[key]);
+              if (clean !== base[key]) overrides[key] = clean;
+            }
+          }
+        }
+      } catch {}
+    }
+    return { preset, overrides };
+  };
+
+  let auraState = loadAuraState();
+  const auraListeners = new Set();
+
+  const resolveAuraConfig = (state = auraState) => ({
+    preset: state.preset,
+    ...AURA_PRESETS[state.preset],
+    ...state.overrides,
+  });
+
+  const hasAuraOverrides = (state = auraState) => Object.keys(state.overrides).length > 0;
+
+  const commitAuraState = (nextState, changedKey = '') => {
+    auraState = nextState;
+    try {
+      Hakiaura.setPref(AURA_PREF_KEY, JSON.stringify(auraState));
+    } catch {}
+    const resolved = resolveAuraConfig(auraState);
+    for (const cb of Array.from(auraListeners)) {
+      try { cb(resolved, auraState, changedKey); } catch (err) { console.warn('[hakiaura] homeAura listener error:', err); }
+    }
+    return resolved;
+  };
+
+  const homeAuraApi = {
+    PRESETS: AURA_PRESETS,
+    PRESET_ORDER: AURA_PRESET_ORDER,
+    PALETTES: AURA_PALETTES,
+    getState: () => ({ preset: auraState.preset, overrides: { ...auraState.overrides } }),
+    getResolved: () => resolveAuraConfig(auraState),
+    isCustomized: () => hasAuraOverrides(auraState),
+    setPreset: (presetId) => {
+      const nextPreset = Object.prototype.hasOwnProperty.call(AURA_PRESETS, presetId) ? presetId : 'soft';
+      return commitAuraState({ preset: nextPreset, overrides: {} }, 'preset');
+    },
+    setParam: (key, value) => {
+      const base = AURA_PRESETS[auraState.preset];
+      if (!Object.prototype.hasOwnProperty.call(base, key)) return resolveAuraConfig(auraState);
+      const clean = sanitizeAuraParam(key, value, base[key]);
+      const nextOverrides = { ...auraState.overrides };
+      if (clean === base[key]) delete nextOverrides[key];
+      else nextOverrides[key] = clean;
+      return commitAuraState({ preset: auraState.preset, overrides: nextOverrides }, key);
+    },
+    resetPreset: () => commitAuraState({ preset: auraState.preset, overrides: {} }, 'resetPreset'),
+    resetAll: () => commitAuraState({ preset: 'soft', overrides: {} }, 'resetAll'),
+    onChange: (cb) => {
+      if (typeof cb !== 'function') return () => {};
+      auraListeners.add(cb);
+      return () => auraListeners.delete(cb);
+    },
+  };
+  Hakiaura.homeAura = homeAuraApi;
 
   const FALLBACK_STAR_Y = 0.28;
   const FALLBACK_RADIUS_SCALE = 0.145;
@@ -366,11 +562,23 @@
   uniform sampler2D uSdfTex;
   uniform vec2 uCurve[${CURVE_SEGMENTS + 1}];
 
-  // Dynamic 4-plume aim_spectrum corona (active when Orbital Stats stage is open)
+  // Dynamic 4-plume mid-field irregular dispersal corona (active when Orbital Stats stage is open)
   uniform float uPlumeAmt;
-  uniform vec4 uPlumeAngles;
   uniform vec4 uPlumeBoosts;
   uniform vec3 uPlumeCols[4];
+  uniform float uDispersalRadius;
+  uniform float uIrregularity;
+  uniform float uArmSharpness;
+  uniform float uFalloffCurve;
+  uniform float uEdgeNoise;
+  uniform float uSpiralTwist;
+  uniform float uDustPx;
+  uniform float uDustStrength;
+  uniform float uCoreGlow;
+  uniform float uSwirlSpeed;
+  uniform float uRadialDrift;
+  uniform float uHoverGlow;
+  uniform float uDeepBg;
 
   out vec4 outColor;
 
@@ -389,6 +597,30 @@
 
   float hash2D(uvec2 p, uint salt) {
     return hashF((p.x * 374761393u) ^ (p.y * 668265263u) ^ salt);
+  }
+
+  float hash21(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+      mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
+  float fbm2(vec2 p) {
+    float v = 0.62 * vnoise(p);
+    mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+    v += 0.38 * vnoise(rot * p * 2.05 + vec2(5.7, -3.4));
+    return v;
   }
 
   float starSDFPolyline(vec2 p) {
@@ -438,8 +670,18 @@
     float auraNorm = clamp(1.0 - rDist / max(120.0, uStarRadius * 3.0), 0.0, 1.0);
     float aura = auraNorm * auraNorm * auraNorm;
 
-    vec3 bg = mix(uBgBase, uBgEdge, vigAmt * 0.85);
-    float auraBoost = (1.0 + uStarHover * 0.28 + uPulseAmp * exp(-uPulseAge * 3.0) * 0.45) * (1.0 - uPortraitDim);
+    float statsFade = smoothstep(0.0, 0.55, uPlumeAmt) * (1.0 - uPortraitDim);
+    vec3 bgBaseCol = uBgBase;
+    vec3 bgEdgeCol = uBgEdge;
+    if (uIsLight < 0.5 && uDeepBg > 0.001 && statsFade > 0.001) {
+      float dm = uDeepBg * statsFade;
+      bgBaseCol = mix(bgBaseCol, vec3(0.032, 0.042, 0.036), dm * 0.78);
+      bgEdgeCol = mix(bgEdgeCol, vec3(0.015, 0.020, 0.017), dm * 0.90);
+    }
+
+    vec3 bg = mix(bgBaseCol, bgEdgeCol, vigAmt * 0.85);
+    float auraBoost = (1.0 + uStarHover * 0.28 + uPulseAmp * exp(-uPulseAge * 3.0) * 0.45)
+      * mix(1.0, 0.62, statsFade) * (1.0 - uPortraitDim);
     if (uIsLight > 0.5) {
       bg = mix(bg, uBgAura, clamp(aura * 0.32 * auraBoost, 0.0, 0.48));
     } else {
@@ -505,50 +747,99 @@
     vec2 cell = floor(frag / uCellSize);
     vec2 cellCenter = (cell + 0.5) * uCellSize;
 
-    // Dynamic 4-Plume Aimed Dithered Spectrum Corona (when Orbital Stats is open)
-    if (uPlumeAmt > 0.008 && uPortraitDim < 0.9) {
-      vec2 dc = cellCenter - center;
-      float distPx = length(dc);
-      float outerR = uStarRadius * 0.72;
-      float dOut = max(0.0, distPx - outerR);
-      if (distPx < uStarRadius * 4.4) {
-        float ang = atan(dc.y, dc.x);
-        float innerRim = exp(-dOut / max(10.0, uStarRadius * 0.18)) * (0.86 + 0.14 * sin(ang * 5.0 - uTime * 2.1));
-        float midBand = exp(-dOut / max(48.0, uStarRadius * 1.05)) * min(1.0, dOut / 12.0) * 0.82;
-        float outerHalo = exp(-dOut / max(150.0, uStarRadius * 2.75)) * min(1.0, dOut / 28.0) * 0.52;
+    // Mid-field Irregular Dispersal Particle Corona (when Orbital Stats is open)
+    // - Bounded naturally in starRadius space (outer window stays clean)
+    // - 4 evenly-spaced 90-deg plumes rotating smoothly together (zero +/-PI angle snap or flashing)
+    // - Outer fringe dissolves organically into sparser crisp particles
+    if (uPlumeAmt > 0.006 && uPortraitDim < 0.9) {
+      float rStar = rDist / max(1.0, uStarRadius);
+      float maxGuard = uDispersalRadius * (1.35 + uIrregularity * 0.75) + 1.4;
+      if (rStar < maxGuard) {
+        float visAmt = uPlumeAmt * (1.0 - uPortraitDim);
+        float baseAng = atan(dCenter.y, dCenter.x);
+        float rotAng = uTime * uSwirlSpeed;
+        float angEff = baseAng - log(1.0 + max(0.0, rStar - 0.55) * 0.85) * uSpiralTwist;
+
+        float cs = cos(-rotAng);
+        float sn = sin(-rotAng);
+        vec2 localUv = mat2(cs, -sn, sn, cs) * (dCenter / max(1.0, uStarRadius * 1.55));
+        float nWisp = fbm2(localUv * 1.35 + vec2(uTime * 0.04, -uTime * 0.03));
+        float nBreak = fbm2(localUv * 2.85 + vec2(-uTime * 0.05, uTime * 0.04) + nWisp * 0.9);
+        float angWarped = angEff + (nWisp - 0.5) * (0.32 + 0.45 * uEdgeNoise);
+
+        float quadBase[4] = float[4](2.3561945, 0.7853982, -0.7853982, -2.3561945);
+        float hoverBoosts[4] = float[4](uPlumeBoosts.x, uPlumeBoosts.y, uPlumeBoosts.z, uPlumeBoosts.w);
 
         vec3 plumeCol = vec3(0.0);
         float totalW = 0.0;
-        float maxDir = 0.0;
-        float angles[4] = float[4](uPlumeAngles.x, uPlumeAngles.y, uPlumeAngles.z, uPlumeAngles.w);
-        float boosts[4] = float[4](uPlumeBoosts.x, uPlumeBoosts.y, uPlumeBoosts.z, uPlumeBoosts.w);
+        float l2Sum = 0.0;
         for (int i = 0; i < 4; i++) {
-          float ca = 0.5 + 0.5 * cos(ang - angles[i]);
-          float w = pow(ca, 3.2) * (0.68 + 0.55 * boosts[i]);
+          float armA = quadBase[i] + rotAng;
+          float ca = 0.5 + 0.5 * cos(angWarped - armA);
+          float w = pow(ca, uArmSharpness) * (1.0 + hoverBoosts[i] * uHoverGlow);
           plumeCol += uPlumeCols[i] * w;
           totalW += w;
-          maxDir = max(maxDir, w);
+          l2Sum += w * w;
         }
-        plumeCol = totalW > 0.001 ? (plumeCol / totalW) : uColAccent;
+        plumeCol = totalW > 0.0001 ? (plumeCol / totalW) : uColAccent;
+        float lobeEnv = sqrt(l2Sum);
 
-        vec2 radialDir = distPx > 1.0 ? (dc / distPx) : vec2(1.0, 0.0);
-        vec2 driftCell = floor((cellCenter - radialDir * (uTime * 11.0)) / uCellSize);
-        uvec2 dcId = uvec2(ivec2(driftCell) + 4096);
-        uvec2 sId = uvec2(cell);
-        float hStatic = hash2D(sId, uSeed ^ 0x5bd1e995u);
-        float hDrift = hash2D(dcId, uSeed ^ 0x27d4eb2du);
-        float twinkle = 0.5 + 0.5 * sin(uTime * (2.2 + hStatic * 4.5) + hStatic * 31.415);
+        float dirReach = mix(1.0, 0.42 + 0.96 * clamp(lobeEnv, 0.0, 1.25), uIrregularity);
+        float noiseReach = 1.0 + (nWisp - 0.48) * 0.68 * uEdgeNoise + (nBreak - 0.5) * 0.34 * uEdgeNoise;
+        float effReach = max(0.85, uDispersalRadius * dirReach * noiseReach);
 
-        float prob = (innerRim * 0.85 + midBand * (0.45 + 0.55 * maxDir) + outerHalo * maxDir) * uPlumeAmt * (1.0 - uPortraitDim);
-        float thresh = mix(hStatic, hDrift, smoothstep(0.0, uStarRadius * 1.4, dOut));
-        float hit = smoothstep(thresh - 0.08, thresh + 0.05, prob * (0.76 + 0.36 * twinkle));
+        vec2 relFrag = abs(dCenter) / max(1.0, uStarRadius);
+        vec2 crFrag = min(relFrag, vec2(1.02));
+        float sdStar = sampleStarSdf(crFrag) + length(max(relFrag - vec2(1.02), vec2(0.0)));
+        float dOutStar = max(0.0, sdStar);
+        float u = dOutStar / effReach;
 
-        float ambient = (innerRim * 0.22 + midBand * 0.14 * maxDir) * uPlumeAmt * (1.0 - uPortraitDim);
-        float pixelStr = hit * (0.34 + 0.66 * clamp(prob, 0.0, 1.0)) * (0.72 + 0.28 * twinkle);
+        float rimTight = exp(-dOutStar / 0.16) * smoothstep(-0.03, 0.02, sdStar);
+        float plumeBody = exp(-pow(u * 1.48, uFalloffCurve)) * smoothstep(-0.02, 0.06, sdStar);
+        float frayMod = mix(1.0, smoothstep(0.18, 0.88, nBreak * 0.72 + nWisp * 0.42), smoothstep(0.18, 0.85, u) * uEdgeNoise);
+        float zeroEnvelope = 1.0 - smoothstep(0.92, 1.48, u);
+        float bodyDensity = plumeBody * (0.22 + 0.78 * clamp(lobeEnv, 0.0, 1.2)) * frayMod * zeroEnvelope;
+
+        float coreAmbient = (rimTight * 0.72 + exp(-dOutStar / 0.58) * (0.28 + 0.72 * lobeEnv) * 0.32)
+          * uCoreGlow * visAmt * smoothstep(-0.04, 0.02, sdStar);
+
+        float dustStep = max(1.0, uDustPx);
+        float dcs = cos(-rotAng * 0.65);
+        float dsn = sin(-rotAng * 0.65);
+        vec2 rotCenter = mat2(dcs, -dsn, dsn, dcs) * dCenter;
+        vec2 rDir = rDist > 1.0 ? (rotCenter / rDist) : vec2(1.0, 0.0);
+        vec2 driftPos = rotCenter - rDir * (uTime * uRadialDrift);
+        uvec2 dId = uvec2(ivec2(floor(driftPos / dustStep)) + 16384);
+        uvec2 sId = uvec2(ivec2(floor(rotCenter / dustStep)) + 16384);
+
+        float hStat = hash2D(sId, uSeed ^ 0x5bd1e995u);
+        float hDrift = hash2D(dId, uSeed ^ 0x27d4eb2du);
+        float hTw = hash2D(dId, uSeed ^ 0x9e3779b1u);
+        float hSpark = hash2D(dId, uSeed ^ 0x85ebca6bu);
+
+        float tw = 0.64 + 0.36 * pow(0.5 + 0.5 * sin(uTime * (1.5 + hTw * 3.0) + hTw * 39.0), 1.6);
+        float hMix = mix(hStat, hDrift, smoothstep(0.08, 0.65, dOutStar));
+
+        float prob = clamp((rimTight * 0.88 + bodyDensity * 0.92) * uDustStrength * visAmt, 0.0, 0.96);
+        float hit = smoothstep(hMix - 0.025, hMix + 0.025, prob * (0.78 + 0.32 * tw));
+
+        float strayZone = exp(-pow(u * 1.05, 1.65)) * frayMod * zeroEnvelope * (0.25 + 0.75 * lobeEnv);
+        float strayHit = smoothstep(hSpark - 0.015, hSpark + 0.015, strayZone * 0.075 * uDustStrength * visAmt * tw);
+
+        float anyHit = max(hit, strayHit);
+        float sparkHot = smoothstep(0.70, 0.99, hTw);
+        vec3 ptCol = uIsLight > 0.5
+          ? mix(plumeCol, plumeCol * 0.62, sparkHot * 0.40)
+          : mix(plumeCol, vec3(0.98, 0.99, 1.0), rimTight * 0.36 + sparkHot * 0.35);
+
+        float ptBright = anyHit * (0.48 + 0.52 * (0.45 + 0.55 * sparkHot)) * tw * (0.55 + 0.45 * smoothstep(1.35, 0.10, u));
+
         if (uIsLight > 0.5) {
-          bg = mix(bg, plumeCol, clamp(ambient * 0.32 + pixelStr * 0.58, 0.0, 0.72));
+          bg = mix(bg, plumeCol, clamp(coreAmbient * 0.42, 0.0, 0.38));
+          bg = mix(bg, ptCol, clamp(ptBright * 0.66, 0.0, 0.78));
         } else {
-          bg += plumeCol * (ambient * 0.42 + pixelStr * 0.86);
+          bg += plumeCol * (coreAmbient * 0.88);
+          bg += ptCol * (ptBright * 0.94);
         }
       }
     }
@@ -1457,6 +1748,7 @@
     let drawnOnce = false;
     let bufferDirty = false;
     let dotGridOn = Boolean(Hakiaura.getPref('dotGrid', true));
+    let auraCfg = resolveAuraConfig(auraState);
 
     const fx = {
       mouseX: -9999,
@@ -1592,9 +1884,21 @@
           sdfTex: glBg.getUniformLocation(bgProg, 'uSdfTex'),
           curve: glBg.getUniformLocation(bgProg, 'uCurve'),
           plumeAmt: glBg.getUniformLocation(bgProg, 'uPlumeAmt'),
-          plumeAngles: glBg.getUniformLocation(bgProg, 'uPlumeAngles'),
           plumeBoosts: glBg.getUniformLocation(bgProg, 'uPlumeBoosts'),
           plumeCols: glBg.getUniformLocation(bgProg, 'uPlumeCols'),
+          dispersalRadius: glBg.getUniformLocation(bgProg, 'uDispersalRadius'),
+          irregularity: glBg.getUniformLocation(bgProg, 'uIrregularity'),
+          armSharpness: glBg.getUniformLocation(bgProg, 'uArmSharpness'),
+          falloffCurve: glBg.getUniformLocation(bgProg, 'uFalloffCurve'),
+          edgeNoise: glBg.getUniformLocation(bgProg, 'uEdgeNoise'),
+          spiralTwist: glBg.getUniformLocation(bgProg, 'uSpiralTwist'),
+          dustPx: glBg.getUniformLocation(bgProg, 'uDustPx'),
+          dustStrength: glBg.getUniformLocation(bgProg, 'uDustStrength'),
+          coreGlow: glBg.getUniformLocation(bgProg, 'uCoreGlow'),
+          swirlSpeed: glBg.getUniformLocation(bgProg, 'uSwirlSpeed'),
+          radialDrift: glBg.getUniformLocation(bgProg, 'uRadialDrift'),
+          hoverGlow: glBg.getUniformLocation(bgProg, 'uHoverGlow'),
+          deepBg: glBg.getUniformLocation(bgProg, 'uDeepBg'),
         };
 
         ptLoc = {
@@ -1830,7 +2134,7 @@
         if (dimTarget >= 1.0 && fx.portraitDim > 0.996) fx.portraitDim = 1.0;
         if (dimTarget <= 0.0 && fx.portraitDim < 0.004) fx.portraitDim = 0.0;
 
-        const plumeTarget = (statsStageOpen && statsCoreCss) ? PLUME_STRENGTH : 0.0;
+        const plumeTarget = (statsStageOpen && statsCoreCss) ? auraCfg.plumeStrength : 0.0;
         fx.plumeAmt += (plumeTarget - fx.plumeAmt) * Math.min(1, dt * 5.2);
         if (plumeTarget <= 0.0 && fx.plumeAmt < 0.003) fx.plumeAmt = 0.0;
 
@@ -1889,9 +2193,21 @@
       glBg.uniform1ui(bgLoc.seed, BASE_SEED >>> 0);
       glBg.uniform1i(bgLoc.useSdfTex, useSdfTex);
       glBg.uniform1f(bgLoc.plumeAmt, fx.plumeAmt);
-      glBg.uniform4f(bgLoc.plumeAngles, plumeAngles[0], plumeAngles[1], plumeAngles[2], plumeAngles[3]);
       glBg.uniform4f(bgLoc.plumeBoosts, plumeBoosts[0], plumeBoosts[1], plumeBoosts[2], plumeBoosts[3]);
       glBg.uniform3fv(bgLoc.plumeCols, plumeCols);
+      glBg.uniform1f(bgLoc.dispersalRadius, auraCfg.dispersalRadius);
+      glBg.uniform1f(bgLoc.irregularity, auraCfg.irregularity);
+      glBg.uniform1f(bgLoc.armSharpness, auraCfg.armSharpness);
+      glBg.uniform1f(bgLoc.falloffCurve, auraCfg.falloffCurve);
+      glBg.uniform1f(bgLoc.edgeNoise, auraCfg.edgeNoise);
+      glBg.uniform1f(bgLoc.spiralTwist, auraCfg.spiralTwist);
+      glBg.uniform1f(bgLoc.dustPx, auraCfg.dustPx * canvasScale);
+      glBg.uniform1f(bgLoc.dustStrength, auraCfg.dustStrength);
+      glBg.uniform1f(bgLoc.coreGlow, auraCfg.coreGlow);
+      glBg.uniform1f(bgLoc.swirlSpeed, auraCfg.swirlSpeed);
+      glBg.uniform1f(bgLoc.radialDrift, auraCfg.radialDrift * canvasScale);
+      glBg.uniform1f(bgLoc.hoverGlow, auraCfg.hoverGlow);
+      glBg.uniform1f(bgLoc.deepBg, auraCfg.deepBg);
       if (useSdfTex === 1 && sdfTex) {
         glBg.activeTexture(glBg.TEXTURE0);
         glBg.bindTexture(glBg.TEXTURE_2D, sdfTex);
@@ -1901,7 +2217,7 @@
       // Pass 2 (z=2): 7,200 chaotic cosmic star-spray particles
       glPt.clearColor(0, 0, 0, 0);
       glPt.clear(glPt.COLOR_BUFFER_BIT);
-      if (fx.portraitDim < 0.995) {
+      if (auraCfg.starParticles && fx.portraitDim < 0.995) {
         glPt.enable(glPt.BLEND);
         glPt.blendFunc(glPt.ONE, glPt.ONE_MINUS_SRC_ALPHA);
         glPt.useProgram(ptProg);
@@ -2184,6 +2500,11 @@
         const next = Boolean(enabled);
         if (next === dotGridOn) return;
         dotGridOn = next;
+        bufferDirty = true;
+        if (!disposed && !webglDead && !document.hidden && bufW > 0 && bufH > 0) drawSingleFrame(0);
+      },
+      refreshAuraConfig(nextCfg) {
+        auraCfg = nextCfg || resolveAuraConfig(auraState);
         bufferDirty = true;
         if (!disposed && !webglDead && !document.hidden && bufW > 0 && bufH > 0) drawSingleFrame(0);
       },
@@ -2605,7 +2926,7 @@
   let mounted = null;
 
   const INTERACTIVE_UI_SEL =
-    'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ps-drawer, .hakiaura-ps-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-backdrop, .hakiaura-dcard, .hakiaura-stats-nav-pill, .hakiaura-stats-empty, .hakiaura-ctx-menu';
+    'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ps-drawer, .hakiaura-ps-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-backdrop, .hakiaura-dcard, .hakiaura-stats-nav-pill, .hakiaura-stats-empty, .hakiaura-aura-tuner, .hakiaura-ctx-menu';
 
   const isInteractiveTarget = (target) => {
     if (!target || typeof target.closest !== 'function') return false;
@@ -2907,6 +3228,10 @@
     if (!mounted) return;
     mounted.stage.setDotGridEnabled?.(Boolean(val));
   });
+  const unsubscribeHomeAura = homeAuraApi.onChange((resolved) => {
+    if (!mounted) return;
+    mounted.stage.refreshAuraConfig?.(resolved);
+  });
   const unsubscribeLocale = I18n?.onLocaleChange?.(() => {
     if (!mounted) return;
     mounted.hero.refreshLocale?.();
@@ -2919,11 +3244,13 @@
     try { reducedMql?.removeEventListener?.('change', onReducedMotionChange); } catch {}
     unsubscribeTheme();
     unsubscribeDotGrid();
+    unsubscribeHomeAura();
     unsubscribeLocale?.();
     unsubscribeSleep();
     document.removeEventListener('visibilitychange', onVisibilityChange);
     unmountHomeStage();
     delete Hakiaura.homeStageBridge;
+    delete Hakiaura.homeAura;
     delete globalThis.__hakiauraHomeStage;
   });
 })();

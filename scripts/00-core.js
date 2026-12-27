@@ -608,7 +608,7 @@
   };
 
   const OWN_NODE_SEL =
-    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-star-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-particles-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-composer-halftone, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-user-code-view, .hakiaura-ctx-menu, .hakiaura-outline-panel, .hakiaura-reading-pill, .hakiaura-dock-glide, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
+    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-star-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-particles-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-aura-tuner, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-composer-halftone, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-user-code-view, .hakiaura-ctx-menu, .hakiaura-outline-panel, .hakiaura-reading-pill, .hakiaura-dock-glide, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
 
   const isOwnNode = (target) => {
     if (!target) return false;
