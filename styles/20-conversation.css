@@ -723,14 +723,16 @@ html[data-hakiaura][data-hakiaura-scheme="light"] body [data-testid="user-messag
   color: color-mix(in srgb, var(--hakiaura-inline-code-color) 76%, var(--foreground)) !important;
 }
 
-/* Avoid double-boxed code when wrapped inside hyperlinks or file-mention tags */
-html[data-hakiaura] body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) :is(a, .context-scope-mention) > code {
+/* Avoid double-boxed code when wrapped inside hyperlinks or file-mention tags (including nested span > code inside IconPills) */
+html[data-hakiaura] body :is([data-testid="agent-response"], [data-testid="user-message"], [data-side-panel-body="true"] .md-divider-spacing) :is(a, .context-scope-mention) :not(pre) > code {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
   color: inherit !important;
   padding: 0 !important;
   margin: 0 !important;
+  font-weight: inherit !important;
+  text-shadow: none !important;
 }
 
 /* Unwrap outer <pre> shell when it hosts an inner .md-code-surface card (prevents double-boxed backdrop) */
