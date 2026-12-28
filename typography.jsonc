@@ -191,28 +191,28 @@
         "letterSpacing": null,
         "fontVariantNumeric": "tabular-nums"
       },
-      // 区块标题（如 Projects）
+      // 区块标题（如 Plugins / Pinned / Projects）
       "sectionHeaders": {
         "family": null,
-        "size": "16px",
-        "weight": "700",
+        "size": "12px",
+        "weight": "600",
         "lineHeight": "1.25",
-        "letterSpacing": "0.03em"
+        "letterSpacing": "0.055em"
       },
       // 左侧 Workspace / 项目分组头
       "workspaceHeaders": {
         "family": null,
-        "size": "15px",
+        "size": "14px",
         "weight": "600",
-        "lineHeight": "1.25",
+        "lineHeight": "1.28",
         "letterSpacing": null
       },
       // Workspace 下的会话标题行
       "conversationRows": {
         "family": null,
-        "size": "14px",
+        "size": "13.5px",
         "weight": null,
-        "lineHeight": "1.3",
+        "lineHeight": "1.35",
         "letterSpacing": null
       },
       // 会话行右侧快捷键/计数徽章
