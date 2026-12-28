@@ -43,7 +43,11 @@
 
   const detectZone = (target) => {
     if (!target || typeof target.closest !== 'function') return null;
-    if (target.closest('.hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ctx-menu, .hakiaura-settings-drawer, .hakiaura-ps-drawer, .hakiaura-aura-tuner')) {
+    if (
+      target.closest(
+        '.hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ctx-menu, .hakiaura-settings-drawer, .hakiaura-ps-drawer, .hakiaura-aura-tuner, .hakiaura-effort-popover, .hakiaura-prism-hud, .hakiaura-prism-popover',
+      )
+    ) {
       return null;
     }
     if (target.closest('[data-testid="conversation-list-sidebar"], [data-testid="sidebar-split"] > div:first-child')) {
@@ -54,6 +58,13 @@
     }
     if (target.closest('[data-testid="agent-input-box"] [contenteditable="true"], [data-lexical-editor="true"]')) {
       return 'composer';
+    }
+    if (
+      target.closest(
+        '.agy-composer-footer, [data-testid="input-box-bottom-toolbar"], [data-testid="agent-input-box"], .surface-composer-card',
+      )
+    ) {
+      return null; // Never show conversation menu on composer toolbar buttons or chrome
     }
     if (target.closest('[data-side-panel-body="true"], [data-testid="aux-pane-split"] > div:last-child')) {
       return 'aux';
