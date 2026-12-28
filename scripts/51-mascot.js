@@ -95,12 +95,13 @@
     ],
   };
 
+  // Grounded companion cat loaf slots lined up cleanly to the left of Hakimi on the composer rim
   const CLONE_SLOTS = [
-    { x: -64, y: -12, delay: '0s' },
-    { x: 64,  y: -16, delay: '-0.55s' },
-    { x: -52, y: -56, delay: '-1.05s' },
-    { x: 52,  y: -58, delay: '-1.55s' },
-    { x: 0,   y: -76, delay: '-0.8s' },
+    { x: -102, y: 0, delay: '0s' },
+    { x: -178, y: 0, delay: '-0.65s' },
+    { x: -254, y: 0, delay: '-1.3s' },
+    { x: -330, y: 0, delay: '-0.35s' },
+    { x: -406, y: 0, delay: '-1.0s' },
   ];
 
   const GEMINI_COLORS = ['#9ca8ff', '#f376b8', '#f4c85b', '#72d19e'];
@@ -838,7 +839,10 @@
     im.src = src;
   });
 
-  const resolveCloneSpriteSrc = (skinId, skinCfg) => {
+  const resolveCloneSpriteSrc = (skinId, skinCfg, slotIndex = 0) => {
+    if (Array.isArray(skinCfg?.clones) && skinCfg.clones.length > 0) {
+      return skinCfg.clones[slotIndex % skinCfg.clones.length] || '';
+    }
     if (cloneSpriteCache.has(skinId)) return cloneSpriteCache.get(skinId);
     const fallback = skinCfg?.bodies?.happy || skinCfg?.bodies?.idle || '';
     if (!skinCfg?.parts || !skinCfg?.partMeta || !skinCfg?.anchors) return fallback;
@@ -927,9 +931,17 @@
     layer.replaceChildren();
     if (visibleCount <= 0) return;
 
-    const src = resolveCloneSpriteSrc(activeName, skin);
-    if (!src) return;
+    const hasCustomClones = Array.isArray(skin?.clones) && skin.clones.length > 0;
+    const scale = skin?.scale || 2;
+    const cloneW = hasCustomClones && skin?.cloneSize?.width ? Math.round(skin.cloneSize.width * scale) : 50;
+    const cloneH = hasCustomClones && skin?.cloneSize?.height ? Math.round(skin.cloneSize.height * scale) : 46;
+    layer.style.setProperty('--hakiaura-clone-w', `${cloneW}px`);
+    layer.style.setProperty('--hakiaura-clone-h', `${cloneH}px`);
+    layer.setAttribute('data-clone-mode', hasCustomClones ? 'loaf' : 'float');
+
     for (let i = 0; i < visibleCount; i += 1) {
+      const src = resolveCloneSpriteSrc(activeName, skin, i);
+      if (!src) continue;
       const slot = CLONE_SLOTS[i % CLONE_SLOTS.length];
       const wrap = document.createElement('span');
       wrap.className = 'hakiaura-mascot-clone';
@@ -944,8 +956,10 @@
       layer.appendChild(wrap);
     }
     if (extra > 0) {
+      const lastSlot = CLONE_SLOTS[(visibleCount - 1) % CLONE_SLOTS.length];
       const badge = document.createElement('span');
       badge.className = 'hakiaura-mascot-clone-extra';
+      badge.style.setProperty('--clone-extra-x', `${lastSlot.x - Math.round(cloneW * 0.52)}px`);
       badge.textContent = `+${extra}`;
       layer.appendChild(badge);
     }

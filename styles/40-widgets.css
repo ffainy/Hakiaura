@@ -1566,10 +1566,10 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 @keyframes hakiauraMascotPxJump { 0% { transform: translate(0, 2px); } 30% { transform: translate(0, -10px); } 65% { transform: translate(0, -4px); } 100% { transform: translate(0, 0); } }
 @keyframes hakiauraMascotPxDangle { 0%, 100% { transform: translate(-2px, -8px); } 50% { transform: translate(2px, -10px); } }
 
-/* Mini Hakimi Clones (Swarm / Subagent companions) */
+/* Companion Cat Clones (Swarm / Subagent companions resting beside Hakimi) */
 .hakiaura-mascot-clones {
   position: absolute;
-  inset: -44px -72px 8px -72px;
+  inset: -44px 0 0 -460px;
   pointer-events: none;
   z-index: 6;
   overflow: visible;
@@ -1577,15 +1577,16 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 
 .hakiaura-mascot-clone {
   position: absolute;
-  left: 50%;
-  bottom: 24px;
-  width: 50px;
-  height: 46px;
-  margin-left: -25px;
+  right: 72px;
+  bottom: 0;
+  width: var(--hakiaura-clone-w, 76px);
+  height: var(--hakiaura-clone-h, 50px);
+  margin-right: calc(var(--hakiaura-clone-w, 76px) * -0.5);
+  transform-origin: center bottom;
   transform: translate(var(--clone-x, 0px), var(--clone-y, 0px));
   pointer-events: none;
-  opacity: 0.94;
-  animation: hakiauraMascotCloneFloat 2.1s ease-in-out infinite;
+  opacity: 0.98;
+  animation: hakiauraMascotCloneLoaf 2.6s ease-in-out infinite;
   animation-delay: var(--clone-delay, 0s);
 }
 
@@ -1593,14 +1594,15 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  object-position: center bottom;
   display: block;
-  filter: drop-shadow(0 2px 5px rgba(var(--hakiaura-shadow-rgb), 0.34));
+  filter: drop-shadow(0 2px 4px rgba(var(--hakiaura-shadow-rgb), 0.28));
 }
 
 .hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-clone {
-  width: 50px;
-  height: 46px;
-  animation: hakiauraMascotClonePxFloat 1.5s steps(1) infinite;
+  width: var(--hakiaura-clone-w, 76px);
+  height: var(--hakiaura-clone-h, 50px);
+  animation: hakiauraMascotClonePxLoaf 1.8s steps(1) infinite;
   animation-delay: var(--clone-delay, 0s);
 }
 
@@ -1612,9 +1614,9 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 
 .hakiaura-mascot-clone-extra {
   position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translate(62px, -54px);
+  right: 72px;
+  bottom: 36px;
+  transform: translateX(var(--clone-extra-x, -140px));
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   font-size: 10px;
   font-weight: 700;
@@ -1627,14 +1629,14 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   box-shadow: var(--hakiaura-card-shadow-sm);
 }
 
-@keyframes hakiauraMascotCloneFloat {
-  0%, 100% { transform: translate(var(--clone-x, 0px), var(--clone-y, 0px)); }
-  50% { transform: translate(var(--clone-x, 0px), calc(var(--clone-y, 0px) - 5px)); }
+@keyframes hakiauraMascotCloneLoaf {
+  0%, 100% { transform: translate(var(--clone-x, 0px), var(--clone-y, 0px)) scale(1, 1); }
+  50% { transform: translate(var(--clone-x, 0px), var(--clone-y, 0px)) scale(1.028, 0.962); }
 }
 
-@keyframes hakiauraMascotClonePxFloat {
+@keyframes hakiauraMascotClonePxLoaf {
   0%, 100% { transform: translate(var(--clone-x, 0px), var(--clone-y, 0px)); }
-  50% { transform: translate(var(--clone-x, 0px), calc(var(--clone-y, 0px) - 4px)); }
+  50% { transform: translate(var(--clone-x, 0px), calc(var(--clone-y, 0px) + 1px)); }
 }
 
 html[data-hakiaura-sleeping="1"] .hakiaura-mascot-clone,

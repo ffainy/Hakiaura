@@ -45,9 +45,15 @@ function parseArgs(argv) {
 }
 
 const opts = parseArgs(process.argv.slice(2));
-const SRC_CHIBI = join(opts.src, 'chibi');
-const SRC_PIXEL = join(opts.src, 'pixel');
-const RIG_META_PATH = join(opts.src, 'rig-meta.json');
+const SRC_CHIBI = existsSync(join(opts.src, 'chibi'))
+  ? join(opts.src, 'chibi')
+  : join(opts.src, opts.id);
+const SRC_PIXEL = existsSync(join(opts.src, 'pixel'))
+  ? join(opts.src, 'pixel')
+  : join(opts.src, `${opts.id}-pixel`);
+const RIG_META_PATH = existsSync(join(opts.src, 'rig-meta.json'))
+  ? join(opts.src, 'rig-meta.json')
+  : join(opts.src, `rig-meta-${opts.id}.json`);
 
 const BASE_POSES = [
   'idle', 'listening', 'thinking', 'typing', 'working', 'happy',
@@ -111,8 +117,21 @@ const chibiBodies = {};
 const pixelBodies = {};
 const chibiParts = { earL: {}, earR: {}, tail: {} };
 const pixelParts = { earL: {}, earR: {}, tail: {} };
+const chibiClones = [];
+const pixelClones = [];
 let chibiBytes = 0;
 let pixelBytes = 0;
+
+function listCloneFiles(dirPath) {
+  if (!existsSync(dirPath)) return [];
+  return readdirSync(dirPath)
+    .filter((n) => /^clone_\d+\.png$/i.test(n))
+    .sort((a, b) => {
+      const na = Number.parseInt(a.replace(/\D+/g, ''), 10) || 0;
+      const nb = Number.parseInt(b.replace(/\D+/g, ''), 10) || 0;
+      return na - nb;
+    });
+}
 
 try {
   for (const pose of POSES) {
@@ -163,6 +182,20 @@ try {
 
     const pEnc = encodeLosslessSmallest(join(SRC_PIXEL, `${name}.png`), `p_${name}`);
     pixelParts.tail[tst] = pEnc.uri;
+    pixelBytes += pEnc.bytes;
+  }
+
+  for (const name of listCloneFiles(SRC_CHIBI)) {
+    const stem = name.replace(/\.png$/i, '');
+    const cEnc = encodeChibiWebp(join(SRC_CHIBI, name), `c_${stem}`, Math.min(92, opts.chibiQuality + 2));
+    chibiClones.push(cEnc.uri);
+    chibiBytes += cEnc.bytes;
+  }
+
+  for (const name of listCloneFiles(SRC_PIXEL)) {
+    const stem = name.replace(/\.png$/i, '');
+    const pEnc = encodeLosslessSmallest(join(SRC_PIXEL, name), `p_${stem}`);
+    pixelClones.push(pEnc.uri);
     pixelBytes += pEnc.bytes;
   }
 } finally {
@@ -322,8 +355,10 @@ const js = `/*
   const CHIBI_ANCHORS = ${JSON.stringify(rigMeta.chibiAnchors || rigMeta.anchors)};
   const PIXEL_BODIES = ${JSON.stringify(pixelBodies)};
   const PIXEL_PARTS = ${JSON.stringify(pixelParts)};
+  const PIXEL_CLONES = ${JSON.stringify(pixelClones)};
   const CHIBI_BODIES = ${JSON.stringify(chibiBodies)};
   const CHIBI_PARTS = ${JSON.stringify(chibiParts)};
+  const CHIBI_CLONES = ${JSON.stringify(chibiClones)};
   const VARIANTS = ${JSON.stringify(DEFAULT_VARIANTS)};
   const REACTIONS = ${JSON.stringify(DEFAULT_REACTIONS)};
 
@@ -342,6 +377,8 @@ const js = `/*
     openEyePoses: OPEN_EYE_POSES,
     bodies: PIXEL_BODIES,
     parts: PIXEL_PARTS,
+    clones: PIXEL_CLONES,
+    cloneSize: { width: 38, height: 25 },
     partMeta: PIXEL_PART_META,
     anchors: PIXEL_ANCHORS,
     variants: VARIANTS,
@@ -363,6 +400,8 @@ const js = `/*
     openEyePoses: OPEN_EYE_POSES,
     bodies: CHIBI_BODIES,
     parts: CHIBI_PARTS,
+    clones: CHIBI_CLONES,
+    cloneSize: { width: 38, height: 25 },
     partMeta: CHIBI_PART_META,
     anchors: CHIBI_ANCHORS,
     variants: VARIANTS,
