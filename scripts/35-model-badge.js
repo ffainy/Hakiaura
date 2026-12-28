@@ -52,18 +52,35 @@
   };
 
   const EFFORT_META = {
-    'extra high': { display: 'Extra High', tier: 'peak', lit: 4 },
-    xhigh: { display: 'XHigh', tier: 'peak', lit: 4 },
-    max: { display: 'Max', tier: 'peak', lit: 4 },
-    ultra: { display: 'Ultra', tier: 'peak', lit: 4 },
-    high: { display: 'High', tier: 'high', lit: 3 },
-    medium: { display: 'Medium', tier: 'medium', lit: 2 },
-    low: { display: 'Low', tier: 'low', lit: 1 },
-    light: { display: 'Light', tier: 'low', lit: 1 },
-    minimal: { display: 'Minimal', tier: 'low', lit: 1 },
-    none: { display: 'None', tier: 'low', lit: 1 },
-    off: { display: 'Off', tier: 'low', lit: 1 },
+    ultra: { id: 'ultra', display: 'Ultra', tier: 'peak', order: 8, rank: 5 },
+    max: { id: 'max', display: 'Max', tier: 'peak', order: 7, rank: 5 },
+    'extra high': { id: 'extraHigh', display: 'Extra High', tier: 'xhigh', order: 6, rank: 4 },
+    xhigh: { id: 'xhigh', display: 'XHigh', tier: 'xhigh', order: 6, rank: 4 },
+    extra: { id: 'extra', display: 'Extra', tier: 'xhigh', order: 6, rank: 4 },
+    high: { id: 'high', display: 'High', tier: 'high', order: 5, rank: 3 },
+    medium: { id: 'medium', display: 'Medium', tier: 'medium', order: 4, rank: 2 },
+    low: { id: 'low', display: 'Low', tier: 'low', order: 3, rank: 1 },
+    light: { id: 'light', display: 'Light', tier: 'low', order: 2, rank: 1 },
+    minimal: { id: 'minimal', display: 'Minimal', tier: 'low', order: 1, rank: 1 },
+    none: { id: 'none', display: 'None', tier: 'low', order: 0, rank: 1 },
+    off: { id: 'off', display: 'Off', tier: 'low', order: 0, rank: 1 },
   };
+
+  const EFFORT_TAIL_RE =
+    /\s*(?:\((Extra\s+High|XHigh|Extra|High|Medium|Low|Minimal|Light|Max|Ultra|None|Off)\)|\b(Extra\s+High|XHigh|Extra|High|Medium|Low|Minimal|Light|Max|Ultra|None|Off))$/i;
+
+  const ACRONYM_TOKENS = new Map([
+    ['gpt', 'GPT'],
+    ['glm', 'GLM'],
+    ['o1', 'o1'],
+    ['o3', 'o3'],
+    ['o4', 'o4'],
+    ['r1', 'R1'],
+    ['r2', 'R2'],
+    ['ai', 'AI'],
+    ['vl', 'VL'],
+    ['moe', 'MoE'],
+  ]);
 
   const classifyTone = (text) => {
     const lower = String(text || '').toLowerCase();
@@ -76,7 +93,35 @@
     if (/\bsonnet\b/.test(lower)) return 'sonnet';
     if (/\bhaiku\b/.test(lower)) return 'haiku';
     if (/\bgemini\b/.test(lower)) return 'gemini';
+    if (/(?:^|[^a-z])deepseek(?=$|[^a-z])/.test(lower)) return 'deepseek';
     return 'default';
+  };
+
+  const prettifySlugToken = (tok) => {
+    const lower = tok.toLowerCase();
+    if (ACRONYM_TOKENS.has(lower)) return ACRONYM_TOKENS.get(lower);
+    if (/^[vr]\d+(?:\.\d+)*$/i.test(tok)) return tok[0].toUpperCase() + tok.slice(1);
+    if (/^\d+(?:\.\d+)?[bm]$/i.test(tok)) return tok.slice(0, -1) + tok.slice(-1).toUpperCase();
+    if (/^[a-z]/.test(tok)) return tok[0].toUpperCase() + tok.slice(1);
+    return tok;
+  };
+
+  const stripSnapshotSuffix = (name) =>
+    String(name || '')
+      .replace(/(?:[-_\s]+(?:\d{8}|\d{4}-\d{2}-\d{2}|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|latest|preview))+$/i, '')
+      .trim();
+
+  const prettifyExternalSlug = (name, forceTitle = false) => {
+    const raw = String(name || '').trim();
+    if (!raw) return '';
+    const isLowerSlug = (forceTitle || /[-_]/.test(raw)) && !/[A-Z]/.test(raw);
+    const cleaned = stripSnapshotSuffix(raw) || raw;
+    if (!isLowerSlug) return cleaned;
+    return cleaned
+      .split(/[-_\s]+/)
+      .filter(Boolean)
+      .map(prettifySlugToken)
+      .join(' ');
   };
 
   const stripBrandPrefix = (name) => {
@@ -88,14 +133,80 @@
       return GEMINI4_ELEMENT_NAMES[gemStripped.toLowerCase()] || gemStripped;
     }
     // Strip "Claude" prefix when followed by Opus / Sonnet / Haiku
-    const claudeStripped = s.replace(/^claude\s+/i, '').trim();
+    const claudeStripped = s.replace(/^claude[-_\s]+/i, '').trim();
     if (claudeStripped && claudeStripped !== s && /\b(opus|sonnet|haiku)\b/i.test(claudeStripped)) {
-      return claudeStripped;
+      return prettifyExternalSlug(claudeStripped);
     }
-    return GEMINI4_ELEMENT_NAMES[s.toLowerCase()] || s;
+    // Strip "DeepSeek" prefix (host whale brand SVG already sits to the left) & clean slug/date noise
+    const dsStripped = s.replace(/^deepseek[-_\s]+/i, '').trim();
+    if (dsStripped && dsStripped !== s) {
+      return prettifyExternalSlug(dsStripped, true);
+    }
+    return GEMINI4_ELEMENT_NAMES[s.toLowerCase()] || prettifyExternalSlug(s);
   };
 
-  const parseModelTriggerLabel = (raw) => {
+  const isNonSelectableOption = (opt) =>
+    !opt ||
+    typeof opt !== 'object' ||
+    opt.disabled === true ||
+    opt.isUpgrade === true ||
+    opt.upgradeOnly === true ||
+    opt.isPlanLocked === true ||
+    opt.kind === 'upgrade' ||
+    opt.kind === 'upsell' ||
+    opt.kind === 'plan_locked';
+
+  const resolveFamilyEffortScale = (btn, rawBase, meta) => {
+    if (!meta) return { total: 4, lit: 0, tier: '' };
+
+    const baseKey = String(rawBase || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const fp = btn ? Hakiaura.getModelFiberProps?.(btn) : null;
+    const opts = Array.isArray(fp?.modelOptions) ? fp.modelOptions : null;
+
+    if (opts && opts.length > 0 && baseKey) {
+      const seenOrders = new Map();
+      for (let i = 0; i < opts.length; i += 1) {
+        const opt = opts[i];
+        if (isNonSelectableOption(opt)) continue;
+        const optLabel = String(opt.label || opt.modelId || '').replace(/\s+/g, ' ').trim();
+        if (!optLabel) continue;
+        const m = optLabel.match(EFFORT_TAIL_RE);
+        if (!m) continue;
+        const optBase = optLabel.slice(0, m.index).trim().toLowerCase();
+        if (optBase !== baseKey) continue;
+        const effKey = (m[1] || m[2] || '').toLowerCase().replace(/\s+/g, ' ');
+        const effMeta = EFFORT_META[effKey];
+        if (effMeta && !seenOrders.has(effMeta.order)) {
+          seenOrders.set(effMeta.order, effMeta);
+        }
+      }
+
+      if (seenOrders.size >= 5) {
+        const sorted = Array.from(seenOrders.values()).sort((a, b) => a.order - b.order);
+        const total = 5;
+        const idx = sorted.findIndex((item) => item.order === meta.order);
+        const lit = idx >= 0
+          ? Math.min(total, Math.max(1, sorted.length === total ? idx + 1 : Math.ceil(((idx + 1) / sorted.length) * total)))
+          : Math.min(total, Math.max(1, meta.rank));
+        const tier = lit >= total ? 'peak' : lit === 4 ? 'xhigh' : meta.tier;
+        return { total, lit, tier };
+      }
+    }
+
+    // Fallback when fiber options are unavailable or family has <= 4 tiers
+    if (meta.rank >= 5 || meta.id === 'extra') {
+      const total = 5;
+      const lit = Math.min(total, Math.max(1, meta.rank));
+      const tier = lit >= total ? 'peak' : 'xhigh';
+      return { total, lit, tier };
+    }
+    const total = 4;
+    const lit = Math.min(total, Math.max(1, meta.rank));
+    const tier = lit >= total ? 'peak' : meta.tier;
+    return { total, lit, tier };
+  };
+
+  const parseModelTriggerLabel = (raw, btn = null) => {
     const cleaned = String(raw || '').replace(/\s+/g, ' ').trim();
     if (!cleaned) {
       return {
@@ -105,6 +216,7 @@
         effortDisplay: '',
         effortTier: '',
         effortLit: 0,
+        effortTotal: 4,
         contextLabel: '',
         tone: 'default',
       };
@@ -132,20 +244,16 @@
     }
 
     let effortDisplay = '';
-    let effortTier = '';
-    let effortLit = 0;
-    const effortMatch = working.match(
-      /\s*(?:\((Extra\s+High|XHigh|High|Medium|Low|Minimal|Light|Max|Ultra|None|Off)\)|\b(Extra\s+High|XHigh|High|Medium|Low|Minimal|Light|Max|Ultra|None|Off))$/i,
-    );
+    let effortMeta = null;
+    const effortMatch = working.match(EFFORT_TAIL_RE);
     if (effortMatch) {
       const rawEff = (effortMatch[1] || effortMatch[2] || '').toLowerCase().replace(/\s+/g, ' ');
-      const meta = EFFORT_META[rawEff];
-      effortDisplay = meta?.display || effortMatch[1] || effortMatch[2] || '';
-      effortTier = meta?.tier || '';
-      effortLit = meta?.lit || 0;
+      effortMeta = EFFORT_META[rawEff] || null;
+      effortDisplay = effortMeta?.display || effortMatch[1] || effortMatch[2] || '';
       working = working.slice(0, effortMatch.index).trim();
     }
 
+    const scale = resolveFamilyEffortScale(btn, working, effortMeta);
     const modelName = stripBrandPrefix(working);
     const tone = classifyTone(`${working} ${cleaned}`);
 
@@ -154,8 +262,9 @@
       isOrchestrator,
       modelName,
       effortDisplay,
-      effortTier,
-      effortLit,
+      effortTier: scale.tier,
+      effortLit: scale.lit,
+      effortTotal: scale.total,
       contextLabel,
       tone,
     };
@@ -220,6 +329,7 @@
     if (parsed.modelName) {
       const nameEl = document.createElement('span');
       nameEl.className = 'hakiaura-model-name';
+      if (parsed.raw) nameEl.setAttribute('title', parsed.raw);
 
       const textEl = document.createElement('span');
       textEl.className = 'hakiaura-model-text';
@@ -240,8 +350,10 @@
       if (parsed.effortTier) {
         gems.setAttribute('data-effort-tier', parsed.effortTier);
       }
+      const pipTotal = parsed.effortTotal || 4;
+      gems.setAttribute('data-effort-total', String(pipTotal));
       gems.setAttribute('title', t('modelBadge.effortTitle', { level: localizeEffortDisplay(parsed.effortDisplay) }));
-      for (let i = 0; i < 4; i += 1) {
+      for (let i = 0; i < pipTotal; i += 1) {
         const pip = document.createElement('i');
         if (i < parsed.effortLit) pip.className = 'is-lit';
         gems.appendChild(pip);
@@ -319,9 +431,10 @@
 
     const existingDisplay = btn.querySelector(`:scope > .${DISPLAY_CLASS}`);
     const existingOrch = btn.querySelector(`:scope > .${ORCH_CLASS}`);
-    const parsed = parseModelTriggerLabel(raw);
+    const parsed = parseModelTriggerLabel(raw, btn);
+    const sig = `${raw}|${parsed.effortTotal}|${parsed.effortLit}|${parsed.effortTier}`;
 
-    if (btn.dataset.hakiauraModelSig === raw && existingDisplay && Boolean(existingOrch) === parsed.isOrchestrator) {
+    if (btn.dataset.hakiauraModelSig === sig && existingDisplay && Boolean(existingOrch) === parsed.isOrchestrator) {
       syncCardToneAttrs(btn, parsed);
       return;
     }
@@ -355,7 +468,7 @@
 
     btn.setAttribute('data-hakiaura-model-styled', '1');
     btn.setAttribute('data-hakiaura-model-tone', parsed.tone);
-    btn.setAttribute('data-hakiaura-model-sig', raw);
+    btn.setAttribute('data-hakiaura-model-sig', sig);
     if (parsed.isOrchestrator) {
       btn.setAttribute('data-hakiaura-orchestrator', '1');
     } else {
@@ -662,7 +775,7 @@
     for (let i = 0; i < triggers.length; i += 1) {
       const btn = triggers[i];
       const raw = getRawLabel(btn);
-      if (raw) syncCardToneAttrs(btn, parseModelTriggerLabel(raw), true);
+      if (raw) syncCardToneAttrs(btn, parseModelTriggerLabel(raw, btn), true);
     }
   });
 

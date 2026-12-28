@@ -165,10 +165,12 @@
   };
 
   const buildEffortBarsHtml = (idx, total) => {
-    const count = Math.min(4, Math.max(1, total <= 4 ? idx + 1 : Math.ceil(((idx + 1) / total) * 4)));
+    const maxBars = total >= 5 ? 5 : 4;
+    const count = Math.min(maxBars, Math.max(1, total <= maxBars ? idx + 1 : Math.ceil(((idx + 1) / total) * maxBars)));
+    const step = maxBars >= 5 ? 1.5 : 2;
     let out = '<span class="hakiaura-ps-effort-bars" aria-hidden="true">';
     for (let b = 0; b < count; b += 1) {
-      out += `<i style="height:${4 + b * 2}px"></i>`;
+      out += `<i style="height:${(4 + b * step).toFixed(1)}px"></i>`;
     }
     return out + '</span>';
   };

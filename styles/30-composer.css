@@ -397,7 +397,7 @@ html[data-hakiaura-scheme="light"] .hakiaura-model-orch-pill {
   flex-shrink: 0;
 }
 
-/* Starlight Micro-Gems Effort Indicator (4 rotated diamond pips) */
+/* Starlight Micro-Gems Effort Indicator (adaptive 4-5 rotated diamond pips) */
 .hakiaura-model-gems {
   display: inline-flex;
   align-items: center;
@@ -419,6 +419,11 @@ html[data-hakiaura-scheme="light"] .hakiaura-model-orch-pill {
 .hakiaura-model-gems i.is-lit {
   background: var(--hakiaura-model-dot);
   box-shadow: 0 0 6px rgba(var(--hakiaura-model-dot-rgb), 0.72);
+}
+
+.hakiaura-model-gems[data-effort-tier="xhigh"] i.is-lit {
+  background: var(--hakiaura-model-ink, var(--hakiaura-model-dot));
+  box-shadow: 0 0 7px rgba(var(--hakiaura-model-dot-rgb), 0.85);
 }
 
 .hakiaura-model-gems[data-effort-tier="peak"] i.is-lit {

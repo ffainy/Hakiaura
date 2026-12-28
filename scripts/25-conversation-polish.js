@@ -79,6 +79,7 @@
     if (/\bsonnet\b/.test(lower)) return 'sonnet';
     if (/\bhaiku\b/.test(lower)) return 'haiku';
     if (/\bgemini\b/.test(lower)) return 'gemini';
+    if (/(?:^|[^a-z])deepseek(?=$|[^a-z])/.test(lower)) return 'deepseek';
     return 'default';
   };
 

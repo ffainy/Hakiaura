@@ -62,6 +62,11 @@
       "followAccent": true,
       "dark":  { "ink": "#98dcb4", "dot": "#72d19e", "aura": "#72d19e" },
       "light": { "ink": "#2b7a57", "dot": "#3c9a70", "aura": "#47ab7e" }
+    },
+    "deepseek": {
+      "label": "DeepSeek",
+      "dark":  { "ink": "#7ec3ff", "dot": "#4ea3f5", "aura": "#3d8ee6" },
+      "light": { "ink": "#1e5f99", "dot": "#2974b8", "aura": "#3b86cc" }
     }
   }
 }

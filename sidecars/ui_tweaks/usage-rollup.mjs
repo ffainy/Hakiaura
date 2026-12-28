@@ -94,8 +94,9 @@ function classifyModel(rawModel) {
 
   // Strip effort suffixes and prettify slug
   let cleaned = raw
-    .replace(/\s*\((?:extra\s*high|xhigh|high|medium|med|low|minimal|light|max|default)\)\s*/gi, ' ')
-    .replace(/[-_](?:tiered[-_])?(?:extra[-_]?high|xhigh|high|medium|med|low|minimal|light|max|default)$/i, '')
+    .replace(/\s*\((?:extra\s*high|xhigh|extra|high|medium|med|low|minimal|light|max|ultra|default)\)\s*/gi, ' ')
+    .replace(/[-_](?:tiered[-_])?(?:extra[-_]?high|xhigh|extra|high|medium|med|low|minimal|light|max|ultra|default)$/i, '')
+    .replace(/(?:[-_\s]+(?:\d{8}|\d{4}-\d{2}-\d{2}|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|latest|preview))+$/i, '')
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -104,6 +105,7 @@ function classifyModel(rawModel) {
   if (/^[a-z0-9\s.]+$/.test(cleaned)) {
     cleaned = cleaned.replace(/\b([a-z])/g, (_, ch) => ch.toUpperCase());
   }
+  cleaned = cleaned.replace(/\bDeepseek\b/g, 'DeepSeek');
 
   const tone = /\bgemini\b/.test(lower)
     ? 'gemini'
@@ -113,7 +115,9 @@ function classifyModel(rawModel) {
         ? 'sonnet'
         : /\bhaiku\b/.test(lower)
           ? 'haiku'
-          : 'default';
+          : /(?:^|[^a-z])deepseek(?=$|[^a-z])/.test(lower)
+            ? 'deepseek'
+            : 'default';
 
   return {
     key: cleaned.toLowerCase().replace(/[^a-z0-9]+/g, '-'),

@@ -79,6 +79,7 @@ const BUILTIN_MODEL_SPEC = {
     sonnet:   { label: 'Sonnet',   dark: { ink: '#e5c592', dot: '#d9b277', aura: '#d9b277' }, light: { ink: '#945f26', dot: '#ba7e3a', aura: '#c78b46' } },
     haiku:    { label: 'Haiku',    dark: { ink: '#c7bce9', dot: '#b1a2e2', aura: '#b1a2e2' }, light: { ink: '#6d4c96', dot: '#8b66b8', aura: '#9672c2' } },
     gemini:   { label: 'Gemini',   followAccent: true, dark: { ink: '#98dcb4', dot: '#72d19e', aura: '#72d19e' }, light: { ink: '#2b7a57', dot: '#3c9a70', aura: '#47ab7e' } },
+    deepseek: { label: 'DeepSeek', dark: { ink: '#7ec3ff', dot: '#4ea3f5', aura: '#3d8ee6' }, light: { ink: '#1e5f99', dot: '#2974b8', aura: '#3b86cc' } },
   },
 };
 

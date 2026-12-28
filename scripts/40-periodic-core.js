@@ -183,6 +183,7 @@
     if (/\bsonnet\b/.test(s)) return 'sonnet';
     if (/\bhaiku\b/.test(s)) return 'haiku';
     if (/\bgemini\b/.test(s)) return 'gemini';
+    if (/(?:^|[^a-z])deepseek(?=$|[^a-z])/.test(s)) return 'deepseek';
     return 'neon';
   };
 
