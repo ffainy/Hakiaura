@@ -160,7 +160,6 @@
   "contextMenu.copyCodeBlock": "Copy entire code block",
   "contextMenu.copyLink": "Copy link address",
   "contextMenu.openLink": "Open link in new window",
-  "contextMenu.shiftHint": "Hold Shift + right-click for the native menu",
   "contextMenu.linkFileToComposer": "Link to composer",
   "contextMenu.linkDirectoryToComposer": "Link folder to composer",
   "contextMenu.linkCurrentFileToComposer": "Link current file to composer",

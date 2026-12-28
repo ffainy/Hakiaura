@@ -160,7 +160,6 @@
   "contextMenu.copyCodeBlock": "复制整个代码块",
   "contextMenu.copyLink": "复制链接地址",
   "contextMenu.openLink": "在新窗口打开链接",
-  "contextMenu.shiftHint": "按住 Shift + 右键 可呼出原生菜单",
   "contextMenu.linkFileToComposer": "链接到输入框",
   "contextMenu.linkDirectoryToComposer": "链接目录到输入框",
   "contextMenu.linkCurrentFileToComposer": "链接当前文件到输入框",

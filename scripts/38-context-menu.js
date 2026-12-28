@@ -206,35 +206,39 @@
         }),
       );
       menu.appendChild(rail);
-      menu.appendChild(makeSep());
 
+      const blocks = [];
       if (selText) {
-        menu.appendChild(makeMenuBtn(t('contextMenu.copySelection'), 'Ctrl+C', () => copyText(selText)));
-        menu.appendChild(makeMenuBtn(t('contextMenu.quoteSelection'), '', () => quoteToComposer(selText)));
-        menu.appendChild(makeMenuBtn(t('contextMenu.askBtwSelection'), '/btw', () => askBtwWithQuote(selText)));
+        blocks.push([
+          makeMenuBtn(t('contextMenu.copySelection'), 'Ctrl+C', () => copyText(selText)),
+          makeMenuBtn(t('contextMenu.quoteSelection'), '', () => quoteToComposer(selText)),
+          makeMenuBtn(t('contextMenu.askBtwSelection'), '/btw', () => askBtwWithQuote(selText)),
+        ]);
       } else if (msgText) {
-        menu.appendChild(makeMenuBtn(t('contextMenu.copyMessage'), '', () => copyText(msgText)));
-        menu.appendChild(makeMenuBtn(t('contextMenu.quoteMessage'), '', () => quoteToComposer(msgText.slice(0, 600))));
+        blocks.push([
+          makeMenuBtn(t('contextMenu.copyMessage'), '', () => copyText(msgText)),
+          makeMenuBtn(t('contextMenu.quoteMessage'), '', () => quoteToComposer(msgText.slice(0, 600))),
+        ]);
       }
 
       if (codeText) {
-        menu.appendChild(makeSep());
-        menu.appendChild(makeMenuBtn(t('contextMenu.copyCodeBlock'), '', () => copyText(codeText)));
+        blocks.push([makeMenuBtn(t('contextMenu.copyCodeBlock'), '', () => copyText(codeText))]);
       }
 
       if (linkHref) {
-        menu.appendChild(makeSep());
-        menu.appendChild(makeMenuBtn(t('contextMenu.copyLink'), '', () => copyText(linkHref)));
+        const linkBlock = [makeMenuBtn(t('contextMenu.copyLink'), '', () => copyText(linkHref))];
         if (/^https?:\/\//i.test(linkHref)) {
-          menu.appendChild(makeMenuBtn(t('contextMenu.openLink'), '', () => window.open(linkHref, '_blank', 'noopener')));
+          linkBlock.push(
+            makeMenuBtn(t('contextMenu.openLink'), '', () => window.open(linkHref, '_blank', 'noopener')),
+          );
         }
+        blocks.push(linkBlock);
       }
 
-      menu.appendChild(makeSep());
-      const hintRow = document.createElement('div');
-      hintRow.className = 'hakiaura-ctx-foot';
-      hintRow.textContent = t('contextMenu.shiftHint');
-      menu.appendChild(hintRow);
+      for (const block of blocks) {
+        menu.appendChild(makeSep());
+        for (const item of block) menu.appendChild(item);
+      }
     }
 
     document.body.appendChild(menu);
