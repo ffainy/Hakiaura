@@ -509,10 +509,28 @@
   const motionReduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const isOpenEyePose = (pose) => Array.isArray(skin.openEyePoses) && skin.openEyePoses.includes(pose);
 
-  // Lazy per-skin image preloader (only decodes the active skin to keep RAM lean)
+  // Lazy per-skin asset hydration & image preloader (only loads & decodes the active skin)
   const preloadedSkins = new Set();
+  const hydratingSkins = new Set();
+
+  const ensureSkinHydrated = (skinId) => {
+    const cfg = Skins.skins[skinId];
+    if (!cfg || cfg.hydrated || (cfg.bodies && Object.keys(cfg.bodies).length > 0)) {
+      if (cfg) cfg.hydrated = true;
+      return;
+    }
+    if (hydratingSkins.has(skinId)) return;
+    hydratingSkins.add(skinId);
+    Hakiaura.requestMascotSkin?.(skinId);
+  };
+
   const preloadActiveSkin = () => {
-    if (preloadedSkins.has(activeName) || !skin) return;
+    if (!skin) return;
+    if (!skin.hydrated && (!skin.bodies || Object.keys(skin.bodies).length === 0)) {
+      ensureSkinHydrated(activeName);
+      return;
+    }
+    if (preloadedSkins.has(activeName)) return;
     preloadedSkins.add(activeName);
     const urls = [];
     if (skin.bodies) {
@@ -2072,6 +2090,7 @@
     skin = Skins.skins[activeName];
     Skins.active = activeName;
     writeStoredSkin(activeName);
+    ensureSkinHydrated(activeName);
     preloadActiveSkin();
 
     state.wasRunning = prevRunning;
@@ -2812,6 +2831,25 @@
   };
 
   const unsubscribeSleep = Hakiaura.onSleepChange(onSleepChange);
+  const unsubscribeMascotSkin = Hakiaura.onMascotSkinUpdate
+    ? Hakiaura.onMascotSkinUpdate((payload) => {
+        if (!payload || !payload.ok || !payload.skinId) return;
+        hydratingSkins.delete(payload.skinId);
+        const target = Skins.skins[payload.skinId];
+        if (!target) return;
+        target.bodies = payload.bodies || {};
+        target.parts = payload.parts || {};
+        target.clones = Array.isArray(payload.clones) ? payload.clones : [];
+        target.hydrated = true;
+        if (payload.skinId === activeName) {
+          preloadActiveSkin();
+          refreshRigImages();
+          renderClones(state.stage.previewSubagentCount ?? state.stage.subagentCount);
+          stepMascot();
+        }
+      })
+    : () => {};
+  ensureSkinHydrated(activeName);
   const unsubscribeLsUpdate = Hakiaura.onLsUpdate ? Hakiaura.onLsUpdate(scheduleSyncMascot) : () => {};
   const unsubscribeLsEvent = Hakiaura.onLsEvent ? Hakiaura.onLsEvent(handleLsEvent) : () => {};
   const unsubscribeQuotaEvent = Hakiaura.onQuotaEvent ? Hakiaura.onQuotaEvent(handleQuotaEvent) : () => {};
@@ -2835,6 +2873,7 @@
     document.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('input', onComposerInput, true);
     unsubscribeSleep();
+    unsubscribeMascotSkin();
     unsubscribeLsUpdate();
     unsubscribeLsEvent();
     unsubscribeQuotaEvent();

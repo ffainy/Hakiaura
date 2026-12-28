@@ -1401,7 +1401,9 @@
       loadTimeoutId = null;
     }
     bridgeStale = false;
-    const sent = Hakiaura.requestUsageStats?.(force);
+    const prismInfo = Hakiaura.getSidecarRuntimeInfo?.('hakiprism/prism', false);
+    const prismBaseUrl = prismInfo?.baseUrl || '';
+    const sent = Hakiaura.requestUsageStats?.(force, prismBaseUrl);
     if (sent) {
       loading = true;
       loadTimeoutId = setTimeout(() => {

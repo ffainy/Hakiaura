@@ -1,0 +1,52 @@
+{
+  "easterEggChance": 0.06,
+  "regular": [
+    {
+      "id": "stargaze",
+      "label": "Stargaze Hakimi",
+      "width": 480,
+      "height": 320,
+      "bottomFade": true,
+      "goldenBoost": false,
+      "file": "stargaze.webp"
+    },
+    {
+      "id": "wink",
+      "label": "Wink Catpaw Hakimi",
+      "width": 480,
+      "height": 320,
+      "bottomFade": true,
+      "goldenBoost": false,
+      "file": "wink.webp"
+    },
+    {
+      "id": "think",
+      "label": "Thinking Hakimi",
+      "width": 480,
+      "height": 320,
+      "bottomFade": true,
+      "goldenBoost": false,
+      "file": "think.webp"
+    },
+    {
+      "id": "cozy",
+      "label": "Dried-Fish Hakimi",
+      "width": 480,
+      "height": 320,
+      "bottomFade": true,
+      "goldenBoost": false,
+      "file": "cozy.webp"
+    }
+  ],
+  "easterEggs": [
+    {
+      "id": "chibi_ssr",
+      "label": "SSR Chibi Starlight",
+      "width": 480,
+      "height": 320,
+      "bottomFade": false,
+      "goldenBoost": true,
+      "file": "chibi_ssr.webp"
+    }
+  ]
+}

@@ -1235,7 +1235,7 @@
   // Blank-Click GPU WebGL2 ASCII Condense Hakimi Portrait Layer
   // ============================================================
   const createHakimiAssetStore = () => {
-    const registry = globalThis.__hakiauraHomeHakimiAssets || { regular: [], easterEggs: [], easterEggChance: 0.06 };
+    const registry = globalThis.__hakiauraHomeHakimiAssets || { regular: [], easterEggs: [], easterEggChance: 0.06, hydrated: false };
     const regular = Array.isArray(registry.regular) ? registry.regular : [];
     const easterEggs = Array.isArray(registry.easterEggs) ? registry.easterEggs : [];
     const allEntries = [...regular, ...easterEggs];
@@ -1244,10 +1244,62 @@
     const inflight = new Map();
     let lastRegularId = '';
     let disposed = false;
+    let hydratePromise = null;
+    let resolveHydrate = null;
+
+    const applyHydratedBundle = (payload) => {
+      if (!payload || !payload.ok) return;
+      const incoming = new Map();
+      for (const item of [...(payload.regular || []), ...(payload.easterEggs || [])]) {
+        if (item && item.id && item.url) incoming.set(item.id, item.url);
+      }
+      for (const entry of allEntries) {
+        const u = incoming.get(entry.id);
+        if (u) entry.url = u;
+      }
+      registry.hydrated = true;
+      if (resolveHydrate) {
+        const fn = resolveHydrate;
+        resolveHydrate = null;
+        fn(true);
+      }
+    };
+
+    const unsubHomeAssets = Hakiaura.onHomeAssetsUpdate?.((payload) => {
+      applyHydratedBundle(payload);
+    }) || null;
+
+    const ensureHydrated = () => {
+      if (disposed) return Promise.resolve(false);
+      if (registry.hydrated && allEntries.every((e) => Boolean(e.url))) return Promise.resolve(true);
+      if (hydratePromise) return hydratePromise;
+      hydratePromise = new Promise((resolve) => {
+        resolveHydrate = resolve;
+        const sent = Hakiaura.requestHomeAssets?.();
+        if (!sent) {
+          resolveHydrate = null;
+          hydratePromise = null;
+          resolve(false);
+          return;
+        }
+        setTimeout(() => {
+          if (resolveHydrate) {
+            const fn = resolveHydrate;
+            resolveHydrate = null;
+            hydratePromise = null;
+            fn(false);
+          }
+        }, 4000);
+      });
+      return hydratePromise;
+    };
 
     const ensureEntry = (idOrMeta) => {
       const meta = typeof idOrMeta === 'string' ? byId.get(idOrMeta) : idOrMeta;
-      if (!meta || !meta.url || disposed) return Promise.resolve(null);
+      if (!meta || disposed) return Promise.resolve(null);
+      if (!meta.url) {
+        return ensureHydrated().then(() => (meta.url && !disposed ? ensureEntry(meta) : null));
+      }
       if (cache.has(meta.id)) return Promise.resolve(cache.get(meta.id));
       if (inflight.has(meta.id)) return inflight.get(meta.id);
 
@@ -1297,9 +1349,10 @@
       getEntrySync: (id) => cache.get(id) || null,
       ensureEntry,
       pickMeta,
-      preloadAll: () => Promise.all(allEntries.map((e) => ensureEntry(e))),
+      preloadAll: () => ensureHydrated().then(() => Promise.all(allEntries.map((e) => ensureEntry(e)))),
       dispose() {
         disposed = true;
+        try { unsubHomeAssets?.(); } catch {}
         cache.clear();
         inflight.clear();
       },

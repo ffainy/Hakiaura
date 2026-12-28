@@ -23,6 +23,8 @@
   const localConfigListeners = [];
   const systemFontsListeners = [];
   const updateCheckListeners = [];
+  const homeAssetsListeners = [];
+  const mascotSkinListeners = [];
   const prefListeners = new Map();
 
   let lsState = null;
@@ -1043,8 +1045,52 @@
     return true;
   };
 
-  const requestUsageStats = (force = false) =>
-    sendBridge({ action: 'getUsageStats', force: Boolean(force) });
+  const requestUsageStats = (force = false, prismBaseUrl = '') =>
+    sendBridge({
+      action: 'getUsageStats',
+      force: Boolean(force),
+      prismBaseUrl: typeof prismBaseUrl === 'string' ? prismBaseUrl.trim() : '',
+    });
+
+  const requestHomeAssets = () => sendBridge({ action: 'getHomeAssets' });
+
+  const onHomeAssetsUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    homeAssetsListeners.push(cb);
+    return () => {
+      const idx = homeAssetsListeners.indexOf(cb);
+      if (idx >= 0) homeAssetsListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveHomeAssets = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    for (let i = 0; i < homeAssetsListeners.length; i += 1) {
+      try { homeAssetsListeners[i](payload); } catch (err) { console.warn('[hakiaura] home assets listener error:', err); }
+    }
+  };
+
+  const requestMascotSkin = (skinId) => {
+    const id = String(skinId || '').trim();
+    if (!id) return false;
+    return sendBridge({ action: 'getMascotSkin', skinId: id });
+  };
+
+  const onMascotSkinUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    mascotSkinListeners.push(cb);
+    return () => {
+      const idx = mascotSkinListeners.indexOf(cb);
+      if (idx >= 0) mascotSkinListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveMascotSkin = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    for (let i = 0; i < mascotSkinListeners.length; i += 1) {
+      try { mascotSkinListeners[i](payload); } catch (err) { console.warn('[hakiaura] mascot skin listener error:', err); }
+    }
+  };
 
   const getUsageStats = () => usageStatsState;
 
@@ -1428,6 +1474,12 @@
     getUsageStats,
     onUsageStatsUpdate,
     receiveUsageStats,
+    requestHomeAssets,
+    onHomeAssetsUpdate,
+    receiveHomeAssets,
+    requestMascotSkin,
+    onMascotSkinUpdate,
+    receiveMascotSkin,
     requestQuotaSummary,
     getQuotaSummary,
     onQuotaSummaryUpdate,
@@ -1531,6 +1583,8 @@
     localConfigListeners.length = 0;
     systemFontsListeners.length = 0;
     updateCheckListeners.length = 0;
+    homeAssetsListeners.length = 0;
+    mascotSkinListeners.length = 0;
     lsState = null;
     usageStatsState = null;
     quotaSummaryState = null;
