@@ -19,6 +19,15 @@
   const triggerObservers = new Map();
   const resizeObservers = new Map();
   const viewStates = new WeakMap();
+  const navScrollCleanups = new Map();
+  const navClickCleanups = new Map();
+  let navRafId = null;
+  let navLockedIdx = -1;
+  let navLockUntil = 0;
+  let lastAppliedNav = null;
+  let lastAppliedNavIdx = -1;
+  let lastAppliedNavCount = -1;
+  let lastNavScroller = null;
   const QUIET_WINDOW_MS = 140;
   const MAX_DEFER_MS = 1500;
   let deferTimer = null;
@@ -348,11 +357,202 @@
     }
   };
 
+  const getDeduplicatedUserTurns = (view) => {
+    if (!view || !view.isConnected) return [];
+    const nodes = Array.from(
+      view.querySelectorAll('[data-testid="user-message"], [data-testid="user-message-bubble"]'),
+    );
+    const filtered = [];
+    for (let i = 0; i < nodes.length; i += 1) {
+      const n = nodes[i];
+      if (!n.isConnected) continue;
+      if (filtered.some((prev) => prev.contains(n) || n.contains(prev))) continue;
+      filtered.push(n);
+    }
+    return filtered;
+  };
+
+  const applyNavActiveIndex = (nav, navTurns, activeIdx) => {
+    const count = navTurns.length;
+    const density = count >= 35 ? 'dense' : (count >= 18 ? 'compact' : '');
+    if (density) {
+      if (nav.getAttribute('data-hakiaura-nav-density') !== density) {
+        nav.setAttribute('data-hakiaura-nav-density', density);
+      }
+    } else if (nav.hasAttribute('data-hakiaura-nav-density')) {
+      nav.removeAttribute('data-hakiaura-nav-density');
+    }
+
+    if (lastAppliedNav === nav && lastAppliedNavIdx === activeIdx && lastAppliedNavCount === count) {
+      return;
+    }
+    lastAppliedNav = nav;
+    lastAppliedNavIdx = activeIdx;
+    lastAppliedNavCount = count;
+
+    for (let i = 0; i < count; i += 1) {
+      const btn = navTurns[i];
+      const isActive = i === activeIdx;
+      const isNear = !isActive && activeIdx >= 0 && Math.abs(i - activeIdx) === 1;
+      if (isActive) {
+        if (btn.getAttribute('data-hakiaura-nav-active') !== '1') {
+          btn.setAttribute('data-hakiaura-nav-active', '1');
+        }
+      } else if (btn.hasAttribute('data-hakiaura-nav-active')) {
+        btn.removeAttribute('data-hakiaura-nav-active');
+      }
+      if (isNear) {
+        if (btn.getAttribute('data-hakiaura-nav-near') !== '1') {
+          btn.setAttribute('data-hakiaura-nav-near', '1');
+        }
+      } else if (btn.hasAttribute('data-hakiaura-nav-near')) {
+        btn.removeAttribute('data-hakiaura-nav-near');
+      }
+    }
+  };
+
+  const resolveActiveConversationView = (nav) => {
+    const direct = nav?.closest?.(VIEW_SEL);
+    if (direct && direct.isConnected) return direct;
+    const views = document.querySelectorAll(VIEW_SEL);
+    for (let i = 0; i < views.length; i += 1) {
+      const v = views[i];
+      if (!v.isConnected) continue;
+      if (isViewVisible(v, viewStates.get(v))) return v;
+    }
+    return views[0] || null;
+  };
+
+  const updateNavigatorActiveTurn = () => {
+    if (Hakiaura.destroyed) return;
+    const nav = document.querySelector('[data-testid="conversation-navigator"]');
+    if (!nav || !nav.isConnected) return;
+    const navTurns = nav.querySelectorAll('[data-testid="conversation-navigator-turn"]');
+    const navCount = navTurns.length;
+    if (navCount === 0) return;
+
+    if (navLockedIdx >= 0 && navLockedIdx < navCount && performance.now() < navLockUntil) {
+      applyNavActiveIndex(nav, navTurns, navLockedIdx);
+      return;
+    }
+
+    const view = resolveActiveConversationView(nav);
+    if (!view || !view.isConnected) return;
+
+    const userTurns = getDeduplicatedUserTurns(view);
+    if (userTurns.length === 0) {
+      let nativeIdx = -1;
+      for (let i = 0; i < navCount; i += 1) {
+        if (
+          navTurns[i].getAttribute('aria-current') === 'true' ||
+          navTurns[i].getAttribute('data-active') === 'true'
+        ) {
+          nativeIdx = i;
+          break;
+        }
+      }
+      applyNavActiveIndex(nav, navTurns, nativeIdx >= 0 ? nativeIdx : navCount - 1);
+      return;
+    }
+
+    const viewport = view.querySelector(VIEWPORT_SEL) || view;
+    const vpRect = viewport.getBoundingClientRect();
+    const anchorY = vpRect.height > 0 ? (vpRect.top + vpRect.height * 0.36) : (window.innerHeight * 0.36);
+
+    // Sticky-section algorithm: keep turn i active across the full height of its answer
+    // until the reading anchor line crosses turn i+1's prompt.
+    let activeTurnIdx = 0;
+    const scroller =
+      (lastNavScroller && lastNavScroller.isConnected && view.contains(lastNavScroller) && lastNavScroller.scrollHeight > lastNavScroller.clientHeight + 4)
+        ? lastNavScroller
+        : (viewport.scrollHeight > viewport.clientHeight + 4
+            ? viewport
+            : (view.querySelector('.overflow-y-auto') || viewport));
+    const nearBottom =
+      scroller.scrollHeight > scroller.clientHeight + 8 &&
+      scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 28;
+
+    if (nearBottom) {
+      activeTurnIdx = userTurns.length - 1;
+    } else {
+      for (let i = 0; i < userTurns.length; i += 1) {
+        const r = userTurns[i].getBoundingClientRect();
+        if (r.top <= anchorY) {
+          activeTurnIdx = i;
+        } else {
+          break;
+        }
+      }
+    }
+
+    // Align to the tail if older history turns above are collapsed/unloaded
+    let mappedIdx = activeTurnIdx;
+    if (navCount > userTurns.length) {
+      mappedIdx = activeTurnIdx + (navCount - userTurns.length);
+    }
+    mappedIdx = Math.max(0, Math.min(navCount - 1, mappedIdx));
+    applyNavActiveIndex(nav, navTurns, mappedIdx);
+  };
+
+  const scheduleNavigatorUpdate = () => {
+    if (Hakiaura.destroyed || navRafId !== null) return;
+    navRafId = requestAnimationFrame(() => {
+      navRafId = null;
+      updateNavigatorActiveTurn();
+    });
+  };
+
+  const bindNavigatorInteractions = (nav) => {
+    if (!nav || !nav.isConnected) return;
+    if (!navClickCleanups.has(nav)) {
+      const onNavClick = (ev) => {
+        const btn = ev.target?.closest?.('[data-testid="conversation-navigator-turn"]');
+        if (!btn || !nav.contains(btn)) return;
+        const navTurns = nav.querySelectorAll('[data-testid="conversation-navigator-turn"]');
+        const idx = Array.prototype.indexOf.call(navTurns, btn);
+        if (idx >= 0) {
+          navLockedIdx = idx;
+          navLockUntil = performance.now() + 520;
+          applyNavActiveIndex(nav, navTurns, idx);
+        }
+      };
+      nav.addEventListener('click', onNavClick, true);
+      navClickCleanups.set(nav, () => nav.removeEventListener('click', onNavClick, true));
+    }
+
+    const view = resolveActiveConversationView(nav);
+    if (view && view.isConnected && !navScrollCleanups.has(view)) {
+      const onScroll = (ev) => {
+        const tgt = ev.target;
+        if (tgt && tgt.nodeType === 1 && tgt.scrollHeight > tgt.clientHeight + 4) {
+          lastNavScroller = tgt;
+        }
+        scheduleNavigatorUpdate();
+      };
+      const onWheel = () => {
+        if (navLockUntil > 0) {
+          navLockUntil = 0;
+          navLockedIdx = -1;
+        }
+      };
+      view.addEventListener('scroll', onScroll, { passive: true, capture: true });
+      view.addEventListener('wheel', onWheel, { passive: true });
+      navScrollCleanups.set(view, () => {
+        view.removeEventListener('scroll', onScroll, { capture: true });
+        view.removeEventListener('wheel', onWheel);
+      });
+    }
+  };
+
   const syncNavigatorHostTag = () => {
     const nav = document.querySelector('[data-testid="conversation-navigator"]');
     const host = nav?.parentElement;
     if (host && host !== document.body && host.getAttribute('data-hakiaura-conv-nav-host') !== '1') {
       host.setAttribute('data-hakiaura-conv-nav-host', '1');
+    }
+    if (nav) {
+      bindNavigatorInteractions(nav);
+      scheduleNavigatorUpdate();
     }
   };
 
@@ -532,6 +732,18 @@
         resizeObservers.delete(view);
       }
     }
+    for (const [view, unsub] of navScrollCleanups.entries()) {
+      if (!view.isConnected) {
+        try { unsub(); } catch {}
+        navScrollCleanups.delete(view);
+      }
+    }
+    for (const [nav, unsub] of navClickCleanups.entries()) {
+      if (!nav.isConnected) {
+        try { unsub(); } catch {}
+        navClickCleanups.delete(nav);
+      }
+    }
 
     syncNavigatorHostTag();
     const assets = getAvatarAssets();
@@ -550,6 +762,24 @@
       clearTimeout(deferTimer);
       deferTimer = null;
     }
+    if (navRafId !== null) {
+      cancelAnimationFrame(navRafId);
+      navRafId = null;
+    }
+    for (const unsub of navScrollCleanups.values()) {
+      try { unsub(); } catch {}
+    }
+    navScrollCleanups.clear();
+    for (const unsub of navClickCleanups.values()) {
+      try { unsub(); } catch {}
+    }
+    navClickCleanups.clear();
+    lastAppliedNav = null;
+    lastAppliedNavIdx = -1;
+    lastAppliedNavCount = -1;
+    lastNavScroller = null;
+    navLockedIdx = -1;
+    navLockUntil = 0;
     for (const obs of triggerObservers.values()) {
       try { obs.disconnect(); } catch {}
     }
@@ -575,6 +805,11 @@
     document.querySelectorAll('[data-hakiaura-viewport-wrap]').forEach((el) => el.removeAttribute('data-hakiaura-viewport-wrap'));
     document.querySelectorAll('[data-hakiaura-composer-dock]').forEach((el) => el.removeAttribute('data-hakiaura-composer-dock'));
     document.querySelectorAll('[data-hakiaura-conv-nav-host]').forEach((el) => el.removeAttribute('data-hakiaura-conv-nav-host'));
+    document.querySelectorAll('[data-hakiaura-nav-density]').forEach((el) => el.removeAttribute('data-hakiaura-nav-density'));
+    document.querySelectorAll('[data-hakiaura-nav-active], [data-hakiaura-nav-near]').forEach((el) => {
+      el.removeAttribute('data-hakiaura-nav-active');
+      el.removeAttribute('data-hakiaura-nav-near');
+    });
     document.querySelectorAll(AGENT_RESP_SEL).forEach((resp) => {
       resp.removeAttribute('data-hakiaura-has-avatar');
       resp.removeAttribute('data-hakiaura-agent-thinking');

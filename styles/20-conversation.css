@@ -1,5 +1,5 @@
 /* ============================================================================
-   Conversation Navigator (right-docked rail + frosted serif hover preview card)
+   Conversation Navigator (right-docked vernier tick rail + frosted hover card)
    ============================================================================ */
 [data-hakiaura-conv-nav-host="1"] {
   left: 0 !important;
@@ -10,19 +10,127 @@
 
 [data-testid="conversation-navigator"] {
   left: -48px !important;
+  width: auto !important;
+  overflow: visible !important;
 }
 
 [data-testid="conversation-navigator"] > div {
-  transform: translateX(calc(100cqi + 48px - 100% - 16px)) !important;
+  transform: translateX(calc(100cqi + 48px - 100% - 10px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 2px !important;
+  padding: 8px 6px 8px 10px !important;
+  max-height: min(62vh, 460px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: none !important;
+}
+
+[data-testid="conversation-navigator"] > div::-webkit-scrollbar {
+  display: none !important;
+}
+
+[data-testid="conversation-navigator"][data-hakiaura-nav-density="compact"] > div {
+  gap: 1px !important;
+}
+
+[data-testid="conversation-navigator"][data-hakiaura-nav-density="dense"] > div {
+  gap: 1px !important;
 }
 
 [data-hover-card-popup]:has([data-testid="conversation-navigator-card"])[data-side="right"] {
-  translate: calc(-100% - var(--anchor-width, 28px) - 20px) 0 !important;
+  translate: calc(-100% - var(--anchor-width, 30px) - 16px) 0 !important;
 }
 
-[data-testid="conversation-navigator-turn"]:hover > span,
-[data-testid="conversation-navigator-turn"][data-popup-open] > span {
+html[data-hakiaura] body [data-testid="conversation-navigator-turn"] {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  width: 30px !important;
+  height: 14px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-navigator-turn"]:is(:focus, :focus-visible) {
+  outline: none !important;
+  outline-width: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-navigator"][data-hakiaura-nav-density="compact"] [data-testid="conversation-navigator-turn"] {
+  height: 10px !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-navigator"][data-hakiaura-nav-density="dense"] [data-testid="conversation-navigator-turn"] {
+  height: 7px !important;
+}
+
+/* Vernier tick hairline: short quiet filament at rest, glides smoothly longer when active/hovered */
+html[data-hakiaura] body [data-testid="conversation-navigator-turn"] > span {
+  display: block !important;
+  width: 10px !important;
+  height: 2px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border-radius: var(--hakiaura-radius-pill) !important;
+  background: rgba(var(--hakiaura-tint-rgb), 0.24) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transform-origin: right center !important;
+  transition:
+    width 300ms var(--hakiaura-ease-smooth),
+    height 200ms ease,
+    background-color 200ms ease,
+    box-shadow 220ms ease,
+    opacity 180ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-navigator"]:hover [data-testid="conversation-navigator-turn"] > span {
+  background: rgba(var(--hakiaura-tint-rgb), 0.36) !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-navigator-turn"][data-hakiaura-nav-near="1"] > span {
+  width: 15px !important;
+  background: rgba(var(--hakiaura-tint-rgb), 0.44) !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-navigator-turn"]:is([data-hakiaura-nav-active="1"], [aria-current="true"], [data-active="true"]) > span {
+  width: 24px !important;
+  height: 2.5px !important;
   background: var(--hakiaura-selected-accent) !important;
+  box-shadow: 0 0 8px rgba(var(--hakiaura-accent-bright-rgb), 0.42) !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-navigator-turn"]:is(:hover, [data-popup-open], :focus-visible) > span {
+  width: 28px !important;
+  height: 2.5px !important;
+  background: var(--hakiaura-accent-bright) !important;
+  box-shadow: 0 0 10px rgba(var(--hakiaura-accent-bright-rgb), 0.52) !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-navigator-turn"]:active > span {
+  width: 26px !important;
+  transition-duration: 90ms !important;
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] body [data-testid="conversation-navigator-turn"]:is([data-hakiaura-nav-active="1"], [aria-current="true"], [data-active="true"]) > span {
+  box-shadow: 0 0 6px rgba(var(--hakiaura-accent-rgb), 0.24) !important;
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] body [data-testid="conversation-navigator-turn"]:is(:hover, [data-popup-open], :focus-visible) > span {
+  background: var(--hakiaura-accent) !important;
+  box-shadow: 0 0 8px rgba(var(--hakiaura-accent-rgb), 0.32) !important;
 }
 
 html body [data-hover-card-popup]:has([data-testid="conversation-navigator-card"]) {
@@ -33,7 +141,9 @@ html body [data-hover-card-popup]:has([data-testid="conversation-navigator-card"
   backdrop-filter: var(--hakiaura-glass-float-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
   border: 1px solid var(--hakiaura-glass-float-border) !important;
-  box-shadow: var(--hakiaura-glass-float-shadow) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-glass-float-shadow) !important;
   animation: none !important;
   opacity: 1 !important;
   transform: translateX(0) scale(1) !important;
