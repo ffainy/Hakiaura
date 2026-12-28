@@ -2307,24 +2307,43 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   pointer-events: none;
 }
 
+@keyframes hakiauraOutlineIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .hakiaura-outline-panel {
   position: fixed;
   top: 56px;
   right: var(--hakiaura-space-4);
   z-index: 9992;
-  width: 320px;
-  max-height: 420px;
+  isolation: isolate;
+  width: 348px;
+  max-width: calc(100vw - 24px);
+  max-height: 440px;
   display: flex;
   flex-direction: column;
-  padding: var(--hakiaura-space-3);
-  gap: var(--hakiaura-space-2);
-  border-radius: var(--hakiaura-radius-overlay-md);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 13px;
   border: 1px solid var(--hakiaura-glass-float-border);
   background: var(--hakiaura-glass-float-surface);
   backdrop-filter: var(--hakiaura-glass-float-blur);
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
-  box-shadow: var(--hakiaura-glass-float-shadow);
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-glass-float-shadow);
   color: var(--foreground);
+  font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
+  box-sizing: border-box;
+  transform-origin: top right;
+  animation: hakiauraOutlineIn 150ms var(--hakiaura-ease-spring);
 }
 
 .hakiaura-outline-head {
@@ -2332,95 +2351,392 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   align-items: center;
   justify-content: space-between;
   gap: var(--hakiaura-space-2);
+  padding: 10px 10px 8px 12px;
+  flex-shrink: 0;
+}
+
+.hakiaura-outline-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
 }
 
 .hakiaura-outline-title {
   font-size: 12px;
+  font-weight: 620;
+  letter-spacing: 0.01em;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.hakiaura-outline-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid rgba(var(--hakiaura-accent-bright-rgb), 0.24);
+  background: rgba(var(--hakiaura-accent-rgb), 0.14);
+  color: var(--hakiaura-selected-accent);
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace));
+  font-size: 10px;
   font-weight: 600;
-  color: var(--hakiaura-section-title-color);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: none !important;
 }
 
 .hakiaura-outline-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   height: 24px;
-  padding: 0 var(--hakiaura-space-2);
-  border-radius: var(--hakiaura-radius-pill);
-  border: 1px solid var(--hakiaura-control-border);
-  background: var(--hakiaura-control-bg);
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: rgba(var(--hakiaura-tint-rgb), 0.05);
   color: var(--secondary-foreground);
+  font-family: inherit;
   font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  outline: none !important;
+  transition:
+    background-color 130ms ease,
+    border-color 130ms ease,
+    color 130ms ease,
+    transform 100ms var(--hakiaura-ease-smooth);
 }
 
-.hakiaura-outline-action:hover {
+.hakiaura-outline-action svg {
+  opacity: 0.78;
+  flex-shrink: 0;
+  transition: opacity 130ms ease;
+}
+
+.hakiaura-outline-action:hover,
+.hakiaura-outline-action:focus-visible {
   background: var(--hakiaura-control-hover-bg);
+  border-color: var(--hakiaura-control-hover-border);
   color: var(--foreground);
 }
 
-.hakiaura-outline-search {
-  width: 100%;
-  height: 32px;
-  padding: 0 var(--hakiaura-space-3);
+.hakiaura-outline-action:hover svg,
+.hakiaura-outline-action:focus-visible svg {
+  opacity: 1;
+}
+
+.hakiaura-outline-action:active {
+  transform: scale(0.96);
+}
+
+.hakiaura-outline-search-row {
+  padding: 0 10px 9px;
+  border-bottom: 1px solid var(--hakiaura-border-subtle);
+  flex-shrink: 0;
+}
+
+.hakiaura-outline-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 6px 0 9px;
   border-radius: var(--hakiaura-radius-sm);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-field-bg);
-  color: var(--foreground);
-  font-size: 12px;
-  outline: none;
+  box-shadow: var(--hakiaura-field-inset-shadow);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
 }
 
-.hakiaura-outline-search:focus {
-  border-color: color-mix(in srgb, var(--hakiaura-accent) 58%, transparent);
+.hakiaura-outline-search-wrap:hover {
+  border-color: var(--hakiaura-border-strong);
+}
+
+.hakiaura-outline-search-wrap:focus-within {
+  border-color: color-mix(in srgb, var(--hakiaura-accent) 56%, transparent);
+  box-shadow:
+    var(--hakiaura-field-inset-shadow),
+    0 0 0 2px rgba(var(--hakiaura-accent-rgb), 0.14);
+}
+
+.hakiaura-outline-search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  opacity: 0.8;
+  pointer-events: none;
+  transition: color 140ms ease, opacity 140ms ease;
+}
+
+.hakiaura-outline-search-wrap:focus-within .hakiaura-outline-search-icon {
+  color: var(--hakiaura-selected-accent);
+  opacity: 1;
+}
+
+.hakiaura-outline-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  outline-style: none !important;
+  outline-width: 0 !important;
+  outline-offset: 0 !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  color: var(--foreground) !important;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-shadow: none !important;
+}
+
+/* Beat host high-specificity :focus-visible outline rules on inputs & controls inside dialog */
+html[data-hakiaura] body .hakiaura-outline-panel .hakiaura-outline-search-wrap input.hakiaura-outline-search,
+html[data-hakiaura] body .hakiaura-outline-panel .hakiaura-outline-search-wrap input.hakiaura-outline-search:focus,
+html[data-hakiaura] body .hakiaura-outline-panel .hakiaura-outline-search-wrap input.hakiaura-outline-search:focus-visible,
+html[data-hakiaura] body .hakiaura-outline-panel button:is(.hakiaura-outline-action, .hakiaura-outline-clear, .hakiaura-outline-item):is(:focus, :focus-visible) {
+  outline: none !important;
+  outline-style: none !important;
+  outline-width: 0 !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-hakiaura] body .hakiaura-outline-panel .hakiaura-outline-search-wrap input.hakiaura-outline-search:is(:focus, :focus-visible) {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.hakiaura-outline-search::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.78;
+}
+
+.hakiaura-outline-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  outline: none !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.hakiaura-outline-clear[hidden] {
+  display: none;
+}
+
+.hakiaura-outline-clear:hover {
+  background: var(--hakiaura-item-hover-bg);
+  color: var(--foreground);
 }
 
 .hakiaura-outline-list {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  margin-top: var(--hakiaura-space-1);
+  padding: 5px;
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-1);
+  gap: 2px;
 }
 
 .hakiaura-outline-item {
+  position: relative;
   width: 100%;
+  min-height: 32px;
   display: flex;
-  align-items: baseline;
-  gap: var(--hakiaura-space-2);
-  padding: var(--hakiaura-space-2) var(--hakiaura-space-3);
-  border: 0;
-  border-radius: var(--hakiaura-radius-overlay-item);
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px 8px 6px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--hakiaura-radius-sm);
   background: transparent;
-  color: var(--foreground);
-  font-size: 12px;
+  color: var(--secondary-foreground);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition: background-color 120ms ease;
+  outline: none !important;
+  box-sizing: border-box;
+  transition:
+    background-color 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease,
+    transform 90ms var(--hakiaura-ease-smooth);
 }
 
-.hakiaura-outline-item:hover {
+.hakiaura-outline-item::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  width: 2.5px;
+  height: 14px;
+  border-radius: var(--hakiaura-radius-pill);
+  background: var(--hakiaura-selected-accent);
+  box-shadow: 0 0 8px rgba(var(--hakiaura-accent-bright-rgb), 0.45);
+  transform: translateY(-50%) scaleY(0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 160ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-outline-item.is-current {
+  background: rgba(var(--hakiaura-accent-rgb), 0.08);
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.hakiaura-outline-item.is-current::before {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
+}
+
+.hakiaura-outline-item:hover,
+.hakiaura-outline-item.is-focused {
   background: var(--hakiaura-item-hover-bg);
+  color: var(--foreground);
+}
+
+.hakiaura-outline-item.is-current:is(:hover, .is-focused) {
+  background: var(--hakiaura-item-active-bg);
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.22);
+}
+
+.hakiaura-outline-item:active {
+  transform: scale(0.99);
 }
 
 .hakiaura-outline-num {
   flex-shrink: 0;
-  font-size: 10.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  border: 1px solid rgba(var(--hakiaura-tint-rgb), 0.09);
+  background: rgba(var(--hakiaura-tint-rgb), 0.06);
+  color: var(--muted-foreground);
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace));
+  font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: none !important;
+  box-sizing: border-box;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.hakiaura-outline-item:is(:hover, .is-focused) .hakiaura-outline-num,
+.hakiaura-outline-item.is-current .hakiaura-outline-num {
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.28);
+  background: rgba(var(--hakiaura-accent-rgb), 0.16);
   color: var(--hakiaura-selected-accent);
-  min-width: 18px;
 }
 
 .hakiaura-outline-txt {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.hakiaura-outline-mark {
+  background: rgba(var(--hakiaura-accent-rgb), 0.24);
+  color: var(--foreground);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.hakiaura-outline-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--hakiaura-selected-accent);
+  opacity: 0;
+  transform: translateX(-3px);
+  pointer-events: none;
+  transition: opacity 120ms ease, transform 150ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-outline-item:is(:hover, .is-focused) .hakiaura-outline-jump {
+  opacity: 0.78;
+  transform: translateX(0);
+}
+
 .hakiaura-outline-empty {
-  padding: var(--hakiaura-space-4) var(--hakiaura-space-2);
+  padding: 22px 12px;
   text-align: center;
   font-size: 12px;
   color: var(--muted-foreground);
+}
+
+.hakiaura-outline-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 11px;
+  border-top: 1px solid var(--hakiaura-border-subtle);
+  background: rgba(var(--hakiaura-tint-rgb), 0.025);
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.hakiaura-outline-foot-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hakiaura-outline-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.hakiaura-outline-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 16px;
+  padding: 0 5px;
+  font-size: 9.5px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 
 /* One-shot Sonar Pulse on Turn Jump */

@@ -189,7 +189,8 @@ html[data-hakiaura] :is(
   .hakiaura-ps-body,
   .hakiaura-settings-body,
   .hakiaura-font-picker-menu,
-  .hakiaura-stats-body
+  .hakiaura-stats-body,
+  .hakiaura-outline-list
 )::-webkit-scrollbar {
   width: 5px !important;
   height: 5px !important;
@@ -208,7 +209,8 @@ html[data-hakiaura] :is(
   .hakiaura-ps-body,
   .hakiaura-settings-body,
   .hakiaura-font-picker-menu,
-  .hakiaura-stats-body
+  .hakiaura-stats-body,
+  .hakiaura-outline-list
 )::-webkit-scrollbar-track {
   background: transparent !important;
 }
@@ -221,7 +223,8 @@ html[data-hakiaura] :is(
   .hakiaura-ps-body,
   .hakiaura-settings-body,
   .hakiaura-font-picker-menu,
-  .hakiaura-stats-body
+  .hakiaura-stats-body,
+  .hakiaura-outline-list
 )::-webkit-scrollbar-thumb {
   background-color: var(--hakiaura-scrollbar-thumb) !important;
   border: 1px solid transparent !important;
@@ -253,7 +256,8 @@ html[data-hakiaura] :is(
   .hakiaura-ps-body,
   .hakiaura-settings-body,
   .hakiaura-font-picker-menu,
-  .hakiaura-stats-body
+  .hakiaura-stats-body,
+  .hakiaura-outline-list
 ):hover::-webkit-scrollbar-thumb {
   background-color: var(--hakiaura-scrollbar-thumb-hover) !important;
 }
