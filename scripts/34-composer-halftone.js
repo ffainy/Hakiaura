@@ -779,6 +779,7 @@
           case 'dispose':
             stopLoop();
             for (const id of Array.from(insts.keys())) destroyInst(id);
+            self.postMessage({ type: 'disposed' });
             break;
         }
       };
@@ -804,9 +805,28 @@
       workerProbeTimer = null;
     }
     if (sharedWorker) {
-      try { sharedWorker.postMessage({ type: 'dispose' }); } catch {}
-      try { sharedWorker.terminate(); } catch {}
+      const w = sharedWorker;
       sharedWorker = null;
+      let terminated = false;
+      const finish = () => {
+        if (terminated) return;
+        terminated = true;
+        try { w.terminate(); } catch {}
+      };
+      const prevOnMsg = w.onmessage;
+      w.onmessage = (ev) => {
+        if (ev?.data?.type === 'disposed') {
+          finish();
+          return;
+        }
+        try { prevOnMsg?.(ev); } catch {}
+      };
+      try {
+        w.postMessage({ type: 'dispose' });
+        setTimeout(finish, 80);
+      } catch {
+        finish();
+      }
     }
     workerSleepingSent = null;
   }
@@ -1122,6 +1142,27 @@
       const glState = createGlState(inst.canvas);
       if (!glState) return;
       inst.glState = glState;
+      const targetCanvas = inst.canvas;
+      const onContextLost = (e) => {
+        e.preventDefault();
+        inst.glState = null;
+        stopLoop();
+      };
+      const onContextRestored = () => {
+        if (!card.isConnected || inst.offscreenTransferred) return;
+        const rebuilt = createGlState(targetCanvas);
+        if (!rebuilt) return;
+        inst.glState = rebuilt;
+        uploadMainStaticGeometry();
+        uploadMainColors(true);
+        ensureLoop();
+      };
+      targetCanvas.addEventListener('webglcontextlost', onContextLost);
+      targetCanvas.addEventListener('webglcontextrestored', onContextRestored);
+      inst.cleanups.push(() => {
+        targetCanvas.removeEventListener('webglcontextlost', onContextLost);
+        targetCanvas.removeEventListener('webglcontextrestored', onContextRestored);
+      });
       uploadMainStaticGeometry();
       uploadMainColors(true);
       ensureLoop();

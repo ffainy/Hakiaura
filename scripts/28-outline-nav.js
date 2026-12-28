@@ -522,6 +522,9 @@
     unsubPref();
     unsubLocale?.();
     if (pulseTimer !== null) clearTimeout(pulseTimer);
+    document.querySelectorAll('.hakiaura-turn-pulse').forEach((el) => {
+      el.classList.remove('hakiaura-turn-pulse');
+    });
     closePanel();
     triggerBtn?.remove();
     triggerBtn = null;

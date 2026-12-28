@@ -1746,7 +1746,11 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
       let reorders = 0;
       const managedIds = new Set([themeStyleId, styleId, typographyStyleId]);
       const obs = new MutationObserver((mutations) => {
-        if (reorders >= 10) return;
+        if (reorders >= 10) {
+          try { obs.disconnect(); } catch {}
+          if (globalThis.__hakiauraHeadObserver === obs) globalThis.__hakiauraHeadObserver = null;
+          return;
+        }
         let touched = false;
         for (const m of mutations) {
           for (const node of m.addedNodes) {
@@ -1762,6 +1766,10 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
         if (!touched) return;
         reorders += 1;
         ensureStyleOrder(head);
+        if (reorders >= 10) {
+          try { obs.disconnect(); } catch {}
+          if (globalThis.__hakiauraHeadObserver === obs) globalThis.__hakiauraHeadObserver = null;
+        }
       });
       obs.observe(head, { childList: true });
       globalThis.__hakiauraHeadObserver = obs;

@@ -1772,6 +1772,14 @@
     closeTuner();
     isOpen = false;
     stopAnimLoop();
+    for (let i = 0; i < activeDustCards.length; i += 1) {
+      const c = activeDustCards[i]?.canvas;
+      if (c) {
+        c.width = 0;
+        c.height = 0;
+      }
+    }
+    activeDustCards.length = 0;
     stageEl?.setAttribute('data-open', '0');
     satLayerEl?.setAttribute('data-open', '0');
     Hakiaura.homeStageBridge?.setStatsStage?.(false, null);

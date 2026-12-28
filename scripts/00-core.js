@@ -4,10 +4,9 @@
   const INK_TEXT_ATTR = 'data-hakiaura-ink-text';
   const DOT_GRID_ATTR = 'data-hakiaura-dot-grid';
   const PREF_PREFIX = 'hakiaura-pref-';
-  const BLUR_SLEEP_DELAY_MS = 1200;
   const SYNC_BASE_MS = 120;        // fastest cadence: one sync per ~8 frames
   const SYNC_BACKOFF_MS = 220;     // sustained-burst cadence (long streaming answers)
-  const SYNC_BLUR_MS = 800;        // low-frequency cadence when blurred but still visible (multi-monitor)
+  const SYNC_BLUR_MS = 800;        // low-frequency DOM sync cadence when blurred but still visible (multi-monitor)
   const SYNC_BURST_THRESHOLD = 8;  // consecutive fast syncs before backing off
   const SYNC_BURST_RESET_MS = 400; // idle gap that resets the burst counter
 
@@ -66,9 +65,10 @@
   // Editor-mutation WeakMap cache for muting noisy Lexical keystroke bursts
   const editorAncestorCache = new WeakMap();
 
-  // Window sleep state (document.hidden or sustained window.blur)
-  let winBlurred = false;
-  let blurSleepTimer = null;
+  // Window visibility vs focus state:
+  // - isSleeping / SLEEP_ATTR strictly tracks document.hidden (minimized or fully occluded).
+  // - winBlurred tracks multi-monitor unfocused state without freezing visual animations or LS sync.
+  let winBlurred = typeof document.hasFocus === 'function' ? !document.hasFocus() : false;
   let isSleeping = Boolean(document.hidden);
 
   let cachedReduxStore = null;
@@ -389,24 +389,20 @@
     };
   };
 
-  // Window sleep state management (hidden OR blurred > 1200ms)
+  // Window sleep state management (strictly document.hidden; never freezes multi-monitor visible windows)
   const updateSleepState = (next) => {
     const val = Boolean(next);
     if (val === isSleeping) return;
     isSleeping = val;
     if (val) {
-      // Only drop pending syncs completely when truly hidden; on multi-monitor
-      // blur the window can still be visible, so keep a low-frequency cadence.
-      if (document.hidden) {
-        if (syncRaf || syncTimer !== null) syncPendingWhileSleep = true;
-        if (syncRaf) {
-          cancelAnimationFrame(syncRaf);
-          syncRaf = 0;
-        }
-        if (syncTimer !== null) {
-          clearTimeout(syncTimer);
-          syncTimer = null;
-        }
+      if (syncRaf || syncTimer !== null) syncPendingWhileSleep = true;
+      if (syncRaf) {
+        cancelAnimationFrame(syncRaf);
+        syncRaf = 0;
+      }
+      if (syncTimer !== null) {
+        clearTimeout(syncTimer);
+        syncTimer = null;
       }
       document.documentElement?.setAttribute?.(SLEEP_ATTR, '1');
     } else {
@@ -436,10 +432,6 @@
   const onVisibilityChange = () => {
     if (destroyed) return;
     if (document.hidden) {
-      if (blurSleepTimer !== null) {
-        clearTimeout(blurSleepTimer);
-        blurSleepTimer = null;
-      }
       if (syncRaf || syncTimer !== null) syncPendingWhileSleep = true;
       if (syncRaf) {
         cancelAnimationFrame(syncRaf);
@@ -450,36 +442,27 @@
         syncTimer = null;
       }
       updateSleepState(true);
-    } else if (!winBlurred) {
+    } else {
       updateSleepState(false);
-    } else if (syncPendingWhileSleep) {
-      syncPendingWhileSleep = false;
-      scheduleSync();
+      if (syncPendingWhileSleep) {
+        syncPendingWhileSleep = false;
+        scheduleSync();
+      }
     }
   };
 
   const onWindowBlur = () => {
     if (destroyed) return;
     winBlurred = true;
-    if (document.hidden || isSleeping) return;
-    if (blurSleepTimer !== null) clearTimeout(blurSleepTimer);
-    blurSleepTimer = setTimeout(() => {
-      blurSleepTimer = null;
-      if (!destroyed && (winBlurred || document.hidden)) {
-        updateSleepState(true);
-      }
-    }, BLUR_SLEEP_DELAY_MS);
   };
 
   const onWindowFocus = () => {
     if (destroyed) return;
     winBlurred = false;
-    if (blurSleepTimer !== null) {
-      clearTimeout(blurSleepTimer);
-      blurSleepTimer = null;
-    }
-    if (!document.hidden) {
-      updateSleepState(false);
+    if (!document.hidden && syncTimer !== null) {
+      clearTimeout(syncTimer);
+      syncTimer = null;
+      scheduleSync();
     }
   };
 
@@ -608,7 +591,7 @@
   };
 
   const OWN_NODE_SEL =
-    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-star-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-particles-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-aura-tuner, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-composer-halftone, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-user-code-view, .hakiaura-ctx-menu, .hakiaura-file-mention-hover-btn, .hakiaura-outline-panel, .hakiaura-reading-pill, .hakiaura-dock-glide, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
+    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-effort-popover, .hakiaura-prism-hud, .hakiaura-prism-popover, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-star-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-particles-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-aura-tuner, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-composer-halftone, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-user-code-view, .hakiaura-ctx-menu, .hakiaura-file-mention-hover-btn, .hakiaura-outline-panel, .hakiaura-reading-pill, .hakiaura-dock-glide, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
 
   const isOwnNode = (target) => {
     if (!target) return false;
@@ -1264,7 +1247,7 @@
     scheduleSync();
   };
 
-  const getEffectiveSyncGapMs = () => (isSleeping ? SYNC_BLUR_MS : syncMinGapMs);
+  const getEffectiveSyncGapMs = () => (winBlurred ? SYNC_BLUR_MS : syncMinGapMs);
 
   const runSync = () => {
     if (destroyed) return;
@@ -1327,11 +1310,17 @@
   };
 
   const registerCleanup = (fn) => {
-    if (typeof fn === 'function') cleanups.push(fn);
+    if (destroyed || typeof fn !== 'function') return;
+    cleanups.push(fn);
   };
 
   const subscribeSync = (fn) => {
-    if (typeof fn === 'function') syncSubscribers.push(fn);
+    if (destroyed || typeof fn !== 'function') return () => {};
+    if (!syncSubscribers.includes(fn)) syncSubscribers.push(fn);
+    return () => {
+      const idx = syncSubscribers.indexOf(fn);
+      if (idx >= 0) syncSubscribers.splice(idx, 1);
+    };
   };
 
   const registerSettingsController = (ctrl) => {
@@ -1430,6 +1419,7 @@
     observeResize,
     observeIntersection,
     isWindowSleeping: () => isSleeping,
+    isWindowFocused: () => !winBlurred,
     getLastMutationAt: () => lastBodyMutationAt,
     shouldDeferMount,
     onSleepChange,
@@ -1521,10 +1511,6 @@
     syncPendingWhileSleep = false;
     syncBurstCount = 0;
     syncMinGapMs = SYNC_BASE_MS;
-    if (blurSleepTimer !== null) {
-      clearTimeout(blurSleepTimer);
-      blurSleepTimer = null;
-    }
     if (deferredSyncTimer !== null) {
       clearTimeout(deferredSyncTimer);
       deferredSyncTimer = null;

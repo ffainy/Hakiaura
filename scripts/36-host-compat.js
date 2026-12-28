@@ -317,7 +317,7 @@
     '--editor-font-family',
   ];
 
-  const boundIframes = new WeakSet();
+  const boundIframeHandlers = new Map();
   const pushedSigByIframe = new WeakMap();
   let cachedThemePayloads = null;
 
@@ -445,6 +445,12 @@
 
   const syncPluginIframes = (force = false) => {
     if (!iframeBridgeEnabled || Hakiaura.destroyed) return;
+    for (const [tracked, handler] of boundIframeHandlers.entries()) {
+      if (!tracked.isConnected) {
+        try { tracked.removeEventListener('load', handler); } catch {}
+        boundIframeHandlers.delete(tracked);
+      }
+    }
     const iframes = document.querySelectorAll(PLUGIN_IFRAME_SELECTOR);
     if (iframes.length === 0) return;
     if (force) cachedThemePayloads = null;
@@ -453,14 +459,15 @@
     for (let i = 0; i < iframes.length; i += 1) {
       const iframe = iframes[i];
       pushThemeToIframe(iframe, bundle, force);
-      if (!boundIframes.has(iframe)) {
-        boundIframes.add(iframe);
-        iframe.addEventListener('load', () => {
+      if (!boundIframeHandlers.has(iframe)) {
+        const onLoad = () => {
           if (iframeBridgeEnabled && !Hakiaura.destroyed) {
             if (!cachedThemePayloads) cachedThemePayloads = buildThemePayloads();
             pushThemeToIframe(iframe, cachedThemePayloads, true);
           }
-        });
+        };
+        boundIframeHandlers.set(iframe, onLoad);
+        iframe.addEventListener('load', onLoad);
       }
     }
   };
@@ -500,6 +507,10 @@
     unsubFocus();
     unsubBridge();
     unsubTheme();
+    for (const [tracked, handler] of boundIframeHandlers.entries()) {
+      try { tracked.removeEventListener('load', handler); } catch {}
+    }
+    boundIframeHandlers.clear();
     cachedThemePayloads = null;
     stopMiddleScroll();
     if (focusPatched) {

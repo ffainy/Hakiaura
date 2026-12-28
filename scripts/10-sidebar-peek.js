@@ -741,7 +741,7 @@
       peekState === 'closed' &&
       !requireReenter &&
       pointerButtons === 0 &&
-      document.hasFocus() &&
+      !document.hidden &&
       isSidebarCollapsed() &&
       e.clientY >= TITLEBAR_SAFE_Y &&
       e.clientX <= 16 &&
@@ -758,7 +758,7 @@
           !peekReady ||
           peekState !== 'closed' ||
           pointerButtons !== 0 ||
-          !document.hasFocus() ||
+          document.hidden ||
           !isSidebarCollapsed()
         ) {
           return;

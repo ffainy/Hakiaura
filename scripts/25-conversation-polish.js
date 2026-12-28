@@ -346,6 +346,7 @@
       return assets.hakimi || assets.happy || '';
     }
 
+    if (isHakimi && !hasTone && assets.happy) return assets.happy;
     if (modelBase) return modelBase;
     return assets.happy || assets.hakimi || assets.thinking || '';
   };
@@ -482,6 +483,13 @@
         btn.removeAttribute('data-hakiaura-nav-near');
       }
     }
+  };
+
+  const isViewVisible = (v, state) => {
+    if (!v || !v.isConnected) return false;
+    if (state && typeof state.width === 'number' && state.width > 0) return true;
+    const rect = v.getBoundingClientRect?.();
+    return Boolean(rect && rect.width > 0 && rect.height > 0);
   };
 
   const resolveActiveConversationView = (nav) => {

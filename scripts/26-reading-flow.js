@@ -211,7 +211,7 @@
       const row = rows[i];
       if (!row || row.hasAttribute(QUEUED_EDIT_ATTR) || Hakiaura.isOwnNode(row)) continue;
       const cancelBtn = row.querySelector('button[aria-label*="cancel" i], button[aria-label*="remove" i], button[aria-label*="delete" i], button[title*="取消"], button[title*="删除"], button:last-of-type');
-      if (!cancelBtn || row.querySelector(`.${QUEUED_EDIT_ATTR}`)) continue;
+      if (!cancelBtn || row.querySelector('.hakiaura-queued-recall-btn')) continue;
       const textCandidate = String(row.textContent || '').trim();
       if (!textCandidate || textCandidate.length < 2) continue;
 

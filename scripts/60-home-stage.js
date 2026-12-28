@@ -1603,8 +1603,13 @@
     };
     const onContextRestored = () => {
       if (disposed) return;
+      prog = null;
+      vao = null;
+      portraitTex = null;
+      atlasTex = null;
       webglDead = false;
       buildGl();
+      layout();
     };
 
     canvas.addEventListener('webglcontextlost', onContextLost);
@@ -1655,6 +1660,7 @@
             if (vao) gl.deleteVertexArray(vao);
             if (portraitTex) gl.deleteTexture(portraitTex);
             if (atlasTex) gl.deleteTexture(atlasTex);
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
           }
         } catch {}
         assets.dispose();
@@ -2532,6 +2538,8 @@
         bgCanvas.removeEventListener('webglcontextrestored', onContextRestored);
         ptCanvas.removeEventListener('webglcontextrestored', onContextRestored);
         deleteGlResources();
+        try { glBg?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+        try { glPt?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
         releaseBackingStore();
         bgCanvas.remove();
         ptCanvas.remove();
@@ -3207,6 +3215,7 @@
         try { const p1 = createProgram(gl, FULL_VS, BG_FS); bgOk = Boolean(p1); gl.deleteProgram(p1); } catch {}
         try { const p2 = createProgram(gl, PT_VS, PT_FS); ptOk = Boolean(p2); gl.deleteProgram(p2); } catch {}
         try { const p3 = createProgram(gl, FULL_VS, PORTRAIT_FS); prOk = Boolean(p3); gl.deleteProgram(p3); } catch {}
+        try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
       }
       return {
         webgl2: Boolean(gl),
