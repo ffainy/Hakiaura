@@ -13,6 +13,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export const PLUGIN_NAME = 'hakiaura';
 export const PLUGIN_ROOT = resolve(__dirname, '..', '..');
+export const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
 // Tier 1: Built-in read-only runtime directories
 export const STYLES_DIR = join(PLUGIN_ROOT, 'styles');

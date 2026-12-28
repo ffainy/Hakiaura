@@ -157,6 +157,17 @@ async function checkSyntax() {
       err('syntax', `${relative(ROOT, file)}: ${String(e.stderr || e.message).trim()}`);
     }
   }
+  const sidecarDirForImport = findSidecarDir();
+  if (sidecarDirForImport) {
+    for (const file of walkMjs(sidecarDirForImport)) {
+      if (file.endsWith('main.mjs')) continue;
+      try {
+        await import(pathToFileURL(file).href);
+      } catch (e) {
+        err('syntax', `ESM import failed (${relative(ROOT, file)}): ${e.message}`);
+      }
+    }
+  }
   const jsonFiles = [
     join(ROOT, 'plugin.json'),
     join(ROOT, 'agy-market.json'),

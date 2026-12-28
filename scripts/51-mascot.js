@@ -520,8 +520,9 @@
       return;
     }
     if (hydratingSkins.has(skinId)) return;
-    hydratingSkins.add(skinId);
-    Hakiaura.requestMascotSkin?.(skinId);
+    if (Hakiaura.requestMascotSkin?.(skinId)) {
+      hydratingSkins.add(skinId);
+    }
   };
 
   const preloadActiveSkin = () => {
@@ -2558,6 +2559,7 @@
       if (state.root) unmountMascot();
       return;
     }
+    if (skin && !skin.hydrated) ensureSkinHydrated(activeName);
     const card = resolvePrimaryComposerCard();
     if (!card) {
       unmountMascot();

@@ -6,9 +6,9 @@
  *   local `usageRollup` when Hakiprism is absent or unreachable.
  */
 import { request as httpRequest } from 'node:http';
+import { LOOPBACK_HOSTS } from './paths.mjs';
 import { classifyModel } from './usage-rollup.mjs';
 
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const PRISM_HUD_MIN_TTL_MS = 1400;
 const HEATMAP_WEEKS = 26;
 
