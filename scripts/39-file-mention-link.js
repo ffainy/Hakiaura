@@ -445,12 +445,53 @@
     'hakiaura:quote-to-composer',
     'hakiaura:ask-btw',
   ]);
+  const BRIDGE_QUERY_TYPE = 'hakiaura:bridge-query';
+  const BRIDGE_FEATURES = [
+    'insert-file-mention',
+    'quote-to-composer',
+    'ask-btw',
+  ];
   const MAX_BRIDGE_TEXT_LEN = 32 * 1024;
+
+  const isBridgeAvailable = () => Boolean(enabled) && !Hakiaura.destroyed;
+
+  const postBridgeStatusToWindow = (targetWindow, requestId = '', targetOrigin = '*') => {
+    if (!targetWindow || typeof targetWindow.postMessage !== 'function') return;
+    try {
+      targetWindow.postMessage(
+        {
+          type: 'hakiaura:bridge-status',
+          ...(requestId ? { requestId } : {}),
+          enabled: isBridgeAvailable(),
+          features: BRIDGE_FEATURES,
+        },
+        targetOrigin,
+      );
+    } catch {}
+  };
+
+  const broadcastBridgeStatus = (forceEnabled = null) => {
+    const iframes = getGitTreeIframes();
+    for (const iframe of iframes) {
+      const targetWindow = iframe?.contentWindow;
+      if (!targetWindow) continue;
+      try {
+        targetWindow.postMessage(
+          {
+            type: 'hakiaura:bridge-status',
+            enabled: forceEnabled === null ? isBridgeAvailable() : Boolean(forceEnabled),
+            features: BRIDGE_FEATURES,
+          },
+          '*',
+        );
+      } catch {}
+    }
+  };
 
   const onSidecarMessage = (ev) => {
     if (!ev || !ev.data || typeof ev.data !== 'object') return;
     const msgType = ev.data.type;
-    if (!GIT_TREE_BRIDGE_TYPES.has(msgType)) return;
+    if (!GIT_TREE_BRIDGE_TYPES.has(msgType) && msgType !== BRIDGE_QUERY_TYPE) return;
     const iframes = getGitTreeIframes();
     const matched = iframes.find((f) => f.contentWindow === ev.source) || null;
     const origin = String(ev.origin || '');
@@ -462,6 +503,13 @@
     const targetWindow =
       matched?.contentWindow ||
       (ev.source && typeof ev.source.postMessage === 'function' ? ev.source : null);
+
+    if (msgType === BRIDGE_QUERY_TYPE) {
+      const targetOrigin = origin && origin !== 'null' ? origin : '*';
+      postBridgeStatusToWindow(targetWindow, requestId, targetOrigin);
+      return;
+    }
+
     const reply = (ok) => {
       if (!targetWindow) return;
       try {
@@ -521,6 +569,7 @@
       pendingShift = null;
       hideHoverBtn();
     }
+    broadcastBridgeStatus();
   });
   const unsubLocale = I18n?.onLocaleChange?.(() => applyHoverLabels()) || null;
 
@@ -529,9 +578,13 @@
     resolveTargetFromNode,
     insertTarget,
     hideHoverButton: hideHoverBtn,
+    broadcastStatus: () => broadcastBridgeStatus(),
   };
 
+  broadcastBridgeStatus();
+
   Hakiaura.registerCleanup(() => {
+    broadcastBridgeStatus(false);
     unsubPref();
     unsubLocale?.();
     if (hoverRaf) {
