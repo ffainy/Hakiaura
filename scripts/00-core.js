@@ -608,7 +608,7 @@
   };
 
   const OWN_NODE_SEL =
-    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-star-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-particles-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-aura-tuner, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-composer-halftone, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-user-code-view, .hakiaura-ctx-menu, .hakiaura-outline-panel, .hakiaura-reading-pill, .hakiaura-dock-glide, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
+    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-star-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-particles-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-aura-tuner, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-composer-halftone, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-user-code-view, .hakiaura-ctx-menu, .hakiaura-file-mention-hover-btn, .hakiaura-outline-panel, .hakiaura-reading-pill, .hakiaura-dock-glide, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
 
   const isOwnNode = (target) => {
     if (!target) return false;
@@ -866,6 +866,153 @@
     }
     const fromDom = document.querySelector('[data-cascade-id]')?.getAttribute('data-cascade-id');
     return fromDom ? String(fromDom).trim() : '';
+  };
+
+  // ── File mention insertion (native @file / @directory chip) ──────────────
+  const normalizeFileUri = (raw) => {
+    const uri = String(raw || '').trim();
+    if (!uri || uri.length > 4096) return '';
+    if (!/^file:\/\//i.test(uri)) return '';
+    if (/[\u0000-\u001f]/.test(uri)) return '';
+    return uri;
+  };
+
+  const buildMentionText = (fileUri, mention) => {
+    const explicit = String(mention || '').trim();
+    if (explicit) return explicit.startsWith('@') ? explicit : `@${explicit}`;
+    const clean = fileUri.replace(/[?#].*$/, '').replace(/\/+$/, '');
+    const seg = clean.split('/').pop() || '';
+    let name = seg;
+    try {
+      name = decodeURIComponent(seg);
+    } catch {}
+    if (!name) return '';
+    if (/\s/.test(name)) return `@"${name.replace(/"/g, '\\"')}"`;
+    return `@${name}`;
+  };
+
+  const insertIntoEditor = (editor, text) => {
+    if (!editor || !text) return;
+    try {
+      api.allowEditorFocus?.(500);
+      editor.focus();
+      const dt = new DataTransfer();
+      dt.setData('text/plain', text);
+      const pasteEvent = new ClipboardEvent('paste', {
+        clipboardData: dt,
+        bubbles: true,
+        cancelable: true,
+      });
+      editor.dispatchEvent(pasteEvent);
+    } catch {
+      try {
+        api.allowEditorFocus?.(500);
+        editor.focus();
+        document.execCommand?.('insertText', false, text);
+      } catch {}
+    }
+  };
+
+  const findComposerEditor = () => {
+    try {
+      const active = document.activeElement;
+      const activeEd = active?.closest?.('[data-lexical-editor="true"], [contenteditable="true"]');
+      if (activeEd && activeEd.closest?.('[data-testid="agent-input-box"], .surface-composer-card')) {
+        return activeEd;
+      }
+    } catch {}
+    return queryHost('editor');
+  };
+
+  const findComposerDropTarget = (editor) => {
+    try {
+      const cid = resolveActiveCascadeId();
+      const ed = editor || findComposerEditor();
+      const edPane = ed?.closest?.('[data-chat-drop-id]');
+      const edPaneDrop = edPane?.querySelector?.('[data-chat-mention-drop-target]');
+      if (edPaneDrop) return edPaneDrop;
+      const edCard = ed?.closest?.('[data-chat-mention-drop-target]');
+      if (edCard) return edCard;
+      if (cid) {
+        const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(cid) : cid.replace(/"/g, '\\"');
+        const byCid = document.querySelector(`[data-chat-drop-id="${esc}"] [data-chat-mention-drop-target]`);
+        if (byCid) return byCid;
+      }
+      const globalDrop = document.querySelector('[data-chat-mention-drop-target]');
+      if (globalDrop) return globalDrop;
+      if (cid) {
+        const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(cid) : cid.replace(/"/g, '\\"');
+        const byCidPane = document.querySelector(`[data-chat-drop-id="${esc}"]`);
+        if (byCidPane) return byCidPane;
+      }
+      if (ed) return ed;
+      return queryHost('composer');
+    } catch {
+      return null;
+    }
+  };
+
+  const insertFileMention = (fileUri, options = {}) => {
+    if (destroyed) return { ok: false, mode: 'destroyed' };
+    const uri = normalizeFileUri(fileUri);
+    if (!uri) return { ok: false, mode: 'invalid' };
+    const kind = options.kind === 'directory' ? 'directory' : 'file';
+    const mention = buildMentionText(uri, options.mention);
+    const editor = findComposerEditor();
+    let mode = '';
+
+    // 1) Preferred: synthetic native drop carrying AGY's ContextScopeItem payload.
+    //    Handles both file and directory chips through the host's own drop pipeline.
+    try {
+      if (typeof DataTransfer === 'function' && typeof DragEvent === 'function') {
+        const dt = new DataTransfer();
+        const payload = [{ scopeItem: { [kind]: { absoluteUri: uri } } }];
+        dt.setData('application/context-scope-item-cider', JSON.stringify(payload));
+        dt.setData('text/uri-list', uri);
+        dt.setData('text/plain', uri);
+        const target = findComposerDropTarget(editor);
+        if (target) {
+          target.dispatchEvent(
+            new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }),
+          );
+          const dropEv = new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true });
+          target.dispatchEvent(dropEv);
+          if (dropEv.defaultPrevented) mode = 'drop';
+        }
+      }
+    } catch {}
+
+    // 2) File-only fallback: Redux layout/setPendingChatDrop (native chip via Composer effect).
+    if (!mode && kind === 'file') {
+      try {
+        const store = findHostReduxStore();
+        if (store && typeof store.dispatch === 'function') {
+          const cid =
+            resolveActiveCascadeId() || (document.querySelector('.agy-home') ? 'new-conversation' : '');
+          if (cid) {
+            store.dispatch({
+              type: 'layout/setPendingChatDrop',
+              payload: { cascadeId: cid, payload: { type: 'file', absoluteUri: uri } },
+            });
+            mode = 'mention';
+          }
+        }
+      } catch {}
+    }
+
+    // 3) Final fallback: plain-text @mention paste.
+    if (!mode && editor && mention) {
+      insertIntoEditor(editor, `${mention} `);
+      mode = 'text';
+    }
+
+    if (mode && options.focus !== false && editor) {
+      try {
+        api.allowEditorFocus?.(600);
+        editor.focus();
+      } catch {}
+    }
+    return { ok: Boolean(mode), mode };
   };
 
   const requestUsageStats = (force = false) =>
@@ -1234,6 +1381,8 @@
     getActiveTitlebarToolbar,
     findHostReduxStore,
     resolveActiveCascadeId,
+    insertIntoEditor,
+    insertFileMention,
     getLsState,
     onLsUpdate,
     onLsEvent,

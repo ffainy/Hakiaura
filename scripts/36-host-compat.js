@@ -204,8 +204,8 @@
       return;
     }
 
-    // Keep Hakiaura context menu clicks neutral (items like Quote call allowEditorFocus).
-    if (target.closest('.hakiaura-ctx-menu')) return;
+    // Keep Hakiaura context menu / hover quick-link clicks neutral (items call allowEditorFocus).
+    if (target.closest('.hakiaura-ctx-menu, .hakiaura-file-mention-hover-btn')) return;
 
     // Clicking anywhere outside the composer locks out programmatic refocus
     // until the user clicks back into the composer or switches conversations.

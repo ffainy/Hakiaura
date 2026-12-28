@@ -34,25 +34,7 @@
   };
 
   const insertIntoEditor = (editor, text) => {
-    if (!editor || !text) return;
-    try {
-      Hakiaura.allowEditorFocus?.();
-      editor.focus();
-      const dt = new DataTransfer();
-      dt.setData('text/plain', text);
-      const pasteEvent = new ClipboardEvent('paste', {
-        clipboardData: dt,
-        bubbles: true,
-        cancelable: true,
-      });
-      editor.dispatchEvent(pasteEvent);
-    } catch {
-      try {
-        Hakiaura.allowEditorFocus?.();
-        editor.focus();
-        document.execCommand?.('insertText', false, text);
-      } catch {}
-    }
+    Hakiaura.insertIntoEditor?.(editor, text);
   };
 
   const quoteToComposer = (rawText) => {
@@ -163,7 +145,7 @@
     bottom: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
   };
 
-  const openMenuAt = (ev, zone) => {
+  const openMenuAt = (ev, zone, fileMention = null) => {
     closeMenu();
     const target = ev.target;
     const selText = String(window.getSelection?.()?.toString() || '').trim();
@@ -217,6 +199,23 @@
         }),
       );
     } else {
+      const canLinkFile = fileMention && !(fileMention.source === 'viewer' && selText);
+      if (canLinkFile) {
+        const linkLabel =
+          fileMention.source === 'viewer'
+            ? t('contextMenu.linkCurrentFileToComposer')
+            : fileMention.kind === 'directory'
+              ? t('contextMenu.linkDirectoryToComposer')
+              : t('contextMenu.linkFileToComposer');
+        const linkHint = fileMention.source === 'viewer' ? '' : 'Shift+Click';
+        menu.appendChild(
+          makeMenuBtn(linkLabel, linkHint, () => {
+            Hakiaura.fileMentionLink?.insertTarget?.(fileMention);
+          }),
+        );
+        menu.appendChild(makeSep());
+      }
+
       const primaryText = selText || codeText || msgText;
       const rail = document.createElement('div');
       rail.className = 'hakiaura-ctx-rail';
@@ -287,13 +286,14 @@
       return; // Native Electron menu escape hatch
     }
     const zone = detectZone(ev.target);
-    if (!zone) {
+    const fileMention = Hakiaura.fileMentionLink?.resolveTargetFromNode?.(ev.target) || null;
+    if (!zone && !fileMention) {
       closeMenu();
       return;
     }
     ev.preventDefault();
     ev.stopPropagation();
-    openMenuAt(ev, zone);
+    openMenuAt(ev, zone || 'aux', fileMention);
   };
 
   const onMouseDown = (ev) => {

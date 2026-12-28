@@ -529,7 +529,7 @@
 
   const READ_PAGE_PREFS = [
     'inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard', 'userBubbleCode',
-    'composerDrafts', 'contextMenu', 'outlineNav', 'prismHud',
+    'composerDrafts', 'contextMenu', 'fileMentionLink', 'outlineNav', 'prismHud',
   ];
   const ATMOSPHERE_PAGE_PREFS = ['dotGrid', 'composerHalftone', 'homeStatsCard'];
   const PERFORMANCE_PAGE_PREFS = [
@@ -1733,6 +1733,7 @@
     const toolsCard = createSection(page, t('settings.section.tools')).card;
     appendPrefSwitchRow(toolsCard, 'composerDrafts', true, t('settings.pref.composerDrafts.title'), t('settings.pref.composerDrafts.desc'));
     appendPrefSwitchRow(toolsCard, 'contextMenu', true, t('settings.pref.contextMenu.title'), t('settings.pref.contextMenu.desc'));
+    appendPrefSwitchRow(toolsCard, 'fileMentionLink', true, t('settings.pref.fileMentionLink.title'), t('settings.pref.fileMentionLink.desc'));
     appendPrefSwitchRow(toolsCard, 'outlineNav', true, t('settings.pref.outlineNav.title'), t('settings.pref.outlineNav.desc'));
     const prismInfo = Hakiaura.getSidecarRuntimeInfo?.('hakiprism/prism', false);
     const prismDesc = prismInfo?.enabled

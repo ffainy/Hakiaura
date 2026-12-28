@@ -1769,6 +1769,62 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   user-select: none;
 }
 
+/* Keep the native tree row highlighted while the pointer rests on its hover button */
+[data-testid="tab-file-tree-sidebar"] [role="treeitem"][data-hakiaura-file-hover="1"] {
+  background-color: var(--secondary);
+}
+
+[data-testid="tab-file-tree-sidebar"] [role="treeitem"][data-hakiaura-file-hover="1"]:not([aria-selected="true"]) {
+  color: var(--secondary-foreground);
+}
+
+/* Floating hover quick-link button for native file tree rows / file viewer header */
+.hakiaura-file-mention-hover-btn {
+  position: fixed;
+  z-index: 9992;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: var(--hakiaura-radius-sm);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  box-shadow: var(--hakiaura-glass-float-shadow);
+  color: var(--hakiaura-control-ink);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.88);
+  transition:
+    opacity 120ms ease,
+    transform 150ms var(--hakiaura-ease-spring),
+    color 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.hakiaura-file-mention-hover-btn[data-visible="1"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.hakiaura-file-mention-hover-btn svg {
+  pointer-events: none;
+}
+
+.hakiaura-file-mention-hover-btn:hover,
+.hakiaura-file-mention-hover-btn:focus-visible {
+  color: var(--foreground);
+  background: var(--hakiaura-item-active-bg);
+  border-color: var(--hakiaura-border-subtle);
+  outline: none;
+}
+
 /* Outline Trigger & Popover */
 .hakiaura-outline-trigger {
   position: relative;
