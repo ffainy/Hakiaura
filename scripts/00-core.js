@@ -166,21 +166,6 @@
     return [];
   };
 
-  const migrateStorage = (newKey, legacyKey) => {
-    try {
-      const existing = localStorage.getItem(newKey);
-      if (existing !== null) return existing;
-      if (legacyKey) {
-        const legacy = localStorage.getItem(legacyKey);
-        if (legacy !== null) {
-          localStorage.setItem(newKey, legacy);
-          return legacy;
-        }
-      }
-    } catch {}
-    return null;
-  };
-
   // Feature preference store (localStorage-backed with live listeners)
   const getPref = (key, fallback) => {
     try {
@@ -1410,7 +1395,6 @@
     HOST_SELECTORS,
     queryHost,
     queryHostAll,
-    migrateStorage,
     getPref,
     setPref,
     onPrefChange,

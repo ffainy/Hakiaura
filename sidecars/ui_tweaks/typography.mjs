@@ -795,35 +795,10 @@ function getByPath(obj, dotPath) {
  * Exact canonical keys always win; aliases are only consulted when the canonical
  * zone is absent, so existing `.config/typography.json` overrides keep working.
  */
-export const ZONE_PATH_ALIASES = {
-  'global.ui': ['global.interface'],
-  'global.code': ['global.mono'],
-  'sidebar.conversationRows': ['sidebar.rows'],
-  'conversation.prose': ['conversation.body', 'conversation.text'],
-  'conversation.headings': ['conversation.heading'],
-  'composer.input': ['composer.editor'],
-  'rightPane.gitTreeList': ['rightPane.gitTree'],
-  'overlays.menus': ['overlay.menus', 'overlays.menu'],
-  'overlays.dialogs': ['overlay.dialogs', 'overlays.dialog'],
-  'overlays.hoverCards': ['overlay.hoverCards'],
-  'overlays.editor': ['editor.monaco'],
-  'overlays.terminal': ['terminal.xterm'],
-};
-
 function getZoneConfig(zonesObj, dotPath) {
   const direct = getByPath(zonesObj, dotPath);
-  if (direct && typeof direct === 'object') return direct;
-  for (const alias of ZONE_PATH_ALIASES[dotPath] || []) {
-    const aliased = getByPath(zonesObj, alias);
-    if (aliased && typeof aliased === 'object') return aliased;
-  }
-  return undefined;
+  return direct && typeof direct === 'object' ? direct : undefined;
 }
-
-const LEGACY_FAMILY_FALLBACKS = {
-  composerInput: 'ui',
-  rightPane: 'code',
-};
 
 function resolveFamilyValue(rawFamily, compiledFamilies) {
   if (!isNonEmptyValue(rawFamily)) return '';
@@ -832,12 +807,6 @@ function resolveFamilyValue(rawFamily, compiledFamilies) {
     const fam = compiledFamilies[text];
     if (!fam?.stack) return '';
     return `var(--hakiaura-typo-font-${sanitizeKey(text)}, ${fam.stack})`;
-  }
-  const fallbackKey = LEGACY_FAMILY_FALLBACKS[text];
-  if (fallbackKey && Object.prototype.hasOwnProperty.call(compiledFamilies, fallbackKey)) {
-    const fam = compiledFamilies[fallbackKey];
-    if (!fam?.stack) return '';
-    return `var(--hakiaura-typo-font-${sanitizeKey(fallbackKey)}, ${fam.stack})`;
   }
   return formatFontListString(text);
 }
@@ -1005,8 +974,6 @@ export function compileGitTreeTypography(config) {
       const famName = String(zoneCfg.family).trim();
       if (Object.prototype.hasOwnProperty.call(familiesObj, famName)) {
         usedFamilyKeys.add(famName);
-      } else if (LEGACY_FAMILY_FALLBACKS[famName] && Object.prototype.hasOwnProperty.call(familiesObj, LEGACY_FAMILY_FALLBACKS[famName])) {
-        usedFamilyKeys.add(LEGACY_FAMILY_FALLBACKS[famName]);
       }
     }
   }

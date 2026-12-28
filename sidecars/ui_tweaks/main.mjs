@@ -34,7 +34,6 @@ const THEME_STYLE_ID = 'hakiaura-theme';
 const STYLE_ID = 'hakiaura-css';
 const TYPOGRAPHY_STYLE_ID = 'hakiaura-typography';
 const SWARM_STYLE_ID = 'hakiaura-swarm';
-const LEGACY_STYLE_IDS = ['agy-ui-tweaks-css', 'agy-ui-tweaks-typography', 'agy-ui-tweaks-swarm'];
 const CDP_BRIDGE_NAME = '__hakiauraBridge';
 const PLUGIN_NAME = 'hakiaura';
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
@@ -49,8 +48,6 @@ const LOCAL_CONFIG_DIR = join(PLUGIN_ROOT, '.config');
 const LOCAL_AVATARS_DIR = join(LOCAL_CONFIG_DIR, 'avatars');
 const LOCAL_TYPOGRAPHY_FILES = ['typography.json', 'typography.jsonc'];
 const LOCAL_AVATARS_FILES = ['avatars.json', 'avatars.jsonc'];
-const LEGACY_CSS_FILE = join(PLUGIN_ROOT, 'custom.css');
-const LEGACY_JS_FILE = join(PLUGIN_ROOT, 'custom.js');
 const TYPOGRAPHY_FILES = ['typography.jsonc', 'typography.json'];
 const POLL_MS_ACTIVE = 3000;
 const POLL_MS_STEADY = 6000;
@@ -290,52 +287,40 @@ function readSortedDirFiles(dirPath, ext) {
 }
 
 function readCss() {
-  if (existsSync(STYLES_DIR)) {
-    const files = readSortedDirFiles(STYLES_DIR, '.css');
-    const chunks = [];
-    for (const name of files) {
-      try {
-        const content = readFileSync(join(STYLES_DIR, name), 'utf8').trim();
-        if (content) {
-          chunks.push(`/* === ${name} === */\n${content}`);
-        }
-      } catch {}
-    }
-    return chunks.join('\n\n');
+  if (!existsSync(STYLES_DIR)) return '';
+  const files = readSortedDirFiles(STYLES_DIR, '.css');
+  const chunks = [];
+  for (const name of files) {
+    try {
+      const content = readFileSync(join(STYLES_DIR, name), 'utf8').trim();
+      if (content) {
+        chunks.push(`/* === ${name} === */\n${content}`);
+      }
+    } catch {}
   }
-  try {
-    return readFileSync(LEGACY_CSS_FILE, 'utf8');
-  } catch {
-    return '';
-  }
+  return chunks.join('\n\n');
 }
 
 function readJs() {
-  if (existsSync(SCRIPTS_DIR)) {
-    const files = readSortedDirFiles(SCRIPTS_DIR, '.js');
-    const chunks = [];
-    for (const name of files) {
-      try {
-        const content = readFileSync(join(SCRIPTS_DIR, name), 'utf8').trim();
-        if (content) {
-          chunks.push(
-            `// === ${name} ===\ntry {\n${content}\n} catch (err) { console.warn('[hakiaura] module ${name} error:', err); }`,
-          );
-        }
-      } catch {}
-    }
-    if (chunks.length > 0) {
-      chunks.push(
-        `try { globalThis.__hakiaura?.start?.(); } catch (err) { console.warn('[hakiaura] start error:', err); }`,
-      );
-    }
-    return chunks.join('\n\n');
+  if (!existsSync(SCRIPTS_DIR)) return '';
+  const files = readSortedDirFiles(SCRIPTS_DIR, '.js');
+  const chunks = [];
+  for (const name of files) {
+    try {
+      const content = readFileSync(join(SCRIPTS_DIR, name), 'utf8').trim();
+      if (content) {
+        chunks.push(
+          `// === ${name} ===\ntry {\n${content}\n} catch (err) { console.warn('[hakiaura] module ${name} error:', err); }`,
+        );
+      }
+    } catch {}
   }
-  try {
-    return readFileSync(LEGACY_JS_FILE, 'utf8');
-  } catch {
-    return '';
+  if (chunks.length > 0) {
+    chunks.push(
+      `try { globalThis.__hakiaura?.start?.(); } catch (err) { console.warn('[hakiaura] start error:', err); }`,
+    );
   }
+  return chunks.join('\n\n');
 }
 
 function readLocales() {
@@ -658,14 +643,14 @@ const BASE_AVATAR_SLOT_STEMS = {
   hydrogen: ['hakimi-hydrogen', 'hydrogen', 'agent-hydrogen'],
   argon: ['hakimi-argon', 'argon', 'agent-argon'],
   gemini: ['hakimi-gemini', 'gemini', 'agent-gemini'],
-  opus: ['claude-opus', 'opus', 'hakimi-opus', 'agent-opus'],
-  sonnet: ['claude-sonnet', 'sonnet', 'hakimi-sonnet', 'agent-sonnet'],
-  haiku: ['claude-haiku', 'haiku', 'hakimi-haiku', 'agent-haiku'],
+  opus: ['claude-opus', 'opus', 'agent-opus'],
+  sonnet: ['claude-sonnet', 'sonnet', 'agent-sonnet'],
+  haiku: ['claude-haiku', 'haiku', 'agent-haiku'],
   'claude-thinking': ['claude-thinking'],
   'claude-error': ['claude-error'],
-  deepseek: ['deepseek', 'deepseek-default', 'xiaoyu', 'agent-deepseek'],
-  'deepseek-thinking': ['deepseek-thinking', 'xiaoyu-thinking'],
-  'deepseek-error': ['deepseek-error', 'xiaoyu-error'],
+  deepseek: ['deepseek', 'deepseek-default', 'agent-deepseek'],
+  'deepseek-thinking': ['deepseek-thinking'],
+  'deepseek-error': ['deepseek-error'],
 };
 
 const BASE_AVATAR_PERSONA_BY_TONE = {
@@ -1674,7 +1659,6 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
     const themeStyleId = ${JSON.stringify(THEME_STYLE_ID)};
     const styleId = ${JSON.stringify(STYLE_ID)};
     const typographyStyleId = ${JSON.stringify(TYPOGRAPHY_STYLE_ID)};
-    const legacyStyleIds = ${JSON.stringify(LEGACY_STYLE_IDS)};
     const themeCss = ${JSON.stringify(themeCss)};
     const themeManifest = ${JSON.stringify(themeManifest)};
     const css = ${JSON.stringify(css)};
@@ -1691,20 +1675,6 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
       window.__APP_CONFIG__ ||
       document.querySelector('[data-testid="app-logo-menu-trigger"], [data-testid="title-menu-bar"], [data-testid="sidebar-split"], .agy-home, link[href*="jetbox.css"]')
     );
-    const cleanupLegacy = () => {
-      if (globalThis.__agyUiTweaksHeadObserver) {
-        try { globalThis.__agyUiTweaksHeadObserver.disconnect(); } catch {}
-        delete globalThis.__agyUiTweaksHeadObserver;
-      }
-      if (typeof globalThis.__agyUiTweaksCleanup === 'function') {
-        try { globalThis.__agyUiTweaksCleanup(); } catch {}
-      }
-      document.documentElement?.removeAttribute?.('data-agy-ui-tweaks');
-      for (const lid of legacyStyleIds) {
-        const oldEl = document.getElementById(lid);
-        if (oldEl) oldEl.remove();
-      }
-    };
     const upsertStyle = (targetParent, id, text) => {
       let style = document.getElementById(id);
       if (!style) {
@@ -1785,7 +1755,6 @@ function buildInjectExpression(themeBundle, css, js = '', typographyCss = '', pl
     const applyStyle = () => {
       const targetParent = document.head || document.documentElement;
       if (!targetParent) return false;
-      cleanupLegacy();
       if (themeCss && themeCss.trim()) {
         upsertStyle(targetParent, themeStyleId, themeCss);
       }
@@ -1905,20 +1874,11 @@ const REMOVE_EXPRESSION = `(() => {
     try { globalThis.__hakiauraHeadObserver.disconnect(); } catch {}
     delete globalThis.__hakiauraHeadObserver;
   }
-  if (globalThis.__agyUiTweaksHeadObserver) {
-    hadRuntime = true;
-    try { globalThis.__agyUiTweaksHeadObserver.disconnect(); } catch {}
-    delete globalThis.__agyUiTweaksHeadObserver;
-  }
   if (typeof globalThis.__hakiauraCleanup === 'function') {
     hadRuntime = true;
     try { globalThis.__hakiauraCleanup(); } catch {}
   }
-  if (typeof globalThis.__agyUiTweaksCleanup === 'function') {
-    hadRuntime = true;
-    try { globalThis.__agyUiTweaksCleanup(); } catch {}
-  }
-  for (const attr of ['data-hakiaura', 'data-hakiaura-theme', 'data-hakiaura-scheme', 'data-hakiaura-locale', 'data-agy-ui-tweaks']) {
+  for (const attr of ['data-hakiaura', 'data-hakiaura-theme', 'data-hakiaura-scheme', 'data-hakiaura-locale']) {
     if (document.documentElement?.hasAttribute?.(attr)) {
       hadRuntime = true;
       document.documentElement.removeAttribute(attr);
@@ -1932,17 +1892,13 @@ const REMOVE_EXPRESSION = `(() => {
     '__hakiauraLocalConfig',
     '__hakiauraLocaleBundles',
     '__hakiauraThemeState',
-    '__agyUiTweaksRuntimeHash',
-    '__agyUiTweaksPluginIcons',
-    '__agyUiTweaksToolbarSvgs',
-    '__agyUiTweaksAvatars',
   ]) {
     if (key in globalThis) {
       hadRuntime = true;
       delete globalThis[key];
     }
   }
-  const styleIds = [${JSON.stringify(THEME_STYLE_ID)}, ${JSON.stringify(STYLE_ID)}, ${JSON.stringify(TYPOGRAPHY_STYLE_ID)}, ...${JSON.stringify(LEGACY_STYLE_IDS)}];
+  const styleIds = [${JSON.stringify(THEME_STYLE_ID)}, ${JSON.stringify(STYLE_ID)}, ${JSON.stringify(TYPOGRAPHY_STYLE_ID)}];
   let hadStyle = false;
   for (const id of styleIds) {
     const el = document.getElementById(id);
@@ -2878,7 +2834,6 @@ function startDaemon() {
   const prismHudCache = new Map(); // cacheKey -> { fetchedAt, etag, payload }
   const prismHudInFlight = new Map(); // cacheKey -> Promise
   const PRISM_HUD_MIN_TTL_MS = 1400;
-  let prismCompatPeriodCache = { fetchedAt: 0, todayTokens: null, monthTokens: null };
 
   const parseLoopbackPrismBase = (rawUrl) => {
     const str = String(rawUrl || '').trim();
@@ -2949,207 +2904,6 @@ function startDaemon() {
       req.end(bodyStr);
     });
 
-  const projectCompatQuotaWindow = (winKind, win, nowMs) => {
-    if (!win || !win.available || typeof win.remaining !== 'number' || !Number.isFinite(win.remaining)) {
-      return { available: false };
-    }
-    const remainingPct = Math.round(Math.max(0, Math.min(1, win.remaining)) * 1000) / 10;
-    const resetMs = win.resetAt ? Date.parse(win.resetAt) : NaN;
-    const resetInMs = Number.isFinite(resetMs) ? Math.max(0, resetMs - nowMs) : null;
-    const cal = win.calibration || null;
-    const burnRate =
-      typeof cal?.burnRatePctPerHour === 'number' && Number.isFinite(cal.burnRatePctPerHour) && cal.burnRatePctPerHour > 0
-        ? cal.burnRatePctPerHour
-        : null;
-    let projectedRemainingPct = null;
-    if (resetInMs !== null && resetInMs > 0) {
-      const remHours = resetInMs / 3_600_000;
-      if (burnRate !== null) {
-        projectedRemainingPct = Math.max(0, Math.round((remainingPct - burnRate * remHours) * 10) / 10);
-      } else {
-        const windowMs = winKind === '5h' ? 5 * 3_600_000 : 7 * 86_400_000;
-        const elapsedMs = windowMs - resetInMs;
-        const usedPct = 100 - remainingPct;
-        if (elapsedMs >= windowMs * 0.08 && usedPct >= 3) {
-          const avgBurnPerHr = usedPct / (elapsedMs / 3_600_000);
-          projectedRemainingPct = Math.max(0, Math.round((remainingPct - avgBurnPerHr * remHours) * 10) / 10);
-        }
-      }
-    }
-    const projectedBurnPct =
-      projectedRemainingPct !== null
-        ? Math.max(0, Math.round((remainingPct - projectedRemainingPct) * 10) / 10)
-        : 0;
-    return {
-      available: true,
-      remainingPct,
-      resetAt: win.resetAt || null,
-      resetInMs,
-      observedTokens: typeof win.observedTokens === 'number' ? win.observedTokens : 0,
-      calibrated: Boolean(cal?.calibrated),
-      estimatedFullTokens: cal?.estimatedFullTokens ?? null,
-      estimatedFullUsd: cal?.estimatedFullUsd ?? null,
-      burnRatePctPerHour: burnRate,
-      etaDepletionMs: cal?.etaDepletionMs ?? null,
-      depletesBeforeReset: Boolean(cal?.depletesBeforeReset),
-      projectedRemainingPct,
-      projectedBurnPct,
-    };
-  };
-
-  const classifyCompatQuotaHealth = (w5h, wWeek) => {
-    const list = [w5h, wWeek].filter((w) => w && w.available);
-    if (list.length === 0) return 'unknown';
-    let minRem = Infinity;
-    let minProj = Infinity;
-    let depletes = false;
-    for (const w of list) {
-      if (w.remainingPct < minRem) minRem = w.remainingPct;
-      if (w.projectedRemainingPct !== null && w.projectedRemainingPct < minProj) minProj = w.projectedRemainingPct;
-      if (w.depletesBeforeReset) depletes = true;
-    }
-    if (minRem <= 0) return 'depleted';
-    if (minRem <= 15 || depletes || minProj <= 5) return 'critical';
-    if (minRem <= 35 || minProj <= 25) return 'tight';
-    return 'healthy';
-  };
-
-  const fetchPrismHudCompat = async (endpoint, { conversationId, includeTotals, includeQuota }) => {
-    const nowMs = Date.now();
-    const needTotals =
-      includeTotals &&
-      (prismCompatPeriodCache.todayTokens === null || nowMs - prismCompatPeriodCache.fetchedAt > 30_000);
-
-    const [detailRes, quotaRes, todayRes, monthRes] = await Promise.all([
-      conversationId
-        ? postPrismApi(endpoint, 'session.detail', { conversationId }, '', 5000).catch(() => null)
-        : Promise.resolve(null),
-      includeQuota
-        ? postPrismApi(endpoint, 'quota.summary', {}, '', 5000).catch(() => null)
-        : Promise.resolve(null),
-      needTotals
-        ? postPrismApi(endpoint, 'overview', { range: 'today' }, '', 5000).catch(() => null)
-        : Promise.resolve(null),
-      needTotals
-        ? postPrismApi(endpoint, 'overview', { range: '30d' }, '', 5000).catch(() => null)
-        : Promise.resolve(null),
-    ]);
-
-    if (needTotals && (todayRes?.data?.kpi || monthRes?.data?.kpi)) {
-      const now = new Date();
-      const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
-      let monthTok = monthRes?.data?.kpi?.totalTokens ?? null;
-      const daily = Array.isArray(monthRes?.data?.daily) ? monthRes.data.daily : null;
-      if (daily && daily.length > 0) {
-        let sum = 0;
-        for (const d of daily) {
-          if (typeof d?.date === 'string' && d.date.startsWith(monthPrefix)) {
-            sum += Number(d.total || d.totalTokens || ((d.input || 0) + (d.cacheRead || 0) + (d.cacheWrite || 0) + (d.output || 0)));
-          }
-        }
-        if (sum > 0) monthTok = sum;
-      }
-      prismCompatPeriodCache = {
-        fetchedAt: nowMs,
-        todayTokens: todayRes?.data?.kpi?.totalTokens ?? prismCompatPeriodCache.todayTokens ?? 0,
-        monthTokens: monthTok ?? prismCompatPeriodCache.monthTokens ?? 0,
-      };
-    }
-
-    const detail = detailRes?.data || null;
-    const rawQuota = quotaRes?.data || null;
-    let speed = null;
-    let ctxWindow = null;
-    const tokens = {
-      session: null,
-      todayTokens: prismCompatPeriodCache.todayTokens,
-      monthTokens: prismCompatPeriodCache.monthTokens,
-    };
-
-    if (detail && detail.found) {
-      const timeline = Array.isArray(detail.timeline) ? detail.timeline : [];
-      const okPoints = timeline.filter((pt) => pt.rateStatus === 'ok' && pt.tps > 0);
-      speed = {
-        latestTps: detail.timingStats?.latestTps ?? null,
-        avgTps: detail.timingStats?.avgTps ?? 0,
-        medianTps: detail.timingStats?.medianTps ?? 0,
-        peakTps: detail.timingStats?.peakTps ?? 0,
-        latestRateStatus: detail.timingStats?.latestRateStatus || 'missing',
-        rateBasis: detail.timingStats?.rateBasis || 'response',
-        medianTtftMs: detail.timingStats?.medianTtftMs ?? 0,
-        activeMs: detail.timingStats?.activeMs ?? 0,
-        streamingTotalMs: detail.timingStats?.streamingTotalMs ?? 0,
-        ttftTotalMs: detail.timingStats?.ttftTotalMs ?? 0,
-        responseOutputTokens: detail.tokenStats?.responseOutputTokens ?? 0,
-        outputTokens: detail.tokenStats?.outputTokens ?? 0,
-        thinkingOutputTokens: detail.tokenStats?.thinkingOutputTokens ?? 0,
-        exactOutputSplit: Boolean(detail.exactOutputSplit),
-        turns: detail.contextStats?.turns ?? 0,
-        steps: detail.contextStats?.steps ?? 0,
-        plannerCalls: detail.contextStats?.plannerCalls ?? timeline.length,
-        measuredCount: okPoints.length,
-        excludedCount: detail.timingStats?.excludedRateCount ?? 0,
-        sparkline: okPoints.slice(-24).map((pt) => ({
-          i: pt.callIndex,
-          tps: pt.tps,
-          ttftMs: pt.ttftMs || 0,
-          out: pt.responseOutputTokens || pt.outputTokens || 0,
-        })),
-      };
-      tokens.session = {
-        totalTokens: detail.tokenStats?.totalTokens ?? 0,
-        cacheReadTokens: detail.tokenStats?.cacheReadTokens ?? 0,
-        cacheWriteTokens: detail.tokenStats?.cacheWriteTokens ?? 0,
-        inputTokens: detail.tokenStats?.inputTokens ?? 0,
-        outputTokens: detail.tokenStats?.outputTokens ?? 0,
-        cacheHitRate: detail.tokenStats?.cacheHitRate ?? null,
-        costUsd: detail.tokenStats?.costUsd ?? 0,
-      };
-      ctxWindow = {
-        model: detail.contextStats?.currentModel || '',
-        modelColor: detail.contextStats?.modelColor || '',
-        usedTokens: detail.currentWindow?.totalTokens ?? detail.contextStats?.currentContextTokens ?? 0,
-        maxTokens: detail.currentWindow?.maxContextTokens ?? detail.contextStats?.maxContextTokens ?? 0,
-        pressurePct: detail.currentWindow?.pressurePct ?? detail.contextStats?.pressurePct ?? 0,
-        source: detail.currentWindow?.source || 'estimate',
-        approximate: Boolean(detail.currentWindow?.approximate),
-      };
-    }
-
-    const quotaGroups = Array.isArray(rawQuota?.groups)
-      ? rawQuota.groups.map((g) => {
-          const w5h = projectCompatQuotaWindow('5h', g.windows?.['5h'], nowMs);
-          const wWeek = projectCompatQuotaWindow('weekly', g.windows?.weekly, nowMs);
-          return {
-            id: g.id,
-            name: g.name,
-            family: g.family,
-            models: Array.isArray(g.models) ? g.models : [],
-            health: classifyCompatQuotaHealth(w5h, wWeek),
-            windows: { '5h': w5h, weekly: wWeek },
-          };
-        })
-      : [];
-
-    return {
-      ok: true,
-      plugin: 'hakiprism',
-      compatFallback: true,
-      fetchedAt: new Date(nowMs).toISOString(),
-      conversationId: conversationId || null,
-      found: Boolean(detail?.found),
-      status: detail?.status || 'idle',
-      speed,
-      tokens,
-      context: ctxWindow,
-      quota: {
-        available: Boolean(rawQuota?.available && quotaGroups.length > 0),
-        fetchedAt: rawQuota?.fetchedAt || new Date(nowMs).toISOString(),
-        groups: quotaGroups,
-      },
-    };
-  };
-
   const fetchPrismHudSnapshot = async ({ baseUrl, conversationId = '', force = false, includeTotals = true, includeQuota = true }) => {
     const endpoint = parseLoopbackPrismBase(baseUrl);
     if (!endpoint) return { ok: false, error: 'invalid_endpoint', conversationId: conversationId || null };
@@ -3185,15 +2939,6 @@ function startDaemon() {
         }
         return payload;
       } catch (err) {
-        if (err?.status === 404 || /Unknown Hakiprism route/i.test(String(err?.message || ''))) {
-          try {
-            const payload = await fetchPrismHudCompat(endpoint, { conversationId, includeTotals, includeQuota });
-            prismHudCache.set(cacheKey, { fetchedAt: Date.now(), etag: '', payload });
-            return payload;
-          } catch (compatErr) {
-            return cached?.payload || { ok: false, error: compatErr?.message || 'prism_unavailable', conversationId: conversationId || null };
-          }
-        }
         return cached?.payload || { ok: false, error: err?.message || 'prism_unavailable', conversationId: conversationId || null };
       } finally {
         prismHudInFlight.delete(cacheKey);
@@ -3742,7 +3487,7 @@ function startDaemon() {
     }
   };
   ensureLocalConfigWatchers();
-  const rootWatchTargets = [...TYPOGRAPHY_FILES, basename(LEGACY_CSS_FILE), basename(LEGACY_JS_FILE)];
+  const rootWatchTargets = [...TYPOGRAPHY_FILES];
   addDirWatcher(PLUGIN_ROOT, (name) => {
     const lower = name.toLowerCase();
     if (lower === '.config') {

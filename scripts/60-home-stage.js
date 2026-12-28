@@ -1822,10 +1822,6 @@
         isOrch = trigger.getAttribute('data-hakiaura-orchestrator') === '1';
         const ts = getComputedStyle(trigger);
         base = parseCssColor01(ts.getPropertyValue('--hakiaura-model-dot'), null);
-        if (!base) {
-          const dotEl = trigger.querySelector('.hakiaura-model-dot');
-          if (dotEl) base = parseCssColor01(getComputedStyle(dotEl).backgroundColor, null);
-        }
       }
       if (!base) base = pal.accent;
 

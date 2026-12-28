@@ -997,10 +997,6 @@
       const tStyle = getComputedStyle(trigger);
       const rawDot = tStyle.getPropertyValue('--hakiaura-model-dot').trim();
       if (rawDot) baseRgb = parseCssColor(rawDot);
-      if (!baseRgb) {
-        const dotEl = trigger.querySelector('.hakiaura-model-dot');
-        if (dotEl) baseRgb = parseCssColor(getComputedStyle(dotEl).backgroundColor);
-      }
     }
     if (!baseRgb) {
       const convView = inst.card.closest('[data-testid="conversation-view"]');

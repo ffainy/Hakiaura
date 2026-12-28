@@ -644,7 +644,7 @@ function resolveModelsForTheme(theme, modelSpec, mode) {
   const blend = mode === 'harmonized'
     ? (isLight ? (spec.harmonize?.lightBlend ?? 0.10) : (spec.harmonize?.darkBlend ?? 0.12))
     : 0;
-  const ambientTarget = isLight ? p.tint : p.tint;
+  const ambientTarget = p.tint;
 
   const toneKeys = new Set([
     ...Object.keys(spec.models || {}),
@@ -1013,7 +1013,6 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-surface-raised-rgb': rgbStr(surfaceRaisedRgb),
     '--hakiaura-surface-glass': p.surfaceGlass,
     '--hakiaura-composer-bg': p.composer,
-    '--hakiaura-user-bubble': p.userBubble,
 
     '--hakiaura-fg': p.fg,
     '--hakiaura-fg-rgb': rgbStr(fgRgb),
@@ -1062,19 +1061,16 @@ export function compileTheme(theme, options = {}) {
     '--hakiaura-card-shadow-sm': isLight ? `0 2px 8px -4px ${rgba(shadowRgb, 0.10)}` : `0 3px 10px -4px ${rgba(shadowRgb, 0.28)}`,
     '--hakiaura-card-shadow-md': isLight ? `0 8px 24px -10px ${rgba(shadowRgb, 0.14)}, 0 2px 6px -1px ${rgba(shadowRgb, 0.06)}` : `0 10px 28px -12px ${rgba(shadowRgb, 0.38)}, 0 2px 8px -2px ${rgba(shadowRgb, 0.16)}`,
 
-    '--hakiaura-glass-grain': 'none',
     '--hakiaura-glass-float-bg': glassFloatBg,
     '--hakiaura-glass-float-surface': glassFloatSurface,
     '--hakiaura-glass-float-blur': 'blur(16px) saturate(1.25)',
     '--hakiaura-glass-float-border': glassFloatBorder,
-    '--hakiaura-glass-float-highlight': glassFloatHighlight,
     '--hakiaura-glass-float-shadow': glassFloatShadow,
 
     '--hakiaura-glass-modal-bg': glassModalBg,
     '--hakiaura-glass-modal-surface': glassModalSurface,
     '--hakiaura-glass-modal-blur': 'blur(18px) saturate(1.2)',
     '--hakiaura-glass-modal-border': glassModalBorder,
-    '--hakiaura-glass-modal-highlight': glassModalHighlight,
     '--hakiaura-glass-modal-shadow': glassModalShadow,
     '--hakiaura-glass-composer-bg': composerGlassBg,
     '--hakiaura-glass-composer-surface': composerGlassSurface,
@@ -1124,23 +1120,6 @@ export function compileTheme(theme, options = {}) {
         ].join(', '),
     '--hakiaura-brand-logo-glow': rgba(isLight ? accentRgb : secondaryRgb, isLight ? 0.24 : 0.36),
     '--hakiaura-brand-logo-glow-secondary': rgba(isLight ? secondaryRgb : accentBrightRgb, isLight ? 0.22 : 0.28),
-    // Legacy aliases preserved for backward compatibility
-    '--hakiaura-brand-star-core': isLight ? mixHex(p.accentBright, p.secondary, 0.38) : mixHex(p.secondary, '#fff6d8', 0.28),
-    '--hakiaura-brand-star-mid': 'var(--hakiaura-brand-logo-base)',
-    '--hakiaura-brand-star-edge': isLight ? p.accentDeep : mixHex(p.accentBright, p.secondary, 0.24),
-    '--hakiaura-brand-star-glow': 'var(--hakiaura-brand-logo-glow)',
-    '--hakiaura-brand-star-fill': 'var(--hakiaura-brand-logo-fill)',
-
-    // Composer thinking/streaming cancel button orbiting halo
-    '--hakiaura-stop-orbit-bg': isLight
-      ? `conic-gradient(from 0deg, ${p.accent} 0deg, ${p.secondary} 110deg, ${p.accentBright} 210deg, ${p.accentDeep} 300deg, ${p.accent} 360deg)`
-      : `conic-gradient(from 0deg, ${p.accentBright} 0deg, ${p.secondary} 95deg, ${p.accent} 195deg, ${mixHex(p.accentDeep, p.canvas, 0.28)} 285deg, ${p.accentBright} 360deg)`,
-    '--hakiaura-stop-cap-bg': isLight
-      ? `radial-gradient(120% 120% at 50% 0%, ${p.surface}, ${p.secondarySurface})`
-      : `radial-gradient(120% 120% at 50% 0%, ${p.surfaceRaised}, ${p.recessed})`,
-    '--hakiaura-stop-square-bg': isLight ? p.accentDeep : mixHex(p.fg, p.secondary, 0.24),
-    '--hakiaura-stop-square-hover-bg': isLight ? sem.danger : '#ffffff',
-    '--hakiaura-stop-shadow': `0 0 14px -2px ${rgba(accentRgb, isLight ? 0.34 : 0.46)}, 0 2px 6px ${rgba(shadowRgb, isLight ? 0.16 : 0.42)}`,
 
     // Composer footer instrument tokens (Orchestrator pill, recording indicator, voice orb)
     '--hakiaura-orch-pill-ink': isLight ? mixHex(p.secondary, p.fg, 0.32) : p.secondary,

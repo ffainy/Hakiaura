@@ -25,13 +25,8 @@
   --hakiaura-space-8: 32px;
   --hakiaura-space-12: 48px;
 
-  /* Layout & Surface Opacity Proportions */
+  /* Layout Geometry */
   --hakiaura-sidebar-peek-width: 320px;
-  --hakiaura-sidebar-peek-opacity: 88%;
-  --hakiaura-fastpick-bg-opacity: 88%;
-  --hakiaura-fastpick-menu-opacity: 82%;
-  --hakiaura-nav-card-opacity: 82%;
-  --hakiaura-backdrop-blur: none;
 
   /* Motion Tokens: durations, curves & press feedback */
   --hakiaura-dur-fast: 120ms;

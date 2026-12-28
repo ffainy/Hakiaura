@@ -307,15 +307,6 @@
     }
   };
 
-  const removeLegacyParticles = () => {
-    try {
-      const legacy = document.querySelectorAll('.hakiaura-conv-particles');
-      for (let i = 0; i < legacy.length; i += 1) {
-        legacy[i].remove();
-      }
-    } catch {}
-  };
-
   const GRAIN_HOST_SEL = '[data-testid="conversation-view"] > .hakiaura-conv-backdrop, [data-side-panel-body="true"]';
   const CONV_VIEW_SEL = '[data-testid="conversation-view"]';
   const SIDE_PANEL_SEL = '[data-side-panel-body="true"]';
@@ -468,7 +459,6 @@
 
   const syncGrain = () => {
     if (Hakiaura.destroyed) return;
-    removeLegacyParticles();
     syncDotTrackers();
     const host = document.querySelector(GRAIN_HOST_SEL);
     if (!host || !host.isConnected) return;

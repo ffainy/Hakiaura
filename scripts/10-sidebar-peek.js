@@ -22,7 +22,6 @@
   const LOCK_RETRY_MS = 350;
 
   const SETTLE_FALLBACK_MS = 540;
-  const SETTLE_POLL_MS = 40;
 
   const PEEK_ATTR = 'data-hakiaura-sidebar-peek';
   const PEEK_INSTANT_ATTR = 'data-hakiaura-sidebar-peek-instant';
@@ -30,7 +29,6 @@
   const PEEK_RESIZER_ATTR = 'data-hakiaura-peek-resizer';
   const PEEK_WIDTH_VAR = '--hakiaura-sidebar-peek-width-override';
   const PEEK_WIDTH_STORAGE_KEY = 'hakiaura:peek-width';
-  const LEGACY_PEEK_WIDTH_STORAGE_KEY = 'agy-ui-tweaks:peek-width';
   const PEEK_MIN_WIDTH = 240;
   const PEEK_MAX_WIDTH = 520;
   const OCCLUDER_ATTR = 'data-browser-occluder';
@@ -405,7 +403,7 @@
 
   const applyStoredPeekWidth = () => {
     try {
-      const raw = Hakiaura.migrateStorage(PEEK_WIDTH_STORAGE_KEY, LEGACY_PEEK_WIDTH_STORAGE_KEY);
+      const raw = localStorage.getItem(PEEK_WIDTH_STORAGE_KEY);
       if (raw === null) return;
       const num = Number(raw);
       if (Number.isFinite(num) && num >= 100) {

@@ -5,9 +5,7 @@
   const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const PINNED_STORAGE_KEY = 'hakiaura:toolbar-pinned-plugins';
-  const LEGACY_PINNED_STORAGE_KEY = 'agy-ui-tweaks:toolbar-pinned-plugins';
   const ICONS_STORAGE_KEY = 'hakiaura:toolbar-plugin-icons';
-  const LEGACY_ICONS_STORAGE_KEY = 'agy-ui-tweaks:toolbar-plugin-icons';
   const DEFAULT_PINNED_PLUGINS = ['agy-git-tree/git_tree'];
   const MAX_PINNED = 12;
   const HOST_DISCOVERY_TTL_MS = 5000;
@@ -119,7 +117,7 @@
 
   function loadPinnedPlugins() {
     try {
-      const raw = Hakiaura.migrateStorage(PINNED_STORAGE_KEY, LEGACY_PINNED_STORAGE_KEY);
+      const raw = localStorage.getItem(PINNED_STORAGE_KEY);
       if (raw === null) {
         const initial = sanitizePinnedList(DEFAULT_PINNED_PLUGINS);
         try {
@@ -148,7 +146,7 @@
 
   function loadCachedIcons() {
     try {
-      const raw = Hakiaura.migrateStorage(ICONS_STORAGE_KEY, LEGACY_ICONS_STORAGE_KEY);
+      const raw = localStorage.getItem(ICONS_STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return;

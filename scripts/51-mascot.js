@@ -34,9 +34,7 @@
   };
 
   const SKIN_STORAGE_KEY = 'hakiaura:mascot-skin';
-  const LEGACY_SKIN_STORAGE_KEY = 'agy-ui-tweaks:mascot-skin';
   const QUIET_STORAGE_KEY = 'hakiaura:mascot-quiet';
-  const LEGACY_QUIET_STORAGE_KEY = 'agy-ui-tweaks:mascot-quiet';
   const HIDE_STORAGE_KEY = 'hakiaura:mascot-hidden';
   const SCALE_STORAGE_KEY = 'hakiaura:mascot-scale';
   const DEFAULT_SKIN = 'hakimi-pixel';
@@ -403,8 +401,6 @@
       pal: { '1': '#2a2240', '2': '#f4c85b', 'W': '#ffffff', 'B': '#9ca8ff', 'G': '#72d19e' },
     },
   };
-  PIXEL_MATRICES.rice = PIXEL_MATRICES.fish;
-  PIXEL_MATRICES['empty-bowl'] = PIXEL_MATRICES.fishbone;
 
   const pixelSpriteCache = new Map();
   const renderPixelSprite = (name, colorA = '#9ca8ff', colorB = '#f376b8') => {
@@ -442,7 +438,7 @@
      ============================================================================ */
   const readStoredSkin = () => {
     try {
-      const saved = Hakiaura.migrateStorage(SKIN_STORAGE_KEY, LEGACY_SKIN_STORAGE_KEY);
+      const saved = localStorage.getItem(SKIN_STORAGE_KEY);
       if (saved && Skins.skins[saved]) return saved;
     } catch {}
     return null;
@@ -456,7 +452,7 @@
 
   const readQuietMode = () => {
     try {
-      return Hakiaura.migrateStorage(QUIET_STORAGE_KEY, LEGACY_QUIET_STORAGE_KEY) === '1';
+      return localStorage.getItem(QUIET_STORAGE_KEY) === '1';
     } catch {
       return false;
     }
@@ -1400,13 +1396,11 @@
           : spawnSmooth({ text: pick(['♥', '♡']), cls: 'is-star', color: pick(['#f376b8', '#ffb3d6', '#ff6b9d']), startX: rand(-32, 32), startY: rand(14, 30), dx: rand(-16, 16), dy: -36, duration: 1200 });
         break;
       case 'fish':
-      case 'rice':
         isPx
           ? spawnPixel({ sprite: pick(['fish', 'star-sm']), colorA: '#f4c85b', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -32, duration: 1180 })
           : spawnSmooth({ text: pick(['🐟', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-18, 18), dy: -34, duration: 1180 });
         break;
       case 'fishbone':
-      case 'empty-bowl':
         isPx
           ? spawnPixel({ sprite: 'fishbone', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 })
           : spawnSmooth({ text: pick([t('mascot.fx.hungry'), t('mascot.fx.fishLow')]), cls: 'is-warn', startX: rand(-22, 22), startY: 14, dx: rand(-8, 8), dy: -30, duration: 1350 });
@@ -1539,7 +1533,7 @@
     if (p) {
       if (p.pose === 'error' || p.pose === 'hiss' || p.pose === 'drag') return 'alert';
       if (p.pose === 'shy' || p.fx === 'hearts' || p.fx === 'tickle-burst') return 'love';
-      if (p.pose === 'eating' || p.fx === 'fish' || p.fx === 'rice' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
+      if (p.pose === 'eating' || p.fx === 'fish' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
     }
     if (key === 'cancelled' || key === 'error') return 'alert';
     if (key === 'happy') return 'gold';
@@ -1649,7 +1643,7 @@
 
     // Special contextual weighting
     if (key === 'happy' && meta?.longTask) {
-      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'fish' || v.id === 'rice');
+      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'fish');
       if (grandPool.length > 0) return grandPool[Math.floor(Math.random() * grandPool.length)];
     }
     if (key === 'sleeping' && isLateNight() && Math.random() < 0.45) {
@@ -2124,7 +2118,6 @@
       ['path', { d: 'M12 3c.6 5.4 3.6 8.4 9 9-5.4.6-8.4 3.6-9 9-.6-5.4-3.6-8.4-9-9 5.4-.6 8.4-3.6 9-9Z' }],
     ],
   };
-  MENU_ICON_SHAPES.rice = MENU_ICON_SHAPES.fish;
 
   const buildMenuIcon = (iconKey) => {
     const slot = document.createElement('span');
@@ -2330,7 +2323,6 @@
         }
         if (p.lifted || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 5) return;
         p.lifted = true;
-        state.stage.clicks = [];
         if (state.stage.reactionClearTimer) {
           clearTimeout(state.stage.reactionClearTimer);
           state.stage.reactionClearTimer = null;
