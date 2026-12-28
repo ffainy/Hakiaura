@@ -10,9 +10,57 @@
   };
   const effortLabel = (variant) => {
     const raw = variant?.effortDisplay || variant?.label || '';
-    if (!variant?.effortId) return raw;
-    return trOr(`periodic.effort.${variant.effortId}`, raw);
+    const keyId = variant?.effortLabelKey || variant?.effortId || '';
+    if (!keyId) return raw;
+    return trOr(`periodic.effort.${keyId}`, raw);
   };
+
+  const GROUP_ICONS = Object.freeze({
+    gemini:
+      '<svg class="hakiaura-ps-sec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<path d="M8 1.6L9.75 6.25L14.4 8L9.75 9.75L8 14.4L6.25 9.75L1.6 8L6.25 6.25L8 1.6Z" fill="currentColor"/>' +
+      '</svg>',
+    orchestrator:
+      '<svg class="hakiaura-ps-sec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<ellipse cx="8" cy="8" rx="6.2" ry="2.6" stroke="currentColor" stroke-width="1.25" transform="rotate(-30 8 8)" opacity="0.9"/>' +
+      '<ellipse cx="8" cy="8" rx="6.2" ry="2.6" stroke="currentColor" stroke-width="1.25" transform="rotate(30 8 8)" opacity="0.55"/>' +
+      '<circle cx="8" cy="8" r="2" fill="currentColor"/>' +
+      '</svg>',
+    claude:
+      '<svg class="hakiaura-ps-sec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<path d="M8 2V14M2.8 5L13.2 11M13.2 5L2.8 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<circle cx="8" cy="8" r="1.6" fill="currentColor"/>' +
+      '</svg>',
+    external:
+      '<svg class="hakiaura-ps-sec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<rect x="4.6" y="4.6" width="6.8" height="6.8" rx="1.4" transform="rotate(45 8 8)" stroke="currentColor" stroke-width="1.35"/>' +
+      '<circle cx="8" cy="8" r="1.5" fill="currentColor"/>' +
+      '</svg>',
+  });
+
+  const ORCH_WM_SVG =
+    '<svg class="hakiaura-ps-card-wm-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">' +
+    '<ellipse cx="20" cy="20" rx="16" ry="6.8" stroke="currentColor" stroke-width="1.4" transform="rotate(-28 20 20)"/>' +
+    '<ellipse cx="20" cy="20" rx="16" ry="6.8" stroke="currentColor" stroke-width="1.4" transform="rotate(28 20 20)" opacity="0.6"/>' +
+    '<circle cx="20" cy="20" r="3.2" fill="currentColor"/>' +
+    '</svg>';
+
+  const buildCardWatermarkHtml = (fam) => {
+    if (fam.elementSymbol) {
+      return `<span class="hakiaura-ps-card-wm is-element" aria-hidden="true">${esc(fam.elementSymbol)}</span>`;
+    }
+    if (fam.category === 'orchestrator') {
+      return `<span class="hakiaura-ps-card-wm is-orch" aria-hidden="true">${ORCH_WM_SVG}</span>`;
+    }
+    const toneGlyphs = { opus: 'Op', sonnet: 'So', haiku: 'Ha', deepseek: 'DS', gemini: 'Ge' };
+    const glyph = toneGlyphs[fam.modelTone] || String(fam.displayName || fam.baseName || '').replace(/[^a-z0-9]/gi, '').slice(0, 2);
+    return glyph ? `<span class="hakiaura-ps-card-wm" aria-hidden="true">${esc(glyph)}</span>` : '';
+  };
+
+  const isPeakEffortVariant = (item, idx, total) =>
+    total >= 4 &&
+    idx === total - 1 &&
+    (item.effortId === 'xhigh' || item.effortId === 'max' || item.effortId === 'ultra');
 
   let backdropEl = null;
   let drawerEl = null;
@@ -475,12 +523,13 @@
             `  <div class="hakiaura-ps-dock-grid${grouped.otherFamilies.length >= 5 ? ' is-balanced-rows' : ''}">${grouped.otherFamilies
               .map((fam) => {
                 const v = Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
+                const dockTitle = fam.displayName || fam.baseName;
                 return (
                   `<button type="button" class="hakiaura-ps-dock-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}" data-hakiaura-model-tone="${esc(fam.modelTone || 'neon')}">` +
                   `  <span class="hakiaura-ps-fam-dot" aria-hidden="true"></span>` +
                   `  <span class="hakiaura-ps-dock-meta">` +
-                  `    <b>${esc(fam.baseName)}${fam.isSelected ? ` · ${esc(t('periodic.active'))}` : ''}</b>` +
-                  `    <span>${esc(v?.label || fam.modelIdBase)}</span>` +
+                  `    <b title="${esc(fam.baseName)}">${esc(dockTitle)}${fam.isSelected ? ` · ${esc(t('periodic.active'))}` : ''}</b>` +
+                  `    <span title="${esc(v?.label || fam.modelIdBase)}">${esc(v?.label || fam.modelIdBase)}</span>` +
                   `  </span>` +
                   `</button>`
                 );
@@ -506,43 +555,79 @@
         `<div class="hakiaura-ps-preview"></div>` +
         extraHtml;
     } else {
-      const filtered = grouped.families.filter((fam) => {
-        if (activeTab === 'all') return true;
-        return fam.category === activeTab;
-      });
-      contentHtml =
-        filtered.length > 0
-          ? `<div class="hakiaura-ps-list">${filtered
-              .map((fam) => {
-                const v = Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
-                const effs =
-                  fam.variants.length > 1
-                    ? `<div class="hakiaura-ps-effort-row">${fam.variants
-                        .map((item, idx) => {
-                          const isAct = fam.selectedOption && Core.isSameOption(item.option, fam.selectedOption);
-                          return (
-                            `<span class="hakiaura-ps-effort-btn${isAct ? ' is-active' : ''}" data-list-fam="${esc(fam.id)}" data-list-var="${idx}">` +
-                            buildEffortBarsHtml(idx, fam.variants.length) +
-                            `<span>${esc(effortLabel(item))}</span>` +
-                            `</span>`
-                          );
-                        })
-                        .join('')}</div>`
-                    : '';
-                return (
-                  `<div class="hakiaura-ps-list-card${fam.isSelected ? ' is-selected' : ''}" data-fam-id="${esc(fam.id)}" data-hakiaura-model-tone="${esc(fam.modelTone || 'neon')}">` +
-                  `  <div class="hakiaura-ps-preview-head">` +
-                  `    <span class="hakiaura-ps-fam-dot" aria-hidden="true"></span>` +
-                  `    <span class="hakiaura-ps-preview-title">${esc(fam.baseName)}</span>` +
-                  (fam.isSelected ? `<span class="hakiaura-ps-badge is-new">${esc(t('periodic.active'))}</span>` : '') +
-                  `  </div>` +
-                  `  <span class="hakiaura-ps-preview-slug">${esc(v?.label || fam.modelIdBase)}</span>` +
-                  effs +
-                  `</div>`
-                );
-              })
-              .join('')}</div>`
-          : `<div class="hakiaura-ps-preview"><div class="hakiaura-ps-preview-title">${esc(t('periodic.noModels'))}</div></div>`;
+      const renderFamilyCard = (fam) => {
+        const v = Core.pickPreferredVariant(fam, getPreferredEffortForFamily(fam, currentEffortId));
+        const isOrch = fam.category === 'orchestrator';
+        const titleText = isOrch && fam.plannerName ? fam.plannerName : (fam.displayName || fam.baseName);
+        const subText = v?.label || fam.modelIdBase;
+        const orchChip = isOrch
+          ? `<span class="hakiaura-ps-orch-chip">${esc(t('modelBadge.orchestrator'))}</span>`
+          : '';
+        const activePill = fam.isSelected
+          ? `<span class="hakiaura-ps-active-pill"><i aria-hidden="true"></i>${esc(t('periodic.active'))}</span>`
+          : '';
+        const effs =
+          fam.variants.length > 1
+            ? `<div class="hakiaura-ps-effort-row" data-tier-count="${fam.variants.length}">${fam.variants
+                .map((item, idx) => {
+                  const isAct = fam.selectedOption && Core.isSameOption(item.option, fam.selectedOption);
+                  const isPeak = isPeakEffortVariant(item, idx, fam.variants.length);
+                  return (
+                    `<span class="hakiaura-ps-effort-btn${isAct ? ' is-active' : ''}" data-list-fam="${esc(fam.id)}" data-list-var="${idx}"${isPeak ? ' data-is-peak="1"' : ''}>` +
+                    buildEffortBarsHtml(idx, fam.variants.length) +
+                    `<span>${esc(effortLabel(item))}</span>` +
+                    `</span>`
+                  );
+                })
+                .join('')}</div>`
+            : '';
+        return (
+          `<div class="hakiaura-ps-list-card${fam.isSelected ? ' is-selected' : ''}${isOrch ? ' is-orchestrator' : ''}" data-fam-id="${esc(fam.id)}" data-hakiaura-model-tone="${esc(fam.modelTone || 'neon')}">` +
+          `  <span class="hakiaura-ps-card-rail" aria-hidden="true"></span>` +
+          buildCardWatermarkHtml(fam) +
+          `  <div class="hakiaura-ps-list-head">` +
+          `    <span class="hakiaura-ps-fam-dot" aria-hidden="true"></span>` +
+          orchChip +
+          `    <span class="hakiaura-ps-list-title" title="${esc(fam.baseName)}">${esc(titleText)}</span>` +
+          activePill +
+          `  </div>` +
+          `  <span class="hakiaura-ps-list-sub" title="${esc(subText)}">${esc(subText)}</span>` +
+          effs +
+          `</div>`
+        );
+      };
+
+      if (activeTab === 'all') {
+        const sections = [
+          { id: 'gemini', label: t('periodic.group.gemini'), items: grouped.families.filter((f) => f.category === 'gemini4' || f.category === 'gemini') },
+          { id: 'orchestrator', label: t('periodic.group.orchestrator'), items: grouped.families.filter((f) => f.category === 'orchestrator') },
+          { id: 'claude', label: t('periodic.group.claude'), items: grouped.families.filter((f) => f.category === 'claude') },
+          { id: 'external', label: t('periodic.group.external'), items: grouped.families.filter((f) => f.category !== 'gemini4' && f.category !== 'gemini' && f.category !== 'orchestrator' && f.category !== 'claude') },
+        ].filter((sec) => sec.items.length > 0);
+
+        contentHtml =
+          sections.length > 0
+            ? `<div class="hakiaura-ps-sections">${sections
+                .map(
+                  (sec) =>
+                    `<section class="hakiaura-ps-section" data-group="${esc(sec.id)}">` +
+                    `  <div class="hakiaura-ps-section-head">` +
+                    `    <span class="hakiaura-ps-section-tag">${GROUP_ICONS[sec.id] || ''}<span>${esc(sec.label)}</span></span>` +
+                    `    <span class="hakiaura-ps-section-count">${sec.items.length}</span>` +
+                    `    <span class="hakiaura-ps-section-rule" aria-hidden="true"></span>` +
+                    `  </div>` +
+                    `  <div class="hakiaura-ps-list">${sec.items.map(renderFamilyCard).join('')}</div>` +
+                    `</section>`,
+                )
+                .join('')}</div>`
+            : `<div class="hakiaura-ps-preview"><div class="hakiaura-ps-preview-title">${esc(t('periodic.noModels'))}</div></div>`;
+      } else {
+        const filtered = grouped.families.filter((fam) => fam.category === activeTab);
+        contentHtml =
+          filtered.length > 0
+            ? `<div class="hakiaura-ps-list">${filtered.map(renderFamilyCard).join('')}</div>`
+            : `<div class="hakiaura-ps-preview"><div class="hakiaura-ps-preview-title">${esc(t('periodic.noModels'))}</div></div>`;
+      }
     }
 
     drawerEl.innerHTML =

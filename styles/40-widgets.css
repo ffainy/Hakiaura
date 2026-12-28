@@ -952,34 +952,426 @@ html[data-hakiaura-ps-open="1"] :is(
   text-overflow: ellipsis;
 }
 
-/* Category List Cards (All / Claude / Orchestrator Tabs) */
+/* Category Sections & 2-Column Precision Instrument Cards (All / Claude / Orchestrator Tabs) */
+.hakiaura-ps-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hakiaura-ps-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hakiaura-ps-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.hakiaura-ps-section-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--ps-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ps-text-var);
+  flex-shrink: 0;
+}
+
+.hakiaura-ps-sec-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--ps-accent-bright);
+  opacity: 0.88;
+}
+
+.hakiaura-ps-section[data-group="orchestrator"] .hakiaura-ps-sec-icon {
+  color: var(--ps-gold);
+}
+
+.hakiaura-ps-section[data-group="claude"] .hakiaura-ps-sec-icon {
+  color: #e89668;
+}
+
+.hakiaura-ps-section[data-group="external"] .hakiaura-ps-sec-icon {
+  color: #4ea3f5;
+}
+
+.hakiaura-ps-section-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-family: var(--ps-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ps-text-muted);
+  background: color-mix(in srgb, var(--ps-surface-highest) 78%, transparent);
+  border: 1px solid var(--ps-outline-var);
+  flex-shrink: 0;
+}
+
+.hakiaura-ps-section-rule {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ps-outline) 82%, transparent) 0%,
+    color-mix(in srgb, var(--ps-outline-var) 55%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+.hakiaura-ps-section[data-group="orchestrator"] .hakiaura-ps-section-rule {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ps-gold) 44%, var(--ps-outline-var)) 0%,
+    color-mix(in srgb, var(--ps-outline-var) 50%, transparent) 58%,
+    transparent 100%
+  );
+}
+
 .hakiaura-ps-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-  gap: var(--hakiaura-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+@media (max-width: 640px) {
+  .hakiaura-ps-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .hakiaura-ps-list-card {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--ps-outline-var);
-  background: var(--ps-surface-container);
-  border-radius: 10px;
-  padding: var(--hakiaura-space-3) var(--hakiaura-space-4);
+  background:
+    radial-gradient(220px 100px at 0% 0%, color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 11%, transparent), transparent 72%),
+    var(--ps-surface-container);
+  border-radius: 12px;
+  padding: 12px 13px 11px 16px;
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-2);
+  gap: 7px;
   cursor: pointer;
-  transition: border-color 130ms ease, background-color 130ms ease, transform 130ms ease;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hakiaura-card-highlight, rgba(255, 255, 255, 0.08)) 85%, transparent);
+  transition:
+    border-color 150ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease,
+    transform 150ms var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-ps-list-card.is-orchestrator {
+  background:
+    radial-gradient(190px 88px at 0% 0%, color-mix(in srgb, var(--ps-gold) 12%, transparent), transparent 70%),
+    radial-gradient(220px 100px at 100% 100%, color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 10%, transparent), transparent 74%),
+    var(--ps-surface-container);
+}
+
+.hakiaura-ps-card-rail {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2.5px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 92%, transparent) 0%,
+    color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 34%, transparent) 100%
+  );
+  opacity: 0.44;
+  transition: opacity 160ms ease, top 160ms ease, bottom 160ms ease, box-shadow 160ms ease;
+  pointer-events: none;
+}
+
+.hakiaura-ps-list-card.is-orchestrator .hakiaura-ps-card-rail {
+  background: linear-gradient(
+    180deg,
+    var(--ps-gold) 0%,
+    var(--hakiaura-model-dot, var(--ps-accent-bright)) 100%
+  );
+}
+
+.hakiaura-ps-card-wm {
+  position: absolute;
+  right: 12px;
+  top: 4px;
+  font-family: var(--ps-font-sym);
+  font-size: 32px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--hakiaura-model-dot, var(--ps-accent-bright));
+  opacity: 0.075;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 180ms ease, transform 200ms var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-ps-card-wm.is-orch {
+  top: 5px;
+  right: 10px;
+  color: var(--ps-gold);
+  opacity: 0.095;
+}
+
+.hakiaura-ps-card-wm-svg {
+  width: 34px;
+  height: 34px;
+  display: block;
 }
 
 .hakiaura-ps-list-card:hover {
-  border-color: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-outline)) 48%, transparent);
-  background: var(--ps-surface-high);
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-outline)) 50%, var(--ps-outline-var));
+  background:
+    radial-gradient(240px 110px at 0% 0%, color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 17%, transparent), transparent 74%),
+    var(--ps-surface-high);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hakiaura-card-highlight, rgba(255, 255, 255, 0.1)) 100%, transparent),
+    0 6px 18px -10px color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 40%, transparent);
+  transform: translateY(-1px);
+}
+
+.hakiaura-ps-list-card.is-orchestrator:hover {
+  border-color: color-mix(in srgb, var(--ps-gold) 46%, var(--hakiaura-model-dot, var(--ps-outline)));
+  background:
+    radial-gradient(210px 96px at 0% 0%, color-mix(in srgb, var(--ps-gold) 16%, transparent), transparent 72%),
+    radial-gradient(240px 110px at 100% 100%, color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 15%, transparent), transparent 74%),
+    var(--ps-surface-high);
+}
+
+.hakiaura-ps-list-card:hover .hakiaura-ps-card-rail {
+  opacity: 0.85;
+  top: 7px;
+  bottom: 7px;
+}
+
+.hakiaura-ps-list-card:hover .hakiaura-ps-card-wm {
+  opacity: 0.14;
   transform: translateY(-1px);
 }
 
 .hakiaura-ps-list-card.is-selected {
-  border-color: var(--hakiaura-model-dot, var(--ps-accent-bright));
-  background: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent)) 11%, var(--ps-surface-container));
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 76%, transparent);
+  background:
+    radial-gradient(260px 120px at 0% 0%, color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 21%, transparent), transparent 75%),
+    color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent)) 9%, var(--ps-surface-container));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 28%, transparent),
+    0 8px 24px -12px color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 52%, transparent);
+}
+
+.hakiaura-ps-list-card.is-orchestrator.is-selected {
+  border-color: color-mix(in srgb, var(--ps-gold) 68%, var(--hakiaura-model-dot, var(--ps-accent-bright)));
+  background:
+    radial-gradient(220px 104px at 0% 0%, color-mix(in srgb, var(--ps-gold) 19%, transparent), transparent 74%),
+    radial-gradient(240px 110px at 100% 100%, color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 16%, transparent), transparent 75%),
+    color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent)) 7%, var(--ps-surface-container));
+}
+
+.hakiaura-ps-list-card.is-selected .hakiaura-ps-card-rail {
+  opacity: 1;
+  top: 6px;
+  bottom: 6px;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 70%, transparent);
+}
+
+.hakiaura-ps-list-card.is-selected .hakiaura-ps-card-wm {
+  opacity: 0.16;
+}
+
+.hakiaura-ps-list-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+  min-width: 0;
+}
+
+.hakiaura-ps-orch-chip {
+  flex-shrink: 0;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ps-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hakiaura-orch-pill-ink, var(--ps-gold));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ps-gold) 24%, transparent), color-mix(in srgb, var(--ps-gold) 9%, transparent));
+  border: 1px solid color-mix(in srgb, var(--ps-gold) 44%, transparent);
+}
+
+.hakiaura-ps-list-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  color: var(--ps-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hakiaura-ps-active-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-family: var(--ps-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--hakiaura-model-ink, var(--hakiaura-model-dot, var(--ps-accent-bright)));
+  background: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 36%, transparent);
+}
+
+.hakiaura-ps-active-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--hakiaura-model-dot, var(--ps-accent-bright));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 80%, transparent);
+  display: block;
+}
+
+.hakiaura-ps-list-sub {
+  position: relative;
+  z-index: 1;
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--ps-text-muted);
+  font-family: var(--ps-font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.84;
+}
+
+/* Segmented Effort Instrument Tray inside List Cards (fits up to 5 tiers on 1 crisp row) */
+.hakiaura-ps-list-card .hakiaura-ps-effort-row {
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+  padding: 3px;
+  border-top: 0;
+  border: 1px solid color-mix(in srgb, var(--ps-outline-var) 88%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ps-surface) 74%, transparent);
+  box-shadow: inset 0 1px 2px rgba(var(--hakiaura-shadow-rgb, 0, 0, 0), 0.16);
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-row[data-tier-count="6"],
+.hakiaura-ps-list-card .hakiaura-ps-effort-row[data-tier-count="7"],
+.hakiaura-ps-list-card .hakiaura-ps-effort-row[data-tier-count="8"] {
+  flex-wrap: wrap;
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6.5px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 11px;
+  gap: 5px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn:hover {
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-active-el)) 44%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-active-el)) 10%, var(--ps-surface-high));
+  color: var(--ps-text);
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn:hover .hakiaura-ps-effort-bars i {
+  background: var(--hakiaura-model-dot, var(--ps-active-el));
+  opacity: 0.72;
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn.is-active {
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-active-el)) 76%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-active-el)) 19%, var(--ps-surface-container));
+  color: var(--ps-text);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-active-el)) 26%, transparent),
+    0 0 12px -4px color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-active-el)) 62%, transparent);
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn.is-active .hakiaura-ps-effort-bars i {
+  background: var(--hakiaura-model-dot, var(--ps-active-el));
+  opacity: 1;
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn[data-is-peak="1"]:hover {
+  border-color: color-mix(in srgb, var(--ps-gold) 48%, transparent);
+  background: color-mix(in srgb, var(--ps-gold) 10%, var(--ps-surface-high));
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn[data-is-peak="1"]:hover .hakiaura-ps-effort-bars i {
+  background: var(--ps-gold);
+  opacity: 0.82;
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn[data-is-peak="1"].is-active {
+  border-color: color-mix(in srgb, var(--ps-gold) 74%, transparent);
+  background: color-mix(in srgb, var(--ps-gold) 17%, var(--ps-surface-container));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ps-gold) 28%, transparent),
+    0 0 12px -4px color-mix(in srgb, var(--ps-gold) 65%, transparent);
+}
+
+.hakiaura-ps-list-card .hakiaura-ps-effort-btn[data-is-peak="1"].is-active .hakiaura-ps-effort-bars i {
+  background: var(--ps-gold);
+  opacity: 1;
+}
+
+html[data-hakiaura-scheme="light"] .hakiaura-ps-list-card .hakiaura-ps-effort-row {
+  background: color-mix(in srgb, var(--ps-surface) 88%, transparent);
+  box-shadow: inset 0 1px 2px rgba(var(--hakiaura-shadow-rgb, 45, 34, 25), 0.05);
+}
+
+html[data-hakiaura-scheme="light"] .hakiaura-ps-list-card .hakiaura-ps-effort-btn.is-active {
+  box-shadow: 0 1px 4px -1px color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-active-el)) 32%, transparent);
+}
+
+html[data-hakiaura-scheme="light"] .hakiaura-ps-card-wm {
+  opacity: 0.065;
 }
 
 /* ============================================================================

@@ -221,11 +221,12 @@
     const m = raw.match(
       /^(.+?)\s*(?:\((None|Off|Minimal|Light|Low|Medium|Extra\s+High|High|Extra|XHigh|Max|Ultra)\)|\s+(None|Off|Minimal|Light|Low|Medium|Extra\s+High|High|Extra|XHigh|Max|Ultra))\s*$/i,
     );
-    if (!m) return { base: raw, effortId: '', effortDisplay: '' };
+    if (!m) return { base: raw, effortId: '', effortLabelKey: '', effortDisplay: '' };
     const rawEff = (m[2] || m[3] || '').toLowerCase().replace(/\s+/g, ' ');
     const effortId = rawEff === 'extra' || rawEff === 'extra high' ? 'xhigh' : rawEff;
+    const effortLabelKey = rawEff === 'extra high' ? 'extraHigh' : rawEff;
     const effortDisplay = EFFORT_DISPLAY_MAP[rawEff] || m[2] || m[3] || rawEff;
-    return { base: m[1].trim(), effortId, effortDisplay };
+    return { base: m[1].trim(), effortId, effortLabelKey, effortDisplay };
   };
 
   const matchGeminiElement = (baseName, modelId = '') => {
@@ -280,14 +281,50 @@
   const isOrchestratorOption = (opt) =>
     Boolean(opt && /\borchestrator\b/i.test(`${opt.label || ''} ${opt.modelId || ''}`));
 
+  const DISPLAY_ACRONYMS = new Map([
+    ['deepseek', 'DeepSeek'],
+    ['gpt', 'GPT'],
+    ['glm', 'GLM'],
+    ['o1', 'o1'],
+    ['o3', 'o3'],
+    ['o4', 'o4'],
+    ['r1', 'R1'],
+    ['r2', 'R2'],
+    ['ai', 'AI'],
+    ['vl', 'VL'],
+    ['moe', 'MoE'],
+  ]);
+
+  const prettifyDisplayName = (baseName) => {
+    const raw = String(baseName || '').trim();
+    if (!raw) return '';
+    const isLowerSlug = /[-_]/.test(raw) && !/[A-Z]/.test(raw);
+    const stripped = raw
+      .replace(/(?:[-_\s]+(?:\d{8}|\d{4}-\d{2}-\d{2}|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|latest|preview))+$/i, '')
+      .trim() || raw;
+    if (!isLowerSlug) return stripped;
+    return stripped
+      .split(/[-_\s]+/)
+      .filter(Boolean)
+      .map((tok) => {
+        const lower = tok.toLowerCase();
+        if (DISPLAY_ACRONYMS.has(lower)) return DISPLAY_ACRONYMS.get(lower);
+        if (/^[vr]\d+(?:\.\d+)*$/i.test(tok)) return tok[0].toUpperCase() + tok.slice(1);
+        if (/^\d+(?:\.\d+)?[bm]$/i.test(tok)) return tok.slice(0, -1) + tok.slice(-1).toUpperCase();
+        if (/^[a-z]/.test(tok)) return tok[0].toUpperCase() + tok.slice(1);
+        return tok;
+      })
+      .join(' ');
+  };
+
   const shortPlannerName = (baseName) => {
     const s = String(baseName || '').trim();
     if (!s) return '';
     const gemStripped = s.replace(/^gemini(?:\s+\d+(?:\.\d+)?)?\s+/i, '').trim();
     if (gemStripped && gemStripped !== s) return gemStripped;
-    const claudeStripped = s.replace(/^claude\s+/i, '').trim();
-    if (claudeStripped && claudeStripped !== s) return claudeStripped;
-    return s;
+    const claudeStripped = s.replace(/^claude[-_\s]+/i, '').trim();
+    if (claudeStripped && claudeStripped !== s) return prettifyDisplayName(claudeStripped);
+    return prettifyDisplayName(s);
   };
 
   const findCanonicalOrchestratorOption = (modelOptions, selectedModel, groups) => {
@@ -351,6 +388,7 @@
         fam = {
           id: slugFromBaseName(baseName) || key,
           baseName,
+          displayName: prettifyDisplayName(baseName),
           category: classifyCategory(baseName, elementEl),
           elementSymbol,
           modelTone: inferModelTone(baseName, spec?.theme || ''),
@@ -372,6 +410,7 @@
 
       const variant = {
         effortId: parsed.effortId || 'default',
+        effortLabelKey: parsed.effortLabelKey || parsed.effortId || '',
         effortDisplay: parsed.effortDisplay || '',
         label,
         modelId: String(opt.modelId || ''),
@@ -416,6 +455,8 @@
           fam = {
             id: `orch-${slugFromBaseName(shortName) || key}`,
             baseName: displayBase,
+            displayName: displayBase,
+            plannerName: shortName,
             category: 'orchestrator',
             elementSymbol: '',
             modelTone: inferModelTone(plannerBase, ''),
@@ -439,6 +480,7 @@
 
         const variant = {
           effortId: parsed.effortId || 'default',
+          effortLabelKey: parsed.effortLabelKey || parsed.effortId || '',
           effortDisplay: parsed.effortDisplay || '',
           label,
           modelId: String(opt.modelId || ''),
