@@ -696,9 +696,19 @@
     placeModularPart(state.tailImg, `tail_${st}`, anchor.tail[0], anchor.tail[1], parts.tail[st]);
   };
 
+  const resolvePoseBottomOffset = (pose) => {
+    if (!pose || pose === 'drag') return 0;
+    const raw = skin?.poseBottomOffsets?.[pose];
+    return Number.isFinite(raw) ? raw : 0;
+  };
+
   const refreshRigImages = () => {
     if (!state.bodyImg) return;
-    const src = resolveBodySrc(state.stage.pose || 'idle', state.stage.eyeFrame);
+    const pose = state.stage.pose || 'idle';
+    if (state.rig) {
+      state.rig.style.setProperty('--hakiaura-mascot-pose-bottom', `${resolvePoseBottomOffset(pose)}px`);
+    }
+    const src = resolveBodySrc(pose, state.stage.eyeFrame);
     if (src && state.bodyImg.src !== src) state.bodyImg.src = src;
     refreshEars();
     refreshTail();
