@@ -77,7 +77,43 @@
     <path d="M48 16L49.2 19.3L52.5 20.5L49.2 21.7L48 25L46.8 21.7L43.5 20.5L46.8 19.3L48 16Z" fill="var(--hakiaura-gold, #ebc975)"/>
   </svg>`;
 
-  const classifyTone = (text) => {
+  const DEFAULT_PERSONA_BY_TONE = {
+    default: 'hakimi',
+    neon: 'hakimi',
+    carbon: 'hakimi',
+    helium: 'hakimi',
+    hydrogen: 'hakimi',
+    argon: 'hakimi',
+    gemini: 'hakimi',
+    opus: 'claude',
+    sonnet: 'claude',
+    haiku: 'claude',
+    claude: 'claude',
+    deepseek: 'deepseek',
+  };
+
+  const escapeRegExp = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const getAvatarMeta = () => {
+    const snap = Hakiaura.getLocalConfig?.() || globalThis.__hakiauraLocalConfig || null;
+    const raw = snap?.avatarMeta;
+    const personaByTone = {
+      ...DEFAULT_PERSONA_BY_TONE,
+      ...(raw?.personaByTone && typeof raw.personaByTone === 'object' ? raw.personaByTone : {}),
+    };
+    const dynamicTones = Array.isArray(raw?.dynamicTones) ? raw.dynamicTones : [];
+    const labels = raw?.labels && typeof raw.labels === 'object' ? raw.labels : {};
+    return { personaByTone, dynamicTones, labels };
+  };
+
+  const resolvePersonaForTone = (tone, meta) => {
+    const normalized = String(tone || 'default').trim().toLowerCase();
+    if (!normalized || normalized === 'default') return 'hakimi';
+    const mapped = meta?.personaByTone?.[normalized] || DEFAULT_PERSONA_BY_TONE[normalized];
+    return mapped || normalized;
+  };
+
+  const classifyTone = (text, meta) => {
     const lower = String(text || '').toLowerCase();
     if (/\bneon\b/.test(lower)) return 'neon';
     if (/\bcarbon\b/.test(lower)) return 'carbon';
@@ -87,8 +123,18 @@
     if (/\bopus\b/.test(lower)) return 'opus';
     if (/\bsonnet\b/.test(lower)) return 'sonnet';
     if (/\bhaiku\b/.test(lower)) return 'haiku';
+    if (/\bclaude\b/.test(lower)) return 'claude';
     if (/\bgemini\b/.test(lower)) return 'gemini';
     if (/(?:^|[^a-z])deepseek(?=$|[^a-z])/.test(lower)) return 'deepseek';
+    const dynamicTones = meta?.dynamicTones;
+    if (Array.isArray(dynamicTones) && dynamicTones.length > 0) {
+      for (let i = 0; i < dynamicTones.length; i += 1) {
+        const candidate = String(dynamicTones[i] || '').trim().toLowerCase();
+        if (!candidate) continue;
+        const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(candidate)}(?=$|[^a-z0-9])`);
+        if (re.test(lower)) return candidate;
+      }
+    }
     return 'default';
   };
 
@@ -99,12 +145,14 @@
     return document.querySelector(MODEL_TRIGGER_SEL);
   };
 
-  const resolveToneFromTrigger = (trigger) => {
+  const resolveToneFromTrigger = (trigger, meta) => {
     if (!trigger) return 'default';
     const styledTone = trigger.getAttribute('data-hakiaura-model-tone');
-    if (styledTone && styledTone.trim()) return styledTone.trim();
+    if (styledTone && styledTone.trim() && styledTone.trim() !== 'default') {
+      return styledTone.trim().toLowerCase();
+    }
     const label = trigger.getAttribute('data-model-label') || trigger.textContent || '';
-    return classifyTone(label);
+    return classifyTone(label, meta);
   };
 
   const ensureTriggerObserved = (trigger) => {
@@ -270,14 +318,35 @@
     return sig;
   };
 
-  const resolveAgentAvatarSrc = (assets, tone, isThinking, isError) => {
-    if (isError && assets.error) return assets.error;
-    if (isThinking) {
-      if (assets.thinking) return assets.thinking;
-      if (tone && tone !== 'default' && assets[tone]) return assets[tone];
+  const resolveAgentAvatarSrc = (assets, tone, isThinking, isError, meta) => {
+    const normalizedTone = String(tone || 'default').trim().toLowerCase();
+    const persona = resolvePersonaForTone(normalizedTone, meta);
+    const isHakimi = persona === 'hakimi';
+    const hasTone = normalizedTone && normalizedTone !== 'default';
+    const personaDefault =
+      assets[persona] ||
+      (persona === 'claude' ? (assets.sonnet || assets.opus || assets.haiku || '') : '');
+    const modelBase = (hasTone && assets[normalizedTone]) || personaDefault || '';
+
+    if (isError) {
+      if (hasTone && assets[`${normalizedTone}-error`]) return assets[`${normalizedTone}-error`];
+      if (persona && assets[`${persona}-error`]) return assets[`${persona}-error`];
+      if (isHakimi && assets.error) return assets.error;
+      if (modelBase) return modelBase;
+      if (assets.error) return assets.error;
       return assets.hakimi || assets.happy || '';
     }
-    if (tone && tone !== 'default' && assets[tone]) return assets[tone];
+
+    if (isThinking) {
+      if (hasTone && assets[`${normalizedTone}-thinking`]) return assets[`${normalizedTone}-thinking`];
+      if (persona && assets[`${persona}-thinking`]) return assets[`${persona}-thinking`];
+      if (isHakimi && assets.thinking) return assets.thinking;
+      if (modelBase) return modelBase;
+      if (assets.thinking) return assets.thinking;
+      return assets.hakimi || assets.happy || '';
+    }
+
+    if (modelBase) return modelBase;
     return assets.happy || assets.hakimi || assets.thinking || '';
   };
 
@@ -297,13 +366,17 @@
     }
 
     if (src) {
+      const altLabel = kind === 'user'
+        ? 'User avatar'
+        : `${kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : 'Agent'} avatar`;
       const existingImg = inner.querySelector(':scope > img');
       if (existingImg) {
         existingImg.src = src;
+        existingImg.alt = altLabel;
       } else {
         const img = document.createElement('img');
         img.src = src;
-        img.alt = kind === 'user' ? 'User avatar' : 'Hakimi avatar';
+        img.alt = altLabel;
         img.draggable = false;
         img.decoding = 'async';
         inner.replaceChildren(img);
@@ -556,7 +629,7 @@
     }
   };
 
-  const syncConversationView = (view, assets, assetsSig, currentPath) => {
+  const syncConversationView = (view, assets, assetsSig, avatarMeta, currentPath) => {
     if (!view || !view.isConnected) return;
     // Apply lightweight structural tags immediately before quiet-window defer
     // so the floating composer dock never flashes unpositioned on conv switch.
@@ -597,10 +670,11 @@
     }
     st.lastAssetsSig = assetsSig;
 
-    // 1. Sync Model-Linked Aura Tone (backdrop + Hakimi avatar border + thinking halo)
+    // 1. Sync Model-Linked Aura Tone (backdrop + agent avatar border + thinking halo)
     const trigger = resolveModelTriggerForView(view);
     if (trigger) ensureTriggerObserved(trigger);
-    const tone = resolveToneFromTrigger(trigger);
+    const tone = resolveToneFromTrigger(trigger, avatarMeta);
+    const persona = resolvePersonaForTone(tone, avatarMeta);
     if (st.lastTone !== null && st.lastTone !== tone) {
       // Model tone changed: every avatar needs a fresh src/state pass.
       st.settled = new WeakSet();
@@ -708,8 +782,8 @@
 
       const avatar = resp.querySelector(`:scope > .${RAIL_CLASS} > .${AVATAR_CLASS}.is-agent`);
       if (avatar) {
-        const src = resolveAgentAvatarSrc(assets, tone, isThinking, isError);
-        renderAvatarContent(avatar, 'hakimi', src);
+        const src = resolveAgentAvatarSrc(assets, tone, isThinking, isError, avatarMeta);
+        renderAvatarContent(avatar, persona, src);
       }
       if (!isLatest) st.settled.add(resp);
     }
@@ -747,11 +821,12 @@
 
     syncNavigatorHostTag();
     const assets = getAvatarAssets();
-    const assetsSig = computeAssetsSig(assets);
+    const avatarMeta = getAvatarMeta();
+    const assetsSig = `${computeAssetsSig(assets)}#${avatarMeta.dynamicTones.join(',')}`;
     const currentPath = String(location.pathname || '');
     const views = document.querySelectorAll(VIEW_SEL);
     for (let i = 0; i < views.length; i += 1) {
-      syncConversationView(views[i], assets, assetsSig, currentPath);
+      syncConversationView(views[i], assets, assetsSig, avatarMeta, currentPath);
     }
   };
 

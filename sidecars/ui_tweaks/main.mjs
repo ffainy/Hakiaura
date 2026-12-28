@@ -578,7 +578,13 @@ function collectPluginToolbarAssets() {
     }
   }
   Object.assign(toolbarSvgs, collectOverrideToolbarSvgs());
-  return { logoIcons, toolbarSvgs, avatars: collectAvatarAssets(), localConfig: collectLocalConfigSnapshot() };
+  const avatarRegistry = buildAvatarRegistry();
+  return {
+    logoIcons,
+    toolbarSvgs,
+    avatars: collectAvatarAssets(avatarRegistry),
+    localConfig: collectLocalConfigSnapshot(avatarRegistry),
+  };
 }
 
 function readAvatarFileDataUri(realRootDir, candidatePath) {
@@ -637,24 +643,163 @@ function findAvatarInDir(dirPath, stems) {
   return '';
 }
 
-const AVATAR_SLOT_STEMS = {
+const SAFE_AVATAR_SLOT_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const FORBIDDEN_AVATAR_SLOTS = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf']);
+
+const BASE_AVATAR_SLOT_STEMS = {
   user: ['user', 'me', 'owner'],
   hakimi: ['hakimi', 'agent', 'assistant', 'bot'],
   happy: ['hakimi-happy', 'agent-happy'],
   thinking: ['hakimi-thinking', 'agent-thinking'],
   error: ['hakimi-error', 'agent-error'],
-  neon: ['hakimi-neon', 'agent-neon'],
-  carbon: ['hakimi-carbon', 'agent-carbon'],
-  helium: ['hakimi-helium', 'agent-helium'],
-  hydrogen: ['hakimi-hydrogen', 'agent-hydrogen'],
-  argon: ['hakimi-argon', 'agent-argon'],
-  opus: ['hakimi-opus', 'agent-opus'],
-  sonnet: ['hakimi-sonnet', 'agent-sonnet'],
-  haiku: ['hakimi-haiku', 'agent-haiku'],
-  gemini: ['hakimi-gemini', 'agent-gemini'],
+  neon: ['hakimi-neon', 'neon', 'agent-neon'],
+  carbon: ['hakimi-carbon', 'carbon', 'agent-carbon'],
+  helium: ['hakimi-helium', 'helium', 'agent-helium'],
+  hydrogen: ['hakimi-hydrogen', 'hydrogen', 'agent-hydrogen'],
+  argon: ['hakimi-argon', 'argon', 'agent-argon'],
+  gemini: ['hakimi-gemini', 'gemini', 'agent-gemini'],
+  opus: ['claude-opus', 'opus', 'hakimi-opus', 'agent-opus'],
+  sonnet: ['claude-sonnet', 'sonnet', 'hakimi-sonnet', 'agent-sonnet'],
+  haiku: ['claude-haiku', 'haiku', 'hakimi-haiku', 'agent-haiku'],
+  'claude-thinking': ['claude-thinking'],
+  'claude-error': ['claude-error'],
+  deepseek: ['deepseek', 'deepseek-default', 'xiaoyu', 'agent-deepseek'],
+  'deepseek-thinking': ['deepseek-thinking', 'xiaoyu-thinking'],
+  'deepseek-error': ['deepseek-error', 'xiaoyu-error'],
 };
 
-function loadAvatarOverrides() {
+const BASE_AVATAR_PERSONA_BY_TONE = {
+  default: 'hakimi',
+  neon: 'hakimi',
+  carbon: 'hakimi',
+  helium: 'hakimi',
+  hydrogen: 'hakimi',
+  argon: 'hakimi',
+  gemini: 'hakimi',
+  opus: 'claude',
+  sonnet: 'claude',
+  haiku: 'claude',
+  claude: 'claude',
+  deepseek: 'deepseek',
+};
+
+const RESERVED_NON_TONE_SLOTS = new Set(['user', 'hakimi', 'happy', 'thinking', 'error']);
+
+const BUILTIN_AVATAR_TONES = new Set(Object.keys(BASE_AVATAR_PERSONA_BY_TONE));
+
+const KNOWN_BASE_STEMS = new Set(
+  Object.values(BASE_AVATAR_SLOT_STEMS).flat().map((s) => s.toLowerCase()),
+);
+
+function isSafeAvatarSlotName(slot) {
+  const name = String(slot || '').trim().toLowerCase();
+  if (!name || FORBIDDEN_AVATAR_SLOTS.has(name)) return false;
+  return SAFE_AVATAR_SLOT_RE.test(name);
+}
+
+function listAvatarStemsInDir(dirPath) {
+  const stems = [];
+  if (!dirPath || !existsSync(dirPath)) return stems;
+  let entries;
+  try {
+    entries = readdirSync(dirPath, { withFileTypes: true });
+  } catch {
+    return stems;
+  }
+  for (const entry of entries) {
+    if (!entry.isFile() && !entry.isSymbolicLink()) continue;
+    const ext = extname(entry.name).toLowerCase();
+    if (!AVATAR_EXTS.includes(ext)) continue;
+    const stem = entry.name.slice(0, -ext.length).trim().toLowerCase();
+    if (isSafeAvatarSlotName(stem)) stems.push(stem);
+  }
+  return stems.sort((a, b) => a.localeCompare(b));
+}
+
+function buildAvatarRegistry() {
+  const stemsBySlot = {};
+  for (const [slot, stems] of Object.entries(BASE_AVATAR_SLOT_STEMS)) {
+    stemsBySlot[slot] = [...stems];
+  }
+  const personaByTone = { ...BASE_AVATAR_PERSONA_BY_TONE };
+  const labels = {};
+  const dynamicToneSet = new Set();
+
+  const registerDynamicSlot = (slot, customStems = null, label = '') => {
+    const normalized = String(slot || '').trim().toLowerCase();
+    if (!isSafeAvatarSlotName(normalized)) return;
+    if (!Object.prototype.hasOwnProperty.call(stemsBySlot, normalized)) {
+      stemsBySlot[normalized] = customStems && customStems.length > 0
+        ? [...customStems]
+        : [normalized, `agent-${normalized}`];
+    }
+    if (label && !labels[normalized]) labels[normalized] = String(label).trim();
+
+    const stateMatch = normalized.match(/^([a-z0-9][a-z0-9_-]*?)-(thinking|error)$/);
+    const baseTone = stateMatch ? stateMatch[1] : normalized;
+    if (!RESERVED_NON_TONE_SLOTS.has(baseTone) && isSafeAvatarSlotName(baseTone)) {
+      if (!personaByTone[baseTone]) personaByTone[baseTone] = baseTone;
+      if (!BUILTIN_AVATAR_TONES.has(baseTone)) dynamicToneSet.add(baseTone);
+    }
+  };
+
+  // 1. Auto-register model slots declared in presets/_models.jsonc & user models.jsonc
+  try {
+    const discovery = discoverThemes(THEMES_DIR, USER_THEMES_DIR);
+    const modelEntries = discovery?.modelSpec?.models;
+    if (modelEntries && typeof modelEntries === 'object') {
+      for (const [rawKey, entry] of Object.entries(modelEntries)) {
+        const key = String(rawKey || '').trim().toLowerCase();
+        if (!isSafeAvatarSlotName(key) || RESERVED_NON_TONE_SLOTS.has(key)) continue;
+        const label = typeof entry?.label === 'string' ? entry.label.trim() : '';
+        if (label) labels[key] = label;
+        if (!Object.prototype.hasOwnProperty.call(stemsBySlot, key)) {
+          registerDynamicSlot(key, [key, `agent-${key}`, `hakimi-${key}`], label);
+        } else if (!BUILTIN_AVATAR_TONES.has(key)) {
+          dynamicToneSet.add(key);
+        }
+      }
+    }
+  } catch {}
+
+  // 2. Auto-discover extra avatar files placed in user or built-in avatar directories
+  for (const dir of [USER_AVATARS_DIR, AVATARS_DIR]) {
+    for (const stem of listAvatarStemsInDir(dir)) {
+      if (KNOWN_BASE_STEMS.has(stem)) continue;
+      if (Object.prototype.hasOwnProperty.call(stemsBySlot, stem)) continue;
+      registerDynamicSlot(stem, [stem]);
+    }
+  }
+
+  // 3. Auto-discover custom slots configured in .config/avatars.json(c)
+  const localFile = resolveLocalAvatarsFile();
+  if (localFile) {
+    const localRes = readLocalJsonObject(localFile);
+    if (localRes.ok && localRes.data) {
+      for (const rawKey of Object.keys(localRes.data)) {
+        if (rawKey.startsWith('_') || rawKey.startsWith('$')) continue;
+        const key = String(rawKey || '').trim().toLowerCase();
+        if (!isSafeAvatarSlotName(key)) continue;
+        if (!Object.prototype.hasOwnProperty.call(stemsBySlot, key)) {
+          registerDynamicSlot(key, [key]);
+        }
+      }
+    }
+  }
+
+  const dynamicTones = Array.from(dynamicToneSet).sort((a, b) => b.length - a.length || a.localeCompare(b));
+  return {
+    slots: Object.keys(stemsBySlot),
+    stemsBySlot,
+    meta: {
+      personaByTone,
+      dynamicTones,
+      labels,
+    },
+  };
+}
+
+function loadAvatarOverrides(registry = buildAvatarRegistry()) {
   const filePath = resolveLocalAvatarsFile();
   if (!filePath) return {};
   let config;
@@ -676,10 +821,11 @@ function loadAvatarOverrides() {
     return {};
   }
   const overrides = {};
-  for (const [slot, rawValue] of Object.entries(config)) {
-    if (slot.startsWith('_') || slot.startsWith('$')) continue;
-    if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slot)) {
-      console.warn(`[${PLUGIN_NAME}] unknown avatar slot "${slot}" in ${filePath}`);
+  for (const [rawSlot, rawValue] of Object.entries(config)) {
+    if (rawSlot.startsWith('_') || rawSlot.startsWith('$')) continue;
+    const slot = String(rawSlot || '').trim().toLowerCase();
+    if (!isSafeAvatarSlotName(slot) || !Object.prototype.hasOwnProperty.call(registry.stemsBySlot, slot)) {
+      console.warn(`[${PLUGIN_NAME}] unknown avatar slot "${rawSlot}" in ${filePath}`);
       continue;
     }
     if (rawValue === null) {
@@ -705,11 +851,11 @@ function loadAvatarOverrides() {
   return overrides;
 }
 
-function collectAvatarAssets() {
+function collectAvatarAssets(registry = buildAvatarRegistry()) {
   const dirs = [USER_AVATARS_DIR, AVATARS_DIR];
-  const overrides = loadAvatarOverrides();
+  const overrides = loadAvatarOverrides(registry);
   const result = {};
-  for (const [slot, stems] of Object.entries(AVATAR_SLOT_STEMS)) {
+  for (const [slot, stems] of Object.entries(registry.stemsBySlot)) {
     if (Object.prototype.hasOwnProperty.call(overrides, slot)) {
       if (overrides[slot]) result[slot] = overrides[slot];
       continue;
@@ -910,7 +1056,7 @@ async function collectSystemFonts(force = false) {
   }
 }
 
-function collectLocalConfigSnapshot() {
+function collectLocalConfigSnapshot(avatarRegistry = buildAvatarRegistry()) {
   const basePath = resolveTypographyFile();
   const typoOverridePath = resolveLocalTypographyFile();
   const avatarOverridePath = resolveLocalAvatarsFile();
@@ -928,7 +1074,7 @@ function collectLocalConfigSnapshot() {
   if (!avatarRes.ok) errors.push(`avatar override: ${avatarRes.error}`);
   const avatarOverridePaths = {};
   const rawAvatar = avatarRes.data || {};
-  for (const slot of Object.keys(AVATAR_SLOT_STEMS)) {
+  for (const slot of avatarRegistry.slots) {
     if (!Object.prototype.hasOwnProperty.call(rawAvatar, slot)) continue;
     const value = rawAvatar[slot];
     if (value === null) avatarOverridePaths[slot] = null;
@@ -948,7 +1094,8 @@ function collectLocalConfigSnapshot() {
     typographyOverride,
     typographyEffective,
     avatarOverridePaths,
-    avatarSlots: Object.keys(AVATAR_SLOT_STEMS),
+    avatarSlots: avatarRegistry.slots,
+    avatarMeta: avatarRegistry.meta,
     error: errors.length > 0 ? errors.join('; ') : undefined,
   };
 }
@@ -964,8 +1111,8 @@ function writeAvatarOverrideMutation(mutator) {
 }
 
 function applyAvatarSlotUpdate({ slot, mode, path }) {
-  const slotName = String(slot || '').trim();
-  if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slotName)) {
+  const slotName = String(slot || '').trim().toLowerCase();
+  if (!isSafeAvatarSlotName(slotName)) {
     throw new Error(`Unknown avatar slot: ${slotName || '(empty)'}`);
   }
   if (mode !== 'reset' && mode !== 'hide' && mode !== 'path') {
@@ -1023,8 +1170,8 @@ function decodeAvatarImage(ext, dataBase64) {
 }
 
 function saveUploadedAvatar({ slot, fileName, dataBase64 }) {
-  const slotName = String(slot || '').trim();
-  if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slotName)) {
+  const slotName = String(slot || '').trim().toLowerCase();
+  if (!isSafeAvatarSlotName(slotName)) {
     throw new Error(`Unknown avatar slot: ${slotName || '(empty)'}`);
   }
   const ext = extname(String(fileName || '')).toLowerCase();
@@ -1127,9 +1274,10 @@ function importLocalConfigData(data) {
       normalizedFiles.set(key, entry);
     }
     const seenTargets = new Set();
-    for (const [slot, value] of Object.entries(data.avatarOverrides)) {
-      if (!Object.prototype.hasOwnProperty.call(AVATAR_SLOT_STEMS, slot)) {
-        throw new Error(`Unknown avatar slot in backup: ${slot}`);
+    for (const [rawSlot, value] of Object.entries(data.avatarOverrides)) {
+      const slot = String(rawSlot || '').trim().toLowerCase();
+      if (!isSafeAvatarSlotName(slot)) {
+        throw new Error(`Unknown avatar slot in backup: ${rawSlot}`);
       }
       if (value === null) {
         avatarOverrides[slot] = null;
@@ -2295,7 +2443,7 @@ function runInitConfigCli() {
   }
   if (!existsSync(avatarsPath)) {
     const starter = {
-      _comment: 'Map avatar slots (user, hakimi, happy, thinking, error, neon, carbon, helium, hydrogen, argon, opus, sonnet, haiku, gemini) to image paths relative to .config/ (e.g. "user": "avatars/me.png"). Use null to hide a slot. Keys starting with _ are ignored.',
+      _comment: 'Map avatar slots (user, hakimi, happy, thinking, error, neon, carbon, helium, hydrogen, argon, gemini, opus, sonnet, haiku, claude-thinking, claude-error, deepseek, deepseek-thinking, deepseek-error, or any custom <model>, <model>-thinking, <model>-error) to image paths relative to .config/ (e.g. "user": "avatars/me.png"). Use null to hide a slot. Keys starting with _ are ignored.',
     };
     writeFileSync(avatarsPath, `${JSON.stringify(starter, null, 2)}\n`, 'utf8');
     wrote.push(avatarsPath);

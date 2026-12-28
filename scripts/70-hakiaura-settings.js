@@ -223,8 +223,9 @@
   ];
   const AVATAR_SLOT_ORDER = [
     'user', 'hakimi', 'happy', 'thinking', 'error',
-    'neon', 'carbon', 'helium', 'hydrogen', 'argon',
-    'opus', 'sonnet', 'haiku', 'gemini',
+    'neon', 'carbon', 'helium', 'hydrogen', 'argon', 'gemini',
+    'opus', 'sonnet', 'haiku', 'claude-thinking', 'claude-error',
+    'deepseek', 'deepseek-thinking', 'deepseek-error',
   ];
 
   const clearTypographyNoticeTimer = () => {
@@ -306,7 +307,33 @@
     return parent[key];
   };
 
-  const slotLabel = (slot) => t(`settings.avatars.slot.${slot}`);
+  const formatDynamicAvatarSlotLabel = (slot) => {
+    const snap = Hakiaura.getLocalConfig?.() || globalThis.__hakiauraLocalConfig || null;
+    const labels = snap?.avatarMeta?.labels || {};
+    const titleize = (raw) =>
+      String(raw || '')
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map((part) => (part.length <= 3 ? part.toUpperCase() : part.charAt(0).toUpperCase() + part.slice(1)))
+        .join(' ');
+    const stateMatch = String(slot || '').match(/^([a-z0-9][a-z0-9_-]*?)-(thinking|error)$/);
+    if (stateMatch) {
+      const base = stateMatch[1];
+      const state = stateMatch[2];
+      const baseKey = `settings.avatars.slot.${base}`;
+      const baseTranslated = t(baseKey);
+      const baseLabel = baseTranslated !== baseKey ? baseTranslated : (labels[base] || titleize(base));
+      const stateLabel = t(`settings.avatars.slot.${state}`);
+      return `${baseLabel} · ${stateLabel}`;
+    }
+    return labels[slot] || titleize(slot);
+  };
+
+  const slotLabel = (slot) => {
+    const key = `settings.avatars.slot.${slot}`;
+    const translated = t(key);
+    return translated !== key ? translated : formatDynamicAvatarSlotLabel(slot);
+  };
   const clearConfigNoticeTimer = () => {
     if (configNoticeTimer !== null) {
       clearTimeout(configNoticeTimer);
