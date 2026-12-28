@@ -680,28 +680,28 @@ export function compileTheme(theme, options = {}) {
 
   const inlineCodeBg = isLight
     ? rgba(mixRgb(secondaryRgb, tintRgb, 0.50), 0.11)
-    : rgba(mixRgb(recessedRgb, shadowRgb, 0.35), 0.78);
+    : rgba(mixRgb(surfaceRgb, surfaceRaisedRgb, 0.45), 0.82);
   const inlineCodeBorder = isLight
     ? rgba(mixRgb(secondaryRgb, tintRgb, 0.45), 0.18)
-    : rgba(tintRgb, 0.11);
+    : rgba(tintRgb, 0.14);
   const inlineCodeColor = isLight
     ? mixHex(p.secondary, p.fg, 0.58)
     : mixHex(p.secondary, p.fg, 0.46);
   const inlineCodeShadow = isLight
     ? `inset 0 1px 0 ${rgba(highlightRgb, 0.55)}`
-    : `inset 0 1px 0 ${rgba(shadowRgb, 0.28)}`;
+    : `inset 0 1px 0 ${rgba(highlightRgb, 0.05)}`;
 
   const codeBlockBg = isLight
     ? rgba(surfaceRgb, 0.90)
-    : mixHex(p.recessed, p.shadow, 0.22);
-  const codeBlockBorder = rgba(tintRgb, isLight ? 0.16 : 0.12);
+    : rgba(mixRgb(surfaceRgb, surfaceRaisedRgb, 0.42), 0.90);
+  const codeBlockBorder = rgba(tintRgb, isLight ? 0.16 : 0.15);
   const codeBlockShadow = isLight
     ? `inset 0 1px 0 ${rgba(highlightRgb, 0.85)}, 0 2px 10px -4px ${rgba(shadowRgb, 0.09)}, 0 1px 2px ${rgba(shadowRgb, 0.04)}`
-    : `inset 0 1px 0 ${rgba(highlightRgb, 0.045)}, 0 4px 16px -6px ${rgba(shadowRgb, 0.45)}`;
+    : `inset 0 1px 0 ${rgba(highlightRgb, 0.065)}, 0 4px 16px -6px ${rgba(shadowRgb, 0.36)}, 0 1px 3px ${rgba(shadowRgb, 0.18)}`;
   const codeHeaderBg = isLight
     ? rgba(mutedSurfaceRgb, 0.78)
-    : rgba(surfaceRgb, 0.68);
-  const codeHeaderBorder = rgba(tintRgb, isLight ? 0.12 : 0.09);
+    : rgba(mixRgb(surfaceRaisedRgb, tintRgb, 0.07), 0.72);
+  const codeHeaderBorder = rgba(tintRgb, isLight ? 0.12 : 0.10);
 
   const fileLinkFg = isLight ? mixHex(p.accentDeep, p.fg, 0.12) : mixHex(p.accentBright, p.fg, 0.24);
   const fileLinkBg = rgba(accentRgb, isLight ? 0.055 : 0.075);
@@ -729,44 +729,46 @@ export function compileTheme(theme, options = {}) {
   const dotGlowSubtleColor = rgba(dotGlowRgb, isLight ? 0.18 : 0.17);
   const vignetteEdge = rgba(shadowRgb, isLight ? 0.09 : 0.34);
 
-  // User message bubble: frosted accent-tinted mist with top-light lift, subtle paper grain & gilded top glint
+  // User message bubble: restrained smoked-frosted surface with blurred backdrop & gilded top glint
   const userBubbleHighBase = isLight
     ? mixRgb(secondarySurfaceRgb, shadowRgb, 0.02)
-    : mixRgb(surfaceRaisedRgb, tintRgb, 0.08);
+    : mixRgb(surfaceRaisedRgb, tintRgb, 0.03);
   const userBubbleElevated = isLight
-    ? mixRgb(surfaceRgb, userBubbleHighBase, 0.634)
-    : mixRgb(canvasRgb, userBubbleHighBase, 0.702);
-  const userBubbleBase = mixRgb(userBubbleElevated, accentRgb, isLight ? 0.065 : 0.048);
+    ? mixRgb(surfaceRgb, userBubbleHighBase, 0.68)
+    : mixRgb(surfaceRgb, userBubbleHighBase, 0.68);
+  const userBubbleBase = mixRgb(userBubbleElevated, accentRgb, isLight ? 0.07 : 0.025);
   const userBubbleTop = isLight
     ? mixRgb(userBubbleBase, highlightRgb, 0.34)
-    : mixRgb(userBubbleBase, highlightRgb, 0.055);
+    : mixRgb(userBubbleBase, highlightRgb, 0.035);
   const userBubbleBot = isLight
     ? mixRgb(userBubbleBase, shadowRgb, 0.03)
     : mixRgb(userBubbleBase, shadowRgb, 0.14);
-  const userBubbleBg = `linear-gradient(180deg, ${rgba(userBubbleTop, 0.40)} 0%, ${rgba(userBubbleBase, 0.40)} 58%, ${rgba(userBubbleBot, 0.40)} 100%)`;
+  const userBubbleBg = isLight
+    ? `linear-gradient(180deg, ${rgba(userBubbleTop, 0.78)} 0%, ${rgba(userBubbleBase, 0.74)} 58%, ${rgba(userBubbleBot, 0.78)} 100%)`
+    : `linear-gradient(180deg, ${rgba(userBubbleTop, 0.72)} 0%, ${rgba(userBubbleBase, 0.68)} 58%, ${rgba(userBubbleBot, 0.72)} 100%)`;
 
   const userBubbleBorderRgb = isLight ? accentRgb : accentBrightRgb;
-  const userBubbleBorder = rgba(userBubbleBorderRgb, isLight ? 0.224 : 0.184);
-  const userBubbleHoverBorder = rgba(userBubbleBorderRgb, isLight ? 0.31 : 0.30);
+  const userBubbleBorder = rgba(userBubbleBorderRgb, isLight ? 0.24 : 0.18);
+  const userBubbleHoverBorder = rgba(userBubbleBorderRgb, isLight ? 0.34 : 0.29);
 
-  const userBubbleTopHi = `inset 0 1px 0 ${rgba(highlightRgb, isLight ? 0.425 : 0.055)}`;
+  const userBubbleTopHi = `inset 0 1px 0 ${rgba(highlightRgb, isLight ? 0.52 : 0.065)}`;
   const userBubbleShadow = isLight
     ? `${userBubbleTopHi}, 0 4px 14px -6px ${rgba(shadowRgb, 0.13)}, 0 1px 3px ${rgba(shadowRgb, 0.05)}`
-    : `${userBubbleTopHi}, 0 6px 18px -6px ${rgba(shadowRgb, 0.42)}, 0 1px 3px ${rgba(shadowRgb, 0.24)}`;
+    : `${userBubbleTopHi}, 0 6px 20px -6px ${rgba(shadowRgb, 0.44)}, 0 1px 3px ${rgba(shadowRgb, 0.24)}`;
   const userBubbleHoverShadow = isLight
     ? `${userBubbleTopHi}, 0 8px 22px -8px ${rgba(shadowRgb, 0.17)}, 0 2px 6px ${rgba(shadowRgb, 0.07)}`
     : `${userBubbleTopHi}, 0 10px 26px -8px ${rgba(shadowRgb, 0.52)}, 0 2px 6px ${rgba(shadowRgb, 0.28)}`;
-  const userBubbleBlur = isLight ? 'blur(8px) saturate(1.25)' : 'blur(8px) saturate(1.4)';
+  const userBubbleBlur = isLight ? 'blur(14px) saturate(1.25)' : 'blur(16px) saturate(1.15)';
   const userBubbleGrainUri = USER_BUBBLE_GRAIN_PNG_URI;
-  const userBubbleGrainOpacity = isLight ? '0.28' : '0.22';
+  const userBubbleGrainOpacity = isLight ? '0.10' : '0.07';
   const userBubbleGlint = `linear-gradient(90deg, transparent 0%, ${rgba(secondaryRgb, isLight ? 0.34 : 0.36)} 32%, ${rgba(secondaryRgb, isLight ? 0.72 : 0.78)} 62%, ${rgba(secondaryRgb, isLight ? 0.32 : 0.34)} 84%, transparent 100%)`;
 
   const userBubbleCodeBg = isLight
-    ? rgba(mixRgb(secondaryRgb, tintRgb, 0.50), 0.14)
-    : rgba(mixRgb(recessedRgb, shadowRgb, 0.42), 0.86);
+    ? rgba(mixRgb(secondaryRgb, tintRgb, 0.50), 0.12)
+    : rgba(mixRgb(recessedRgb, canvasRgb, 0.45), 0.62);
   const userBubbleCodeBorder = isLight
-    ? rgba(mixRgb(secondaryRgb, tintRgb, 0.45), 0.32)
-    : rgba(tintRgb, 0.22);
+    ? rgba(mixRgb(secondaryRgb, tintRgb, 0.45), 0.24)
+    : rgba(tintRgb, 0.14);
 
   const userAvatarBg = rgba(surfaceRgb, 0.92);
   const userAvatarBorder = rgba(tintRgb, isLight ? 0.18 : 0.16);
