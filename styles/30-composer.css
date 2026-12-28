@@ -625,7 +625,7 @@ html[data-hakiaura] .agy-composer-footer :is(.hakiaura-effort-trigger, .hakiaura
 
 .hakiaura-effort-popover {
   position: fixed;
-  z-index: 10045;
+  z-index: var(--hakiaura-z-effort-popover, 10035);
   min-width: 196px;
   max-width: 248px;
   padding: 6px;

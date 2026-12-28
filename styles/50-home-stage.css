@@ -698,7 +698,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
 .hakiaura-dcard {
   --hakiaura-card-accent: var(--hakiaura-accent-bright);
   --hakiaura-card-accent-rgb: var(--hakiaura-accent-bright-rgb);
-  --hakiaura-card-flare: #ebfff4;
+  --hakiaura-card-flare: var(--hakiaura-highlight);
   --hakiaura-near: 0;
   --hakiaura-pick: 0;
   --hakiaura-glow: max(var(--hakiaura-near), var(--hakiaura-pick));
@@ -869,7 +869,7 @@ canvas.hakiaura-dcard-dust {
 
 html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-px-bar-fill {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 4px, rgba(255, 255, 255, 0.42) 4px 6px),
+    repeating-linear-gradient(90deg, transparent 0 4px, rgba(var(--hakiaura-highlight-rgb), 0.42) 4px 6px),
     linear-gradient(90deg, var(--quota-bar-start, rgba(var(--hakiaura-card-accent-rgb), 0.72)), var(--quota-bar-end, var(--hakiaura-card-accent)));
 }
 
@@ -1339,7 +1339,7 @@ button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: var(--hakiaura-switch-thumb, #fff);
+  background: var(--hakiaura-switch-thumb, var(--hakiaura-highlight));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   transition: transform 180ms var(--hakiaura-ease-spring);
 }

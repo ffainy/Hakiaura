@@ -831,7 +831,7 @@ html[data-hakiaura] body [data-testid="user-message-bubble"] :not(pre) > code {
 html[data-hakiaura][data-hakiaura-scheme="light"] body [data-testid="user-message-bubble"] :not(pre) > code {
   background: color-mix(in srgb, var(--hakiaura-inline-code-color) 10%, transparent) !important;
   border-color: color-mix(in srgb, var(--hakiaura-inline-code-color) 22%, transparent) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 0 rgba(var(--hakiaura-shadow-rgb), 0.04) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.35), 0 1px 0 rgba(var(--hakiaura-shadow-rgb), 0.04) !important;
   color: color-mix(in srgb, var(--hakiaura-inline-code-color) 76%, var(--foreground)) !important;
 }
 

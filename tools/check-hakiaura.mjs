@@ -471,7 +471,7 @@ function checkTarball(tarballPath) {
     const hit = entries.some((e) => e.name === req || e.name.startsWith(req));
     if (!hit) err('tarball', `Missing required entry/prefix: ${req}`);
   }
-  const forbiddenRe = /(?:^|\/)(?:\.git|\.config|_aux|tools|node_modules|\.DS_Store|Thumbs\.db)(?:\/|$)|^docs\/showcase\/|\.(?:log|bak|tmp)$/i;
+  const forbiddenRe = /(?:^|\/)(?:\.git|\.config|_aux|tools|node_modules|\.DS_Store|Thumbs\.db)(?:\/|$)|^docs\/showcase\/|^assets\/mascot\/[^/]+\/[^/]+\.png$|\.(?:log|bak|tmp)$/i;
   for (const e of entries) {
     if (forbiddenRe.test(e.name)) err('tarball', `Forbidden entry in release tarball: ${e.name}`);
     if (e.name.startsWith('scripts/') && e.size > 2 * 1024 * 1024) {

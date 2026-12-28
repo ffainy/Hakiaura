@@ -6,7 +6,7 @@
 .hakiaura-ps-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10040;
+  z-index: var(--hakiaura-z-ps-backdrop, 10040);
   background: var(--hakiaura-backdrop-focus-scrim);
   backdrop-filter: var(--hakiaura-backdrop-focus-blur);
   -webkit-backdrop-filter: var(--hakiaura-backdrop-focus-blur);
@@ -58,7 +58,7 @@
   max-width: calc(100vw - 32px);
   height: auto;
   max-height: min(800px, calc(100vh - var(--hakiaura-space-12)));
-  z-index: 10041;
+  z-index: var(--hakiaura-z-ps-drawer, 10041);
   isolation: isolate;
   background: transparent;
   color: var(--ps-text);
@@ -998,11 +998,11 @@ html[data-hakiaura-ps-open="1"] :is(
 }
 
 .hakiaura-ps-section[data-group="claude"] .hakiaura-ps-sec-icon {
-  color: #e89668;
+  color: var(--hakiaura-warning);
 }
 
 .hakiaura-ps-section[data-group="external"] .hakiaura-ps-sec-icon {
-  color: #4ea3f5;
+  color: var(--hakiaura-info);
 }
 
 .hakiaura-ps-section-count {
@@ -1068,7 +1068,7 @@ html[data-hakiaura-ps-open="1"] :is(
   flex-direction: column;
   gap: 7px;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hakiaura-card-highlight, rgba(255, 255, 255, 0.08)) 85%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hakiaura-card-highlight) 85%, transparent);
   transition:
     border-color 150ms ease,
     background 180ms ease,
@@ -1144,7 +1144,7 @@ html[data-hakiaura-ps-open="1"] :is(
     radial-gradient(240px 110px at 0% 0%, color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 17%, transparent), transparent 74%),
     var(--ps-surface-high);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--hakiaura-card-highlight, rgba(255, 255, 255, 0.1)) 100%, transparent),
+    inset 0 1px 0 var(--hakiaura-card-highlight),
     0 6px 18px -10px color-mix(in srgb, var(--hakiaura-model-dot, var(--ps-accent-bright)) 40%, transparent);
   transform: translateY(-1px);
 }
@@ -1920,7 +1920,7 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
 /* Right-click context menu */
 .hakiaura-mascot-menu {
   position: fixed;
-  z-index: 10060;
+  z-index: var(--hakiaura-z-mascot-menu, 10055);
   min-width: 214px;
   padding: var(--hakiaura-space-1);
   border-radius: var(--hakiaura-radius-overlay-md);
