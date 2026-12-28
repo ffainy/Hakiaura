@@ -93,20 +93,8 @@
     ['moe', 'MoE'],
   ]);
 
-  const classifyTone = (text) => {
-    const lower = String(text || '').toLowerCase();
-    if (/\bneon\b/.test(lower)) return 'neon';
-    if (/\bcarbon\b/.test(lower)) return 'carbon';
-    if (/\bhelium\b/.test(lower)) return 'helium';
-    if (/\bhydrogen\b/.test(lower)) return 'hydrogen';
-    if (/\bargon\b/.test(lower)) return 'argon';
-    if (/\bopus\b/.test(lower)) return 'opus';
-    if (/\bsonnet\b/.test(lower)) return 'sonnet';
-    if (/\bhaiku\b/.test(lower)) return 'haiku';
-    if (/\bgemini\b/.test(lower)) return 'gemini';
-    if (/(?:^|[^a-z])deepseek(?=$|[^a-z])/.test(lower)) return 'deepseek';
-    return 'default';
-  };
+  const classifyTone = (text) =>
+    Hakiaura.models?.classifyTone?.(text) || 'default';
 
   const prettifySlugToken = (tok) => {
     const lower = tok.toLowerCase();
@@ -1221,6 +1209,7 @@
       btn.removeAttribute('data-hakiaura-orchestrator');
     }
     syncCardToneAttrs(btn, parsed);
+    Hakiaura.models?.notifyToneChanged?.(btn);
   };
 
   const ensureTriggerObserved = (btn) => {

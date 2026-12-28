@@ -240,10 +240,20 @@
     } catch {}
   };
 
+  let guardedFocusFn = null;
+
+  const onFocusGuardKeyDown = (ev) => {
+    if (!strictFocusEnabled || Hakiaura.destroyed) return;
+    if (ev.key === 'Tab' || ev.key === 'Escape') {
+      // Allow legitimate keyboard-only focus transitions without being trapped by outsideBlurLocked
+      lastLegitFocusIntentAt = Date.now();
+    }
+  };
+
   const applyFocusPatch = () => {
     if (strictFocusEnabled && !focusPatched) {
       focusPatched = true;
-      HTMLElement.prototype.focus = function hakiauraGuardedFocus(...args) {
+      guardedFocusFn = function hakiauraGuardedFocus(...args) {
         if (strictFocusEnabled && !Hakiaura.destroyed && isComposerEditor(this)) {
           const now = Date.now();
           const isInternal = now <= internalFocusAllowUntil;
@@ -265,10 +275,14 @@
         }
         return origFocus.apply(this, args);
       };
+      HTMLElement.prototype.focus = guardedFocusFn;
     } else if (!strictFocusEnabled && focusPatched) {
       focusPatched = false;
       unlockOutsideBlur();
-      HTMLElement.prototype.focus = origFocus;
+      if (HTMLElement.prototype.focus === guardedFocusFn) {
+        HTMLElement.prototype.focus = origFocus;
+      }
+      guardedFocusFn = null;
     }
   };
 
@@ -477,6 +491,7 @@
   document.addEventListener('keydown', onMiddleKeyDown, true);
   document.addEventListener('keydown', onSidebarToggleKey, true);
   document.addEventListener('pointerdown', onFocusGuardPointerDown, { passive: true, capture: true });
+  document.addEventListener('keydown', onFocusGuardKeyDown, { passive: true, capture: true });
   document.addEventListener('focusin', onFocusInGuard, true);
   window.addEventListener('blur', stopMiddleScroll);
 
@@ -515,7 +530,10 @@
     stopMiddleScroll();
     if (focusPatched) {
       focusPatched = false;
-      HTMLElement.prototype.focus = origFocus;
+      if (HTMLElement.prototype.focus === guardedFocusFn) {
+        HTMLElement.prototype.focus = origFocus;
+      }
+      guardedFocusFn = null;
     }
     unlockOutsideBlur();
     if (Hakiaura.allowEditorFocus === allowEditorFocus) {
@@ -526,6 +544,7 @@
     document.removeEventListener('keydown', onMiddleKeyDown, true);
     document.removeEventListener('keydown', onSidebarToggleKey, true);
     document.removeEventListener('pointerdown', onFocusGuardPointerDown, true);
+    document.removeEventListener('keydown', onFocusGuardKeyDown, true);
     document.removeEventListener('focusin', onFocusInGuard, true);
     window.removeEventListener('blur', stopMiddleScroll);
   });

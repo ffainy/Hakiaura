@@ -316,34 +316,8 @@
   };
   const hashF = (n) => (hashU32(n) >>> 8) / 16777216;
 
-  const parseCssColor01 = (str, fallback) => {
-    const s = String(str || '').trim();
-    if (!s) return fallback;
-    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-    if (hex) {
-      let h = hex[1];
-      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-      const n = parseInt(h, 16);
-      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-    }
-    const rgb = s.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
-    if (rgb) {
-      return [
-        clamp01(parseFloat(rgb[1]) / 255),
-        clamp01(parseFloat(rgb[2]) / 255),
-        clamp01(parseFloat(rgb[3]) / 255),
-      ];
-    }
-    const bare = s.match(/^([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)$/);
-    if (bare) {
-      return [
-        clamp01(parseFloat(bare[1]) / 255),
-        clamp01(parseFloat(bare[2]) / 255),
-        clamp01(parseFloat(bare[3]) / 255),
-      ];
-    }
-    return fallback;
-  };
+  const parseCssColor01 = (str, fallback) =>
+    Hakiaura.color?.parseRgb01?.(str, fallback) || fallback;
 
   const mixRgb01 = (a, b, f) => [
     a[0] + (b[0] - a[0]) * f,
@@ -2485,25 +2459,14 @@
     bgCanvas.addEventListener('webglcontextrestored', onContextRestored);
     ptCanvas.addEventListener('webglcontextrestored', onContextRestored);
 
-    let modelObs = null;
-    let watchedTrigger = null;
+    const unsubModelTrigger = Hakiaura.models?.onTriggerChange?.(() => {
+      if (disposed) return;
+      modelCache = null;
+      readModelAccent();
+      if ((paused || isMotionReduced) && !document.hidden) drawSingleFrame(0);
+    }) || null;
+
     const bindModelObserver = () => {
-      const trigger = homeRoot.querySelector('[data-testid="model-selector-trigger"]');
-      if (trigger === watchedTrigger) return;
-      modelObs?.disconnect();
-      modelObs = null;
-      watchedTrigger = trigger;
-      if (trigger && typeof MutationObserver === 'function') {
-        modelObs = new MutationObserver(() => {
-          modelCache = null;
-          readModelAccent();
-          if ((paused || isMotionReduced) && !document.hidden) drawSingleFrame(0);
-        });
-        modelObs.observe(trigger, {
-          attributes: true,
-          attributeFilter: ['data-hakiaura-model-tone', 'data-hakiaura-orchestrator', 'data-model-label'],
-        });
-      }
       modelCache = null;
       readModelAccent();
     };
@@ -2579,9 +2542,7 @@
       dispose() {
         disposed = true;
         stopLoop();
-        modelObs?.disconnect();
-        modelObs = null;
-        watchedTrigger = null;
+        try { unsubModelTrigger?.(); } catch {}
         bgCanvas.removeEventListener('webglcontextlost', onContextLost);
         ptCanvas.removeEventListener('webglcontextlost', onContextLost);
         bgCanvas.removeEventListener('webglcontextrestored', onContextRestored);

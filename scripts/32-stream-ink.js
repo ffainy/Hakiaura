@@ -21,9 +21,21 @@
     typeof Highlight === 'function' &&
     typeof Range === 'function';
 
-  const motionReduced = () =>
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMql =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+  let isMotionReduced = Boolean(reducedMql?.matches);
+  const onReducedMotionChange = (ev) => {
+    isMotionReduced = Boolean(ev.matches);
+    if (isMotionReduced) {
+      stopStreamObserver();
+      clearHighlights();
+      removeHighlightStyle();
+    }
+  };
+  try { reducedMql?.addEventListener?.('change', onReducedMotionChange); } catch {}
+  const motionReduced = () => isMotionReduced;
 
   let enabled = Hakiaura.getPref(PREF_KEY, true);
   let active = false;
@@ -263,6 +275,7 @@
 
   Hakiaura.subscribeSync(syncStreamInk);
   Hakiaura.registerCleanup(() => {
+    try { reducedMql?.removeEventListener?.('change', onReducedMotionChange); } catch {}
     unsubPref();
     unsubSleep();
     stopStreamObserver();

@@ -56,32 +56,7 @@
 
   // ── Color Parsing & 4-Stop Optical Palette Derivation ──────────────────────
   function parseCssColor(str) {
-    const s = String(str || '').trim();
-    if (!s) return null;
-    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-    if (hex) {
-      let h = hex[1];
-      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-      const n = parseInt(h, 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    }
-    const rgb = s.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
-    if (rgb) {
-      return [
-        clamp(Math.round(parseFloat(rgb[1])), 0, 255),
-        clamp(Math.round(parseFloat(rgb[2])), 0, 255),
-        clamp(Math.round(parseFloat(rgb[3])), 0, 255),
-      ];
-    }
-    const bare = s.match(/^([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)$/);
-    if (bare) {
-      return [
-        clamp(Math.round(parseFloat(bare[1])), 0, 255),
-        clamp(Math.round(parseFloat(bare[2])), 0, 255),
-        clamp(Math.round(parseFloat(bare[3])), 0, 255),
-      ];
-    }
-    return null;
+    return Hakiaura.color?.parseRgb255?.(str, null) || null;
   }
 
   function rgbToHsl(r255, g255, b255) {

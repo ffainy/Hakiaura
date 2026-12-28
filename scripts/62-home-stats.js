@@ -151,34 +151,8 @@
     return u * u * (3 - 2 * u);
   };
 
-  const parseRgb255 = (str, fallback) => {
-    const s = String(str || '').trim();
-    if (!s) return fallback;
-    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-    if (hex) {
-      let h = hex[1];
-      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-      const n = parseInt(h, 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    }
-    const rgb = s.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
-    if (rgb) {
-      return [
-        Math.max(0, Math.min(255, Math.round(parseFloat(rgb[1])))),
-        Math.max(0, Math.min(255, Math.round(parseFloat(rgb[2])))),
-        Math.max(0, Math.min(255, Math.round(parseFloat(rgb[3])))),
-      ];
-    }
-    const bare = s.match(/^([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)$/);
-    if (bare) {
-      return [
-        Math.max(0, Math.min(255, Math.round(parseFloat(bare[1])))),
-        Math.max(0, Math.min(255, Math.round(parseFloat(bare[2])))),
-        Math.max(0, Math.min(255, Math.round(parseFloat(bare[3])))),
-      ];
-    }
-    return fallback;
-  };
+  const parseRgb255 = (str, fallback) =>
+    Hakiaura.color?.parseRgb255?.(str, fallback) || fallback;
 
   const makeFlareRgb = (rgb, isLight, boost = 0.40) => {
     const b = Math.max(0, Math.min(1, Number(boost) || 0));
