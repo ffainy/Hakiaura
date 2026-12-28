@@ -951,7 +951,7 @@ export function compileTheme(theme, options = {}) {
   const userBubbleBlur = isLight ? 'blur(8px) saturate(1.25)' : 'blur(8px) saturate(1.4)';
   const userBubbleGrainUri = USER_BUBBLE_GRAIN_PNG_URI;
   const userBubbleGrainOpacity = isLight ? '0.28' : '0.22';
-  const userBubbleGlint = `linear-gradient(90deg, transparent 0%, ${rgba(secondaryRgb, isLight ? 0.72 : 0.78)} 68%, ${rgba(secondaryRgb, 0.18)} 100%)`;
+  const userBubbleGlint = `linear-gradient(90deg, transparent 0%, ${rgba(secondaryRgb, isLight ? 0.34 : 0.36)} 32%, ${rgba(secondaryRgb, isLight ? 0.72 : 0.78)} 62%, ${rgba(secondaryRgb, isLight ? 0.32 : 0.34)} 84%, transparent 100%)`;
 
   const userBubbleCodeBg = isLight
     ? rgba(mixRgb(secondaryRgb, tintRgb, 0.50), 0.14)
