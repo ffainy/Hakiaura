@@ -37,38 +37,9 @@
     Hakiaura.insertIntoEditor?.(editor, text);
   };
 
-  const quoteToComposer = (rawText) => {
-    const clean = String(rawText || '').trim();
-    if (!clean) return;
-    const quoted = clean
-      .split('\n')
-      .map((l) => `> ${l}`)
-      .join('\n') + '\n\n';
-    const editor = Hakiaura.queryHost('editor');
-    if (editor) insertIntoEditor(editor, quoted);
-  };
+  const quoteToComposer = (rawText) => Boolean(Hakiaura.quoteToComposer?.(rawText));
 
-  const askBtwWithQuote = (rawText) => {
-    const clean = String(rawText || '').trim();
-    if (!clean) return;
-    let dispatched = false;
-    try {
-      const store = Hakiaura.findHostReduxStore();
-      if (store && typeof store.dispatch === 'function') {
-        store.dispatch({ type: 'sidePanelV2/setContent', payload: { kind: 'sideQuestionView' } });
-        store.dispatch({ type: 'sidePanel/setSidePanelOpen', payload: true });
-        store.dispatch({
-          type: 'sideQuestion/enqueueDraftSideQuestionQuote',
-          payload: { text: clean },
-        });
-        dispatched = true;
-      }
-    } catch {}
-    if (!dispatched) {
-      const editor = Hakiaura.queryHost('editor');
-      if (editor) insertIntoEditor(editor, `/btw ${clean}\n`);
-    }
-  };
+  const askBtwWithQuote = (rawText) => Boolean(Hakiaura.askBtwWithQuote?.(rawText));
 
   const detectZone = (target) => {
     if (!target || typeof target.closest !== 'function') return null;
@@ -213,6 +184,12 @@
             Hakiaura.fileMentionLink?.insertTarget?.(fileMention);
           }),
         );
+        const fullPath = Hakiaura.fileUriToFullPath?.(fileMention.fileUri) || '';
+        if (fullPath) {
+          menu.appendChild(
+            makeMenuBtn(t('contextMenu.copyFullPath'), '', () => copyText(fullPath)),
+          );
+        }
         menu.appendChild(makeSep());
       }
 

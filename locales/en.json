@@ -164,6 +164,7 @@
   "contextMenu.linkFileToComposer": "Link to composer",
   "contextMenu.linkDirectoryToComposer": "Link folder to composer",
   "contextMenu.linkCurrentFileToComposer": "Link current file to composer",
+  "contextMenu.copyFullPath": "Copy full path",
   "fileMention.linkToComposer": "Link to composer (Shift+Click)",
   "outline.aria": "Prompt outline",
   "outline.title": "Prompt outline ({count})",

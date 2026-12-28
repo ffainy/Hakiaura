@@ -164,6 +164,7 @@
   "contextMenu.linkFileToComposer": "链接到输入框",
   "contextMenu.linkDirectoryToComposer": "链接目录到输入框",
   "contextMenu.linkCurrentFileToComposer": "链接当前文件到输入框",
+  "contextMenu.copyFullPath": "复制完整地址",
   "fileMention.linkToComposer": "链接到输入框 (Shift+单击)",
   "outline.aria": "提问大纲",
   "outline.title": "提问大纲 ({count})",

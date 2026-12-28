@@ -440,9 +440,17 @@
   const getGitTreeIframes = () =>
     Array.from(document.querySelectorAll(GIT_TREE_IFRAME_SEL)).filter(Boolean);
 
+  const GIT_TREE_BRIDGE_TYPES = new Set([
+    'hakiaura:insert-file-mention',
+    'hakiaura:quote-to-composer',
+    'hakiaura:ask-btw',
+  ]);
+  const MAX_BRIDGE_TEXT_LEN = 32 * 1024;
+
   const onSidecarMessage = (ev) => {
     if (!ev || !ev.data || typeof ev.data !== 'object') return;
-    if (ev.data.type !== 'hakiaura:insert-file-mention') return;
+    const msgType = ev.data.type;
+    if (!GIT_TREE_BRIDGE_TYPES.has(msgType)) return;
     const iframes = getGitTreeIframes();
     const matched = iframes.find((f) => f.contentWindow === ev.source) || null;
     const origin = String(ev.origin || '');
@@ -450,12 +458,7 @@
     if (!matched && !(originOk && iframes.length > 0)) return;
     if (matched && origin && origin !== 'null' && !originOk) return;
 
-    const fileUri = typeof ev.data.fileUri === 'string' ? ev.data.fileUri.trim() : '';
-    if (!isValidFileUri(fileUri)) return;
     const requestId = typeof ev.data.requestId === 'string' ? ev.data.requestId.slice(0, 128) : '';
-    const mention = typeof ev.data.mention === 'string' ? ev.data.mention.slice(0, 1024) : '';
-    const kind = ev.data.kind === 'directory' ? 'directory' : 'file';
-
     const targetWindow =
       matched?.contentWindow ||
       (ev.source && typeof ev.source.postMessage === 'function' ? ev.source : null);
@@ -463,18 +466,43 @@
       if (!targetWindow) return;
       try {
         targetWindow.postMessage(
-          { type: 'hakiaura:insert-file-mention-ack', requestId, ok: Boolean(ok) },
+          { type: `${msgType}-ack`, requestId, ok: Boolean(ok) },
           origin && origin !== 'null' ? origin : '*',
         );
       } catch {}
     };
 
+    if (msgType === 'hakiaura:insert-file-mention') {
+      const fileUri = typeof ev.data.fileUri === 'string' ? ev.data.fileUri.trim() : '';
+      if (!isValidFileUri(fileUri)) return;
+      const mention = typeof ev.data.mention === 'string' ? ev.data.mention.slice(0, 1024) : '';
+      const kind = ev.data.kind === 'directory' ? 'directory' : 'file';
+      if (!enabled || Hakiaura.destroyed) {
+        reply(false);
+        return;
+      }
+      const res = Hakiaura.insertFileMention(fileUri, { mention, kind, focus: true });
+      reply(Boolean(res?.ok));
+      return;
+    }
+
+    const text = typeof ev.data.text === 'string' ? ev.data.text.trim() : '';
+    if (!text || text.length > MAX_BRIDGE_TEXT_LEN) {
+      reply(false);
+      return;
+    }
     if (!enabled || Hakiaura.destroyed) {
       reply(false);
       return;
     }
-    const res = Hakiaura.insertFileMention(fileUri, { mention, kind, focus: true });
-    reply(Boolean(res?.ok));
+    let ok = false;
+    try {
+      ok =
+        msgType === 'hakiaura:quote-to-composer'
+          ? Boolean(Hakiaura.quoteToComposer?.(text))
+          : Boolean(Hakiaura.askBtwWithQuote?.(text));
+    } catch {}
+    reply(ok);
   };
 
   // ── Wiring & cleanup ─────────────────────────────────────────────────────

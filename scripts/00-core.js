@@ -877,6 +877,27 @@
     return uri;
   };
 
+  const fileUriToFullPath = (raw) => {
+    const uri = normalizeFileUri(raw);
+    if (!uri) return '';
+    try {
+      const url = new URL(uri);
+      const pathname = decodeURIComponent(url.pathname || '');
+      if (url.host && /^[a-zA-Z]:$/.test(url.host)) {
+        return `${url.host[0].toUpperCase()}:${pathname.replace(/\//g, '\\')}`;
+      }
+      if (url.host) {
+        return `\\\\${url.host}${pathname.replace(/\//g, '\\')}`;
+      }
+      if (/^\/[a-zA-Z]:/.test(pathname)) {
+        return `${pathname[1].toUpperCase()}${pathname.slice(2).replace(/\//g, '\\')}`;
+      }
+      return pathname;
+    } catch {
+      return '';
+    }
+  };
+
   const buildMentionText = (fileUri, mention) => {
     const explicit = String(mention || '').trim();
     if (explicit) return explicit.startsWith('@') ? explicit : `@${explicit}`;
@@ -1013,6 +1034,45 @@
       } catch {}
     }
     return { ok: Boolean(mode), mode };
+  };
+
+  const quoteToComposer = (rawText) => {
+    const clean = String(rawText || '').trim();
+    if (!clean) return false;
+    const quoted =
+      clean
+        .split('\n')
+        .map((l) => `> ${l}`)
+        .join('\n') + '\n\n';
+    const editor = queryHost('editor');
+    if (!editor) return false;
+    api.allowEditorFocus?.(600);
+    insertIntoEditor(editor, quoted);
+    return true;
+  };
+
+  const askBtwWithQuote = (rawText) => {
+    const clean = String(rawText || '').trim();
+    if (!clean) return false;
+    let dispatched = false;
+    try {
+      const store = findHostReduxStore();
+      if (store && typeof store.dispatch === 'function') {
+        store.dispatch({ type: 'sidePanelV2/setContent', payload: { kind: 'sideQuestionView' } });
+        store.dispatch({ type: 'sidePanel/setSidePanelOpen', payload: true });
+        store.dispatch({
+          type: 'sideQuestion/enqueueDraftSideQuestionQuote',
+          payload: { text: clean },
+        });
+        dispatched = true;
+      }
+    } catch {}
+    if (dispatched) return true;
+    const editor = queryHost('editor');
+    if (!editor) return false;
+    api.allowEditorFocus?.(600);
+    insertIntoEditor(editor, `/btw ${clean}\n`);
+    return true;
   };
 
   const requestUsageStats = (force = false) =>
@@ -1383,6 +1443,9 @@
     resolveActiveCascadeId,
     insertIntoEditor,
     insertFileMention,
+    fileUriToFullPath,
+    quoteToComposer,
+    askBtwWithQuote,
     getLsState,
     onLsUpdate,
     onLsEvent,
