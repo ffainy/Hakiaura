@@ -29,6 +29,7 @@
   const PEEK_RESIZER_ATTR = 'data-hakiaura-peek-resizer';
   const PEEK_WIDTH_VAR = '--hakiaura-sidebar-peek-width-override';
   const PEEK_WIDTH_STORAGE_KEY = 'hakiaura:peek-width';
+  const PEEK_DEFAULT_WIDTH = 320;
   const PEEK_MIN_WIDTH = 240;
   const PEEK_MAX_WIDTH = 520;
   const OCCLUDER_ATTR = 'data-browser-occluder';
@@ -414,7 +415,9 @@
 
   const savePeekWidth = (w) => {
     const clamped = clampPeekWidth(w);
-    cachedSidebarRight = clamped;
+    const pane0 = getPane0();
+    const paneLeft = pane0 ? pane0.getBoundingClientRect().left : 0;
+    cachedSidebarRight = paneLeft + clamped;
     document.documentElement.style.setProperty(PEEK_WIDTH_VAR, `${clamped}px`);
     try {
       localStorage.setItem(PEEK_WIDTH_STORAGE_KEY, String(clamped));
@@ -426,6 +429,7 @@
     try {
       localStorage.removeItem(PEEK_WIDTH_STORAGE_KEY);
     } catch {}
+    refreshCachedSidebarRight();
   };
 
   const stopPeekResize = () => {
@@ -466,11 +470,24 @@
   };
 
   const refreshCachedSidebarRight = () => {
+    const pane0 = getPane0();
     const inner = getInner();
-    const rect = inner?.getBoundingClientRect();
-    cachedSidebarRight = rect && rect.width > 40 ? rect.right : 256;
+    const paneLeft = pane0 ? pane0.getBoundingClientRect().left : 0;
+    const width = inner ? (inner.offsetWidth || inner.getBoundingClientRect().width) : 0;
+    if (width > 40) {
+      cachedSidebarRight = paneLeft + width;
+      return cachedSidebarRight;
+    }
+    const cssWidth = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--hakiaura-sidebar-peek-width')
+    );
+    cachedSidebarRight = paneLeft + (Number.isFinite(cssWidth) && cssWidth > 40 ? cssWidth : PEEK_DEFAULT_WIDTH);
     return cachedSidebarRight;
   };
+
+  const getSidebarRight = () => (
+    cachedSidebarRight > 40 ? cachedSidebarRight : refreshCachedSidebarRight()
+  );
 
   const setPeekState = (next) => {
     if (Hakiaura.destroyed) return;
@@ -532,7 +549,7 @@
 
   const isPointerInKeepAliveZone = (x, y) => {
     if (x < 0 || y < 0) return false;
-    const sidebarRight = cachedSidebarRight > 40 ? cachedSidebarRight : 256;
+    const sidebarRight = getSidebarRight();
     if (y >= TITLEBAR_SAFE_Y && y <= 72 && x <= Math.max(180, sidebarRight)) return true;
     if (y < TITLEBAR_SAFE_Y) return false;
     return x <= sidebarRight + EXIT_CUSHION_PX;
@@ -710,7 +727,7 @@
       return;
     }
 
-    const sidebarRight = cachedSidebarRight > 40 ? cachedSidebarRight : 256;
+    const sidebarRight = getSidebarRight();
     const isFastLeave = e.clientY >= TITLEBAR_SAFE_Y && e.clientX > sidebarRight + FAST_EXIT_OFFSET_PX;
     scheduleClose(isFastLeave ? CLOSE_DELAY_FAST_MS : CLOSE_DELAY_NORMAL_MS);
   };
@@ -776,7 +793,11 @@
   };
 
   const onWindowResize = () => {
-    if (!Hakiaura.destroyed) clearOpenTimer();
+    if (Hakiaura.destroyed) return;
+    clearOpenTimer();
+    if (peekReady && peekState === 'open') {
+      refreshCachedSidebarRight();
+    }
   };
 
   const onWindowBlur = () => {
