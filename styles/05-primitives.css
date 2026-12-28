@@ -7,7 +7,7 @@
 /* ----------------------------------------------------------------------------
    1. Global Button System (.agy-button)
    ---------------------------------------------------------------------------- */
-html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]) {
+html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(.agy-scroll-bottom) {
   transition:
     background-color var(--hakiaura-dur-fast) ease,
     background var(--hakiaura-dur-fast) ease,
@@ -17,11 +17,11 @@ html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):no
     transform var(--hakiaura-dur-base) var(--hakiaura-ease-smooth) !important;
 }
 
-html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(.agy-button-icon-lg):not(.agy-button-icon):not(.agy-button-icon-sm):not([data-testid="settings-button"]):not(:disabled):not([aria-disabled="true"]):hover {
+html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(.agy-scroll-bottom):not(.agy-button-icon-lg):not(.agy-button-icon):not(.agy-button-icon-sm):not([data-testid="settings-button"]):not(:disabled):not([aria-disabled="true"]):hover {
   transform: translateY(-1px);
 }
 
-html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(.agy-button-icon-lg):not(.agy-button-icon):not(.agy-button-icon-sm):not([data-testid="settings-button"]):not(:disabled):not([aria-disabled="true"]):active {
+html[data-hakiaura] body .agy-button:not([data-testid="title-menu-bar-item"]):not(.agy-send-button):not([data-testid="send-button"]):not([data-testid="voice-live-pill"]):not(.agy-scroll-bottom):not(.agy-button-icon-lg):not(.agy-button-icon):not(.agy-button-icon-sm):not([data-testid="settings-button"]):not(:disabled):not([aria-disabled="true"]):active {
   transform: scale(var(--hakiaura-press-scale)) !important;
   transition-duration: var(--hakiaura-dur-fast) !important;
 }

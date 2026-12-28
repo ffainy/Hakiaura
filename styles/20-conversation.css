@@ -1064,17 +1064,28 @@ html body .markdown-alert-caution {
   transition: border-color 180ms ease, background-color 180ms ease !important;
 }
 
-/* Floating Scroll-to-Top & Scroll-to-Bottom Buttons */
+/* Floating Scroll-to-Top & Scroll-to-Bottom Buttons
+   Use independent `translate` / `scale` properties so native `transform: translateX(-50%)` centering is never overwritten */
 html[data-hakiaura] .agy-scroll-bottom {
   background: var(--hakiaura-glass-float-surface) !important;
   border: 1px solid var(--hakiaura-glass-float-border) !important;
   color: var(--hakiaura-control-ink) !important;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-base) ease,
+    translate var(--hakiaura-dur-base) var(--hakiaura-ease-smooth),
+    scale var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth),
+    opacity var(--hakiaura-dur-base) ease !important;
 }
 
 html[data-hakiaura] .agy-scroll-bottom:not(.opacity-0):not([aria-hidden="true"]) {
   backdrop-filter: var(--hakiaura-glass-float-blur) !important;
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
-  box-shadow: var(--hakiaura-glass-float-shadow) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-glass-float-shadow) !important;
 }
 
 html[data-hakiaura] .agy-scroll-bottom:is(.opacity-0, [aria-hidden="true"]) {
@@ -1092,6 +1103,10 @@ html[data-hakiaura] .agy-scroll-bottom:not(.opacity-0):not([aria-hidden="true"])
 
 html[data-hakiaura] .agy-scroll-bottom.top-4:not(.opacity-0):not([aria-hidden="true"]):hover {
   translate: 0 1px !important;
+}
+
+html[data-hakiaura] .agy-scroll-bottom:not(.opacity-0):not([aria-hidden="true"]):active {
+  scale: 0.94 !important;
 }
 
 /* ============================================================================
