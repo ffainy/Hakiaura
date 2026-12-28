@@ -32,16 +32,27 @@
 
   const DISPLAY_CLASS = 'hakiaura-model-display';
   const ORCH_CLASS = 'hakiaura-model-orch-pill';
+  const CONTROLS_CLASS = 'hakiaura-model-controls';
+  const EFFORT_BTN_CLASS = 'hakiaura-effort-trigger';
+  const ORCH_BTN_CLASS = 'hakiaura-orch-trigger';
+  const EFFORT_POPOVER_CLASS = 'hakiaura-effort-popover';
+  const EFFORT_MEM_KEY = 'hakiaura-effort-memory-v1';
   const MIC_WAVE_CLASS = 'hakiaura-mic-wave-wrap';
   const AUX_TRAY_BG_CLASS = 'hakiaura-aux-tray-bg';
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const triggerObservers = new Map();
   const micObservers = new Map();
+  const controlsByTrigger = new Map(); // btn -> { wrap, effortBtn, orchBtn, lastWheelAt }
   const trayResizeCleanups = new Map(); // hostEl -> unsubFn
   const trayAuxBtnsMap = new WeakMap(); // hostEl -> auxBtns[]
   const trayGeomCache = new WeakMap();  // hostEl -> { left, top, width, height }
   const trayPendingMeasure = new WeakSet();
+
+  let effortPopoverEl = null;
+  let effortPopoverOwner = null; // { triggerBtn, effortBtn }
+  let lastPreOrchState = null;   // { baseKey, effortId, usedFallback }
+  let lastOrchPlannerValue = null;
 
   const GEMINI4_ELEMENT_NAMES = {
     neon: 'Neon',
@@ -155,6 +166,246 @@
     opt.kind === 'upgrade' ||
     opt.kind === 'upsell' ||
     opt.kind === 'plan_locked';
+
+  const isOrchestratorOption = (opt) =>
+    Boolean(opt && /\borchestrator\b/i.test(`${opt.label || ''} ${opt.modelId || ''}`));
+
+  const isSameOption = (a, b) => {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (a.value !== undefined && b.value !== undefined && a.value === b.value) return true;
+    if (a.modelId && b.modelId && a.modelId === b.modelId) return true;
+    if (a.label && b.label && a.label === b.label) return true;
+    return false;
+  };
+
+  const slugFromBaseName = (baseName) =>
+    String(baseName || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  const normalizeMemoryEffortId = (meta) => {
+    if (!meta) return '';
+    if (meta.id === 'extra' || meta.id === 'extraHigh') return 'xhigh';
+    return meta.id;
+  };
+
+  const rememberFamilyEffort = (famId, effortId) => {
+    if (!famId || !effortId) return;
+    try {
+      const raw = localStorage.getItem(EFFORT_MEM_KEY);
+      const mem = raw ? JSON.parse(raw) : {};
+      if (!mem || typeof mem !== 'object') return;
+      mem[famId] = effortId;
+      localStorage.setItem(EFFORT_MEM_KEY, JSON.stringify(mem));
+    } catch {}
+  };
+
+  const parseOptionLabel = (label) => {
+    const cleaned = String(label || '').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return { base: '', baseKey: '', meta: null };
+    const m = cleaned.match(EFFORT_TAIL_RE);
+    if (!m) return { base: cleaned, baseKey: cleaned.toLowerCase(), meta: null };
+    const rawEff = (m[1] || m[2] || '').toLowerCase().replace(/\s+/g, ' ');
+    const base = cleaned.slice(0, m.index).trim();
+    return { base, baseKey: base.toLowerCase(), meta: EFFORT_META[rawEff] || null };
+  };
+
+  const findCanonicalOrchestratorOption = (fp, opts) => {
+    if (Array.isArray(fp?.groups)) {
+      for (let i = 0; i < fp.groups.length; i += 1) {
+        const g = fp.groups[i];
+        if (!Array.isArray(g?.options)) continue;
+        const hit = g.options.find((o) => !isNonSelectableOption(o) && isOrchestratorOption(o));
+        if (hit) return hit;
+      }
+    }
+    if (!isNonSelectableOption(fp?.selectedModel) && isOrchestratorOption(fp?.selectedModel)) {
+      return fp.selectedModel;
+    }
+    return opts.find((o) => isOrchestratorOption(o)) || null;
+  };
+
+  const collectFamilyVariants = (options, baseKey) => {
+    if (!Array.isArray(options) || !baseKey) return [];
+    const byOrder = new Map();
+    for (let i = 0; i < options.length; i += 1) {
+      const opt = options[i];
+      if (isNonSelectableOption(opt) || isOrchestratorOption(opt)) continue;
+      const optLabel = String(opt.label || opt.modelId || '').replace(/\s+/g, ' ').trim();
+      if (!optLabel) continue;
+      const parsed = parseOptionLabel(optLabel);
+      if (parsed.baseKey !== baseKey || !parsed.meta) continue;
+      if (!byOrder.has(parsed.meta.order)) {
+        byOrder.set(parsed.meta.order, {
+          option: opt,
+          label: optLabel,
+          base: parsed.base,
+          baseKey: parsed.baseKey,
+          meta: parsed.meta,
+          effortId: normalizeMemoryEffortId(parsed.meta),
+          effortDisplay: parsed.meta.display,
+          order: parsed.meta.order,
+        });
+      }
+    }
+    const sorted = Array.from(byOrder.values()).sort((a, b) => a.order - b.order);
+    const total = sorted.length >= 5 ? 5 : 4;
+    return sorted.map((item, idx) => {
+      const lit = sorted.length >= 5
+        ? Math.min(total, Math.max(1, sorted.length === total ? idx + 1 : Math.ceil(((idx + 1) / sorted.length) * total)))
+        : Math.min(total, Math.max(1, item.meta.rank));
+      const isPeak = sorted.length >= 4 && idx === sorted.length - 1 && (item.meta.rank >= 4);
+      const tier = isPeak ? 'peak' : lit === 4 && total >= 5 ? 'xhigh' : item.meta.tier;
+      return { ...item, idx, total, lit, tier, isPeak };
+    });
+  };
+
+  const resolveActivePlannerOption = (fp, planners, rawModelName) => {
+    if (!planners.length) return null;
+    const pickedVal = fp?.orchestratorPick?.model;
+    if (pickedVal !== undefined && pickedVal !== null) {
+      const byVal = planners.find((p) => p.value === pickedVal);
+      if (byVal) return byVal;
+    }
+    if (rawModelName) {
+      const target = rawModelName.toLowerCase();
+      const byName = planners.find((p) => {
+        const parsed = parseOptionLabel(p.label || p.modelId || '');
+        const stripped = stripBrandPrefix(parsed.base).toLowerCase();
+        return stripped === target || parsed.baseKey === target;
+      });
+      if (byName) return byName;
+    }
+    if (fp?.orchestratorDefaultPlanner) {
+      const byDef = planners.find((p) => isSameOption(p, fp.orchestratorDefaultPlanner));
+      if (byDef) return byDef;
+    }
+    return planners[0];
+  };
+
+  const resolveControlState = (btn, raw, parsed, forceFresh = false) => {
+    const fp = btn ? Hakiaura.getModelFiberProps?.(btn, forceFresh) : null;
+    const opts = Array.isArray(fp?.modelOptions)
+      ? fp.modelOptions.filter((o) => !isNonSelectableOption(o))
+      : [];
+    const planners = Array.isArray(fp?.orchestratorPlanners)
+      ? fp.orchestratorPlanners.filter((o) => !isNonSelectableOption(o))
+      : [];
+    const canonicalOrchOpt = findCanonicalOrchestratorOption(fp, opts);
+    const isOrchActive = Boolean(
+      parsed.isOrchestrator ||
+      (fp?.selectedModel && isOrchestratorOption(fp.selectedModel)),
+    );
+    const canToggleOrch = Boolean(
+      canonicalOrchOpt &&
+      planners.length > 0 &&
+      typeof fp?.orchestratorPick?.select === 'function' &&
+      typeof fp?.setSelectedModel === 'function' &&
+      !fp?.isModePresetsActive,
+    );
+    const activePlannerOpt = isOrchActive ? resolveActivePlannerOption(fp, planners, parsed.modelName) : null;
+
+    let activeOpt = null;
+    let activeBase = '';
+    let activeBaseKey = '';
+    let activeMeta = null;
+    let variants = [];
+
+    if (isOrchActive && activePlannerOpt) {
+      activeOpt = activePlannerOpt;
+      const pInfo = parseOptionLabel(activePlannerOpt.label || activePlannerOpt.modelId || '');
+      activeBase = pInfo.base;
+      activeBaseKey = pInfo.baseKey;
+      activeMeta = pInfo.meta;
+      variants = collectFamilyVariants(planners, activeBaseKey);
+    } else if (!isOrchActive) {
+      activeOpt =
+        (fp?.selectedModel && !isOrchestratorOption(fp.selectedModel) ? fp.selectedModel : null) ||
+        opts.find((o) => !isOrchestratorOption(o) && String(o.label || '').trim() === raw) ||
+        null;
+      const mInfo = parseOptionLabel(activeOpt?.label || activeOpt?.modelId || raw);
+      activeBase = mInfo.base;
+      activeBaseKey = mInfo.baseKey;
+      activeMeta = mInfo.meta;
+      variants = collectFamilyVariants(opts, activeBaseKey);
+    }
+
+    let activeVariantIdx = -1;
+    if (variants.length > 0) {
+      if (activeOpt) {
+        activeVariantIdx = variants.findIndex((v) => isSameOption(v.option, activeOpt));
+      }
+      if (activeVariantIdx < 0 && activeMeta) {
+        activeVariantIdx = variants.findIndex((v) => v.order === activeMeta.order);
+      }
+    }
+
+    const activeVariant = activeVariantIdx >= 0 ? variants[activeVariantIdx] : null;
+    const effortTotal = activeVariant ? activeVariant.total : parsed.effortTotal;
+    const effortLit = activeVariant ? activeVariant.lit : parsed.effortLit;
+    const effortTier = activeVariant ? activeVariant.tier : parsed.effortTier;
+    const effortDisplay = activeVariant ? activeVariant.effortDisplay : parsed.effortDisplay;
+
+    // Preview which planner would be used if toggling Orchestrator ON right now
+    let orchPlannerPreview = '';
+    if (isOrchActive) {
+      orchPlannerPreview = stripBrandPrefix(activeBase) || parsed.modelName;
+    } else if (canToggleOrch) {
+      const matchPlanner = planners.find((p) => parseOptionLabel(p.label || p.modelId || '').baseKey === activeBaseKey);
+      const fallbackPlanner =
+        (lastOrchPlannerValue !== null ? planners.find((p) => p.value === lastOrchPlannerValue) : null) ||
+        (fp?.orchestratorPick?.model !== undefined ? planners.find((p) => p.value === fp.orchestratorPick.model) : null) ||
+        (fp?.orchestratorDefaultPlanner ? planners.find((p) => isSameOption(p, fp.orchestratorDefaultPlanner)) : null) ||
+        planners[0];
+      const chosen = matchPlanner || fallbackPlanner;
+      orchPlannerPreview = chosen ? stripBrandPrefix(parseOptionLabel(chosen.label || chosen.modelId || '').base) : '';
+    }
+
+    const canSplit = Boolean(
+      btn &&
+      btn.closest?.('.agy-composer-footer') &&
+      !btn.closest?.('.agy-floating-composer-pill'),
+    );
+    const showEffortBtn = Boolean(
+      canSplit &&
+      variants.length > 1 &&
+      effortLit > 0 &&
+      (isOrchActive ? typeof fp?.orchestratorPick?.select === 'function' : typeof fp?.setSelectedModel === 'function'),
+    );
+    const showOrchBtn = Boolean(canSplit && canToggleOrch);
+    const isDisabled = Boolean(btn?.disabled || btn?.getAttribute?.('aria-disabled') === 'true');
+
+    return {
+      fp,
+      opts,
+      planners,
+      canonicalOrchOpt,
+      isOrchActive,
+      canToggleOrch,
+      activePlannerOpt,
+      activeOpt,
+      activeBase,
+      activeBaseKey,
+      activeMeta,
+      variants,
+      activeVariantIdx,
+      activeVariant,
+      effortTotal,
+      effortLit,
+      effortTier,
+      effortDisplay,
+      orchPlannerPreview,
+      canSplit,
+      showEffortBtn,
+      showOrchBtn,
+      splitActive: showEffortBtn || showOrchBtn,
+      isDisabled,
+      modelShortName: stripBrandPrefix(activeBase) || parsed.modelName,
+    };
+  };
 
   const resolveFamilyEffortScale = (btn, rawBase, meta) => {
     if (!meta) return { total: 4, lit: 0, tier: '' };
@@ -277,14 +528,9 @@
     return String(nativeSpan?.textContent || '').trim();
   };
 
-  const createOrchPill = () => {
-    const pill = document.createElement('span');
-    pill.className = ORCH_CLASS;
-    pill.setAttribute('data-hakiaura-own', '1');
-    pill.setAttribute('aria-hidden', 'true');
-
+  const createOrchGlyphSvg = (cls) => {
     const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'hakiaura-model-orch-svg');
+    svg.setAttribute('class', cls);
     svg.setAttribute('viewBox', '0 0 16 16');
     svg.setAttribute('fill', 'none');
 
@@ -296,7 +542,7 @@
     e1.setAttribute('stroke', 'currentColor');
     e1.setAttribute('stroke-width', '1.25');
     e1.setAttribute('transform', 'rotate(-30 8 8)');
-    e1.setAttribute('opacity', '0.84');
+    e1.setAttribute('opacity', '0.86');
 
     const e2 = document.createElementNS(SVG_NS, 'ellipse');
     e2.setAttribute('cx', '8');
@@ -306,7 +552,7 @@
     e2.setAttribute('stroke', 'currentColor');
     e2.setAttribute('stroke-width', '1.25');
     e2.setAttribute('transform', 'rotate(30 8 8)');
-    e2.setAttribute('opacity', '0.52');
+    e2.setAttribute('opacity', '0.54');
 
     const core = document.createElementNS(SVG_NS, 'circle');
     core.setAttribute('cx', '8');
@@ -315,7 +561,16 @@
     core.setAttribute('fill', 'currentColor');
 
     svg.append(e1, e2, core);
+    return svg;
+  };
 
+  const createOrchPill = () => {
+    const pill = document.createElement('span');
+    pill.className = ORCH_CLASS;
+    pill.setAttribute('data-hakiaura-own', '1');
+    pill.setAttribute('aria-hidden', 'true');
+
+    const svg = createOrchGlyphSvg('hakiaura-model-orch-svg');
     const lbl = document.createElement('span');
     lbl.textContent = t('modelBadge.orchestrator');
 
@@ -323,7 +578,26 @@
     return pill;
   };
 
-  const buildDisplayNodes = (parsed) => {
+  const buildGemsNode = (effortLit, effortTotal, effortTier, effortDisplay) => {
+    const gems = document.createElement('span');
+    gems.className = 'hakiaura-model-gems';
+    if (effortTier) {
+      gems.setAttribute('data-effort-tier', effortTier);
+    }
+    const pipTotal = effortTotal || 4;
+    gems.setAttribute('data-effort-total', String(pipTotal));
+    if (effortDisplay) {
+      gems.setAttribute('title', t('modelBadge.effortTitle', { level: localizeEffortDisplay(effortDisplay) }));
+    }
+    for (let i = 0; i < pipTotal; i += 1) {
+      const pip = document.createElement('i');
+      if (i < effortLit) pip.className = 'is-lit';
+      gems.appendChild(pip);
+    }
+    return gems;
+  };
+
+  const buildDisplayNodes = (parsed, hideInlineEffort = false) => {
     const frag = document.createDocumentFragment();
 
     if (parsed.modelName) {
@@ -339,26 +613,15 @@
       frag.appendChild(nameEl);
     }
 
-    if (parsed.effortLit > 0) {
+    if (!hideInlineEffort && parsed.effortLit > 0) {
       const sep = document.createElement('span');
       sep.className = 'hakiaura-model-eff-sep';
       sep.setAttribute('aria-hidden', 'true');
       frag.appendChild(sep);
 
-      const gems = document.createElement('span');
-      gems.className = 'hakiaura-model-gems';
-      if (parsed.effortTier) {
-        gems.setAttribute('data-effort-tier', parsed.effortTier);
-      }
-      const pipTotal = parsed.effortTotal || 4;
-      gems.setAttribute('data-effort-total', String(pipTotal));
-      gems.setAttribute('title', t('modelBadge.effortTitle', { level: localizeEffortDisplay(parsed.effortDisplay) }));
-      for (let i = 0; i < pipTotal; i += 1) {
-        const pip = document.createElement('i');
-        if (i < parsed.effortLit) pip.className = 'is-lit';
-        gems.appendChild(pip);
-      }
-      frag.appendChild(gems);
+      frag.appendChild(
+        buildGemsNode(parsed.effortLit, parsed.effortTotal, parsed.effortTier, parsed.effortDisplay),
+      );
     }
 
     if (parsed.contextLabel) {
@@ -369,6 +632,469 @@
     }
 
     return frag;
+  };
+
+  // ── Independent Effort Popover & Orchestrator Toggle Controls ──────────────
+  const closeEffortPopover = () => {
+    if (effortPopoverOwner?.effortBtn?.isConnected) {
+      effortPopoverOwner.effortBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (effortPopoverEl) {
+      try { effortPopoverEl.remove(); } catch {}
+      effortPopoverEl = null;
+    }
+    effortPopoverOwner = null;
+  };
+
+  const scheduleTriggerRefresh = (btn) => {
+    Hakiaura.scheduleSync?.();
+    requestAnimationFrame(() => {
+      if (!Hakiaura.destroyed && btn?.isConnected) {
+        btn.removeAttribute('data-hakiaura-model-sig');
+        renderTrigger(btn);
+      }
+    });
+    setTimeout(() => {
+      if (!Hakiaura.destroyed && btn?.isConnected) {
+        btn.removeAttribute('data-hakiaura-model-sig');
+        renderTrigger(btn);
+      }
+    }, 90);
+  };
+
+  const applyEffortVariant = (btn, variant) => {
+    if (!btn || !btn.isConnected || !variant?.option) return;
+    const raw = getRawLabel(btn);
+    const parsed = parseModelTriggerLabel(raw, btn);
+    const state = resolveControlState(btn, raw, parsed, true);
+    if (state.isDisabled || !state.fp) return;
+
+    const slug = slugFromBaseName(variant.base || state.activeBase);
+    if (state.isOrchActive) {
+      if (typeof state.fp.orchestratorPick?.select !== 'function' || variant.option.value === undefined) return;
+      try {
+        state.fp.orchestratorPick.select(variant.option.value);
+        lastOrchPlannerValue = variant.option.value;
+      } catch (err) {
+        console.warn('[hakiaura] orchestratorPick.select failed:', err);
+      }
+      if (variant.effortId) {
+        const shortSlug = slugFromBaseName(stripBrandPrefix(variant.base || state.activeBase));
+        if (shortSlug) rememberFamilyEffort(`orch-${shortSlug}`, variant.effortId);
+        if (slug) rememberFamilyEffort(slug, variant.effortId);
+      }
+    } else {
+      if (typeof state.fp.setSelectedModel !== 'function') return;
+      try {
+        state.fp.setSelectedModel(variant.option);
+      } catch (err) {
+        console.warn('[hakiaura] setSelectedModel failed:', err);
+      }
+      if (slug && variant.effortId) rememberFamilyEffort(slug, variant.effortId);
+    }
+
+    closeEffortPopover();
+    scheduleTriggerRefresh(btn);
+  };
+
+  const pickPreferredFromList = (options, baseKey, preferredEffortId) => {
+    const family = options.filter((o) => {
+      if (isNonSelectableOption(o) || isOrchestratorOption(o)) return false;
+      return parseOptionLabel(o.label || o.modelId || '').baseKey === baseKey;
+    });
+    if (!family.length) return null;
+    if (preferredEffortId) {
+      const exact = family.find((o) => normalizeMemoryEffortId(parseOptionLabel(o.label || o.modelId || '').meta) === preferredEffortId);
+      if (exact) return exact;
+    }
+    const byHigh = family.find((o) => normalizeMemoryEffortId(parseOptionLabel(o.label || o.modelId || '').meta) === 'high');
+    if (byHigh) return byHigh;
+    const byMed = family.find((o) => normalizeMemoryEffortId(parseOptionLabel(o.label || o.modelId || '').meta) === 'medium');
+    return byMed || family[0];
+  };
+
+  const toggleOrchestrator = (btn) => {
+    if (!btn || !btn.isConnected) return;
+    const raw = getRawLabel(btn);
+    const parsed = parseModelTriggerLabel(raw, btn);
+    const state = resolveControlState(btn, raw, parsed, true);
+    if (state.isDisabled || !state.canToggleOrch || !state.fp) return;
+
+    closeEffortPopover();
+
+    if (!state.isOrchActive) {
+      const curEffortId = normalizeMemoryEffortId(state.activeMeta);
+      let chosenPlanner = pickPreferredFromList(state.planners, state.activeBaseKey, curEffortId);
+      let usedFallback = false;
+      if (!chosenPlanner) {
+        usedFallback = true;
+        chosenPlanner =
+          (lastOrchPlannerValue !== null ? state.planners.find((p) => p.value === lastOrchPlannerValue) : null) ||
+          (state.fp.orchestratorPick?.model !== undefined
+            ? state.planners.find((p) => p.value === state.fp.orchestratorPick.model)
+            : null) ||
+          (state.fp.orchestratorDefaultPlanner
+            ? state.planners.find((p) => isSameOption(p, state.fp.orchestratorDefaultPlanner))
+            : null) ||
+          state.planners[0];
+      }
+      lastPreOrchState = {
+        baseKey: state.activeBaseKey,
+        effortId: curEffortId,
+        usedFallback,
+      };
+      if (chosenPlanner && chosenPlanner.value !== undefined) {
+        try {
+          state.fp.orchestratorPick.select(chosenPlanner.value);
+          lastOrchPlannerValue = chosenPlanner.value;
+        } catch (err) {
+          console.warn('[hakiaura] orchestratorPick.select failed:', err);
+        }
+      }
+      try {
+        state.fp.setSelectedModel(state.canonicalOrchOpt);
+      } catch (err) {
+        console.warn('[hakiaura] setSelectedModel(orch) failed:', err);
+      }
+    } else {
+      if (state.activePlannerOpt?.value !== undefined) {
+        lastOrchPlannerValue = state.activePlannerOpt.value;
+      }
+      const curEffortId = normalizeMemoryEffortId(state.activeMeta);
+      let targetDirect = null;
+      if (lastPreOrchState?.usedFallback && lastPreOrchState.baseKey) {
+        targetDirect = pickPreferredFromList(state.opts, lastPreOrchState.baseKey, lastPreOrchState.effortId);
+      }
+      if (!targetDirect && state.activeBaseKey) {
+        targetDirect = pickPreferredFromList(state.opts, state.activeBaseKey, curEffortId);
+      }
+      if (!targetDirect) {
+        targetDirect = state.opts.find((o) => !isOrchestratorOption(o)) || null;
+      }
+      lastPreOrchState = null;
+      if (targetDirect) {
+        try {
+          state.fp.setSelectedModel(targetDirect);
+        } catch (err) {
+          console.warn('[hakiaura] setSelectedModel(direct) failed:', err);
+        }
+      }
+    }
+
+    scheduleTriggerRefresh(btn);
+  };
+
+  const buildEffortBarsNode = (idx, total) => {
+    const maxBars = total >= 5 ? 5 : 4;
+    const count = Math.min(maxBars, Math.max(1, total <= maxBars ? idx + 1 : Math.ceil(((idx + 1) / total) * maxBars)));
+    const step = maxBars >= 5 ? 1.5 : 2;
+    const wrap = document.createElement('span');
+    wrap.className = 'hakiaura-effort-opt-bars';
+    wrap.setAttribute('aria-hidden', 'true');
+    for (let b = 0; b < count; b += 1) {
+      const bar = document.createElement('i');
+      bar.style.height = `${(4 + b * step).toFixed(1)}px`;
+      wrap.appendChild(bar);
+    }
+    return wrap;
+  };
+
+  const positionEffortPopover = (popover, anchorBtn) => {
+    if (!popover || !anchorBtn || !anchorBtn.isConnected) return;
+    const ar = anchorBtn.getBoundingClientRect();
+    const pr = popover.getBoundingClientRect();
+    const pad = 12;
+    const gap = 8;
+    let left = ar.left + ar.width / 2 - pr.width / 2;
+    left = Math.max(pad, Math.min(window.innerWidth - pr.width - pad, left));
+    let top = ar.top - pr.height - gap;
+    let placement = 'top';
+    if (top < pad) {
+      top = ar.bottom + gap;
+      placement = 'bottom';
+    }
+    popover.setAttribute('data-placement', placement);
+    popover.style.left = `${Math.round(left)}px`;
+    popover.style.top = `${Math.round(top)}px`;
+  };
+
+  const openEffortPopover = (triggerBtn, effortBtn) => {
+    if (!triggerBtn || !effortBtn || !triggerBtn.isConnected || !effortBtn.isConnected) return;
+    if (effortPopoverEl && effortPopoverOwner?.effortBtn === effortBtn) {
+      closeEffortPopover();
+      return;
+    }
+    closeEffortPopover();
+
+    const raw = getRawLabel(triggerBtn);
+    const parsed = parseModelTriggerLabel(raw, triggerBtn);
+    const state = resolveControlState(triggerBtn, raw, parsed, true);
+    if (state.isDisabled || state.variants.length <= 1) return;
+
+    const popover = document.createElement('div');
+    popover.className = EFFORT_POPOVER_CLASS;
+    popover.setAttribute('data-hakiaura-own', '1');
+    popover.setAttribute('role', 'menu');
+    popover.setAttribute('aria-label', t('modelBadge.effortMenuAria'));
+    popover.setAttribute('data-hakiaura-model-tone', parsed.tone);
+
+    // Mirror active model color tokens onto portal popover
+    const cs = getComputedStyle(triggerBtn);
+    const dot = cs.getPropertyValue('--hakiaura-model-dot').trim();
+    const ink = cs.getPropertyValue('--hakiaura-model-ink').trim();
+    const rgb = cs.getPropertyValue('--hakiaura-model-dot-rgb').trim() || parseColorToRgbStr(dot);
+    if (dot) popover.style.setProperty('--hakiaura-model-dot', dot);
+    if (ink) popover.style.setProperty('--hakiaura-model-ink', ink);
+    if (rgb) popover.style.setProperty('--hakiaura-model-dot-rgb', rgb);
+
+    const head = document.createElement('div');
+    head.className = 'hakiaura-effort-pop-head';
+    const headTitle = document.createElement('span');
+    headTitle.className = 'hakiaura-effort-pop-title';
+    headTitle.textContent = t('modelBadge.effortMenuTitle');
+    const headModel = document.createElement('span');
+    headModel.className = 'hakiaura-effort-pop-model';
+    headModel.textContent = state.isOrchActive
+      ? `${t('modelBadge.orchestrator')} · ${state.modelShortName}`
+      : state.modelShortName;
+    head.append(headTitle, headModel);
+    popover.appendChild(head);
+
+    const list = document.createElement('div');
+    list.className = 'hakiaura-effort-pop-list';
+
+    state.variants.forEach((variant, idx) => {
+      const isAct = idx === state.activeVariantIdx;
+      const optBtn = document.createElement('button');
+      optBtn.type = 'button';
+      optBtn.className = `hakiaura-effort-opt${isAct ? ' is-active' : ''}`;
+      optBtn.setAttribute('role', 'menuitemradio');
+      optBtn.setAttribute('aria-checked', isAct ? 'true' : 'false');
+      if (variant.isPeak) optBtn.setAttribute('data-is-peak', '1');
+
+      const left = document.createElement('span');
+      left.className = 'hakiaura-effort-opt-left';
+      const lbl = document.createElement('span');
+      lbl.className = 'hakiaura-effort-opt-label';
+      lbl.textContent = localizeEffortDisplay(variant.effortDisplay);
+      left.append(buildEffortBarsNode(idx, state.variants.length), lbl);
+
+      const right = document.createElement('span');
+      right.className = 'hakiaura-effort-opt-right';
+      if (variant.isPeak) {
+        const star = document.createElement('span');
+        star.className = 'hakiaura-effort-opt-peak';
+        star.setAttribute('aria-hidden', 'true');
+        star.textContent = '✦';
+        right.appendChild(star);
+      }
+      const dotEl = document.createElement('span');
+      dotEl.className = 'hakiaura-effort-opt-dot';
+      dotEl.setAttribute('aria-hidden', 'true');
+      right.appendChild(dotEl);
+
+      optBtn.append(left, right);
+      optBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        applyEffortVariant(triggerBtn, variant);
+      });
+      list.appendChild(optBtn);
+    });
+
+    popover.appendChild(list);
+    popover.style.visibility = 'hidden';
+    document.body.appendChild(popover);
+    positionEffortPopover(popover, effortBtn);
+    popover.style.visibility = '';
+
+    effortPopoverEl = popover;
+    effortPopoverOwner = { triggerBtn, effortBtn };
+    effortBtn.setAttribute('aria-expanded', 'true');
+  };
+
+  const cycleEffortByStep = (triggerBtn, delta) => {
+    if (!triggerBtn || !triggerBtn.isConnected || !delta) return;
+    const raw = getRawLabel(triggerBtn);
+    const parsed = parseModelTriggerLabel(raw, triggerBtn);
+    const state = resolveControlState(triggerBtn, raw, parsed, true);
+    if (state.isDisabled || state.variants.length <= 1 || state.activeVariantIdx < 0) return;
+    const nextIdx = Math.max(0, Math.min(state.variants.length - 1, state.activeVariantIdx + delta));
+    if (nextIdx === state.activeVariantIdx) return;
+    applyEffortVariant(triggerBtn, state.variants[nextIdx]);
+  };
+
+  const onDocPointerDownForPopover = (ev) => {
+    if (!effortPopoverEl) return;
+    if (effortPopoverEl.contains(ev.target)) return;
+    if (effortPopoverOwner?.effortBtn?.contains?.(ev.target)) return;
+    closeEffortPopover();
+  };
+
+  const onDocKeyDownForPopover = (ev) => {
+    if (!effortPopoverEl) return;
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const focusBack = effortPopoverOwner?.effortBtn;
+      closeEffortPopover();
+      focusBack?.focus?.();
+      return;
+    }
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'Home' || ev.key === 'End') {
+      const items = Array.from(effortPopoverEl.querySelectorAll('.hakiaura-effort-opt'));
+      if (!items.length) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const curIdx = items.indexOf(document.activeElement);
+      let nextIdx = 0;
+      if (ev.key === 'Home') nextIdx = 0;
+      else if (ev.key === 'End') nextIdx = items.length - 1;
+      else if (ev.key === 'ArrowDown') nextIdx = curIdx < 0 ? 0 : (curIdx + 1) % items.length;
+      else nextIdx = curIdx < 0 ? items.length - 1 : (curIdx - 1 + items.length) % items.length;
+      items[nextIdx]?.focus?.();
+    }
+  };
+
+  const onWindowDismissPopover = () => {
+    if (effortPopoverEl) closeEffortPopover();
+  };
+
+  document.addEventListener('pointerdown', onDocPointerDownForPopover, true);
+  document.addEventListener('keydown', onDocKeyDownForPopover, true);
+  window.addEventListener('resize', onWindowDismissPopover);
+  window.addEventListener('blur', onWindowDismissPopover);
+
+  const findModelControlsHost = (btn) => {
+    const footer = btn.closest('.agy-composer-footer');
+    if (!footer) return null;
+    const attachBtn = findAttachButton(footer);
+    const host = attachBtn ? findCommonAncestor([attachBtn, btn], footer) : (btn.parentElement || footer);
+    if (!host) return null;
+    let anchor = btn;
+    while (anchor && anchor.parentElement && anchor.parentElement !== host) {
+      anchor = anchor.parentElement;
+    }
+    if (!anchor || anchor.parentElement !== host) return null;
+    return { host, anchor };
+  };
+
+  const ensureModelControls = (btn) => {
+    let rec = controlsByTrigger.get(btn);
+    if (!rec) {
+      const wrap = document.createElement('span');
+      wrap.className = CONTROLS_CLASS;
+      wrap.setAttribute('data-hakiaura-own', '1');
+
+      const effortBtn = document.createElement('button');
+      effortBtn.type = 'button';
+      effortBtn.className = EFFORT_BTN_CLASS;
+      effortBtn.setAttribute('data-hakiaura-own', '1');
+      effortBtn.setAttribute('aria-haspopup', 'menu');
+      effortBtn.setAttribute('aria-expanded', 'false');
+      effortBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openEffortPopover(btn, effortBtn);
+      });
+      effortBtn.addEventListener('wheel', (ev) => {
+        if (!ev.deltaY) return;
+        const now = performance.now();
+        if (now - rec.lastWheelAt < 140) {
+          ev.preventDefault();
+          return;
+        }
+        rec.lastWheelAt = now;
+        ev.preventDefault();
+        ev.stopPropagation();
+        cycleEffortByStep(btn, ev.deltaY < 0 ? 1 : -1);
+      }, { passive: false });
+
+      const orchBtn = document.createElement('button');
+      orchBtn.type = 'button';
+      orchBtn.className = ORCH_BTN_CLASS;
+      orchBtn.setAttribute('data-hakiaura-own', '1');
+      orchBtn.setAttribute('aria-pressed', 'false');
+      orchBtn.appendChild(createOrchGlyphSvg('hakiaura-orch-trigger-svg'));
+      orchBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        toggleOrchestrator(btn);
+      });
+
+      wrap.append(effortBtn, orchBtn);
+      rec = { wrap, effortBtn, orchBtn, lastWheelAt: 0 };
+      controlsByTrigger.set(btn, rec);
+    }
+
+    const placement = findModelControlsHost(btn);
+    if (!placement) return null;
+    const { host, anchor } = placement;
+    if (rec.wrap.parentElement !== host || rec.wrap.previousElementSibling !== anchor) {
+      host.insertBefore(rec.wrap, anchor.nextSibling);
+    }
+    return rec;
+  };
+
+  const removeModelControls = (btn) => {
+    const rec = controlsByTrigger.get(btn);
+    if (!rec) return;
+    if (effortPopoverOwner?.triggerBtn === btn) closeEffortPopover();
+    try { rec.wrap.remove(); } catch {}
+    controlsByTrigger.delete(btn);
+  };
+
+  const syncModelControls = (btn, state) => {
+    if (!state.splitActive) {
+      removeModelControls(btn);
+      btn.removeAttribute('data-hakiaura-split-controls');
+      return false;
+    }
+
+    const rec = ensureModelControls(btn);
+    if (!rec) {
+      btn.removeAttribute('data-hakiaura-split-controls');
+      return false;
+    }
+
+    btn.setAttribute('data-hakiaura-split-controls', '1');
+
+    // Sync Effort keycap
+    if (state.showEffortBtn) {
+      rec.effortBtn.hidden = false;
+      rec.effortBtn.disabled = state.isDisabled;
+      if (state.isDisabled) rec.effortBtn.setAttribute('aria-disabled', 'true');
+      else rec.effortBtn.removeAttribute('aria-disabled');
+      rec.effortBtn.setAttribute('data-effort-tier', state.effortTier || '');
+      const levelName = localizeEffortDisplay(state.effortDisplay);
+      const effTip = `${t('modelBadge.effortTitle', { level: levelName })} · ${t('modelBadge.effortWheelHint')}`;
+      rec.effortBtn.setAttribute('title', effTip);
+      rec.effortBtn.setAttribute('aria-label', t('modelBadge.effortTitle', { level: levelName }));
+      rec.effortBtn.replaceChildren(
+        buildGemsNode(state.effortLit, state.effortTotal, state.effortTier, ''),
+      );
+    } else {
+      rec.effortBtn.hidden = true;
+      if (effortPopoverOwner?.triggerBtn === btn) closeEffortPopover();
+    }
+
+    // Sync Orchestrator toggle keycap
+    if (state.showOrchBtn) {
+      rec.orchBtn.hidden = false;
+      rec.orchBtn.disabled = state.isDisabled;
+      if (state.isDisabled) rec.orchBtn.setAttribute('aria-disabled', 'true');
+      else rec.orchBtn.removeAttribute('aria-disabled');
+      rec.orchBtn.setAttribute('aria-pressed', state.isOrchActive ? 'true' : 'false');
+      const orchTip = state.isOrchActive
+        ? (state.orchPlannerPreview ? t('modelBadge.orchDisable', { planner: state.orchPlannerPreview }) : t('modelBadge.orchOn'))
+        : (state.orchPlannerPreview ? t('modelBadge.orchEnable', { planner: state.orchPlannerPreview }) : t('modelBadge.orchOff'));
+      rec.orchBtn.setAttribute('title', orchTip);
+      rec.orchBtn.setAttribute('aria-label', orchTip);
+    } else {
+      rec.orchBtn.hidden = true;
+    }
+
+    return true;
   };
 
   const parseColorToRgbStr = (str) => {
@@ -432,15 +1158,35 @@
     const existingDisplay = btn.querySelector(`:scope > .${DISPLAY_CLASS}`);
     const existingOrch = btn.querySelector(`:scope > .${ORCH_CLASS}`);
     const parsed = parseModelTriggerLabel(raw, btn);
-    const sig = `${raw}|${parsed.effortTotal}|${parsed.effortLit}|${parsed.effortTier}`;
+    const ctrlState = resolveControlState(btn, raw, parsed, false);
+    if (ctrlState.isOrchActive && ctrlState.activeBase) {
+      if (parsed.tone === 'default') parsed.tone = classifyTone(ctrlState.activeBase);
+      if (!parsed.modelName) parsed.modelName = ctrlState.modelShortName;
+    }
+    const sig = [
+      raw,
+      ctrlState.effortTotal,
+      ctrlState.effortLit,
+      ctrlState.effortTier,
+      ctrlState.effortDisplay,
+      ctrlState.isOrchActive ? 1 : 0,
+      ctrlState.showEffortBtn ? 1 : 0,
+      ctrlState.showOrchBtn ? 1 : 0,
+      ctrlState.orchPlannerPreview,
+      ctrlState.isDisabled ? 1 : 0,
+    ].join('|');
 
-    if (btn.dataset.hakiauraModelSig === sig && existingDisplay && Boolean(existingOrch) === parsed.isOrchestrator) {
+    const splitMounted = syncModelControls(btn, ctrlState);
+    const showInlineOrch = parsed.isOrchestrator && !(splitMounted && ctrlState.showOrchBtn);
+    const hideInlineEffort = Boolean(splitMounted && ctrlState.showEffortBtn);
+
+    if (btn.dataset.hakiauraModelSig === sig && existingDisplay && Boolean(existingOrch) === showInlineOrch) {
       syncCardToneAttrs(btn, parsed);
       return;
     }
 
-    // Orchestrator emblem sits before the host brand logo SVG
-    if (parsed.isOrchestrator) {
+    // Inline Orchestrator emblem only shown as fallback when split toggle keycap isn't mounted
+    if (showInlineOrch) {
       if (!existingOrch) {
         const orch = createOrchPill();
         btn.insertBefore(orch, btn.firstChild);
@@ -455,7 +1201,7 @@
     display.className = DISPLAY_CLASS;
     display.setAttribute('data-hakiaura-own', '1');
     display.setAttribute('aria-hidden', 'true');
-    display.replaceChildren(buildDisplayNodes(parsed));
+    display.replaceChildren(buildDisplayNodes(parsed, hideInlineEffort));
 
     const chevron = btn.querySelector(':scope > svg:last-of-type');
     if (chevron) {
@@ -469,7 +1215,7 @@
     btn.setAttribute('data-hakiaura-model-styled', '1');
     btn.setAttribute('data-hakiaura-model-tone', parsed.tone);
     btn.setAttribute('data-hakiaura-model-sig', sig);
-    if (parsed.isOrchestrator) {
+    if (ctrlState.isOrchActive) {
       btn.setAttribute('data-hakiaura-orchestrator', '1');
     } else {
       btn.removeAttribute('data-hakiaura-orchestrator');
@@ -483,7 +1229,7 @@
       if (Hakiaura.destroyed) return;
       renderTrigger(btn);
     });
-    obs.observe(btn, { attributes: true, attributeFilter: ['data-model-label'] });
+    obs.observe(btn, { attributes: true, attributeFilter: ['data-model-label', 'aria-disabled', 'disabled'] });
     triggerObservers.set(btn, obs);
   };
 
@@ -579,6 +1325,7 @@
     for (let i = 0; i < allBtns.length; i += 1) {
       const b = allBtns[i];
       if (b === modelBtn) break;
+      if (b.closest('[data-hakiaura-own="1"]')) continue;
       if (b.matches(PRIMARY_ACTION_SEL)) continue;
       if (b.matches(AUX_SELECTORS.join(', '))) continue;
       return b;
@@ -743,7 +1490,11 @@
       if (!btn.isConnected) {
         try { obs.disconnect(); } catch {}
         triggerObservers.delete(btn);
+        removeModelControls(btn);
       }
+    }
+    for (const btn of Array.from(controlsByTrigger.keys())) {
+      if (!btn.isConnected) removeModelControls(btn);
     }
     for (const [btn, obs] of micObservers.entries()) {
       if (!btn.isConnected) {
@@ -794,6 +1545,14 @@
   Hakiaura.registerCleanup(() => {
     try { unsubTheme?.(); } catch {}
     unsubLocale?.();
+    closeEffortPopover();
+    document.removeEventListener('pointerdown', onDocPointerDownForPopover, true);
+    document.removeEventListener('keydown', onDocKeyDownForPopover, true);
+    window.removeEventListener('resize', onWindowDismissPopover);
+    window.removeEventListener('blur', onWindowDismissPopover);
+    for (const btn of Array.from(controlsByTrigger.keys())) {
+      removeModelControls(btn);
+    }
     for (const obs of triggerObservers.values()) {
       try { obs.disconnect(); } catch {}
     }
@@ -807,7 +1566,7 @@
     }
     trayResizeCleanups.clear();
 
-    document.querySelectorAll(`.${DISPLAY_CLASS}, .${ORCH_CLASS}, .${MIC_WAVE_CLASS}, .${AUX_TRAY_BG_CLASS}`).forEach((el) => {
+    document.querySelectorAll(`.${DISPLAY_CLASS}, .${ORCH_CLASS}, .${CONTROLS_CLASS}, .${EFFORT_POPOVER_CLASS}, .${MIC_WAVE_CLASS}, .${AUX_TRAY_BG_CLASS}`).forEach((el) => {
       try { el.remove(); } catch {}
     });
     document.querySelectorAll(TRIGGER_SELECTOR).forEach((btn) => {
@@ -815,6 +1574,7 @@
       btn.removeAttribute('data-hakiaura-model-tone');
       btn.removeAttribute('data-hakiaura-model-sig');
       btn.removeAttribute('data-hakiaura-orchestrator');
+      btn.removeAttribute('data-hakiaura-split-controls');
       btn.style.removeProperty('--hakiaura-model-dot-rgb');
     });
     document.querySelectorAll('.surface-composer-card').forEach((card) => {

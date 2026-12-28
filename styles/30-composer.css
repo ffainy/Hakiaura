@@ -253,6 +253,10 @@ html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-s
     0 2px 14px -4px rgba(var(--hakiaura-gold-rgb), 0.32) !important;
 }
 
+html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"][data-hakiaura-orchestrator="1"][data-hakiaura-split-controls="1"] {
+  padding-left: var(--hakiaura-space-2) !important;
+}
+
 html[data-hakiaura][data-hakiaura-scheme="light"] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"][data-hakiaura-orchestrator="1"] {
   background:
     radial-gradient(ellipse 55% 120% at 12% 50%, rgba(var(--hakiaura-gold-rgb), 0.16), transparent 70%),
@@ -449,6 +453,375 @@ html[data-hakiaura-scheme="light"] .hakiaura-model-gems i.is-lit {
 }
 
 /* ============================================================================
+   Independent Effort Keycap, Orchestrator Toggle & Effort Popover Menu
+   ============================================================================ */
+html[data-hakiaura] .agy-composer-footer .hakiaura-model-controls {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-left: 6px !important;
+  flex-shrink: 0 !important;
+}
+
+html[data-hakiaura] .agy-composer-footer :is(.hakiaura-effort-trigger, .hakiaura-orch-trigger) {
+  position: relative !important;
+  box-sizing: border-box !important;
+  height: 28px !important;
+  border-radius: 9px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  user-select: none !important;
+  outline: none !important;
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight) !important;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 120ms var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] .agy-composer-footer :is(.hakiaura-effort-trigger, .hakiaura-orch-trigger)[hidden] {
+  display: none !important;
+}
+
+/* Effort Micro-Gems Keycap */
+html[data-hakiaura] .agy-composer-footer .hakiaura-effort-trigger {
+  padding: 0 9px !important;
+  border: 1px solid color-mix(in srgb, var(--hakiaura-model-dot) 22%, var(--hakiaura-border-subtle)) !important;
+  background:
+    radial-gradient(ellipse 80% 100% at 50% 100%, rgba(var(--hakiaura-model-dot-rgb), 0.12), transparent 76%),
+    rgba(var(--hakiaura-model-dot-rgb), 0.05) !important;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-effort-trigger .hakiaura-model-gems {
+  padding: 0 !important;
+  gap: 4.5px !important;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-effort-trigger .hakiaura-model-gems i {
+  width: 4.4px !important;
+  height: 4.4px !important;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-effort-trigger[data-effort-tier="peak"] {
+  border-color: color-mix(in srgb, var(--hakiaura-gold) 34%, var(--hakiaura-border-subtle)) !important;
+  background:
+    radial-gradient(ellipse 85% 100% at 50% 100%, rgba(var(--hakiaura-gold-rgb), 0.16), transparent 76%),
+    rgba(var(--hakiaura-gold-rgb), 0.055) !important;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-effort-trigger:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-hakiaura] .agy-composer-footer .hakiaura-effort-trigger[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot) 46%, var(--hakiaura-border-strong)) !important;
+  background:
+    radial-gradient(ellipse 85% 100% at 50% 100%, rgba(var(--hakiaura-model-dot-rgb), 0.22), transparent 78%),
+    rgba(var(--hakiaura-model-dot-rgb), 0.11) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    0 2px 10px -4px rgba(var(--hakiaura-model-dot-rgb), 0.36) !important;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-effort-trigger[data-effort-tier="peak"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-hakiaura] .agy-composer-footer .hakiaura-effort-trigger[data-effort-tier="peak"][aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--hakiaura-gold) 58%, var(--hakiaura-border-strong)) !important;
+  background:
+    radial-gradient(ellipse 85% 100% at 50% 100%, rgba(var(--hakiaura-gold-rgb), 0.24), transparent 78%),
+    rgba(var(--hakiaura-gold-rgb), 0.11) !important;
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    0 2px 12px -4px rgba(var(--hakiaura-gold-rgb), 0.42) !important;
+}
+
+/* Orchestrator Orbital Toggle Keycap */
+html[data-hakiaura] .agy-composer-footer .hakiaura-orch-trigger {
+  width: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(var(--hakiaura-tint-rgb), 0.12) !important;
+  background: rgba(var(--hakiaura-tint-rgb), 0.04) !important;
+  color: var(--hakiaura-control-ink) !important;
+}
+
+.hakiaura-orch-trigger-svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  opacity: 0.76;
+  transition: transform 260ms var(--hakiaura-ease-spring), opacity 160ms ease, filter 180ms ease;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-orch-trigger:not(:disabled):not([aria-disabled="true"]):hover {
+  border-color: color-mix(in srgb, var(--hakiaura-gold) 38%, var(--hakiaura-border-strong)) !important;
+  background:
+    radial-gradient(circle at 50% 85%, rgba(var(--hakiaura-gold-rgb), 0.16), transparent 74%),
+    rgba(var(--hakiaura-tint-rgb), 0.08) !important;
+  color: var(--hakiaura-orch-pill-ink, var(--hakiaura-gold)) !important;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-orch-trigger:not(:disabled):not([aria-disabled="true"]):hover .hakiaura-orch-trigger-svg {
+  opacity: 1;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-orch-trigger[aria-pressed="true"] {
+  border-color: rgba(var(--hakiaura-gold-rgb), 0.54) !important;
+  color: var(--hakiaura-orch-pill-ink, var(--hakiaura-gold)) !important;
+  background:
+    radial-gradient(circle at 50% 88%, rgba(var(--hakiaura-gold-rgb), 0.28), transparent 72%),
+    linear-gradient(155deg, rgba(var(--hakiaura-gold-rgb), 0.18), rgba(var(--hakiaura-gold-rgb), 0.06)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.24),
+    0 2px 12px -3px rgba(var(--hakiaura-gold-rgb), 0.42) !important;
+}
+
+html[data-hakiaura] .agy-composer-footer .hakiaura-orch-trigger[aria-pressed="true"] .hakiaura-orch-trigger-svg {
+  opacity: 1;
+  transform: rotate(22deg);
+  filter: drop-shadow(0 0 5px rgba(var(--hakiaura-gold-rgb), 0.55));
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] .agy-composer-footer .hakiaura-orch-trigger[aria-pressed="true"] {
+  border-color: rgba(var(--hakiaura-gold-rgb), 0.48) !important;
+  background:
+    radial-gradient(circle at 50% 88%, rgba(var(--hakiaura-gold-rgb), 0.22), transparent 74%),
+    linear-gradient(155deg, rgba(var(--hakiaura-gold-rgb), 0.16), rgba(var(--hakiaura-gold-rgb), 0.05)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.85),
+    0 2px 8px -3px rgba(var(--hakiaura-gold-rgb), 0.26) !important;
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] .agy-composer-footer .hakiaura-orch-trigger[aria-pressed="true"] .hakiaura-orch-trigger-svg {
+  filter: none;
+}
+
+html[data-hakiaura] .agy-composer-footer :is(.hakiaura-effort-trigger, .hakiaura-orch-trigger):not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.93) !important;
+}
+
+html[data-hakiaura] .agy-composer-footer :is(.hakiaura-effort-trigger, .hakiaura-orch-trigger):is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.40 !important;
+  cursor: default !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+html[data-hakiaura] .agy-composer-footer :is(.hakiaura-effort-trigger, .hakiaura-orch-trigger):focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hakiaura-model-dot) 45%, transparent) !important;
+}
+
+/* Effort Quick-Pick Floating Popover */
+@keyframes hakiauraEffortPopUp {
+  from { opacity: 0; transform: translateY(5px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hakiauraEffortPopDown {
+  from { opacity: 0; transform: translateY(-5px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.hakiaura-effort-popover {
+  position: fixed;
+  z-index: 10045;
+  min-width: 196px;
+  max-width: 248px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--hakiaura-glass-modal-border);
+  background: var(--hakiaura-glass-modal-surface);
+  backdrop-filter: var(--hakiaura-glass-modal-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-modal-blur);
+  box-shadow:
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-glass-modal-shadow);
+  color: var(--foreground);
+  font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
+  box-sizing: border-box;
+  transform-origin: bottom center;
+  animation: hakiauraEffortPopUp 140ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-effort-popover[data-placement="bottom"] {
+  transform-origin: top center;
+  animation: hakiauraEffortPopDown 140ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-effort-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 8px 7px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--hakiaura-border-subtle);
+}
+
+.hakiaura-effort-pop-title {
+  font-family: var(--hakiaura-typo-font-stats, var(--font-mono, ui-monospace, monospace));
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+}
+
+.hakiaura-effort-pop-model {
+  font-size: 10.5px;
+  font-weight: 560;
+  color: var(--hakiaura-model-ink, var(--secondary-foreground));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hakiaura-effort-pop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hakiaura-effort-opt {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--secondary-foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  outline: none;
+  text-align: left;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 140ms ease;
+}
+
+.hakiaura-effort-opt-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.hakiaura-effort-opt-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.8px;
+  width: 19px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+.hakiaura-effort-opt-bars i {
+  width: 2.3px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.34;
+  display: block;
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.hakiaura-effort-opt-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hakiaura-effort-opt-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hakiaura-effort-opt-peak {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--hakiaura-gold);
+  opacity: 0.72;
+}
+
+.hakiaura-effort-opt-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 160ms var(--hakiaura-ease-spring);
+  transform: scale(0.5);
+}
+
+.hakiaura-effort-opt:hover,
+.hakiaura-effort-opt:focus-visible {
+  background: color-mix(in srgb, var(--hakiaura-model-dot) 11%, var(--hakiaura-hover-wash, rgba(var(--hakiaura-tint-rgb), 0.06)));
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot) 28%, transparent);
+  color: var(--foreground);
+}
+
+.hakiaura-effort-opt:hover .hakiaura-effort-opt-bars i,
+.hakiaura-effort-opt:focus-visible .hakiaura-effort-opt-bars i {
+  background: var(--hakiaura-model-dot);
+  opacity: 0.74;
+}
+
+.hakiaura-effort-opt.is-active {
+  background: color-mix(in srgb, var(--hakiaura-model-dot) 16%, transparent);
+  border-color: color-mix(in srgb, var(--hakiaura-model-dot) 44%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.hakiaura-effort-opt.is-active .hakiaura-effort-opt-bars i {
+  background: var(--hakiaura-model-dot);
+  opacity: 1;
+}
+
+.hakiaura-effort-opt.is-active .hakiaura-effort-opt-dot {
+  background: var(--hakiaura-model-dot);
+  box-shadow: 0 0 7px rgba(var(--hakiaura-model-dot-rgb), 0.8);
+  transform: scale(1);
+}
+
+.hakiaura-effort-opt[data-is-peak="1"]:hover,
+.hakiaura-effort-opt[data-is-peak="1"]:focus-visible {
+  background: color-mix(in srgb, var(--hakiaura-gold) 11%, var(--hakiaura-hover-wash, rgba(var(--hakiaura-tint-rgb), 0.06)));
+  border-color: color-mix(in srgb, var(--hakiaura-gold) 34%, transparent);
+}
+
+.hakiaura-effort-opt[data-is-peak="1"]:hover .hakiaura-effort-opt-bars i,
+.hakiaura-effort-opt[data-is-peak="1"]:focus-visible .hakiaura-effort-opt-bars i {
+  background: var(--hakiaura-gold);
+  opacity: 0.84;
+}
+
+.hakiaura-effort-opt[data-is-peak="1"].is-active {
+  background: color-mix(in srgb, var(--hakiaura-gold) 16%, transparent);
+  border-color: color-mix(in srgb, var(--hakiaura-gold) 50%, transparent);
+}
+
+.hakiaura-effort-opt[data-is-peak="1"].is-active .hakiaura-effort-opt-bars i {
+  background: var(--hakiaura-gold);
+  opacity: 1;
+}
+
+.hakiaura-effort-opt[data-is-peak="1"].is-active .hakiaura-effort-opt-peak {
+  opacity: 1;
+}
+
+.hakiaura-effort-opt[data-is-peak="1"].is-active .hakiaura-effort-opt-dot {
+  background: var(--hakiaura-gold);
+  box-shadow: 0 0 7px rgba(var(--hakiaura-gold-rgb), 0.85);
+}
+
+/* ============================================================================
    Unified Composer Footer Instrument Console
    ============================================================================ */
 html[data-hakiaura] .agy-composer-footer {
@@ -468,7 +841,7 @@ html[data-hakiaura] .agy-composer-footer :is([data-hakiaura-attach-btn="1"], but
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border-radius: 8px !important;
+  border-radius: 9px !important;
   border: 1px solid rgba(var(--hakiaura-tint-rgb), 0.11) !important;
   background: rgba(var(--hakiaura-tint-rgb), 0.04) !important;
   color: var(--hakiaura-control-ink) !important;
