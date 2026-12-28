@@ -1165,22 +1165,50 @@ html[data-hakiaura] [data-testid^="side-question"] .border {
   border-color: var(--hakiaura-border-subtle) !important;
 }
 
-/* Keep expanded changed-files / Review card bottom border intact (inner scroller uses mask-image) */
-html body [data-testid="changed-files-card-header"] {
-  background: var(--hakiaura-surface) !important;
-  border-color: var(--hakiaura-border-subtle) !important;
-}
-
-html body [data-testid="changed-files-card"] > div.relative.w-full {
-  border: 1px solid var(--hakiaura-border-subtle) !important;
-  border-top: 0 !important;
-  border-radius: 0 0 var(--hakiaura-radius-md) var(--hakiaura-radius-md) !important;
+/* Align changed-files / Review card with .md-code-surface (solid-cohesive body + lifted header) */
+html[data-hakiaura] body [data-testid="changed-files-card"] {
+  background: var(--hakiaura-code-block-bg) !important;
+  border: 1px solid var(--hakiaura-code-block-border) !important;
+  border-radius: 11px !important;
+  box-shadow: var(--hakiaura-code-block-shadow, none) !important;
   overflow: hidden !important;
 }
 
-html body [data-testid="changed-files-card"] > div.relative.w-full > div.rounded-b-xl {
+html[data-hakiaura] body [data-testid="changed-files-card-header"] {
+  background: var(--hakiaura-code-header-bg, rgba(var(--hakiaura-tint-rgb), 0.035)) !important;
   border: none !important;
   border-radius: 0 !important;
+  transition: background-color 140ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="changed-files-card-header"]:not(:last-child) {
+  border-bottom: 1px solid var(--hakiaura-code-header-border, var(--hakiaura-border-subtle)) !important;
+}
+
+html[data-hakiaura] body [data-testid="changed-files-card-header"]:hover {
+  background: color-mix(in srgb, var(--hakiaura-code-header-bg) 82%, rgba(var(--hakiaura-tint-rgb), 0.10)) !important;
+}
+
+html[data-hakiaura] body [data-testid="changed-files-card"] > div.relative.w-full {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+}
+
+html[data-hakiaura] body [data-testid="changed-files-card"] > div.relative.w-full > div.rounded-b-xl {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+html[data-hakiaura] body [data-testid="changed-files-card-file"] {
+  border-radius: var(--hakiaura-radius-xs) !important;
+  transition: background-color 140ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="changed-files-card-file"]:hover {
+  background: var(--hakiaura-item-hover-bg) !important;
 }
 
 /* ============================================================================
