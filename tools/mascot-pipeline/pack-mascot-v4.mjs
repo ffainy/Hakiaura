@@ -337,81 +337,113 @@ const pixelSkinId = `${opts.id}-pixel`;
 const chibiSkinId = opts.id;
 const activeLine = opts.setActive ? `  registry.active = ${JSON.stringify(pixelSkinId)};\n` : '';
 
+// Write WebP sprites directly to assets/mascot/<skinId>/sprites/ + skin.json
+// and emit a lightweight metadata-only registration script in scripts/50-mascot-<id>.js.
+const writeSkinAssets = (skinId, bodies, parts, clones) => {
+  const skinDir = join(ROOT, 'assets', 'mascot', skinId);
+  const spritesDir = join(skinDir, 'sprites');
+  mkdirSync(spritesDir, { recursive: true });
+  const decodeWrite = (dataUri, file) => {
+    const m = String(dataUri || '').match(/^data:image\/webp;base64,(.+)$/i);
+    if (!m) return '';
+    writeFileSync(join(spritesDir, file), Buffer.from(m[1], 'base64'));
+    return file;
+  };
+  const bodyFiles = {};
+  for (const [k, uri] of Object.entries(bodies)) {
+    const f = decodeWrite(uri, `body_${k}.webp`);
+    if (f) bodyFiles[k] = f;
+  }
+  const partFiles = {};
+  for (const [group, map] of Object.entries(parts)) {
+    partFiles[group] = {};
+    for (const [k, uri] of Object.entries(map)) {
+      const f = decodeWrite(uri, `part_${group}_${k}.webp`);
+      if (f) partFiles[group][k] = f;
+    }
+  }
+  const cloneFiles = [];
+  for (let i = 0; i < clones.length; i += 1) {
+    const f = decodeWrite(clones[i], `clone_${i}.webp`);
+    if (f) cloneFiles.push(f);
+  }
+  writeFileSync(
+    join(skinDir, 'skin.json'),
+    `${JSON.stringify({ id: skinId, bodies: bodyFiles, parts: partFiles, clones: cloneFiles }, null, 2)}\n`,
+    'utf8',
+  );
+};
+
+writeSkinAssets(pixelSkinId, pixelBodies, pixelParts, pixelClones);
+writeSkinAssets(chibiSkinId, chibiBodies, chibiParts, chibiClones);
+
+const slimSkins = {
+  [pixelSkinId]: {
+    label: `${opts.label}（像素版）`,
+    icon: 'pixel',
+    order: opts.order,
+    pixelated: true,
+    modularRig: true,
+    scale: 2,
+    width: rigMeta.logicalWidth,
+    height: rigMeta.logicalHeight,
+    right: 14,
+    bottomOffset: -3,
+    hitBox: { left: 12, top: 4, width: 120, height: 130 },
+    openEyePoses: [...OPEN_EYE_POSES],
+    bodies: {},
+    parts: {},
+    clones: [],
+    hydrated: false,
+    cloneSize: { width: 38, height: 25 },
+    partMeta: rigMeta.parts,
+    anchors: rigMeta.anchors,
+    variants: DEFAULT_VARIANTS,
+    reactions: DEFAULT_REACTIONS,
+  },
+  [chibiSkinId]: {
+    label: `${opts.label}（Q 版）`,
+    icon: 'chibi',
+    order: opts.order + 1,
+    pixelated: false,
+    modularRig: true,
+    scale: 2,
+    width: rigMeta.logicalWidth,
+    height: rigMeta.logicalHeight,
+    right: 14,
+    bottomOffset: -3,
+    hitBox: { left: 12, top: 4, width: 120, height: 130 },
+    openEyePoses: [...OPEN_EYE_POSES],
+    bodies: {},
+    parts: {},
+    clones: [],
+    hydrated: false,
+    cloneSize: { width: 38, height: 25 },
+    partMeta: rigMeta.chibiParts || rigMeta.parts,
+    anchors: rigMeta.chibiAnchors || rigMeta.anchors,
+    variants: DEFAULT_VARIANTS,
+    reactions: DEFAULT_REACTIONS,
+  },
+};
+
 const js = `/*
- * Hakiaura Mascot Assets — ${opts.label} (${opts.id}) V4 Modular Rig
- * - ${pixelSkinId}: ${rigMeta.logicalWidth}x${rigMeta.logicalHeight} native grid-locked lossless pixel art (2x -> ${rigMeta.logicalWidth * 2}x${rigMeta.logicalHeight * 2})
- * - ${chibiSkinId}: ${rigMeta.logicalWidth * 4}x${rigMeta.logicalHeight * 4} HD cel-shaded chibi WebP (rendered crisp at ${rigMeta.logicalWidth * 2}x${rigMeta.logicalHeight * 2})
+ * Hakiaura Mascot Metadata — ${opts.label} (${opts.id}) V4 Modular Rig
+ * Binary WebP sprites live in assets/mascot/<skinId>/sprites/ and are hydrated
+ * lazily for the active skin via sidecar bridge (getMascotSkin).
  */
 (() => {
   const registry = (globalThis.__hakiauraMascotSkins = globalThis.__hakiauraMascotSkins || {
     active: 'hakimi-pixel',
     skins: {},
   });
-
-  const OPEN_EYE_POSES = ${JSON.stringify([...OPEN_EYE_POSES])};
-  const PIXEL_PART_META = ${JSON.stringify(rigMeta.parts)};
-  const CHIBI_PART_META = ${JSON.stringify(rigMeta.chibiParts || rigMeta.parts)};
-  const PIXEL_ANCHORS = ${JSON.stringify(rigMeta.anchors)};
-  const CHIBI_ANCHORS = ${JSON.stringify(rigMeta.chibiAnchors || rigMeta.anchors)};
-  const PIXEL_BODIES = ${JSON.stringify(pixelBodies)};
-  const PIXEL_PARTS = ${JSON.stringify(pixelParts)};
-  const PIXEL_CLONES = ${JSON.stringify(pixelClones)};
-  const CHIBI_BODIES = ${JSON.stringify(chibiBodies)};
-  const CHIBI_PARTS = ${JSON.stringify(chibiParts)};
-  const CHIBI_CLONES = ${JSON.stringify(chibiClones)};
-  const VARIANTS = ${JSON.stringify(DEFAULT_VARIANTS)};
-  const REACTIONS = ${JSON.stringify(DEFAULT_REACTIONS)};
-
-  registry.skins[${JSON.stringify(pixelSkinId)}] = {
-    label: ${JSON.stringify(`${opts.label}（像素版）`)},
-    icon: 'pixel',
-    order: ${opts.order},
-    pixelated: true,
-    modularRig: true,
-    scale: 2,
-    width: ${rigMeta.logicalWidth},
-    height: ${rigMeta.logicalHeight},
-    right: 14,
-    bottomOffset: -3,
-    hitBox: { left: 12, top: 4, width: 120, height: 130 },
-    openEyePoses: OPEN_EYE_POSES,
-    bodies: PIXEL_BODIES,
-    parts: PIXEL_PARTS,
-    clones: PIXEL_CLONES,
-    cloneSize: { width: 38, height: 25 },
-    partMeta: PIXEL_PART_META,
-    anchors: PIXEL_ANCHORS,
-    variants: VARIANTS,
-    reactions: REACTIONS,
-  };
-
-  registry.skins[${JSON.stringify(chibiSkinId)}] = {
-    label: ${JSON.stringify(`${opts.label}（Q 版）`)},
-    icon: 'chibi',
-    order: ${opts.order + 1},
-    pixelated: false,
-    modularRig: true,
-    scale: 2,
-    width: ${rigMeta.logicalWidth},
-    height: ${rigMeta.logicalHeight},
-    right: 14,
-    bottomOffset: -3,
-    hitBox: { left: 12, top: 4, width: 120, height: 130 },
-    openEyePoses: OPEN_EYE_POSES,
-    bodies: CHIBI_BODIES,
-    parts: CHIBI_PARTS,
-    clones: CHIBI_CLONES,
-    cloneSize: { width: 38, height: 25 },
-    partMeta: CHIBI_PART_META,
-    anchors: CHIBI_ANCHORS,
-    variants: VARIANTS,
-    reactions: REACTIONS,
-  };
-
+  const SKINS = ${JSON.stringify(slimSkins, null, 2)};
+  for (const [id, cfg] of Object.entries(SKINS)) {
+    registry.skins[id] = cfg;
+  }
 ${activeLine}})();
 `;
 
 writeFileSync(opts.out, js, 'utf8');
 const totalKb = (Buffer.byteLength(js, 'utf8') / 1024).toFixed(1);
-console.log(`Generated ${opts.out}`);
-console.log(`Pixel raw bytes: ${(pixelBytes / 1024).toFixed(1)} KB | Chibi raw bytes: ${(chibiBytes / 1024).toFixed(1)} KB | Total JS: ${totalKb} KB`);
+console.log(`Generated ${opts.out} + assets/mascot/{${pixelSkinId},${chibiSkinId}}/sprites/*.webp`);
+console.log(`Pixel WebP bytes: ${(pixelBytes / 1024).toFixed(1)} KB | Chibi WebP bytes: ${(chibiBytes / 1024).toFixed(1)} KB | Metadata JS: ${totalKb} KB`);

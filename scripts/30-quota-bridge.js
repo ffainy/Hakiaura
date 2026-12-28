@@ -287,8 +287,6 @@
 
   const syncPassiveQuota = () => {
     if (Hakiaura.destroyed) return;
-    // Remove any leftover legacy mini-hud pills from previous versions
-    document.querySelectorAll('.hakiaura-mini-hud').forEach((el) => el.remove());
 
     const activeLabel = readActiveModelLabel();
     const now = Date.now();
@@ -347,6 +345,5 @@
   Hakiaura.registerCleanup(() => {
     unsubQuotaSummary();
     delete Hakiaura.readQuotaSnapshot;
-    document.querySelectorAll('.hakiaura-mini-hud').forEach((el) => el.remove());
   });
 })();

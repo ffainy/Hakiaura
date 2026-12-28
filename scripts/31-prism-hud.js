@@ -101,7 +101,7 @@
   const formatTps = (n) => {
     const val = Number(n);
     if (!Number.isFinite(val) || val <= 0) return '—';
-    return val >= 100 ? val.toFixed(1) : val.toFixed(1);
+    return val.toFixed(1);
   };
 
   const formatPct = (n, decimals = 1) => {

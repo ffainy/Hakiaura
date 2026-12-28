@@ -33,7 +33,7 @@
   };
 
   const t = (key, vars) => {
-    const res = typeof Hakiaura.t === 'function' ? Hakiaura.t(key, vars) : key;
+    const res = typeof Hakiaura.i18n?.t === 'function' ? Hakiaura.i18n.t(key, vars) : key;
     if (res && res !== key) return res;
     const isZh = /^zh/i.test(String(document.documentElement.getAttribute('data-hakiaura-locale') || navigator.language || ''));
     const tmpl = (isZh ? FALLBACK_ZH[key] : FALLBACK_EN[key]) || key;
@@ -247,6 +247,16 @@
       ctrl.activeRow.removeAttribute(PTR_ATTR);
     }
     ctrl.activeRow = null;
+    if (ctrl.mutatedScrollbars) {
+      for (const [sb, prev] of ctrl.mutatedScrollbars.entries()) {
+        if (sb && sb.isConnected) {
+          sb.style.left = prev.left;
+          sb.style.top = prev.top;
+          sb.style.height = prev.height;
+        }
+      }
+      ctrl.mutatedScrollbars.clear();
+    }
   };
 
   const attachInstance = (fp) => {
@@ -261,6 +271,7 @@
       onAnimEnd: null,
       onPointerMove: null,
       onPointerLeave: null,
+      mutatedScrollbars: new Map(),
     };
 
     // Realign AGY's fixed portal overlay-scrollbar once the shell entrance animation settles
@@ -279,6 +290,13 @@
         if (z < 5000) continue;
         const sbR = sb.getBoundingClientRect();
         if (Math.abs(sbR.top - r.top) < 40 && Math.abs(sbR.right - r.right) < 40) {
+          if (!ctrl.mutatedScrollbars.has(sb)) {
+            ctrl.mutatedScrollbars.set(sb, {
+              left: sb.style.left,
+              top: sb.style.top,
+              height: sb.style.height,
+            });
+          }
           const targetLeft = Math.round((r.right - sbR.width - 2) * 100) / 100;
           const targetTop = Math.round((r.top + 2) * 100) / 100;
           const targetH = Math.max(0, Math.round(r.height - 4));
@@ -392,7 +410,7 @@
   };
 
   Hakiaura.subscribeSync(syncAll);
-  const offLocale = typeof Hakiaura.onLocaleChange === 'function' ? Hakiaura.onLocaleChange(syncAll) : null;
+  const offLocale = typeof Hakiaura.i18n?.onLocaleChange === 'function' ? Hakiaura.i18n.onLocaleChange(syncAll) : null;
 
   Hakiaura.registerCleanup(() => {
     try { offLocale?.(); } catch {}

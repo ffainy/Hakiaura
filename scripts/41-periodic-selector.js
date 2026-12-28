@@ -109,32 +109,9 @@
     hoveredTile = null;
   };
 
-  const EFFORT_MEM_KEY = 'hakiaura-effort-memory-v1';
-
-  const readEffortMemory = () => {
-    try {
-      const raw = localStorage.getItem(EFFORT_MEM_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch {
-      return {};
-    }
-  };
-
-  const rememberFamilyEffort = (famId, effortId) => {
-    if (!famId || !effortId) return;
-    try {
-      const mem = readEffortMemory();
-      mem[famId] = effortId;
-      localStorage.setItem(EFFORT_MEM_KEY, JSON.stringify(mem));
-    } catch {}
-  };
-
-  const getPreferredEffortForFamily = (fam, fallbackEffortId) => {
-    if (!fam?.id) return fallbackEffortId;
-    const mem = readEffortMemory();
-    return mem[fam.id] || fallbackEffortId;
-  };
+  const rememberFamilyEffort = (famId, effortId) => Hakiaura.models?.rememberFamilyEffort?.(famId, effortId);
+  const getPreferredEffortForFamily = (fam, fallbackEffortId) =>
+    (fam?.id && Hakiaura.models?.getPreferredEffortForFamily?.(fam.id)) || fallbackEffortId;
 
   const selectOptionAndClose = (option, famId = '') => {
     const fp = Hakiaura.getModelFiberProps(activeModelBtn, true);

@@ -113,30 +113,8 @@
     return mapped || normalized;
   };
 
-  const classifyTone = (text, meta) => {
-    const lower = String(text || '').toLowerCase();
-    if (/\bneon\b/.test(lower)) return 'neon';
-    if (/\bcarbon\b/.test(lower)) return 'carbon';
-    if (/\bhelium\b/.test(lower)) return 'helium';
-    if (/\bhydrogen\b/.test(lower)) return 'hydrogen';
-    if (/\bargon\b/.test(lower)) return 'argon';
-    if (/\bopus\b/.test(lower)) return 'opus';
-    if (/\bsonnet\b/.test(lower)) return 'sonnet';
-    if (/\bhaiku\b/.test(lower)) return 'haiku';
-    if (/\bclaude\b/.test(lower)) return 'claude';
-    if (/\bgemini\b/.test(lower)) return 'gemini';
-    if (/(?:^|[^a-z])deepseek(?=$|[^a-z])/.test(lower)) return 'deepseek';
-    const dynamicTones = meta?.dynamicTones;
-    if (Array.isArray(dynamicTones) && dynamicTones.length > 0) {
-      for (let i = 0; i < dynamicTones.length; i += 1) {
-        const candidate = String(dynamicTones[i] || '').trim().toLowerCase();
-        if (!candidate) continue;
-        const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(candidate)}(?=$|[^a-z0-9])`);
-        if (re.test(lower)) return candidate;
-      }
-    }
-    return 'default';
-  };
+  const classifyTone = (text, meta) =>
+    Hakiaura.models?.classifyTone?.(text, meta?.dynamicTones) || 'default';
 
   const resolveModelTriggerForView = (view) => {
     if (!view) return null;
@@ -155,18 +133,12 @@
     return classifyTone(label, meta);
   };
 
-  const ensureTriggerObserved = (trigger) => {
-    if (!trigger || triggerObservers.has(trigger) || typeof MutationObserver !== 'function') return;
-    const obs = new MutationObserver(() => {
-      if (Hakiaura.destroyed) return;
-      Hakiaura.scheduleSync();
-    });
-    obs.observe(trigger, {
-      attributes: true,
-      attributeFilter: ['data-hakiaura-model-tone', 'data-model-label'],
-    });
-    triggerObservers.set(trigger, obs);
-  };
+  // Delegates trigger observation to single shared observer in 02-shared-utils.js (Hakiaura.models)
+  const unsubSharedModelTrigger = Hakiaura.models?.onTriggerChange?.(() => {
+    if (!Hakiaura.destroyed) Hakiaura.scheduleSync();
+  }) || null;
+
+  const ensureTriggerObserved = () => {};
 
   const ensureBackdrop = (view, st) => {
     if (st.backdrop && st.backdrop.isConnected && st.backdrop.parentElement === view) return st.backdrop;
@@ -346,6 +318,7 @@
       return assets.hakimi || assets.happy || '';
     }
 
+    if (isHakimi && !hasTone && assets.happy) return assets.happy;
     if (modelBase) return modelBase;
     return assets.happy || assets.hakimi || assets.thinking || '';
   };
@@ -482,6 +455,13 @@
         btn.removeAttribute('data-hakiaura-nav-near');
       }
     }
+  };
+
+  const isViewVisible = (v, state) => {
+    if (!v || !v.isConnected) return false;
+    if (state && typeof state.width === 'number' && state.width > 0) return true;
+    const rect = v.getBoundingClientRect?.();
+    return Boolean(rect && rect.width > 0 && rect.height > 0);
   };
 
   const resolveActiveConversationView = (nav) => {
@@ -855,6 +835,7 @@
     lastNavScroller = null;
     navLockedIdx = -1;
     navLockUntil = 0;
+    try { unsubSharedModelTrigger?.(); } catch {}
     for (const obs of triggerObservers.values()) {
       try { obs.disconnect(); } catch {}
     }

@@ -2072,71 +2072,62 @@
     }
   };
 
-  const collectNodeText = (el) => {
-    const parts = [el.textContent || ''];
-    const visitInputs = (node) => {
-      const cls = String(node.className || '');
-      if (cls.split(/\s+/).includes('hakiaura-settings-input') ||
-          cls.split(/\s+/).includes('hakiaura-settings-select') ||
-          cls.split(/\s+/).includes('hakiaura-settings-textarea')) {
-        if (node.value) parts.push(String(node.value));
-      }
-      for (const child of Array.from(node.children || [])) visitInputs(child);
-    };
-    visitInputs(el);
-    return parts.join(' ').replace(/\s+/g, ' ').trim();
-  };
-
-  const SEARCH_CANDIDATE_CLASSES = new Set([
-    'hakiaura-settings-row',
-    'hakiaura-theme-card',
-    'hakiaura-settings-avatar-card',
-    'hakiaura-settings-font-family-card',
-    'hakiaura-settings-font-zone',
-  ]);
-
+  // Pure metadata search (zero offscreen DOM rendering & zero global state swapping)
   const collectSearchResults = (rawQuery) => {
     const query = String(rawQuery || '').trim().toLowerCase();
     if (!query) return [];
     const results = [];
     const seen = new Set();
-    const prevFontStatusEl = fontStatusEl;
-    const prevPicker = activeFontPicker;
-    activeFontPicker = null;
-    try {
-      for (const tab of TABS) {
-        const renderer = TAB_RENDERERS[tab.id];
-        if (!renderer) continue;
-        const holder = document.createElement('div');
-        renderer(holder);
-        const walk = (node) => {
-          const classes = String(node.className || '').split(/\s+/);
-          if (classes.some((cls) => SEARCH_CANDIDATE_CLASSES.has(cls))) {
-            const text = collectNodeText(node);
-            if (text && text.toLowerCase().includes(query)) {
-              const key = `${tab.id}|${text}`;
-              if (!seen.has(key)) {
-                seen.add(key);
-                results.push({
-                  tab: tab.id,
-                  tabLabel: t(tab.labelKey),
-                  text: text.length > 140 ? `${text.slice(0, 137)}…` : text,
-                });
-              }
-            }
-            return;
-          }
-          for (const child of Array.from(node.children || [])) walk(child);
-        };
-        walk(holder);
-        if (results.length >= 80) break;
-      }
-    } finally {
-      fontStatusEl = prevFontStatusEl;
-      activeFontPicker = prevPicker;
-      refreshFontStatus();
+    const tabLabelById = new Map(TABS.map((tab) => [tab.id, t(tab.labelKey)]));
+    const pushItem = (tabId, title, desc = '') => {
+      const text = [title, desc].filter(Boolean).join(' — ').replace(/\s+/g, ' ').trim();
+      if (!text || !text.toLowerCase().includes(query)) return;
+      const key = `${tabId}|${text}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      results.push({
+        tab: tabId,
+        tabLabel: tabLabelById.get(tabId) || tabId,
+        text: text.length > 140 ? `${text.slice(0, 137)}…` : text,
+      });
+    };
+
+    // 1) Declarative preferences schema (SSOT from 02-shared-utils.js)
+    const schema = Hakiaura.prefs?.SCHEMA || {};
+    for (const [prefKey, def] of Object.entries(schema)) {
+      pushItem(def.tab, t(def.titleKey), `${t(def.descKey)} ${prefKey}`);
     }
-    return results;
+
+    // 2) Themes & model color mode
+    const themeState = Hakiaura.getThemeState?.();
+    for (const theme of themeState?.themes || []) {
+      const label = localizeThemeLabel(theme);
+      const desc = localizeThemeDesc(theme);
+      pushItem('appearance', `${label} (${theme.id})`, desc);
+    }
+    pushItem('appearance', t('settings.modelMode.title'), t('settings.modelMode.desc'));
+
+    // 3) Typography families & zones
+    for (const famKey of FONT_FAMILY_KEYS) {
+      pushItem('typography', t(`settings.fonts.family.${famKey}`), famKey);
+    }
+    for (const grp of FONT_ZONE_GROUPS) {
+      for (const zone of grp.zones || []) {
+        pushItem('typography', t(zone.labelKey), zone.path);
+      }
+    }
+
+    // 4) Avatars
+    for (const slot of getOrderedAvatarSlots()) {
+      pushItem('avatars', avatarSlotLabel(slot), slot);
+    }
+
+    // 5) Mascot & Home Aura & Updates
+    pushItem('atmosphere', t('settings.mascot.section'), t('settings.mascot.skin.desc'));
+    pushItem('atmosphere', t('settings.aura.preset.title'), t('settings.aura.preset.desc'));
+    pushItem('about', t('settings.updates.currentTitle'), t('settings.updates.currentDesc'));
+
+    return results.slice(0, 80);
   };
 
   const highlightSearchMatch = (query) => {

@@ -37,34 +37,8 @@
   const hash2D = (x, y, salt) =>
     hashF(((Math.imul(x >>> 0, 374761393) ^ Math.imul(y >>> 0, 668265263)) ^ (salt >>> 0)) >>> 0);
 
-  const parseCssColor01 = (str, fallback) => {
-    const s = String(str || '').trim();
-    if (!s) return fallback;
-    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-    if (hex) {
-      let h = hex[1];
-      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-      const n = parseInt(h, 16);
-      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-    }
-    const rgb = s.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
-    if (rgb) {
-      return [
-        clamp01(parseFloat(rgb[1]) / 255),
-        clamp01(parseFloat(rgb[2]) / 255),
-        clamp01(parseFloat(rgb[3]) / 255),
-      ];
-    }
-    const bare = s.match(/^([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)$/);
-    if (bare) {
-      return [
-        clamp01(parseFloat(bare[1]) / 255),
-        clamp01(parseFloat(bare[2]) / 255),
-        clamp01(parseFloat(bare[3]) / 255),
-      ];
-    }
-    return fallback;
-  };
+  const parseCssColor01 = (str, fallback) =>
+    Hakiaura.color?.parseRgb01?.(str, fallback) || fallback;
 
   const readThemeSpec = () => {
     const root = document.documentElement;
@@ -307,15 +281,6 @@
     }
   };
 
-  const removeLegacyParticles = () => {
-    try {
-      const legacy = document.querySelectorAll('.hakiaura-conv-particles');
-      for (let i = 0; i < legacy.length; i += 1) {
-        legacy[i].remove();
-      }
-    } catch {}
-  };
-
   const GRAIN_HOST_SEL = '[data-testid="conversation-view"] > .hakiaura-conv-backdrop, [data-side-panel-body="true"]';
   const CONV_VIEW_SEL = '[data-testid="conversation-view"]';
   const SIDE_PANEL_SEL = '[data-side-panel-body="true"]';
@@ -468,7 +433,6 @@
 
   const syncGrain = () => {
     if (Hakiaura.destroyed) return;
-    removeLegacyParticles();
     syncDotTrackers();
     const host = document.querySelector(GRAIN_HOST_SEL);
     if (!host || !host.isConnected) return;

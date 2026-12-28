@@ -8,14 +8,12 @@
   --hakiaura-radius-sm: 8px;
   --hakiaura-radius-md: 10px;
   --hakiaura-radius-lg: 14px;
-  --hakiaura-radius-xl: 18px;
   --hakiaura-radius-overlay-md: 11px;
   --hakiaura-radius-overlay-lg: 14px;
   --hakiaura-radius-overlay-item: 7px;
   --hakiaura-radius-pill: 9999px;
 
   /* 4px Base Spacing Scale (Proximity & Spatial Rhythm) */
-  --hakiaura-space-0: 0px;
   --hakiaura-space-05: 2px;
   --hakiaura-space-1: 4px;
   --hakiaura-space-2: 8px;
@@ -25,23 +23,25 @@
   --hakiaura-space-8: 32px;
   --hakiaura-space-12: 48px;
 
-  /* Layout & Surface Opacity Proportions */
+  /* Layout Geometry */
   --hakiaura-sidebar-peek-width: 320px;
-  --hakiaura-sidebar-peek-opacity: 88%;
-  --hakiaura-fastpick-bg-opacity: 88%;
-  --hakiaura-fastpick-menu-opacity: 82%;
-  --hakiaura-nav-card-opacity: 82%;
-  --hakiaura-backdrop-blur: none;
 
   /* Motion Tokens: durations, curves & press feedback */
   --hakiaura-dur-fast: 120ms;
   --hakiaura-dur-base: 180ms;
   --hakiaura-dur-enter: 260ms;
-  --hakiaura-dur-exit: 140ms;
   --hakiaura-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --hakiaura-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-  --hakiaura-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --hakiaura-press-scale: 0.97;
+
+  /* Overlay Z-Index Ladder (single source of truth; prevents cross-layer collisions) */
+  --hakiaura-z-effort-popover: 10035;
+  --hakiaura-z-ps-backdrop: 10040;
+  --hakiaura-z-ps-drawer: 10041;
+  --hakiaura-z-settings-backdrop: 10045;
+  --hakiaura-z-settings-drawer: 10046;
+  --hakiaura-z-mascot-menu: 10055;
+  --hakiaura-z-font-picker: 10060;
 
   /* Conversation Avatar Geometry */
   --hakiaura-avatar-size: 34px;

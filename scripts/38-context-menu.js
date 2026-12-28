@@ -43,11 +43,7 @@
 
   const detectZone = (target) => {
     if (!target || typeof target.closest !== 'function') return null;
-    if (
-      target.closest(
-        '.hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ctx-menu, .hakiaura-settings-drawer, .hakiaura-ps-drawer, .hakiaura-aura-tuner, .hakiaura-effort-popover, .hakiaura-prism-hud, .hakiaura-prism-popover',
-      )
-    ) {
+    if (Hakiaura.isOwnNode?.(target)) {
       return null;
     }
     if (target.closest('[data-testid="conversation-list-sidebar"], [data-testid="sidebar-split"] > div:first-child')) {
