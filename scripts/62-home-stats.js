@@ -831,7 +831,11 @@
         const tip = c.future
           ? c.date
           : c.total > 0
-            ? t('stats.heatmap.tip', { date: c.date, tokens: formatTokens(c.total), sessions: c.sessions })
+            ? (c.sessions > 0
+              ? t('stats.heatmap.tip', { date: c.date, tokens: formatTokens(c.total), sessions: c.sessions })
+              : c.calls > 0
+                ? t('stats.heatmap.tipCalls', { date: c.date, tokens: formatTokens(c.total), calls: formatInt(c.calls) })
+                : `${c.date} · ${formatTokens(c.total)} Tokens`)
             : t('stats.heatmap.tipEmpty', { date: c.date });
         cell.title = tip;
         if (!c.future) {
@@ -1065,7 +1069,8 @@
 
     renderOrbitalGrid(bodyEl, top4, `✦ ${t('stats.tab.models')}`);
 
-    if (models.length > 4) {
+    const overflowCount = Math.max(0, models.length - 4);
+    if (overflowCount > 0) {
       const strip = document.createElement('div');
       strip.className = 'hakiaura-dcard hakiaura-stats-overflow-strip';
       strip.setAttribute('data-glow', 'tc');
@@ -1078,35 +1083,89 @@
 
       const dustCanvas = document.createElement('canvas');
       dustCanvas.className = 'hakiaura-dcard-dust';
+      dustCanvas.setAttribute('aria-hidden', 'true');
       strip.appendChild(dustCanvas);
 
       const inner = document.createElement('div');
+      const grid = document.createElement('div');
+      grid.className = `hakiaura-stats-overflow-grid${overflowCount === 1 ? ' is-single' : ''}`;
+
       for (let i = 4; i < models.length; i += 1) {
         const m = models[i];
-        const row = document.createElement('div');
-        row.className = 'hakiaura-stats-overflow-row';
-        row.setAttribute('data-hakiaura-model-tone', m.tone || 'default');
+        const rgb = resolveToneRgb(m.tone, fallbackRgbs[i % 4]);
+        const item = document.createElement('div');
+        item.className = 'hakiaura-stats-overflow-item';
+        item.setAttribute('data-hakiaura-model-tone', m.tone || 'default');
+        item.style.setProperty('--hakiaura-item-accent', rgbToHex(rgb));
+        item.style.setProperty('--hakiaura-item-accent-rgb', rgb.join(','));
+
+        const head = document.createElement('div');
+        head.className = 'hakiaura-stats-overflow-head';
+
         const name = document.createElement('span');
         name.className = 'hakiaura-stats-overflow-name';
+        name.title = m.name;
         const dot = document.createElement('span');
         dot.className = 'hakiaura-stats-model-dot';
         const nm = document.createElement('span');
+        nm.className = 'hakiaura-stats-overflow-name-text';
         nm.textContent = m.name;
         name.append(dot, nm);
-        const val = document.createElement('span');
-        val.textContent = `${formatTokens(m.total)} (${m.sharePct}%) · ${t('stats.models.calls', { count: formatInt(m.calls) })}`;
-        row.append(name, val);
-        inner.appendChild(row);
+
+        const stat = document.createElement('span');
+        stat.className = 'hakiaura-stats-overflow-stat';
+        const tok = document.createElement('span');
+        tok.className = 'hakiaura-stats-overflow-tok';
+        tok.textContent = formatTokens(m.total);
+        const share = document.createElement('span');
+        share.className = 'hakiaura-stats-overflow-share';
+        share.textContent = `${m.sharePct}%`;
+        stat.append(tok, share);
+
+        head.append(name, stat);
+
+        const track = document.createElement('div');
+        track.className = 'hakiaura-px-bar is-mini';
+        const fill = document.createElement('div');
+        fill.className = 'hakiaura-px-bar-fill';
+        fill.style.width = `${Math.max(3, Math.min(100, Math.round(m.sharePct)))}%`;
+        track.appendChild(fill);
+
+        const meta = document.createElement('div');
+        meta.className = 'hakiaura-stats-overflow-meta';
+        const io = document.createElement('span');
+        io.textContent = `${t('stats.models.input', { tokens: formatTokens(m.input) })} · ${t('stats.models.output', { tokens: formatTokens(m.output) })}`;
+        const detail = document.createElement('span');
+        const detailParts = [];
+        if (m.cacheHitRate != null) detailParts.push(t('stats.models.cacheHit', { pct: m.cacheHitRate.toFixed(1) }));
+        detailParts.push(t('stats.models.calls', { count: formatInt(m.calls) }));
+        detail.textContent = detailParts.join(' · ');
+        meta.append(io, detail);
+
+        item.append(head, track, meta);
+        grid.appendChild(item);
       }
+
+      const foot = document.createElement('div');
+      foot.className = 'hakiaura-stats-footer hakiaura-stats-overflow-foot';
+      const footLabel = document.createElement('span');
+      footLabel.className = 'hakiaura-stats-overflow-foot-label';
+      footLabel.textContent = `✦ ${t('stats.models.moreLabel', { count: overflowCount })}`;
+      const footNote = document.createElement('span');
+      footNote.className = 'hakiaura-stats-overflow-foot-note';
+      footNote.textContent = t('stats.models.note', { count: models.length, tokens: formatTokens(r.totalTokens) });
+      foot.append(footLabel, footNote);
+
+      inner.append(grid, foot);
       strip.appendChild(inner);
       registerCardDust(strip, dustCanvas, 'tc', colors.acc, flareRgb, -1);
       bodyEl.appendChild(strip);
+    } else {
+      const note = document.createElement('div');
+      note.className = 'hakiaura-stats-stage-note';
+      note.textContent = t('stats.models.note', { count: models.length, tokens: formatTokens(r.totalTokens) });
+      bodyEl.appendChild(note);
     }
-
-    const note = document.createElement('div');
-    note.className = 'hakiaura-stats-stage-note';
-    note.textContent = t('stats.models.note', { count: models.length, tokens: formatTokens(r.totalTokens) });
-    bodyEl.appendChild(note);
   };
 
   const renderQuotaTab = (bodyEl, colors) => {

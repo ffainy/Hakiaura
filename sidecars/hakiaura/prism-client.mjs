@@ -93,7 +93,20 @@ function toLocalDateKey(ms) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function normalizePrismRange(overview) {
+function extractDailyMetrics(d) {
+  if (!d || typeof d !== 'object') return { total: 0, messages: 0, calls: 0, sessions: 0 };
+  const inp = toPosInt(d.input ?? d.inputTokens);
+  const out = toPosInt(d.output ?? d.outputTokens);
+  const cr = toPosInt(d.cacheRead ?? d.cacheReadTokens);
+  const cw = toPosInt(d.cacheWrite ?? d.cacheWriteTokens);
+  const total = toPosInt(d.total ?? d.totalTokens ?? d.tokens) || (inp + out + cr + cw);
+  const messages = toPosInt(d.messages ?? d.turns);
+  const calls = toPosInt(d.calls);
+  const sessions = toPosInt(d.sessions ?? d.conversations);
+  return { total, messages, calls, sessions };
+}
+
+export function normalizePrismRange(overview) {
   if (!overview || typeof overview !== 'object') return null;
   const kpi = overview.kpi || {};
   const inputTokens = toPosInt(kpi.inputTokens);
@@ -102,47 +115,66 @@ function normalizePrismRange(overview) {
   const cacheWriteTokens = toPosInt(kpi.cacheWriteTokens);
   const totalTokens = toPosInt(kpi.totalTokens) || (inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens);
   const sessions = toPosInt(kpi.sessions ?? kpi.conversations);
-  const mainSessions = toPosInt(kpi.mainSessions ?? sessions);
-  const subagentSessions = toPosInt(kpi.subagentSessions ?? Math.max(0, sessions - mainSessions));
+  const hasSplitSessions = typeof kpi.mainSessions === 'number' || typeof kpi.subagentSessions === 'number';
+  const subagentSessions = toPosInt(kpi.subagentSessions);
+  const mainSessions = hasSplitSessions
+    ? toPosInt(kpi.mainSessions)
+    : Math.max(0, sessions - subagentSessions);
   const messages = toPosInt(kpi.messages ?? kpi.turns);
   const calls = toPosInt(kpi.calls ?? kpi.plannerCalls);
-  const promptTotal = inputTokens + cacheReadTokens;
+  const promptTotal = inputTokens + cacheReadTokens + cacheWriteTokens;
   const cacheHitRate = typeof kpi.cacheHitRate === 'number' && Number.isFinite(kpi.cacheHitRate)
     ? kpi.cacheHitRate
-    : (promptTotal > 0 ? cacheReadTokens / promptTotal : 0);
+    : (promptTotal > 0 ? Number(((cacheReadTokens / promptTotal) * 100).toFixed(1)) : null);
 
   const rawModels = Array.isArray(overview.models) ? overview.models : [];
   const mergedModels = new Map();
   for (const m of rawModels) {
-    const info = classifyModel(m.model || m.name || m.id || 'unknown');
+    const info = classifyModel(m.model || m.displayName || m.name || m.id || 'unknown');
     let slot = mergedModels.get(info.key);
     if (!slot) {
-      slot = { key: info.key, name: info.name, tone: info.tone, input: 0, output: 0, cacheRead: 0, total: 0, calls: 0 };
+      slot = { key: info.key, name: info.name, tone: info.tone, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, calls: 0 };
       mergedModels.set(info.key, slot);
     }
     const inp = toPosInt(m.input ?? m.inputTokens);
     const out = toPosInt(m.output ?? m.outputTokens);
     const cr = toPosInt(m.cacheRead ?? m.cacheReadTokens);
-    const tot = toPosInt(m.total ?? m.totalTokens) || (inp + out + cr);
+    const cw = toPosInt(m.cacheWrite ?? m.cacheWriteTokens);
+    const tot = toPosInt(m.total ?? m.totalTokens) || (inp + out + cr + cw);
     slot.input += inp;
     slot.output += out;
     slot.cacheRead += cr;
+    slot.cacheWrite += cw;
     slot.total += tot;
     slot.calls += toPosInt(m.calls ?? m.count);
   }
   const models = Array.from(mergedModels.values())
+    .filter((m) => m.total > 0)
     .sort((a, b) => b.total - a.total)
-    .map((m) => ({
-      ...m,
-      share: totalTokens > 0 ? m.total / totalTokens : 0,
-    }));
+    .map((m) => {
+      const mPrompt = m.input + m.cacheRead + m.cacheWrite;
+      return {
+        ...m,
+        sharePct: totalTokens > 0 ? Number(((m.total / totalTokens) * 100).toFixed(1)) : 0,
+        cacheHitRate: mPrompt > 0 ? Number(((m.cacheRead / mPrompt) * 100).toFixed(1)) : null,
+      };
+    });
 
-  const daily = Array.isArray(overview.daily) ? overview.daily : [];
-  const activeDays = daily.filter((d) => toPosInt(d.total ?? d.totalTokens) > 0 || toPosInt(d.messages) > 0).length;
+  const daily = Array.isArray(overview.dailySeries)
+    ? overview.dailySeries
+    : (Array.isArray(overview.daily) ? overview.daily : []);
+  const activeDays = daily.filter((d) => {
+    const m = extractDailyMetrics(d);
+    return m.total > 0 || m.messages > 0 || m.calls > 0;
+  }).length;
 
-  const mainTokens = toPosInt(kpi.mainTokens) || totalTokens;
+  const hasSplitTokens = typeof kpi.mainTokens === 'number' || typeof kpi.subagentTokens === 'number';
   const subagentTokens = toPosInt(kpi.subagentTokens);
+  const mainTokens = hasSplitTokens
+    ? toPosInt(kpi.mainTokens)
+    : Math.max(0, totalTokens - subagentTokens);
   const mainPct = totalTokens > 0 ? Math.round((mainTokens / totalTokens) * 100) : 100;
+  const subagentPct = totalTokens > 0 ? Math.max(0, 100 - mainPct) : 0;
 
   return {
     sessions,
@@ -154,7 +186,7 @@ function normalizePrismRange(overview) {
     mainTokens,
     subagentTokens,
     mainPct,
-    subagentPct: Math.max(0, 100 - mainPct),
+    subagentPct,
     inputTokens,
     outputTokens,
     cacheReadTokens,
@@ -167,7 +199,7 @@ function normalizePrismRange(overview) {
   };
 }
 
-function buildHeatmapFromDaily(dailyList, nowDate = new Date()) {
+export function buildHeatmapFromDaily(dailyList, nowDate = new Date()) {
   const today = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
   const todayDow = today.getDay();
   const endOfGrid = new Date(today.getFullYear(), today.getMonth(), today.getDate() + (6 - todayDow));
@@ -178,12 +210,16 @@ function buildHeatmapFromDaily(dailyList, nowDate = new Date()) {
   const byDate = new Map();
   for (const d of Array.isArray(dailyList) ? dailyList : []) {
     if (typeof d?.date !== 'string') continue;
-    const total = toPosInt(d.total ?? d.totalTokens ?? ((d.input || 0) + (d.cacheRead || 0) + (d.cacheWrite || 0) + (d.output || 0)));
-    byDate.set(d.date, {
-      total,
-      messages: toPosInt(d.messages ?? d.turns),
-      sessions: toPosInt(d.sessions ?? d.conversations),
-    });
+    const m = extractDailyMetrics(d);
+    const prev = byDate.get(d.date);
+    if (prev) {
+      prev.total += m.total;
+      prev.messages += m.messages;
+      prev.calls += m.calls;
+      prev.sessions += m.sessions;
+    } else {
+      byDate.set(d.date, m);
+    }
   }
 
   const nonZero = [];
@@ -199,6 +235,7 @@ function buildHeatmapFromDaily(dailyList, nowDate = new Date()) {
       date: key,
       total,
       messages: agg?.messages || 0,
+      calls: agg?.calls || 0,
       sessions: agg?.sessions || 0,
       future,
       level: 0,
@@ -281,21 +318,24 @@ export function createPrismClient() {
     if (endpoint) {
       try {
         const [allRes, d30Res, d7Res] = await Promise.all([
-          postPrismApi(endpoint, 'overview', { range: 'all' }, '', 5000),
-          postPrismApi(endpoint, 'overview', { range: '30d' }, '', 5000),
-          postPrismApi(endpoint, 'overview', { range: '7d' }, '', 5000),
+          postPrismApi(endpoint, 'overview', { range: 'all', includeSubagents: true }, '', 5000),
+          postPrismApi(endpoint, 'overview', { range: '30d', includeSubagents: true }, '', 5000),
+          postPrismApi(endpoint, 'overview', { range: '7d', includeSubagents: true }, '', 5000),
         ]);
         const rAll = normalizePrismRange(allRes?.data);
         const r30 = normalizePrismRange(d30Res?.data);
         const r7 = normalizePrismRange(d7Res?.data);
         if (rAll && r30 && r7) {
+          const dailyForHeatmap = Array.isArray(allRes?.data?.heatmap) && allRes.data.heatmap.length > 0
+            ? allRes.data.heatmap
+            : (Array.isArray(allRes?.data?.dailySeries) ? allRes.data.dailySeries : allRes?.data?.daily);
           return {
             source: 'hakiprism',
             updatedAt: Date.now(),
             totalTracked: rAll.sessions,
             pendingBackfill: 0,
             ranges: { all: rAll, '30d': r30, '7d': r7 },
-            heatmap: buildHeatmapFromDaily(allRes?.data?.daily, new Date()),
+            heatmap: buildHeatmapFromDaily(dailyForHeatmap, new Date()),
           };
         }
       } catch {

@@ -673,7 +673,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
 }
 
 .hakiaura-orbital-core-slot {
-  height: 244px;
+  height: 224px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -711,7 +711,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-star-hover="1"] .hakiaura-home-hero[
   backdrop-filter: var(--hakiaura-glass-float-blur);
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
   box-shadow: var(--hakiaura-glass-float-shadow);
-  padding: 15px 18px;
+  padding: 13px 18px 14px;
   min-width: 0;
   pointer-events: auto;
   transition: --hakiaura-pick 280ms ease-out, transform 220ms var(--hakiaura-ease-smooth), background-color 200ms ease;
@@ -777,10 +777,10 @@ canvas.hakiaura-dcard-dust {
 
 .hakiaura-dcard-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
 }
 
 .hakiaura-dcard.is-align-r .hakiaura-dcard-top {
@@ -789,17 +789,21 @@ canvas.hakiaura-dcard-dust {
 
 .hakiaura-dcard-kicker {
   font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--hakiaura-card-accent) calc(28% + var(--hakiaura-glow) * 68%), var(--muted-foreground));
+  color: color-mix(in srgb, var(--hakiaura-card-accent) calc(34% + var(--hakiaura-glow) * 62%), var(--muted-foreground));
   line-height: 1.3;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hakiaura-dcard-emblem {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -807,20 +811,20 @@ canvas.hakiaura-dcard-dust {
   background: color-mix(in srgb, var(--hakiaura-canvas) 76%, rgba(var(--hakiaura-card-accent-rgb), 0.14));
   border: 1px solid rgba(var(--hakiaura-card-accent-rgb), calc(0.26 + 0.44 * var(--hakiaura-glow)));
   color: var(--hakiaura-card-accent);
-  box-shadow: 0 0 calc(11px + var(--hakiaura-glow) * 22px) calc(var(--hakiaura-glow) * 1.4px) rgba(var(--hakiaura-card-accent-rgb), calc(0.18 + 0.34 * var(--hakiaura-glow)));
+  box-shadow: 0 0 calc(10px + var(--hakiaura-glow) * 20px) calc(var(--hakiaura-glow) * 1.2px) rgba(var(--hakiaura-card-accent-rgb), calc(0.18 + 0.34 * var(--hakiaura-glow)));
   flex-shrink: 0;
 }
 
 .hakiaura-dcard-emblem svg {
-  width: 16px;
-  height: 16px;
-  opacity: calc(0.72 + 0.28 * var(--hakiaura-glow));
+  width: 14px;
+  height: 14px;
+  opacity: calc(0.76 + 0.24 * var(--hakiaura-glow));
 }
 
 .hakiaura-dcard-val {
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.18;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
@@ -831,16 +835,16 @@ canvas.hakiaura-dcard-dust {
 
 .hakiaura-dcard-val.is-accent {
   color: var(--hakiaura-card-accent);
-  font-size: 20px;
+  font-size: 19.5px;
 }
 
 .hakiaura-dcard-sub {
   margin-top: 5px;
   font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
-  font-size: 11px;
-  line-height: 1.3;
+  font-size: 11.5px;
+  line-height: 1.35;
   color: var(--secondary-foreground);
-  opacity: 0.86;
+  opacity: 0.88;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -855,6 +859,12 @@ canvas.hakiaura-dcard-dust {
   background: rgba(var(--hakiaura-tint-rgb), 0.09);
   overflow: hidden;
   margin-top: 10px;
+}
+
+.hakiaura-px-bar.is-mini {
+  height: 4.5px;
+  border-radius: 3px;
+  margin-top: 6px;
 }
 
 .hakiaura-px-bar-fill {
@@ -1018,31 +1028,155 @@ button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
   font-weight: 500;
 }
 
-/* Overflow extra models strip (when > 4 models exist) & subtle stage note */
+/* Overflow extra models deck (when > 4 models exist) & subtle stage note */
 .hakiaura-stats-overflow-strip {
   width: min(820px, 100%);
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  padding: 13px 16px 11px;
 }
 
-.hakiaura-stats-overflow-row {
+.hakiaura-stats-overflow-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 11px;
+  max-height: 224px;
+  overflow-y: auto;
+}
+
+.hakiaura-stats-overflow-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+.hakiaura-stats-overflow-item {
+  --hakiaura-card-accent: var(--hakiaura-item-accent, var(--hakiaura-accent-bright));
+  --hakiaura-card-accent-rgb: var(--hakiaura-item-accent-rgb, var(--hakiaura-accent-bright-rgb));
+  position: relative;
+  overflow: hidden;
+  padding: 9px 12px 9px 14px;
+  border-radius: var(--hakiaura-radius-md, 10px);
+  border: 1px solid color-mix(in srgb, var(--hakiaura-card-accent) 18%, var(--hakiaura-border));
+  background: color-mix(in srgb, var(--hakiaura-canvas) 62%, transparent);
+  min-width: 0;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-stats-overflow-item {
+  background: color-mix(in srgb, var(--hakiaura-surface) 76%, rgba(var(--hakiaura-card-accent-rgb), 0.04));
+}
+
+.hakiaura-stats-overflow-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--hakiaura-card-accent);
+  opacity: 0.78;
+  transition: opacity 180ms ease, box-shadow 180ms ease;
+}
+
+.hakiaura-stats-overflow-item:hover {
+  border-color: color-mix(in srgb, var(--hakiaura-card-accent) 44%, var(--hakiaura-border-strong));
+  background: color-mix(in srgb, var(--hakiaura-surface) 84%, rgba(var(--hakiaura-card-accent-rgb), 0.08));
+}
+
+.hakiaura-stats-overflow-item:hover::before {
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(var(--hakiaura-card-accent-rgb), 0.55);
+}
+
+.hakiaura-stats-overflow-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 11.5px;
-  color: var(--secondary-foreground);
-  font-variant-numeric: tabular-nums;
+  gap: 10px;
+  min-width: 0;
 }
 
 .hakiaura-stats-overflow-name {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--hakiaura-model-ink, var(--hakiaura-card-accent));
+}
+
+.hakiaura-stats-overflow-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hakiaura-stats-overflow-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hakiaura-stats-overflow-tok {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.hakiaura-stats-overflow-share {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 10.5px;
   font-weight: 600;
-  color: var(--hakiaura-model-ink, var(--foreground));
+  line-height: 1.35;
+  color: var(--hakiaura-card-accent);
+  background: rgba(var(--hakiaura-card-accent-rgb), 0.13);
+  border: 1px solid rgba(var(--hakiaura-card-accent-rgb), 0.22);
+}
+
+.hakiaura-stats-overflow-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.hakiaura-stats-overflow-meta > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hakiaura-stats-overflow-foot {
+  border-top: 1px solid rgba(var(--hakiaura-tint-rgb), 0.09);
+  padding-top: 8px;
+  margin-top: 10px;
+}
+
+.hakiaura-stats-overflow-foot-label {
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary-foreground);
+}
+
+.hakiaura-stats-overflow-foot-note {
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 11px;
+  color: var(--muted-foreground);
 }
 
 .hakiaura-stats-model-dot {
@@ -1050,16 +1184,21 @@ button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
   height: 7px;
   border-radius: 999px;
   flex-shrink: 0;
-  background: var(--hakiaura-model-dot, var(--hakiaura-accent-bright));
-  box-shadow: 0 0 7px color-mix(in srgb, var(--hakiaura-model-dot, var(--hakiaura-accent-bright)) 55%, transparent);
+  background: var(--hakiaura-model-dot, var(--hakiaura-card-accent));
+  box-shadow: 0 0 7px color-mix(in srgb, var(--hakiaura-model-dot, var(--hakiaura-card-accent)) 55%, transparent);
 }
 
 .hakiaura-stats-stage-note {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
   font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
-  font-size: 11px;
-  color: var(--muted-foreground);
+  font-size: 11.5px;
+  color: var(--secondary-foreground);
   text-align: center;
-  opacity: 0.85;
   pointer-events: none;
 }
 
@@ -1381,6 +1520,12 @@ button.hakiaura-stats-analogy.is-entering .hakiaura-stats-analogy-text {
   .hakiaura-dcard.is-align-r .hakiaura-dcard-top,
   .hakiaura-dcard.is-align-r .hakiaura-dcard-quota-meta {
     flex-direction: row;
+  }
+}
+
+@media (max-width: 680px) {
+  .hakiaura-stats-overflow-grid {
+    grid-template-columns: 1fr;
   }
 }
 
