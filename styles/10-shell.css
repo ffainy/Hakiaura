@@ -388,11 +388,12 @@ html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hak
   min-height: 24px !important;
   height: 24px !important;
   padding: 0 54px 0 8px !important;
-  gap: 8px !important;
+  gap: 6px !important;
   border: none !important;
   border-radius: var(--hakiaura-radius-xs) !important;
   background: transparent !important;
   box-shadow: none !important;
+  transform: none !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   line-height: 1.25 !important;
@@ -401,14 +402,41 @@ html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hak
   transition: color 150ms ease !important;
 }
 
-html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"]:is(:hover, :focus-visible) {
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"]:is(:hover, :focus-visible, :active) {
   background: transparent !important;
   color: var(--hakiaura-section-title-color) !important;
+  transform: none !important;
   outline: none !important;
 }
 
 html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"] > span:first-child {
-  display: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+  color: inherit !important;
+  opacity: 0.82 !important;
+  transition: opacity 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"] > span:first-child > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"] > span:first-child svg {
+  width: 14px !important;
+  height: 14px !important;
+  display: block !important;
+}
+
+html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"]:is(:hover, :focus-visible) > span:first-child {
+  opacity: 1 !important;
 }
 
 html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"] > span.truncate {
@@ -426,6 +454,7 @@ html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hak
   flex: 1 1 auto;
   min-width: 16px;
   height: 1px;
+  margin-left: 2px;
   background: linear-gradient(90deg, var(--hakiaura-border-subtle) 0%, transparent 94%);
   pointer-events: none;
 }
@@ -832,11 +861,29 @@ html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid=
 html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] {
   padding: 0 !important;
   margin: 0 !important;
+  --hakiaura-section-icon-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 27 27' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 2.5 8 12 13 21.5 8 12 3Z'/%3E%3Cpath d='M2.5 12.5 12 17.5 21.5 12.5'/%3E%3Cpath d='M2.5 17 12 22 21.5 17'/%3E%3C/svg%3E");
 }
 
-html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] > div {
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"]:is([data-title="Pinned"], :has([data-testid="pinned-section-header"])) {
+  --hakiaura-section-icon-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 28 28' fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+}
+
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"]:is([data-title="Recent"], [data-title="Conversations"], [data-title="All"]) {
+  --hakiaura-section-icon-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 27 27' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.2 2'/%3E%3C/svg%3E");
+}
+
+/* Strip padding from intermediate wrappers (Pinned wraps .group/section-header in nested .w-full divs) */
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] div:has(.group\/section-header) {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Apply single unified horizontal padding directly on the actual header row */
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] .group\/section-header,
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] > div:not(:has(.group\/section-header)) {
   display: flex !important;
   align-items: center !important;
+  justify-content: space-between !important;
   gap: 6px !important;
   padding: 0 4px 0 8px !important;
   min-height: 24px !important;
@@ -869,6 +916,7 @@ html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid=
 html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 button {
   flex: 0 1 auto !important;
   width: auto !important;
+  gap: 6px !important;
   padding: 0 !important;
   margin: 0 !important;
   border: none !important;
@@ -884,9 +932,29 @@ html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid=
   color: var(--hakiaura-section-title-color) !important;
 }
 
-html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 button::before {
-  display: none !important;
-  content: none !important;
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 button::before,
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2:not(:has(> button))::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+  background-color: currentColor !important;
+  -webkit-mask-image: var(--hakiaura-section-icon-mask) !important;
+  mask-image: var(--hakiaura-section-icon-mask) !important;
+  -webkit-mask-position: center !important;
+  mask-position: center !important;
+  -webkit-mask-size: contain !important;
+  mask-size: contain !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  opacity: 0.82 !important;
+  pointer-events: none !important;
+  transition: opacity 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 button:is(:hover, :focus-visible)::before {
+  opacity: 1 !important;
 }
 
 html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] button.agy-button-icon-sm {
