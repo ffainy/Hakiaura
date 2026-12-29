@@ -22,6 +22,7 @@
   };
 
   const TRIGGER_SELECTOR = '[data-testid="model-selector-trigger"]';
+  const PERM_SELECTOR = '[data-testid="permissions-selector-trigger"]';
   const MIC_SELECTOR = '.agy-composer-footer button[data-tooltip-id="input-send-button-record-tooltip"]';
   const AUX_SELECTORS = [
     '[data-testid="permissions-selector-trigger"]',
@@ -42,6 +43,7 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const triggerObservers = new Map();
+  const permObservers = new Map();
   const micObservers = new Map();
   const controlsByTrigger = new Map(); // btn -> { wrap, effortBtn, orchBtn, lastWheelAt }
   const trayResizeCleanups = new Map(); // hostEl -> unsubFn
@@ -1222,6 +1224,92 @@
     triggerObservers.set(btn, obs);
   };
 
+  // ── Permission Level Semantic Tone Tagging (restricted / auto / full) ─────
+  const classifyPermissionLevel = (btn) => {
+    if (!btn || !btn.isConnected) return '';
+    const textParts = [
+      btn.textContent || '',
+      btn.getAttribute('aria-label') || '',
+      btn.getAttribute('title') || '',
+      btn.getAttribute('data-tooltip-content') || '',
+      btn.getAttribute('data-permission') || '',
+      btn.getAttribute('data-mode') || '',
+    ];
+    const text = textParts.join(' ').replace(/\s+/g, ' ').trim();
+
+    if (text) {
+      // Check sandbox/auto-in-sandbox before broad "proceed" match
+      if (/\b(proceed[-_\s]?in[-_\s]?sandbox)\b/i.test(text)) return 'auto';
+      if (/\b(turbo|full(?:\s*access)?|unrestricted|always[-_\s]?(?:proceed|allow)|allow[-_\s]?all|bypass|yolo|danger[-_\s]?full[-_\s]?access)\b|完全|无限制|始终允许|全部权限/i.test(text)) {
+        return 'full';
+      }
+      if (/\b(request[-_\s]?review|restricted|strict|review|ask|manual|safe|sandbox|limited|read[-_\s]?only)\b|受限|严格|审核|询问|手动|只读/i.test(text)) {
+        return 'restricted';
+      }
+      if (/\b(auto(?:matic)?|agent[-_\s]?decides?|balanced|standard|default|workspace)\b|自动|智能|默认|标准/i.test(text)) {
+        return 'auto';
+      }
+    }
+
+    // Fallback: inspect host icon class / SVG geometry (Lock vs Shield vs ShieldAlert)
+    const svg = btn.querySelector(':scope > svg:first-of-type') || btn.querySelector('svg');
+    const btnCls = typeof btn.className === 'string' ? btn.className : '';
+    const svgCls = svg ? (typeof svg.className?.baseVal === 'string' ? svg.className.baseVal : (svg.getAttribute('class') || '')) : '';
+    const cls = `${btnCls} ${svgCls}`;
+    const inner = svg ? (svg.innerHTML || '') : '';
+
+    if (
+      /\b(lucide-shield-alert|lucide-shield-off|lucide-triangle-alert|lucide-alert-triangle|lucide-flame|lucide-unlock|text-amber-|text-yellow-|text-orange-|text-warning)\b/i.test(cls) ||
+      /M12\s+[789][vV]|M12\s+1[56]h|y1="[789]"/i.test(inner)
+    ) {
+      return 'full';
+    }
+    if (
+      /\b(lucide-lock|lucide-shield-check|lucide-shield-ban|lucide-shield-x|text-green-|text-emerald-)\b/i.test(cls) ||
+      Boolean(svg?.querySelector('rect')) ||
+      /m9\s+12\s+2\s+2\s+4-4/i.test(inner)
+    ) {
+      return 'restricted';
+    }
+    if (svg) {
+      const shapes = svg.querySelectorAll('path, line, circle, polyline, polygon').length;
+      if (shapes >= 2) return 'full';
+      if (shapes === 1) return 'auto';
+    }
+    if (/\b(lucide-shield-half|lucide-shield-ellipsis|lucide-shield-plus|lucide-sparkles|lucide-zap|lucide-bot|lucide-shield|text-blue-|text-sky-|text-cyan-)\b/i.test(cls)) {
+      return 'auto';
+    }
+    return '';
+  };
+
+  const syncPermissionButton = (btn) => {
+    if (!btn || !btn.isConnected) return;
+    const level = classifyPermissionLevel(btn);
+    if (level) {
+      if (btn.getAttribute('data-hakiaura-perm-level') !== level) {
+        btn.setAttribute('data-hakiaura-perm-level', level);
+      }
+    } else if (btn.hasAttribute('data-hakiaura-perm-level')) {
+      btn.removeAttribute('data-hakiaura-perm-level');
+    }
+  };
+
+  const ensurePermObserved = (btn) => {
+    if (!btn || permObservers.has(btn) || typeof MutationObserver !== 'function') return;
+    const obs = new MutationObserver(() => {
+      if (Hakiaura.destroyed) return;
+      syncPermissionButton(btn);
+    });
+    obs.observe(btn, {
+      attributes: true,
+      attributeFilter: ['aria-label', 'title', 'class', 'data-state', 'data-tooltip-content', 'data-permission', 'data-mode'],
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    permObservers.set(btn, obs);
+  };
+
   // ── Live Recording Audio Waveform Enhancement for Mic Button ───────────────
   const isMicRecording = (btn) => {
     if (!btn || !btn.isConnected) return false;
@@ -1485,6 +1573,12 @@
     for (const btn of Array.from(controlsByTrigger.keys())) {
       if (!btn.isConnected) removeModelControls(btn);
     }
+    for (const [btn, obs] of permObservers.entries()) {
+      if (!btn.isConnected) {
+        try { obs.disconnect(); } catch {}
+        permObservers.delete(btn);
+      }
+    }
     for (const [btn, obs] of micObservers.entries()) {
       if (!btn.isConnected) {
         try { obs.disconnect(); } catch {}
@@ -1497,6 +1591,13 @@
       const btn = triggers[i];
       ensureTriggerObserved(btn);
       renderTrigger(btn);
+    }
+
+    const permBtns = document.querySelectorAll(PERM_SELECTOR);
+    for (let i = 0; i < permBtns.length; i += 1) {
+      const btn = permBtns[i];
+      ensurePermObserved(btn);
+      syncPermissionButton(btn);
     }
 
     const mics = document.querySelectorAll(MIC_SELECTOR);
@@ -1546,6 +1647,10 @@
       try { obs.disconnect(); } catch {}
     }
     triggerObservers.clear();
+    for (const obs of permObservers.values()) {
+      try { obs.disconnect(); } catch {}
+    }
+    permObservers.clear();
     for (const obs of micObservers.values()) {
       try { obs.disconnect(); } catch {}
     }
@@ -1574,6 +1679,7 @@
       card.style.removeProperty('--hakiaura-model-dot-rgb');
     });
     document.querySelectorAll('[data-hakiaura-recording]').forEach((el) => el.removeAttribute('data-hakiaura-recording'));
+    document.querySelectorAll('[data-hakiaura-perm-level]').forEach((el) => el.removeAttribute('data-hakiaura-perm-level'));
     document.querySelectorAll('[data-hakiaura-attach-btn]').forEach((el) => el.removeAttribute('data-hakiaura-attach-btn'));
     document.querySelectorAll('[data-hakiaura-aux-btn]').forEach((el) => el.removeAttribute('data-hakiaura-aux-btn'));
     document.querySelectorAll('[data-hakiaura-aux-host]').forEach((el) => el.removeAttribute('data-hakiaura-aux-host'));
