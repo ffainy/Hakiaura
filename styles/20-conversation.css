@@ -1211,6 +1211,30 @@ html[data-hakiaura] body [data-testid="changed-files-card-file"]:hover {
   background: var(--hakiaura-item-hover-bg) !important;
 }
 
+/* Align answered ask_question summary card with changed-files / .md-code-surface */
+html[data-hakiaura] body :is(
+  div.rounded-xl.border:has(> div > [data-testid="ask-question-entry-readonly"]),
+  div.rounded-xl.border:has(> [data-testid="ask-question-entry-readonly"])
+) {
+  background: var(--hakiaura-code-block-bg) !important;
+  border: 1px solid var(--hakiaura-code-block-border) !important;
+  border-radius: 11px !important;
+  box-shadow: var(--hakiaura-code-block-shadow, none) !important;
+  overflow: hidden !important;
+}
+
+html[data-hakiaura] body div.rounded-xl.border:has(> div > [data-testid="ask-question-entry-readonly"]) > div:first-child:has(+ div > [data-testid="ask-question-entry-readonly"]) {
+  background: var(--hakiaura-code-header-bg, rgba(var(--hakiaura-tint-rgb), 0.035)) !important;
+  border-bottom: 1px solid var(--hakiaura-code-header-border, var(--hakiaura-border-subtle)) !important;
+  padding: 7px var(--hakiaura-space-3) !important;
+}
+
+html[data-hakiaura] body [data-testid="ask-question-entry-readonly"] {
+  padding: 10px var(--hakiaura-space-3) !important;
+  gap: 4px !important;
+  border-color: var(--hakiaura-code-header-border, var(--hakiaura-border-subtle)) !important;
+}
+
 /* ============================================================================
    Phase 2: CSS.highlights Ink Streaming, Reading Lock Pill, Long Code Fold,
    Queued Message Recall & Single-Tilde Guard
