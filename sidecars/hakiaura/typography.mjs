@@ -333,7 +333,7 @@ export const ZONE_DEFINITIONS = [
     description: '左侧栏会话列表行标题',
     selectors: [
       'html body[data-agy-font] [data-testid="conversation-row-sidebar"]',
-      'html body [data-testid="conversation-row-sidebar"] :is(span, p):not([data-testid="sidebar-row-shortcut-badge"])',
+      'html body [data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > div :is(span, p)',
     ],
     inspectSelector: '[data-testid="conversation-row-sidebar"]',
   },
