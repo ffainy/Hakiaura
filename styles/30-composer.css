@@ -206,11 +206,12 @@ html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-s
 
 html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] {
   position: relative !important;
+  box-sizing: border-box !important;
   overflow: hidden !important;
   display: inline-flex !important;
   align-items: center !important;
   height: 28px !important;
-  padding: 0 var(--hakiaura-space-2) !important;
+  padding: 1px var(--hakiaura-space-2) 0 !important;
   gap: var(--hakiaura-space-2) !important;
   border-radius: 9px !important;
   border: 1px solid color-mix(in srgb, var(--hakiaura-model-dot) 22%, var(--hakiaura-border-subtle)) !important;
@@ -317,13 +318,14 @@ html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-s
   color: var(--muted-foreground) !important;
   opacity: 0.65 !important;
   margin-left: -1px !important;
+  transform: translateY(0.5px) !important;
   transition: color 150ms ease, opacity 150ms ease, transform 150ms ease !important;
 }
 
 html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"]:not([aria-disabled="true"]):hover > svg:last-of-type {
   color: var(--foreground) !important;
   opacity: 1 !important;
-  transform: translateY(0.5px) !important;
+  transform: translateY(1px) !important;
 }
 
 .hakiaura-model-orch-pill {
@@ -391,7 +393,7 @@ html[data-hakiaura-scheme="light"] .hakiaura-model-orch-pill {
   text-overflow: ellipsis;
   white-space: nowrap;
   text-box: trim-both cap alphabetic;
-  padding-block: 3px;
+  padding-block: 4px 3px;
 }
 
 .hakiaura-model-eff-sep {
