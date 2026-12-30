@@ -27,7 +27,7 @@ const RUNTIME_ENTRIES = [
   'agy-market.json',
   'LICENSE',
   'README.md',
-  'README.en.md',
+  'README.zh-CN.md',
   'assets',
   'locales',
   'presets',
