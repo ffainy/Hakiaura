@@ -34,13 +34,37 @@
 
   let popoverEl = null;
   let popoverAnchorEl = null;
-  let popoverTab = 'context'; // 'speed' | 'tokens' | 'context'
+  let popoverTab = 'context'; // 'speed' | 'tokens' | 'context' | 'quota'
+  let ctxBarMode = 'window'; // 'window' | 'relative'
   let popoverOpen = false;
   let expandedSecondaryPools = new Set();
   let runningTimer = null;
   let navRetryTimer = null;
 
   const mountedFooters = new Map(); // footer -> { el, resizeUnsub }
+
+  const HOST_GROUP_LABEL_KEY = {
+    systemPrompt: 'prismHud.ctx.group.systemPrompt',
+    tools: 'prismHud.ctx.group.tools',
+    mcpTools: 'prismHud.ctx.group.mcpTools',
+    rules: 'prismHud.ctx.group.rules',
+    skills: 'prismHud.ctx.group.skills',
+    plugins: 'prismHud.ctx.group.plugins',
+    subagents: 'prismHud.ctx.group.subagents',
+    chatMessages: 'prismHud.ctx.group.chatMessages',
+    other: 'prismHud.ctx.group.other',
+  };
+  const HOST_FIXED_IDS = new Set(['systemPrompt', 'tools', 'mcpTools', 'rules', 'skills', 'plugins']);
+
+  const BAND_LABEL_KEY = {
+    system: 'prismHud.ctx.band.system',
+    tools: 'prismHud.ctx.band.tools',
+    injected: 'prismHud.ctx.band.injected',
+    user: 'prismHud.ctx.band.user',
+    assistant: 'prismHud.ctx.band.assistant',
+    toolIo: 'prismHud.ctx.band.toolIo',
+  };
+  const BAND_FIXED_IDS = new Set(['system', 'tools']);
 
   const ICON_SPEED =
     '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -83,6 +107,13 @@
     '<path d="M5.2 2v2.4M10.8 2v2.4M2.2 6.8h11.6"/>' +
     '</svg>';
 
+  const ICON_QUOTA =
+    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3.2 11.4a5.6 5.6 0 1 1 9.6 0"/>' +
+    '<path d="M8 8.4 10.6 5.8"/>' +
+    '<circle cx="8" cy="8.6" r="1.1" fill="currentColor" stroke="none"/>' +
+    '</svg>';
+
   const formatCompactTokens = (n) => {
     const val = Number(n);
     if (!Number.isFinite(val) || val < 0) return '—';
@@ -90,6 +121,14 @@
     if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`;
     if (val >= 1_000) return `${(val / 1_000).toFixed(1)}K`;
     return String(Math.round(val));
+  };
+
+  const formatSignedCompactTokens = (n) => {
+    const val = Number(n);
+    if (!Number.isFinite(val)) return '—';
+    if (val === 0) return '0';
+    const prefix = val > 0 ? '+' : '-';
+    return `${prefix}${formatCompactTokens(Math.abs(val))}`;
   };
 
   const formatExactTokens = (n) => {
@@ -233,7 +272,7 @@
       requestRefresh({
         force: false,
         includeTotals: popoverOpen && popoverTab === 'tokens',
-        includeQuota: popoverOpen && popoverTab === 'context',
+        includeQuota: popoverOpen && popoverTab === 'quota',
       });
     }, REFRESH_RUNNING_MS);
   };
@@ -243,8 +282,8 @@
     const width = footer.getBoundingClientRect().width;
     if (width <= 0) return;
     let density = 'full';
-    if (width < 520) density = 'minimal';
-    else if (width < 700) density = 'compact';
+    if (width < 560) density = 'minimal';
+    else if (width < 760) density = 'compact';
     if (hudEl.getAttribute('data-hud-density') !== density) {
       hudEl.setAttribute('data-hud-density', density);
     }
@@ -258,6 +297,7 @@
     const speedBtn = hudEl.querySelector('[data-ph-seg="speed"]');
     const tokensBtn = hudEl.querySelector('[data-ph-seg="tokens"]');
     const ctxBtn = hudEl.querySelector('[data-ph-seg="context"]');
+    const quotaBtn = hudEl.querySelector('[data-ph-seg="quota"]');
 
     if (speedBtn) {
       const tps = hasSession ? (snapshot?.speed?.latestTps ?? snapshot?.speed?.avgTps ?? null) : null;
@@ -286,53 +326,49 @@
     }
 
     if (ctxBtn) {
-      let ringPct = 0;
-      let tone = 'normal';
-      let ringMode = 'home';
-      let displayVal = t('prismHud.bar.quota');
-
-      if (hasSession) {
-        const ctxPct = Math.round(Number(snapshot?.context?.pressurePct || 0));
-        ringPct = ctxPct;
-        tone = classifyContextTone(ctxPct);
-        ringMode = 'ctx';
-        displayVal = `${ctxPct}%`;
-      } else {
-        const activeFam = resolveActivePoolFamily();
-        const groups = snapshot?.quota?.groups || [];
-        const grp = groups.find((g) => g.family === activeFam) || groups[0] || null;
-        const rawQuotaPct = grp?.windows?.['5h']?.available
-          ? grp.windows['5h'].remainingPct
-          : grp?.windows?.weekly?.available
-            ? grp.windows.weekly.remainingPct
-            : null;
-        if (rawQuotaPct !== null && rawQuotaPct !== undefined && Number.isFinite(Number(rawQuotaPct))) {
-          const qPct = Math.round(Number(rawQuotaPct));
-          ringPct = qPct;
-          tone = classifyQuotaTone(grp?.health, qPct);
-          ringMode = 'quota';
-          displayVal = `${qPct}%`;
-        }
-      }
-
+      const ctxPct = hasSession ? Math.round(Number(snapshot?.context?.pressurePct || 0)) : 0;
+      const tone = classifyContextTone(ctxPct);
       const ringHost = ctxBtn.querySelector('.hakiaura-ph-ring-host');
       const lblEl = ctxBtn.querySelector('.hakiaura-ph-ctx-label');
       const valEl = ctxBtn.querySelector('.hakiaura-ph-val');
       if (ringHost) {
-        const key = `${ringMode}|${ringPct}|${tone}`;
+        const key = `ctx|${ctxPct}|${tone}`;
         if (ringHost.dataset.ringKey !== key) {
           ringHost.dataset.ringKey = key;
-          ringHost.innerHTML = buildRingSvg(ringPct, tone);
+          ringHost.innerHTML = buildRingSvg(ctxPct, tone);
         }
       }
-      if (lblEl) {
-        lblEl.textContent = hasSession ? t('prismHud.bar.context') : t('prismHud.bar.prism');
-      }
-      if (valEl) {
-        valEl.textContent = displayVal;
-      }
+      if (lblEl) lblEl.textContent = t('prismHud.bar.context');
+      if (valEl) valEl.textContent = hasSession ? `${ctxPct}%` : '—';
       ctxBtn.classList.toggle('is-active', popoverOpen && popoverTab === 'context');
       ctxBtn.title = t('prismHud.tip.context');
+    }
+
+    if (quotaBtn) {
+      const activeFam = resolveActivePoolFamily();
+      const groups = Array.isArray(snapshot?.quota?.groups) ? snapshot.quota.groups : [];
+      const grp = groups.find((g) => g.family === activeFam) || groups[0] || null;
+      const w5h = grp?.windows?.['5h'];
+      const wWeek = grp?.windows?.weekly;
+      const has5h = Boolean(w5h?.available && Number.isFinite(Number(w5h.remainingPct)));
+      const hasWeek = Boolean(wWeek?.available && Number.isFinite(Number(wWeek.remainingPct)));
+      const rawQuotaPct = has5h ? Number(w5h.remainingPct) : hasWeek ? Number(wWeek.remainingPct) : null;
+      const qPct = rawQuotaPct !== null ? Math.round(rawQuotaPct) : null;
+      const tone = qPct !== null ? classifyQuotaTone(grp?.health, qPct) : 'normal';
+
+      const iconEl = quotaBtn.querySelector('.hakiaura-ph-icon');
+      const lblEl = quotaBtn.querySelector('.hakiaura-ph-quota-label');
+      const valEl = quotaBtn.querySelector('.hakiaura-ph-val');
+      if (iconEl) iconEl.setAttribute('data-tone', tone);
+      if (lblEl) {
+        if (!hasSession) lblEl.textContent = t('prismHud.bar.quota');
+        else if (has5h) lblEl.textContent = t('prismHud.bar.quota5h');
+        else if (hasWeek) lblEl.textContent = t('prismHud.quota.weekShort');
+        else lblEl.textContent = t('prismHud.bar.quota');
+      }
+      if (valEl) valEl.textContent = qPct !== null ? `${qPct}%` : '—';
+      quotaBtn.classList.toggle('is-active', popoverOpen && popoverTab === 'quota');
+      quotaBtn.title = t('prismHud.tip.quota');
     }
   };
 
@@ -344,7 +380,7 @@
   };
 
   // ── Navigation to Hakiprism Session Side Panel & Global Full-Page View ────
-  const sendNavigateToPrismIframe = (view, conversationId = '') => {
+  const sendNavigateToPrismIframe = (view, conversationId = '', tab = '') => {
     if (navRetryTimer !== null) {
       clearTimeout(navRetryTimer);
       navRetryTimer = null;
@@ -365,6 +401,7 @@
               type: 'hakiaura-prism-navigate',
               view,
               conversationId: conversationId || '',
+              tab: tab || '',
             },
             '*',
           );
@@ -380,11 +417,11 @@
     navRetryTimer = setTimeout(trySend, 90);
   };
 
-  const openPrismSessionView = () => {
+  const openPrismSessionView = (tab = '') => {
     const cid = Hakiaura.resolveActiveCascadeId?.() || snapshot?.conversationId || '';
     closePopover();
     Hakiaura.openSidecarPlugin?.(PRISM_SIDECAR_ID);
-    sendNavigateToPrismIframe('session', cid);
+    sendNavigateToPrismIframe('session', cid, tab);
   };
 
   const openPrismGlobalView = () => {
@@ -739,51 +776,387 @@
     return wrap;
   };
 
+  const resolveContextSegments = (ctx) => {
+    if (ctx.source === 'host' && Array.isArray(ctx.hostGroups) && ctx.hostGroups.length > 0) {
+      const items = ctx.hostGroups
+        .filter((g) => Number(g?.tokens) > 0)
+        .map((g) => {
+          const id = String(g.id || 'other');
+          const key = HOST_GROUP_LABEL_KEY[id];
+          return {
+            key: id,
+            label: key ? t(key) : String(g.name || id),
+            tokens: Number(g.tokens) || 0,
+            isFixed: HOST_FIXED_IDS.has(id),
+            exact: true,
+          };
+        });
+      return { exact: true, items };
+    }
+    const bands = ctx.bands && typeof ctx.bands === 'object' ? ctx.bands : null;
+    if (bands) {
+      const order = ['system', 'tools', 'injected', 'user', 'assistant', 'toolIo'];
+      const items = order
+        .map((k) => ({
+          key: k,
+          label: t(BAND_LABEL_KEY[k]),
+          tokens: Number(bands[k]) || 0,
+          isFixed: BAND_FIXED_IDS.has(k),
+          exact: false,
+        }))
+        .filter((item) => item.tokens > 0);
+      return { exact: false, items };
+    }
+    return { exact: false, items: [] };
+  };
+
   const buildContextTabContent = (body) => {
     const ctx = activeCid && snapshot?.found && snapshot?.conversationId === activeCid ? snapshot.context : null;
-    if (ctx) {
-      const ctxBox = document.createElement('div');
-      ctxBox.className = 'hakiaura-ph-ctx-box';
+    if (!ctx) {
+      const empty = document.createElement('div');
+      empty.className = 'hakiaura-ph-empty';
+      empty.textContent = loading ? t('prismHud.loading') : t('prismHud.ctx.noSession');
+      body.appendChild(empty);
+      return;
+    }
 
-      const top = document.createElement('div');
-      top.className = 'hakiaura-ph-ctx-top';
-      const pctWrap = document.createElement('div');
-      pctWrap.className = 'hakiaura-ph-big-num is-sm';
-      const pctVal = document.createElement('span');
-      pctVal.className = 'hakiaura-ph-big-val';
-      pctVal.textContent = `${Math.round(Number(ctx.pressurePct || 0))}%`;
-      const pctUnit = document.createElement('span');
-      pctUnit.className = 'hakiaura-ph-big-unit';
-      pctUnit.textContent = t('prismHud.ctx.used');
-      pctWrap.append(pctVal, pctUnit);
+    const { exact, items: rawSegments } = resolveContextSegments(ctx);
+    const usedTokens = Number(ctx.usedTokens) || 0;
+    const maxTokens = Number(ctx.maxTokens) > 0 ? Number(ctx.maxTokens) : 0;
+    const segTotal = rawSegments.reduce((sum, s) => sum + s.tokens, 0) || usedTokens;
+    const barBase =
+      ctxBarMode === 'window' && maxTokens > 0
+        ? Math.max(maxTokens, segTotal, 1)
+        : Math.max(segTotal, 1);
 
-      const tokRatio = document.createElement('div');
-      tokRatio.className = 'hakiaura-ph-ctx-ratio hakiaura-ph-mono';
-      tokRatio.textContent = `${formatCompactTokens(ctx.usedTokens)} / ${formatCompactTokens(ctx.maxTokens)} toks`;
-      top.append(pctWrap, tokRatio);
+    // 1. Header Gauge + Multi-Segment Context Prism Bar
+    const ctxBox = document.createElement('div');
+    ctxBox.className = 'hakiaura-ph-ctx-box';
 
-      const track = document.createElement('div');
-      track.className = 'hakiaura-ph-ctx-track';
+    const top = document.createElement('div');
+    top.className = 'hakiaura-ph-ctx-top';
+
+    const pctWrap = document.createElement('div');
+    pctWrap.className = 'hakiaura-ph-big-num is-sm';
+    const pctVal = document.createElement('span');
+    pctVal.className = 'hakiaura-ph-big-val';
+    const hasPct = ctx.pressurePct !== null && ctx.pressurePct !== undefined && Number.isFinite(Number(ctx.pressurePct));
+    pctVal.textContent = hasPct
+      ? `${ctx.postCompaction ? '≈' : ''}${Math.round(Number(ctx.pressurePct))}%`
+      : formatCompactTokens(usedTokens);
+    const pctUnit = document.createElement('span');
+    pctUnit.className = 'hakiaura-ph-big-unit';
+    pctUnit.textContent = hasPct ? t('prismHud.ctx.used') : 'toks';
+    pctWrap.append(pctVal, pctUnit);
+    if (ctx.postCompaction) {
+      const compactPill = document.createElement('span');
+      compactPill.className = 'hakiaura-ph-pill is-compact-tag';
+      compactPill.textContent = t('prismHud.ctx.compacted');
+      pctWrap.appendChild(compactPill);
+    }
+
+    const tokRatio = document.createElement('div');
+    tokRatio.className = 'hakiaura-ph-ctx-ratio hakiaura-ph-mono';
+    if (maxTokens > 0) {
+      tokRatio.textContent = `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} toks`;
+    } else if (ctx.modelReferenceLabel) {
+      tokRatio.textContent = `${formatCompactTokens(usedTokens)} · ${t('prismHud.ctx.refCap', { label: ctx.modelReferenceLabel })}`;
+    } else {
+      tokRatio.textContent = `${formatCompactTokens(usedTokens)} toks`;
+    }
+    top.append(pctWrap, tokRatio);
+
+    const subbar = document.createElement('div');
+    subbar.className = 'hakiaura-ph-ctx-subbar';
+
+    const modelWrap = document.createElement('div');
+    modelWrap.className = 'hakiaura-ph-ctx-model';
+    if (ctx.model) {
+      const dot = document.createElement('i');
+      dot.className = 'hakiaura-ph-model-dot';
+      if (ctx.modelColor) dot.style.background = ctx.modelColor;
+      const mText = document.createElement('span');
+      mText.className = 'hakiaura-ph-ctx-model-name';
+      mText.textContent = ctx.model;
+      mText.title = ctx.model;
+      modelWrap.append(dot, mText);
+      if ((ctx.modelSwitches || 0) > 0) {
+        const sw = document.createElement('span');
+        sw.className = 'hakiaura-ph-ctx-switches';
+        sw.textContent = t('prismHud.ctx.modelSwitches', { count: ctx.modelSwitches });
+        modelWrap.appendChild(sw);
+      }
+    }
+    subbar.appendChild(modelWrap);
+
+    if (rawSegments.length > 0 && maxTokens > 0) {
+      const modeToggle = document.createElement('div');
+      modeToggle.className = 'hakiaura-ph-seg-toggle';
+      for (const [modeId, lblKey] of [
+        ['window', 'prismHud.ctx.modeWindow'],
+        ['relative', 'prismHud.ctx.modeRelative'],
+      ]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hakiaura-ph-seg-toggle-btn';
+        b.classList.toggle('is-active', ctxBarMode === modeId);
+        b.textContent = t(lblKey);
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (ctxBarMode !== modeId) {
+            ctxBarMode = modeId;
+            renderPopover();
+          }
+        });
+        modeToggle.appendChild(b);
+      }
+      subbar.appendChild(modeToggle);
+    }
+
+    const track = document.createElement('div');
+    track.className = rawSegments.length > 0 ? 'hakiaura-ph-prism-track' : 'hakiaura-ph-ctx-track';
+    if (rawSegments.length > 0) {
+      const fillWrap = document.createElement('div');
+      fillWrap.className = 'hakiaura-ph-prism-fill';
+      for (const seg of rawSegments) {
+        const segEl = document.createElement('span');
+        segEl.className = 'hakiaura-ph-prism-seg';
+        segEl.setAttribute('data-seg', seg.key);
+        const wPct = (seg.tokens / barBase) * 100;
+        const sharePct = segTotal > 0 ? ((seg.tokens / segTotal) * 100).toFixed(1) : '0.0';
+        segEl.style.width = `${Math.max(0.8, wPct).toFixed(2)}%`;
+        segEl.title = `${seg.label}: ${seg.exact ? '' : '≈'}${formatCompactTokens(seg.tokens)} toks (${sharePct}%)`;
+        fillWrap.appendChild(segEl);
+      }
+      track.appendChild(fillWrap);
+      if (ctxBarMode === 'window' && maxTokens > 0) {
+        const m70 = document.createElement('span');
+        m70.className = 'hakiaura-ph-prism-mark';
+        m70.style.left = '70%';
+        m70.title = t('prismHud.ctx.cautionMark');
+        const m85 = document.createElement('span');
+        m85.className = 'hakiaura-ph-prism-mark is-danger';
+        m85.style.left = '85%';
+        m85.title = t('prismHud.ctx.compactionMark');
+        track.append(m70, m85);
+      }
+    } else {
       const fill = document.createElement('span');
       fill.className = 'hakiaura-ph-ctx-fill';
       fill.setAttribute('data-tone', classifyContextTone(ctx.pressurePct));
       fill.style.width = `${Math.max(1, Math.min(100, Number(ctx.pressurePct || 0))).toFixed(1)}%`;
       track.appendChild(fill);
-
-      ctxBox.append(top, track);
-      if (ctx.model) {
-        const modelRow = document.createElement('div');
-        modelRow.className = 'hakiaura-ph-ctx-model';
-        modelRow.textContent = ctx.model;
-        ctxBox.appendChild(modelRow);
-      }
-      body.appendChild(ctxBox);
     }
 
+    ctxBox.append(top, subbar, track);
+    body.appendChild(ctxBox);
+
+    // 2. Fixed vs Dynamic Summary + Raw Group Breakdown Grid
+    if (rawSegments.length > 0) {
+      let fixedTok = 0;
+      let dynamicTok = 0;
+      for (const seg of rawSegments) {
+        if (seg.isFixed) fixedTok += seg.tokens;
+        else dynamicTok += seg.tokens;
+      }
+      const totalSplit = Math.max(1, fixedTok + dynamicTok);
+      const fixedPct = Math.round((fixedTok / totalSplit) * 100);
+      const dynamicPct = Math.max(0, 100 - fixedPct);
+      const approxPrefix = exact ? '' : '≈';
+
+      const splitRow = document.createElement('div');
+      splitRow.className = 'hakiaura-ph-ctx-split';
+
+      const splitVals = document.createElement('div');
+      splitVals.className = 'hakiaura-ph-ctx-split-vals';
+
+      const mkSplitPart = (label, tok, pct, cls) => {
+        const part = document.createElement('span');
+        part.className = `hakiaura-ph-ctx-split-part ${cls}`;
+        const l = document.createElement('span');
+        l.className = 'hakiaura-ph-ctx-split-lbl';
+        l.textContent = label;
+        const v = document.createElement('strong');
+        v.className = 'hakiaura-ph-mono';
+        v.textContent = `${approxPrefix}${formatCompactTokens(tok)}`;
+        const p = document.createElement('span');
+        p.className = 'hakiaura-ph-ctx-split-pct hakiaura-ph-mono';
+        p.textContent = `(${pct}%)`;
+        part.append(l, v, p);
+        return part;
+      };
+
+      const sepDot = document.createElement('span');
+      sepDot.className = 'hakiaura-ph-ctx-split-dot';
+      sepDot.textContent = '·';
+
+      splitVals.append(
+        mkSplitPart(t('prismHud.ctx.fixedBase'), fixedTok, fixedPct, 'is-fixed'),
+        sepDot,
+        mkSplitPart(t('prismHud.ctx.dynamicFlow'), dynamicTok, dynamicPct, 'is-dynamic'),
+      );
+
+      const srcBadge = document.createElement('span');
+      srcBadge.className = `hakiaura-ph-src-tag ${exact ? 'is-exact' : 'is-est'}`;
+      srcBadge.textContent = exact ? t('prismHud.ctx.sourceHost') : t('prismHud.ctx.sourceEst');
+
+      splitRow.append(splitVals, srcBadge);
+      body.appendChild(splitRow);
+
+      const sortedSegs = [...rawSegments].sort((a, b) => b.tokens - a.tokens);
+      const breakdownGrid = document.createElement('div');
+      breakdownGrid.className = 'hakiaura-ph-ctx-grid';
+      for (const seg of sortedSegs) {
+        const shareNum = segTotal > 0 ? (seg.tokens / segTotal) * 100 : 0;
+        const shareLabel = shareNum >= 10 ? `${Math.round(shareNum)}%` : `${shareNum.toFixed(1)}%`;
+
+        const item = document.createElement('div');
+        item.className = 'hakiaura-ph-ctx-item';
+        item.title = `${seg.label}: ${approxPrefix}${formatExactTokens(seg.tokens)} toks (${shareNum.toFixed(1)}%)`;
+
+        const rowTop = document.createElement('div');
+        rowTop.className = 'hakiaura-ph-ctx-item-top';
+
+        const left = document.createElement('span');
+        left.className = 'hakiaura-ph-ctx-item-name';
+        const dot = document.createElement('i');
+        dot.className = 'hakiaura-ph-seg-dot';
+        dot.setAttribute('data-seg', seg.key);
+        const nameText = document.createElement('span');
+        nameText.textContent = seg.label;
+        left.append(dot, nameText);
+
+        const right = document.createElement('span');
+        right.className = 'hakiaura-ph-ctx-item-val hakiaura-ph-mono';
+        const tokSpan = document.createElement('strong');
+        tokSpan.textContent = `${approxPrefix}${formatCompactTokens(seg.tokens)}`;
+        const pctSpan = document.createElement('span');
+        pctSpan.className = 'hakiaura-ph-ctx-item-pct';
+        pctSpan.textContent = shareLabel;
+        right.append(tokSpan, pctSpan);
+
+        rowTop.append(left, right);
+
+        const miniBar = document.createElement('div');
+        miniBar.className = 'hakiaura-ph-ctx-item-bar';
+        const miniFill = document.createElement('span');
+        miniFill.setAttribute('data-seg', seg.key);
+        miniFill.style.width = `${Math.max(2, Math.min(100, shareNum)).toFixed(1)}%`;
+        miniBar.appendChild(miniFill);
+
+        item.append(rowTop, miniBar);
+        breakdownGrid.appendChild(item);
+      }
+      body.appendChild(breakdownGrid);
+    }
+
+    // 3. Growth Pulse 3-Column Metrics
+    const pulseGrid = document.createElement('div');
+    pulseGrid.className = 'hakiaura-ph-metric-grid';
+    const addPulseMetric = (label, value, unit = '', valCls = '') => {
+      const cell = document.createElement('div');
+      cell.className = 'hakiaura-ph-metric';
+      const l = document.createElement('div');
+      l.className = 'hakiaura-ph-metric-label';
+      l.textContent = label;
+      const v = document.createElement('div');
+      v.className = `hakiaura-ph-metric-val${valCls ? ` ${valCls}` : ''}`;
+      const vMain = document.createElement('span');
+      vMain.textContent = value;
+      v.appendChild(vMain);
+      if (unit) {
+        const u = document.createElement('span');
+        u.className = 'hakiaura-ph-metric-unit';
+        u.textContent = unit;
+        v.appendChild(u);
+      }
+      cell.append(l, v);
+      pulseGrid.appendChild(cell);
+    };
+
+    const peakVal = ctx.peakTokens !== null && ctx.peakTokens !== undefined ? ctx.peakTokens : usedTokens;
+    addPulseMetric(t('prismHud.ctx.peak'), formatCompactTokens(peakVal), 'toks');
+
+    const deltaVal = ctx.latestDeltaTokens;
+    const deltaCls = typeof deltaVal === 'number' && deltaVal < 0 ? 'is-drop' : '';
+    addPulseMetric(t('prismHud.ctx.lastDelta'), formatSignedCompactTokens(deltaVal), '', deltaCls);
+
+    const turnsVal =
+      typeof ctx.turns === 'number' || typeof ctx.plannerCalls === 'number'
+        ? t('prismHud.ctx.turnsCallsVal', {
+            turns: ctx.turns || 0,
+            calls: ctx.plannerCalls || 0,
+          })
+        : '—';
+    addPulseMetric(t('prismHud.ctx.turnsCalls'), turnsVal);
+    body.appendChild(pulseGrid);
+
+    // 4. Direct Jump Portals to Hakiprism Session Sub-Tabs
+    const jumps = [];
+    const fixedPromptTok =
+      typeof ctx.fixedPromptTokens === 'number' && ctx.fixedPromptTokens > 0
+        ? ctx.fixedPromptTokens
+        : 0;
+    if (fixedPromptTok > 0) {
+      jumps.push({
+        tab: 'audit',
+        label: t('prismHud.ctx.jumpAudit', { tokens: formatCompactTokens(fixedPromptTok) }),
+      });
+    } else if (rawSegments.some((s) => s.isFixed && s.tokens > 0)) {
+      jumps.push({ tab: 'audit', label: t('prismHud.ctx.jumpAuditPlain') });
+    }
+    if ((ctx.fileReads || 0) + (ctx.fileWrites || 0) > 0) {
+      jumps.push({
+        tab: 'files',
+        label: t('prismHud.ctx.jumpFiles', {
+          reads: ctx.fileReads || 0,
+          writes: ctx.fileWrites || 0,
+        }),
+      });
+    }
+    if ((ctx.commandCount || 0) > 0) {
+      jumps.push({
+        tab: 'commands',
+        label: t('prismHud.ctx.jumpCmds', { count: ctx.commandCount }),
+      });
+    }
+    if (ctx.hasFamily || (ctx.subagentCount || 0) > 0) {
+      jumps.push({
+        tab: 'fleet',
+        label: t('prismHud.ctx.jumpFleet', { count: ctx.subagentCount || 0 }),
+      });
+    }
+    if (jumps.length === 0) {
+      jumps.push({ tab: 'browser', label: t('prismHud.ctx.jumpBrowser') });
+    }
+
+    const jumpRow = document.createElement('div');
+    jumpRow.className = 'hakiaura-ph-ctx-jumps';
+    for (const j of jumps) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hakiaura-ph-jump-pill';
+      btn.title = t('prismHud.ctx.jumpTip');
+      const lbl = document.createElement('span');
+      lbl.textContent = j.label;
+      const arr = document.createElement('span');
+      arr.className = 'hakiaura-ph-jump-arrow';
+      arr.innerHTML = ICON_ARROW_RIGHT;
+      btn.append(lbl, arr);
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openPrismSessionView(j.tab);
+      });
+      jumpRow.appendChild(btn);
+    }
+    body.appendChild(jumpRow);
+  };
+
+  const buildQuotaTabContent = (body) => {
     const groups = Array.isArray(snapshot?.quota?.groups) ? snapshot.quota.groups : [];
     if (groups.length === 0) {
       const empty = document.createElement('div');
-      empty.className = 'hakiaura-ph-empty is-compact';
+      empty.className = 'hakiaura-ph-empty';
       empty.textContent = loading ? t('prismHud.loading') : t('prismHud.quota.unavailable');
       body.appendChild(empty);
       return;
@@ -800,11 +1173,12 @@
     quotaWrap.className = 'hakiaura-ph-quota-list';
 
     sorted.forEach((grp, idx) => {
-      const isPrimary = idx === 0 || expandedSecondaryPools.has(grp.id);
+      const isSecondary = idx > 0;
+      const isExpanded = !isSecondary || expandedSecondaryPools.has(grp.id);
       const w5h = grp.windows?.['5h'];
       const wWeek = grp.windows?.weekly;
 
-      if (!isPrimary) {
+      if (!isExpanded) {
         const pill = document.createElement('button');
         pill.type = 'button';
         pill.className = 'hakiaura-ph-quota-mini';
@@ -833,12 +1207,22 @@
       }
 
       const card = document.createElement('div');
-      card.className = 'hakiaura-ph-quota-group';
+      card.className = `hakiaura-ph-quota-group${isSecondary ? ' is-secondary' : ''}`;
 
       const gHead = document.createElement('div');
       gHead.className = 'hakiaura-ph-quota-ghead';
-      const nameWrap = document.createElement('span');
-      nameWrap.className = 'hakiaura-ph-quota-gname';
+      const nameWrap = document.createElement(isSecondary ? 'button' : 'span');
+      if (isSecondary) {
+        nameWrap.type = 'button';
+        nameWrap.className = 'hakiaura-ph-quota-gname is-collapsible';
+        nameWrap.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          expandedSecondaryPools.delete(grp.id);
+          renderPopover();
+        });
+      } else {
+        nameWrap.className = 'hakiaura-ph-quota-gname';
+      }
       const dot = document.createElement('i');
       dot.className = 'hakiaura-ph-pool-dot';
       dot.setAttribute('data-pool', grp.family || 'default');
@@ -874,7 +1258,7 @@
       : document.querySelector(`.${HUD_CLASS}`);
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
-    const popW = popoverEl.offsetWidth || 356;
+    const popW = popoverEl.offsetWidth || 380;
     const pad = 12;
 
     let left = rect.right - popW;
@@ -921,6 +1305,7 @@
       ['speed', 'prismHud.tab.speed'],
       ['tokens', 'prismHud.tab.tokens'],
       ['context', 'prismHud.tab.context'],
+      ['quota', 'prismHud.tab.quota'],
     ]) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -934,6 +1319,9 @@
           popoverTab = id;
           renderPopover();
           renderAllHudBars();
+          if (id === 'quota' && !snapshot?.quota?.available) {
+            requestRefresh({ force: false, includeTotals: false, includeQuota: true });
+          }
         }
       });
       tabs.appendChild(btn);
@@ -1004,6 +1392,7 @@
       if (id === 'speed') btn.textContent = t('prismHud.tab.speed');
       else if (id === 'tokens') btn.textContent = t('prismHud.tab.tokens');
       else if (id === 'context') btn.textContent = t('prismHud.tab.context');
+      else if (id === 'quota') btn.textContent = t('prismHud.tab.quota');
     });
 
     const refreshBtn = head.querySelector('.hakiaura-ph-icon-btn');
@@ -1018,7 +1407,8 @@
     const bodyFrag = document.createDocumentFragment();
     if (popoverTab === 'speed') buildSpeedTabContent(bodyFrag);
     else if (popoverTab === 'tokens') buildTokensTabContent(bodyFrag);
-    else buildContextTabContent(bodyFrag);
+    else if (popoverTab === 'context') buildContextTabContent(bodyFrag);
+    else buildQuotaTabContent(bodyFrag);
     body.replaceChildren(bodyFrag);
 
     // Update persistent footer buttons in-place so Global Stats > never flashes or shifts
@@ -1037,11 +1427,12 @@
 
   const openPopover = (tab, anchorEl) => {
     if (!isHudActive()) return;
-    if (popoverOpen && popoverTab === tab && popoverAnchorEl === anchorEl) {
+    const effectiveTab = !activeCid && tab === 'context' ? 'quota' : tab;
+    if (popoverOpen && popoverTab === effectiveTab && popoverAnchorEl === anchorEl) {
       closePopover();
       return;
     }
-    popoverTab = tab;
+    popoverTab = effectiveTab;
     popoverAnchorEl = anchorEl;
     popoverOpen = true;
     expandedSecondaryPools.clear();
@@ -1142,8 +1533,17 @@
       '<span class="hakiaura-ph-ring-host"></span>',
       '<span class="hakiaura-ph-ctx-label"></span><span class="hakiaura-ph-val">—</span>',
     );
+    const sep3 = document.createElement('span');
+    sep3.className = 'hakiaura-ph-sep is-quota-sep';
+    sep3.setAttribute('aria-hidden', 'true');
 
-    hud.append(speedBtn, sep1, tokensBtn, sep2, ctxBtn);
+    const quotaBtn = mkSeg(
+      'quota',
+      `<span class="hakiaura-ph-icon is-quota">${ICON_QUOTA}</span>`,
+      '<span class="hakiaura-ph-quota-label"></span><span class="hakiaura-ph-val">—</span>',
+    );
+
+    hud.append(speedBtn, sep1, tokensBtn, sep2, ctxBtn, sep3, quotaBtn);
     return hud;
   };
 

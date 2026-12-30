@@ -1638,9 +1638,22 @@ html[data-hakiaura] .hakiaura-ph-val {
 }
 
 html[data-hakiaura] .hakiaura-ph-unit,
-html[data-hakiaura] .hakiaura-ph-ctx-label {
+html[data-hakiaura] .hakiaura-ph-ctx-label,
+html[data-hakiaura] .hakiaura-ph-quota-label {
   color: var(--muted-foreground);
   font-weight: 400;
+}
+
+html[data-hakiaura] .hakiaura-ph-icon.is-quota[data-tone="normal"] {
+  color: var(--hakiaura-success);
+}
+
+html[data-hakiaura] .hakiaura-ph-icon.is-quota[data-tone="warn"] {
+  color: var(--hakiaura-warning);
+}
+
+html[data-hakiaura] .hakiaura-ph-icon.is-quota[data-tone="critical"] {
+  color: var(--hakiaura-danger);
 }
 
 html[data-hakiaura] .hakiaura-ph-sub {
@@ -1671,28 +1684,31 @@ html[data-hakiaura] .hakiaura-ph-ring[data-tone="critical"] .hakiaura-ph-ring-fi
   stroke: var(--hakiaura-danger);
 }
 
-/* Home view (no active conversation): show only the context/quota entry cleanly */
+/* Home view (no active conversation): show only the quota entry cleanly */
 html[data-hakiaura] .hakiaura-prism-hud[data-has-session="0"] .hakiaura-ph-seg-btn.is-speed,
 html[data-hakiaura] .hakiaura-prism-hud[data-has-session="0"] .hakiaura-ph-seg-btn.is-tokens,
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="0"] .hakiaura-ph-seg-btn.is-context,
 html[data-hakiaura] .hakiaura-prism-hud[data-has-session="0"] .hakiaura-ph-sep {
   display: none;
 }
 
-/* Responsive footer width tiers */
+/* Responsive footer width tiers (4-segment wide -> 4-segment compact -> minimal ctx) */
 html[data-hakiaura] .hakiaura-prism-hud[data-hud-density="compact"] .hakiaura-ph-seg-btn {
   padding: 0 5px;
   gap: 3px;
 }
 
-html[data-hakiaura] .hakiaura-prism-hud[data-hud-density="compact"] .hakiaura-ph-sub,
-html[data-hakiaura] .hakiaura-prism-hud[data-hud-density="compact"] .hakiaura-ph-ctx-label {
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="1"][data-hud-density="compact"] .hakiaura-ph-sub,
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="1"][data-hud-density="compact"] .hakiaura-ph-ctx-label,
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="1"][data-hud-density="compact"] .hakiaura-ph-quota-label {
   display: none;
 }
 
-html[data-hakiaura] .hakiaura-prism-hud[data-hud-density="minimal"] .hakiaura-ph-seg-btn.is-speed,
-html[data-hakiaura] .hakiaura-prism-hud[data-hud-density="minimal"] .hakiaura-ph-seg-btn.is-tokens,
-html[data-hakiaura] .hakiaura-prism-hud[data-hud-density="minimal"] .hakiaura-ph-sep,
-html[data-hakiaura] .hakiaura-prism-hud[data-hud-density="minimal"] .hakiaura-ph-ctx-label {
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="1"][data-hud-density="minimal"] .hakiaura-ph-seg-btn.is-speed,
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="1"][data-hud-density="minimal"] .hakiaura-ph-seg-btn.is-tokens,
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="1"][data-hud-density="minimal"] .hakiaura-ph-seg-btn.is-quota,
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="1"][data-hud-density="minimal"] .hakiaura-ph-sep,
+html[data-hakiaura] .hakiaura-prism-hud[data-has-session="1"][data-hud-density="minimal"] .hakiaura-ph-ctx-label {
   display: none;
 }
 
@@ -1702,7 +1718,7 @@ html[data-hakiaura] .hakiaura-prism-popover {
   z-index: 9800;
   display: flex;
   flex-direction: column;
-  width: 356px;
+  width: 380px;
   max-width: calc(100vw - 24px);
   border-radius: var(--hakiaura-radius-overlay-md);
   background: var(--hakiaura-glass-float-surface);
@@ -1718,6 +1734,28 @@ html[data-hakiaura] .hakiaura-prism-popover {
   transition:
     opacity var(--hakiaura-dur-fast) ease,
     transform var(--hakiaura-dur-base) var(--hakiaura-ease-spring);
+  /* Prism breakdown semantic palette (dark scheme, aligned with Hakiprism side panel) */
+  --ph-seg-system: oklch(0.72 0.14 285);
+  --ph-seg-tools: oklch(0.74 0.13 235);
+  --ph-seg-mcp: oklch(0.76 0.13 195);
+  --ph-seg-rules: oklch(0.77 0.14 82);
+  --ph-seg-skills: oklch(0.78 0.13 130);
+  --ph-seg-plugins: oklch(0.75 0.12 255);
+  --ph-seg-subagents: oklch(0.74 0.14 315);
+  --ph-seg-chat: oklch(0.76 0.13 155);
+  --ph-seg-other: oklch(0.72 0.15 30);
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-prism-popover {
+  --ph-seg-system: oklch(0.54 0.17 285);
+  --ph-seg-tools: oklch(0.55 0.15 235);
+  --ph-seg-mcp: oklch(0.55 0.13 195);
+  --ph-seg-rules: oklch(0.58 0.15 75);
+  --ph-seg-skills: oklch(0.56 0.15 135);
+  --ph-seg-plugins: oklch(0.54 0.14 255);
+  --ph-seg-subagents: oklch(0.55 0.16 315);
+  --ph-seg-chat: oklch(0.55 0.15 155);
+  --ph-seg-other: oklch(0.57 0.17 30);
 }
 
 html[data-hakiaura] .hakiaura-prism-popover[data-open="1"] {
@@ -1933,9 +1971,13 @@ html[data-hakiaura] .hakiaura-ph-metric-val {
   gap: 3px;
   font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace));
   font-variant-numeric: tabular-nums;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 650;
   color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-metric-val.is-drop {
+  color: var(--hakiaura-success);
 }
 
 html[data-hakiaura] .hakiaura-ph-metric-unit {
@@ -2048,11 +2090,11 @@ html[data-hakiaura] .hakiaura-ph-pill.is-health-depleted {
   color: var(--hakiaura-danger);
 }
 
-/* Context Window Box */
+/* Context Window Box & Multi-Segment Prism Bar */
 html[data-hakiaura] .hakiaura-ph-ctx-box {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 html[data-hakiaura] .hakiaura-ph-ctx-top {
@@ -2062,14 +2104,93 @@ html[data-hakiaura] .hakiaura-ph-ctx-top {
   gap: var(--hakiaura-space-2);
 }
 
+html[data-hakiaura] .hakiaura-ph-pill.is-compact-tag {
+  margin-left: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--hakiaura-warning) 16%, transparent);
+  color: var(--hakiaura-warning);
+}
+
 html[data-hakiaura] .hakiaura-ph-ctx-ratio {
   font-size: 12px;
   color: var(--muted-foreground);
 }
 
+html[data-hakiaura] .hakiaura-ph-ctx-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hakiaura-space-2);
+  min-height: 20px;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-model-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--hakiaura-accent-bright);
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-model-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-switches {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--hakiaura-gold);
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace));
+}
+
+html[data-hakiaura] .hakiaura-ph-seg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px;
+  border-radius: var(--hakiaura-radius-xs);
+  background: var(--hakiaura-recessed);
+  border: 1px solid var(--hakiaura-border-subtle);
+  flex-shrink: 0;
+}
+
+html[data-hakiaura] .hakiaura-ph-seg-toggle-btn {
+  height: 19px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--hakiaura-dur-fast) ease, color var(--hakiaura-dur-fast) ease;
+}
+
+html[data-hakiaura] .hakiaura-ph-seg-toggle-btn:hover {
+  color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-seg-toggle-btn.is-active {
+  background: var(--hakiaura-item-active-bg);
+  color: var(--foreground);
+}
+
 html[data-hakiaura] .hakiaura-ph-ctx-track {
   position: relative;
-  height: 6px;
+  height: 7px;
   border-radius: var(--hakiaura-radius-pill);
   background: rgba(var(--hakiaura-tint-rgb), 0.14);
   overflow: hidden;
@@ -2091,24 +2212,286 @@ html[data-hakiaura] .hakiaura-ph-ctx-fill[data-tone="critical"] {
   background: var(--hakiaura-danger);
 }
 
-html[data-hakiaura] .hakiaura-ph-ctx-model {
-  font-size: 11px;
+html[data-hakiaura] .hakiaura-ph-prism-track {
+  position: relative;
+  height: 9px;
+  border-radius: var(--hakiaura-radius-pill);
+  background: rgba(var(--hakiaura-tint-rgb), 0.13);
+  overflow: hidden;
+}
+
+html[data-hakiaura] .hakiaura-ph-prism-fill {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-hakiaura] .hakiaura-ph-prism-seg {
+  display: block;
+  height: 100%;
+  transition: width 220ms var(--hakiaura-ease-smooth);
+}
+
+html[data-hakiaura] .hakiaura-ph-prism-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: color-mix(in srgb, var(--hakiaura-warning) 75%, transparent);
+  pointer-events: auto;
+}
+
+html[data-hakiaura] .hakiaura-ph-prism-mark.is-danger {
+  background: color-mix(in srgb, var(--hakiaura-danger) 85%, transparent);
+}
+
+/* Segment Color Mapping (Host Groups & 6-Band Fallback) */
+html[data-hakiaura] [data-seg="systemPrompt"],
+html[data-hakiaura] [data-seg="system"] {
+  background: var(--ph-seg-system);
+}
+
+html[data-hakiaura] [data-seg="tools"] {
+  background: var(--ph-seg-tools);
+}
+
+html[data-hakiaura] [data-seg="mcpTools"],
+html[data-hakiaura] [data-seg="injected"] {
+  background: var(--ph-seg-mcp);
+}
+
+html[data-hakiaura] [data-seg="rules"],
+html[data-hakiaura] [data-seg="assistant"] {
+  background: var(--ph-seg-rules);
+}
+
+html[data-hakiaura] [data-seg="skills"] {
+  background: var(--ph-seg-skills);
+}
+
+html[data-hakiaura] [data-seg="plugins"] {
+  background: var(--ph-seg-plugins);
+}
+
+html[data-hakiaura] [data-seg="subagents"] {
+  background: var(--ph-seg-subagents);
+}
+
+html[data-hakiaura] [data-seg="chatMessages"],
+html[data-hakiaura] [data-seg="user"] {
+  background: var(--ph-seg-chat);
+}
+
+html[data-hakiaura] [data-seg="other"],
+html[data-hakiaura] [data-seg="toolIo"] {
+  background: var(--ph-seg-other);
+}
+
+/* Fixed vs Dynamic One-Line Overview */
+html[data-hakiaura] .hakiaura-ph-ctx-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hakiaura-space-2);
+  padding: 6px 9px;
+  border-radius: var(--hakiaura-radius-sm);
+  background: var(--hakiaura-recessed);
+  border: 1px solid var(--hakiaura-border-subtle);
+  font-size: 12px;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-split-vals {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-split-part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-split-lbl {
   color: var(--muted-foreground);
 }
 
-/* Quota Prediction Section */
+html[data-hakiaura] .hakiaura-ph-ctx-split-pct {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-split-dot {
+  color: var(--muted-foreground);
+  opacity: 0.6;
+}
+
+html[data-hakiaura] .hakiaura-ph-src-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--hakiaura-radius-pill);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  background: rgba(var(--hakiaura-tint-rgb), 0.08);
+}
+
+html[data-hakiaura] .hakiaura-ph-src-tag.is-exact {
+  color: var(--hakiaura-accent-bright);
+  background: color-mix(in srgb, var(--hakiaura-accent-bright) 14%, transparent);
+}
+
+/* Raw Group Breakdown 2-Column Grid */
+html[data-hakiaura] .hakiaura-ph-ctx-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--secondary-foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-hakiaura] .hakiaura-ph-seg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item-val > strong {
+  font-weight: 650;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item-pct {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item-bar {
+  height: 2.5px;
+  border-radius: var(--hakiaura-radius-pill);
+  background: rgba(var(--hakiaura-tint-rgb), 0.10);
+  overflow: hidden;
+}
+
+html[data-hakiaura] .hakiaura-ph-ctx-item-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--hakiaura-radius-pill);
+  opacity: 0.85;
+}
+
+/* Direct Jump Portals to Hakiprism Side Panel Tabs */
+html[data-hakiaura] .hakiaura-ph-ctx-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: var(--hakiaura-space-2);
+  border-top: 1px solid var(--hakiaura-border-subtle);
+}
+
+html[data-hakiaura] .hakiaura-ph-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-recessed);
+  color: var(--secondary-foreground);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace));
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease;
+}
+
+html[data-hakiaura] .hakiaura-ph-jump-pill:hover {
+  background: var(--hakiaura-item-hover-bg);
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 36%, var(--hakiaura-border-strong));
+  color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-jump-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground);
+  transition: transform var(--hakiaura-dur-fast) ease, color var(--hakiaura-dur-fast) ease;
+}
+
+html[data-hakiaura] .hakiaura-ph-jump-arrow > svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+
+html[data-hakiaura] .hakiaura-ph-jump-pill:hover .hakiaura-ph-jump-arrow {
+  color: var(--hakiaura-accent-bright);
+  transform: translateX(1px);
+}
+
+/* Quota Prediction Section (Dedicated Quota Tab) */
 html[data-hakiaura] .hakiaura-ph-quota-list {
   display: flex;
   flex-direction: column;
   gap: var(--hakiaura-space-3);
-  padding-top: var(--hakiaura-space-3);
-  border-top: 1px solid var(--hakiaura-border-subtle);
 }
 
 html[data-hakiaura] .hakiaura-ph-quota-group {
   display: flex;
   flex-direction: column;
   gap: var(--hakiaura-space-3);
+}
+
+html[data-hakiaura] .hakiaura-ph-quota-group.is-secondary {
+  padding-top: var(--hakiaura-space-3);
+  border-top: 1px solid var(--hakiaura-border-subtle);
 }
 
 html[data-hakiaura] .hakiaura-ph-quota-ghead {
@@ -2125,6 +2508,17 @@ html[data-hakiaura] .hakiaura-ph-quota-gname {
   font-size: 13px;
   font-weight: 650;
   color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-ph-quota-gname.is-collapsible {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+html[data-hakiaura] .hakiaura-ph-quota-gname.is-collapsible:hover {
+  color: var(--hakiaura-accent-bright);
 }
 
 html[data-hakiaura] .hakiaura-ph-pool-dot {
