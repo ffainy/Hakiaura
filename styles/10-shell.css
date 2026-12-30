@@ -823,13 +823,9 @@ button[data-hakiaura-footer-proxy]:active svg {
   box-sizing: content-box !important;
 }
 
-[data-testid="conversation-list-sidebar"] > div > div[data-index]:not(:first-child):not([style*="position: sticky"]) {
-  top: var(--hakiaura-space-4) !important;
-}
-
 /* Unified frameless sticky section eyebrow headers (Plugins / Pinned / Projects) */
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) {
-  padding: 10px 0 4px !important;
+  padding: 10px 0 6px !important;
   background: color-mix(in srgb, var(--hakiaura-canvas) 94%, transparent) !important;
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
@@ -930,6 +926,24 @@ html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid=
 
 html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 button:hover {
   color: var(--hakiaura-section-title-color) !important;
+}
+
+/* Collapse hidden hover-only chevron width so eyebrow hairline starts flush with Plugins (8px) */
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 button > svg {
+  width: 12px !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  overflow: hidden !important;
+  transition:
+    width 160ms var(--hakiaura-ease-smooth),
+    margin-left 160ms var(--hakiaura-ease-smooth),
+    opacity 150ms ease,
+    transform 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] .group\/section-header:not(:hover):not(:focus-within) h2 button > svg.opacity-0 {
+  width: 0 !important;
+  margin-left: -6px !important;
 }
 
 html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 button::before,
