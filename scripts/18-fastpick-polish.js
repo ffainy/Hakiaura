@@ -1,7 +1,7 @@
 /*
  * Hakiaura Fastpick Polish
  * - 5-mode semantic color routing (Commands / Files / Conversations / Projects / Settings)
- * - React-safe split accent shortcut keycaps + tabular timestamp tagging
+ * - React-safe split accent shortcut keycaps, tabular timestamps & project parent paths
  * - Pointer-following radial spotlight (rAF-throttled, zero idle work)
  * - Compact 30px keyboard-hint footer bar with live item count
  */
@@ -17,6 +17,8 @@
   const PTR_ATTR = 'data-hakiaura-fp-ptr';
   const KBD_SRC_ATTR = 'data-hakiaura-kbd-src';
   const KBD_GROUP_CLS = 'hakiaura-fp-kbd-group';
+  const PROJ_DIR_CLS = 'hakiaura-fp-project-dir';
+  const HAS_DIR_ATTR = 'data-hakiaura-fp-has-dir';
   const FOOTER_CLS = 'hakiaura-fp-footer';
 
   const FALLBACK_EN = {
@@ -41,6 +43,107 @@
   };
 
   const attached = new Map(); // fastpickEl -> controller
+  let cachedProjectsRef = null;
+  let cachedProjectDirs = { byId: new Map(), byUniqueName: new Map() };
+
+  const decodeUriPath = (rawUri) => {
+    const raw = String(rawUri || '').trim();
+    if (!raw) return '';
+    let path = '';
+    if (/^file:\/\//i.test(raw)) {
+      let rest = raw.slice('file://'.length).replace(/[?#].*$/, '');
+      try { rest = decodeURIComponent(rest); } catch {}
+      rest = rest.replace(/\\/g, '/');
+      if (/^\/[a-zA-Z]:(?:\/|$)/.test(rest)) {
+        rest = rest.slice(1);
+      } else if (!rest.startsWith('/')) {
+        rest = `//${rest}`;
+      }
+      path = rest;
+    } else {
+      try {
+        const u = new URL(raw);
+        let p = u.pathname || '';
+        try { p = decodeURIComponent(p); } catch {}
+        p = p.replace(/\\/g, '/');
+        if (/^\/[a-zA-Z]:(?:\/|$)/.test(p)) p = p.slice(1);
+        path = p;
+      } catch {
+        return '';
+      }
+    }
+    if (/^[a-z]:(?:\/|$)/.test(path)) {
+      path = path[0].toUpperCase() + path.slice(1);
+    }
+    if (path.length > 1 && !/^[A-Za-z]:\/$/.test(path)) {
+      path = path.replace(/\/+$/, '');
+    }
+    return path;
+  };
+
+  const formatParentDir = (fullPath) => {
+    if (!fullPath) return '';
+    if (fullPath === '/' || /^[A-Za-z]:\/?$/.test(fullPath)) return '';
+    const idx = fullPath.lastIndexOf('/');
+    if (idx < 0) return '';
+    let parent = idx === 0 ? '/' : fullPath.slice(0, idx);
+    if (/^[A-Za-z]:$/.test(parent)) parent += '/';
+    parent = parent
+      .replace(/^[A-Za-z]:\/Users\/[^/]+(?=\/|$)/i, '~')
+      .replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~');
+    return parent;
+  };
+
+  const getProjectDirMap = () => {
+    try {
+      const store = Hakiaura.findHostReduxStore?.();
+      const projects = store?.getState?.()?.sidebarProjects?.projects;
+      if (!Array.isArray(projects)) {
+        cachedProjectsRef = null;
+        cachedProjectDirs = { byId: new Map(), byUniqueName: new Map() };
+        return cachedProjectDirs;
+      }
+      if (projects === cachedProjectsRef) return cachedProjectDirs;
+
+      const byId = new Map();
+      const nameBuckets = new Map();
+      for (let i = 0; i < projects.length; i += 1) {
+        const proj = projects[i];
+        if (!proj || !Array.isArray(proj.folderUris) || proj.folderUris.length === 0) continue;
+        const decoded = [];
+        for (let j = 0; j < proj.folderUris.length; j += 1) {
+          const p = decodeUriPath(proj.folderUris[j]);
+          if (p) decoded.push(p);
+        }
+        if (decoded.length === 0) continue;
+        const primaryParent = formatParentDir(decoded[0]);
+        if (!primaryParent) continue;
+        const parentDir = decoded.length > 1 ? `${primaryParent} (+${decoded.length - 1})` : primaryParent;
+        const entry = {
+          parentDir,
+          fullPath: decoded.join('\n'),
+        };
+        if (typeof proj.id === 'string' && proj.id) {
+          byId.set(proj.id, entry);
+        }
+        const name = typeof proj.name === 'string' ? proj.name.trim() : '';
+        if (name) {
+          const prev = nameBuckets.get(name);
+          if (prev === undefined) nameBuckets.set(name, entry);
+          else nameBuckets.set(name, null);
+        }
+      }
+      const byUniqueName = new Map();
+      for (const [name, entry] of nameBuckets.entries()) {
+        if (entry) byUniqueName.set(name, entry);
+      }
+      cachedProjectsRef = projects;
+      cachedProjectDirs = { byId, byUniqueName };
+      return cachedProjectDirs;
+    } catch {
+      return cachedProjectDirs;
+    }
+  };
 
   const RELATIVE_TIME_RE = /^(\d+\s*[smhdwMy]|now|just\s+now|today|yesterday|\d+\s*(sec|min|hr|hour|day|wk|week|mo|month|yr|year)s?(\s+ago)?|刚刚|\d+\s*[秒分时天周月年]前?)$/i;
   const SINGLE_KEY_RE = /^(Enter|Return|Esc|Escape|Tab|Backspace|Delete|Del|Space|Home|End|PgUp|PgDn|PageUp|PageDown|Insert|Ins|F[1-9]|F1[0-2]|[↑↓←→⌘⌥⇧⌃⏎⌫⎋])$/i;
@@ -213,6 +316,66 @@
     refs.countEl.parentElement.style.display = count > 0 ? '' : 'none';
   };
 
+  const syncOptionProjectDir = (opt, mode, projectDirs) => {
+    const row = opt.querySelector(':scope > div:first-child > div > div');
+    if (!row) {
+      const stale = opt.querySelector(`.${PROJ_DIR_CLS}`);
+      if (stale) stale.remove();
+      return;
+    }
+
+    let projDirEl = null;
+    let hasNativeSub = false;
+    const kids = row.children;
+    for (let i = 0; i < kids.length; i += 1) {
+      const el = kids[i];
+      if (el.classList.contains(PROJ_DIR_CLS)) {
+        projDirEl = el;
+      } else if (i > 0 && el.tagName === 'SPAN' && el.getAttribute('data-hakiaura-own') !== '1') {
+        hasNativeSub = true;
+      }
+    }
+
+    if (mode !== 'projects' || hasNativeSub || !projectDirs) {
+      if (projDirEl) projDirEl.remove();
+      if (row.hasAttribute(HAS_DIR_ATTR)) row.removeAttribute(HAS_DIR_ATTR);
+      return;
+    }
+
+    const itemId = opt.getAttribute('data-item-id') || '';
+    let entry = itemId ? projectDirs.byId.get(itemId) : null;
+    if (!entry && kids[0]) {
+      const labelText = String(kids[0].textContent || '').trim();
+      if (labelText) entry = projectDirs.byUniqueName.get(labelText) || null;
+    }
+
+    if (entry && entry.parentDir) {
+      if (!projDirEl) {
+        projDirEl = document.createElement('span');
+        projDirEl.className = PROJ_DIR_CLS;
+        projDirEl.setAttribute('data-hakiaura-own', '1');
+        const bdi = document.createElement('bdi');
+        bdi.setAttribute('dir', 'ltr');
+        projDirEl.appendChild(bdi);
+        row.appendChild(projDirEl);
+      }
+      const bdi = projDirEl.firstElementChild;
+      if (bdi && bdi.textContent !== entry.parentDir) {
+        bdi.textContent = entry.parentDir;
+      }
+      if (projDirEl.getAttribute('title') !== entry.fullPath) {
+        projDirEl.setAttribute('title', entry.fullPath);
+      }
+      if (row.getAttribute(HAS_DIR_ATTR) !== '1') {
+        row.setAttribute(HAS_DIR_ATTR, '1');
+      }
+      return;
+    }
+
+    if (projDirEl) projDirEl.remove();
+    if (row.hasAttribute(HAS_DIR_ATTR)) row.removeAttribute(HAS_DIR_ATTR);
+  };
+
   const syncFastpickInstance = (fp, ctrl) => {
     if (!fp || !fp.isConnected) return;
 
@@ -221,8 +384,10 @@
       fp.setAttribute(MODE_ATTR, mode);
     }
 
+    const projectDirs = mode === 'projects' ? getProjectDirMap() : null;
     const opts = fp.querySelectorAll(OPTION_SEL);
     for (let i = 0; i < opts.length; i += 1) {
+      syncOptionProjectDir(opts[i], mode, projectDirs);
       syncOptionMeta(opts[i]);
     }
 
@@ -417,17 +582,22 @@
     for (const [fp, ctrl] of attached.entries()) {
       detachInstance(fp, ctrl);
       fp.removeAttribute(MODE_ATTR);
-      fp.querySelectorAll(`.${KBD_GROUP_CLS}, .${FOOTER_CLS}`).forEach((el) => {
+      fp.querySelectorAll(`.${KBD_GROUP_CLS}, .${PROJ_DIR_CLS}, .${FOOTER_CLS}`).forEach((el) => {
         try { el.remove(); } catch {}
       });
       fp.querySelectorAll(`[${KBD_SRC_ATTR}]`).forEach((el) => {
         el.removeAttribute(KBD_SRC_ATTR);
+      });
+      fp.querySelectorAll(`[${HAS_DIR_ATTR}]`).forEach((el) => {
+        el.removeAttribute(HAS_DIR_ATTR);
       });
       fp.querySelectorAll('[data-hakiaura-fp-meta]').forEach((el) => {
         el.removeAttribute('data-hakiaura-fp-meta');
       });
     }
     attached.clear();
+    cachedProjectsRef = null;
+    cachedProjectDirs = { byId: new Map(), byUniqueName: new Map() };
   });
 
   syncAll();

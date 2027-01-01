@@ -1674,10 +1674,40 @@ html[data-hakiaura] body [data-testid="fastpick"] [data-testid="fastpick-input"]
   transform: scale(0.992) !important;
 }
 
-[data-testid="fastpick"] [role="option"] span:has(> span > [data-project-glyph="folder"]),
-[data-testid="fastpick"] [role="option"] span:has(> [data-project-glyph="folder"]) {
-  color: color-mix(in srgb, var(--hakiaura-ws-header-color) 85%, transparent) !important;
+/* Unified secondary metadata (Conversations workspace / Files dir / Projects parent dir) */
+[data-testid="fastpick"] [role="option"] > div:first-child > div > div > span:nth-child(2),
+[data-testid="fastpick"] [role="option"] > div:first-child > div > div > span:nth-child(2) > span {
+  color: color-mix(in srgb, var(--fp-mode-accent) 76%, var(--muted-foreground)) !important;
   font-size: 12px !important;
+  line-height: 1.35 !important;
+  transition: color 140ms ease !important;
+}
+
+[data-testid="fastpick"] [role="option"]:is(:hover, [data-highlighted]) > div:first-child > div > div > span:nth-child(2),
+[data-testid="fastpick"] [role="option"]:is(:hover, [data-highlighted]) > div:first-child > div > div > span:nth-child(2) > span {
+  color: color-mix(in srgb, var(--fp-mode-accent) 86%, var(--foreground)) !important;
+}
+
+[data-testid="fastpick"] [role="option"] > div:first-child > div > div > span:nth-child(2) svg {
+  width: 13px !important;
+  height: 13px !important;
+  opacity: 0.88;
+}
+
+[data-testid="fastpick"] [role="option"] [data-hakiaura-fp-has-dir="1"] > span:first-child {
+  flex-shrink: 0 !important;
+  max-width: 70% !important;
+}
+
+[data-testid="fastpick"] [role="option"] .hakiaura-fp-project-dir {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  direction: rtl;
+  text-align: left;
 }
 
 /* Split accent keycaps for shortcuts & tabular timestamps */
