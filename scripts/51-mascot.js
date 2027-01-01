@@ -36,7 +36,7 @@
   const QUIET_STORAGE_KEY = 'hakiaura:mascot-quiet';
   const HIDE_STORAGE_KEY = 'hakiaura:mascot-hidden';
   const SCALE_STORAGE_KEY = 'hakiaura:mascot-scale';
-  const DEFAULT_SKIN = 'hakimi-pixel';
+  const DEFAULT_SKIN = 'hakimi-live-pixel';
 
   const MIN_SHOW_MS = 900;
   const SLEEP_AFTER_MS = 60000;
@@ -56,7 +56,7 @@
   };
 
   const pickPose = (preferred, fallback = 'idle') =>
-    (skin?.bodies && skin.bodies[preferred]) ? preferred : fallback;
+    (skin?.clips?.[preferred] || skin?.bodies?.[preferred]) ? preferred : fallback;
 
   // Built-in variants for LS fine-grained & special states (skin.variants[key] takes precedence if present)
   const EXTRA_VARIANTS = {
@@ -530,15 +530,25 @@
   if (!skin) return;
 
   const motionReduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const isLiveSprite = () => Boolean(skin?.liveSprite);
   const isOpenEyePose = (pose) => Array.isArray(skin.openEyePoses) && skin.openEyePoses.includes(pose);
 
   // Lazy per-skin asset hydration & image preloader (only loads & decodes the active skin)
   const preloadedSkins = new Set();
   const hydratingSkins = new Set();
+  const liveClipImages = new Map(); // `${skinId}|${pose}` -> HTMLImageElement
+
+  const isSkinAssetsLoaded = (cfg) => Boolean(
+    cfg && (
+      cfg.hydrated ||
+      (cfg.clips && Object.keys(cfg.clips).length > 0) ||
+      (cfg.bodies && Object.keys(cfg.bodies).length > 0)
+    ),
+  );
 
   const ensureSkinHydrated = (skinId) => {
     const cfg = Skins.skins[skinId];
-    if (!cfg || cfg.hydrated || (cfg.bodies && Object.keys(cfg.bodies).length > 0)) {
+    if (!cfg || isSkinAssetsLoaded(cfg)) {
       if (cfg) cfg.hydrated = true;
       return;
     }
@@ -548,15 +558,35 @@
     }
   };
 
+  const getLiveClipImg = (skinId, pose, url) => {
+    const key = `${skinId}|${pose}`;
+    const existing = liveClipImages.get(key);
+    if (existing) return existing;
+    const im = new Image();
+    im.onload = () => {
+      if (!Hakiaura.destroyed && activeName === skinId && state.canvas) {
+        renderLiveCanvas();
+      }
+    };
+    im.src = url;
+    liveClipImages.set(key, im);
+    return im;
+  };
+
   const preloadActiveSkin = () => {
     if (!skin) return;
-    if (!skin.hydrated && (!skin.bodies || Object.keys(skin.bodies).length === 0)) {
+    if (!isSkinAssetsLoaded(skin)) {
       ensureSkinHydrated(activeName);
       return;
     }
     if (preloadedSkins.has(activeName)) return;
     preloadedSkins.add(activeName);
     const urls = [];
+    if (skin.clips) {
+      for (const [poseKey, meta] of Object.entries(skin.clips)) {
+        if (meta?.url) getLiveClipImg(activeName, poseKey, meta.url);
+      }
+    }
     if (skin.bodies) {
       for (const u of Object.values(skin.bodies)) if (u) urls.push(u);
     }
@@ -604,6 +634,13 @@
     tailMood: 'idle',
     timer: null,
     variantTimer: null,
+    liveTimer: null,
+    liveFrame: 0,
+    livePose: '',
+    gazeDx: 0,
+    gazeDy: 0,
+    petNudgeX: 0,
+    lastGazeAt: 0,
     fxTimer: null,
     fxKind: null,
     blinkTimer: null,
@@ -635,6 +672,8 @@
   const state = {
     root: null,
     rig: null,
+    canvas: null,
+    ctx: null,
     tailImg: null,
     earL: null,
     earR: null,
@@ -719,12 +758,121 @@
     return Number.isFinite(raw) ? raw : 0;
   };
 
+  const stopLiveLoop = () => {
+    if (state.stage.liveTimer) {
+      clearTimeout(state.stage.liveTimer);
+      state.stage.liveTimer = null;
+    }
+  };
+
+  const drawLiveEyeGaze = (ctx, pose, frameIdx, scale, nudgeX) => {
+    const cfg = skin?.eyeTrack;
+    if (!cfg || !Array.isArray(cfg.poses) || !cfg.poses.includes(pose)) return;
+    if (pose === 'idle' && frameIdx === 4) return; // keep blink frame intact
+    const dx = state.stage.gazeDx || 0;
+    const dy = state.stage.gazeDy || 0;
+    if (dx === 0 && dy === 0) return;
+
+    const bobY = (pose === 'idle' && (frameIdx === 2 || frameIdx === 3))
+      ? 1
+      : ((pose === 'listening' || pose === 'thinking') && (frameIdx === 2 || frameIdx === 3) ? 1 : 0);
+    const poseOffY = Number(cfg.poseYOffset?.[pose]) || 0;
+
+    const paintEye = (box, isLeft) => {
+      if (!box) return;
+      const x0 = box.x + Math.round(nudgeX / scale);
+      const y0 = box.y + poseOffY + bobY;
+      // Clear inner sclera cleanly and redraw iris shifted by (dx, dy) on exact logical pixel grid
+      ctx.fillStyle = '#fffaff';
+      ctx.fillRect(x0 * scale, y0 * scale, box.w * scale, box.h * scale);
+      ctx.fillStyle = '#dad0ec';
+      ctx.fillRect(x0 * scale, y0 * scale, box.w * scale, scale);
+
+      const ix = Math.max(x0, Math.min(x0 + box.w - 5, x0 + 1 + dx));
+      const iy = Math.max(y0, Math.min(y0 + box.h - 5, y0 + dy));
+      ctx.fillStyle = isLeft ? '#e83888' : '#f4b224';
+      ctx.fillRect(ix * scale, iy * scale, 5 * scale, 5 * scale);
+      ctx.fillStyle = isLeft ? '#7e164a' : '#8a4a0e';
+      ctx.fillRect(ix * scale, iy * scale, 5 * scale, 2 * scale);
+      ctx.fillStyle = '#201638';
+      ctx.fillRect((ix + 1) * scale, (iy + 1) * scale, 3 * scale, 2 * scale);
+      ctx.fillStyle = isLeft ? '#ff8ac6' : '#ffe460';
+      ctx.fillRect((ix + 1) * scale, (iy + 3) * scale, 3 * scale, 2 * scale);
+      ctx.fillStyle = isLeft ? '#ffd4ec' : '#ffface';
+      ctx.fillRect((ix + 2) * scale, (iy + 4) * scale, scale, scale);
+      // Crisp specular highlights
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ix * scale, (iy + 1) * scale, 2 * scale, 2 * scale);
+      ctx.fillRect((ix + 3) * scale, (iy + 3) * scale, scale, scale);
+    };
+
+    paintEye(cfg.leftEye, true);
+    paintEye(cfg.rightEye, false);
+  };
+
+  const renderLiveCanvas = () => {
+    if (!state.canvas || !state.ctx || !isLiveSprite()) return;
+    const pose = state.stage.pose || 'idle';
+    const clip = skin.clips?.[pose] || skin.clips?.idle;
+    if (!clip || !clip.url) return;
+    const img = getLiveClipImg(activeName, skin.clips?.[pose] ? pose : 'idle', clip.url);
+    if (!img || !img.complete || !img.naturalWidth) return;
+
+    const lw = skin.width || 88;
+    const lh = skin.height || 80;
+    const scale = Number.isFinite(skin.scale) ? skin.scale : 2;
+    const frames = Math.max(1, clip.frames || Math.floor(img.naturalWidth / lw) || 1);
+    const frameIdx = state.stage.liveFrame % frames;
+    const nudgeX = state.stage.petNudgeX || 0;
+
+    const ctx = state.ctx;
+    ctx.clearRect(0, 0, state.canvas.width, state.canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, frameIdx * lw, 0, lw, lh, nudgeX, 0, lw * scale, lh * scale);
+    drawLiveEyeGaze(ctx, pose, frameIdx, scale, nudgeX);
+  };
+
+  const startLiveLoop = (resetFrame = false) => {
+    stopLiveLoop();
+    if (!isLiveSprite() || !state.canvas) return;
+    const pose = state.stage.pose || 'idle';
+    if (resetFrame || state.stage.livePose !== pose) {
+      state.stage.liveFrame = 0;
+      state.stage.livePose = pose;
+    }
+    renderLiveCanvas();
+    if (document.hidden || Hakiaura.isWindowSleeping?.() || motionReduced()) return;
+
+    const clip = skin.clips?.[pose] || skin.clips?.idle;
+    const frames = Math.max(1, clip?.frames || 1);
+    if (frames <= 1) return;
+    const stepMs = Math.max(60, Number(clip?.ms) || 160);
+
+    const tick = () => {
+      state.stage.liveTimer = null;
+      if (Hakiaura.destroyed || !state.canvas || !isLiveSprite()) return;
+      if (document.hidden || Hakiaura.isWindowSleeping?.() || motionReduced()) return;
+      const curPose = state.stage.pose || 'idle';
+      const curClip = skin.clips?.[curPose] || skin.clips?.idle;
+      const curFrames = Math.max(1, curClip?.frames || 1);
+      state.stage.liveFrame = (state.stage.liveFrame + 1) % curFrames;
+      renderLiveCanvas();
+      const nextMs = Math.max(60, Number(curClip?.ms) || stepMs);
+      state.stage.liveTimer = setTimeout(tick, nextMs);
+    };
+    state.stage.liveTimer = setTimeout(tick, stepMs);
+  };
+
   const refreshRigImages = () => {
-    if (!state.bodyImg) return;
     const pose = state.stage.pose || 'idle';
     if (state.rig) {
       state.rig.style.setProperty('--hakiaura-mascot-pose-bottom', `${resolvePoseBottomOffset(pose)}px`);
     }
+    if (isLiveSprite()) {
+      startLiveLoop(state.stage.livePose !== pose);
+      return;
+    }
+    if (!state.bodyImg) return;
     const src = resolveBodySrc(pose, state.stage.eyeFrame);
     if (src && state.bodyImg.src !== src) state.bodyImg.src = src;
     refreshEars();
@@ -2091,6 +2239,7 @@
     root.setAttribute('aria-hidden', 'true');
     root.setAttribute('data-skin', activeName);
     root.setAttribute('data-pixelated', '1');
+    if (isLiveSprite()) root.setAttribute('data-live-sprite', '1');
 
     const boxW = (skin.width || 69) * scale;
     const boxH = (skin.height || 66) * scale;
@@ -2122,30 +2271,47 @@
     rig.className = 'hakiaura-mascot-rig';
     rig.dataset.anim = 'breathe';
 
-    const tailImg = document.createElement('img');
-    tailImg.className = 'hakiaura-mascot-tail';
-    tailImg.alt = '';
-    tailImg.draggable = false;
+    let canvas = null;
+    let ctx = null;
+    let tailImg = null;
+    let earL = null;
+    let earR = null;
+    let bodyImg = null;
 
-    const earL = document.createElement('img');
-    earL.className = 'hakiaura-mascot-ear hakiaura-mascot-ear-l';
-    earL.alt = '';
-    earL.draggable = false;
+    if (isLiveSprite()) {
+      canvas = document.createElement('canvas');
+      canvas.className = 'hakiaura-mascot-canvas';
+      canvas.width = boxW;
+      canvas.height = boxH;
+      ctx = canvas.getContext('2d');
+      if (ctx) ctx.imageSmoothingEnabled = false;
+      rig.appendChild(canvas);
+    } else {
+      tailImg = document.createElement('img');
+      tailImg.className = 'hakiaura-mascot-tail';
+      tailImg.alt = '';
+      tailImg.draggable = false;
 
-    const earR = document.createElement('img');
-    earR.className = 'hakiaura-mascot-ear hakiaura-mascot-ear-r';
-    earR.alt = '';
-    earR.draggable = false;
+      earL = document.createElement('img');
+      earL.className = 'hakiaura-mascot-ear hakiaura-mascot-ear-l';
+      earL.alt = '';
+      earL.draggable = false;
 
-    const bodyImg = document.createElement('img');
-    bodyImg.className = 'hakiaura-mascot-body';
-    bodyImg.alt = '';
-    bodyImg.draggable = false;
+      earR = document.createElement('img');
+      earR.className = 'hakiaura-mascot-ear hakiaura-mascot-ear-r';
+      earR.alt = '';
+      earR.draggable = false;
 
-    rig.appendChild(tailImg);
-    rig.appendChild(bodyImg);
-    rig.appendChild(earL);
-    rig.appendChild(earR);
+      bodyImg = document.createElement('img');
+      bodyImg.className = 'hakiaura-mascot-body';
+      bodyImg.alt = '';
+      bodyImg.draggable = false;
+
+      rig.appendChild(tailImg);
+      rig.appendChild(bodyImg);
+      rig.appendChild(earL);
+      rig.appendChild(earR);
+    }
     root.appendChild(rig);
 
     const hit = document.createElement('span');
@@ -2192,6 +2358,10 @@
       const relY = (ev.clientY - rect.top) / rect.height;
       if (relY > 0.50) {
         state.stage.petAccum = 0;
+        if (state.stage.petNudgeX !== 0) {
+          state.stage.petNudgeX = 0;
+          renderLiveCanvas();
+        }
         hit.classList.remove('is-petting');
         return;
       }
@@ -2199,7 +2369,15 @@
       const now = Date.now();
       if (now - state.stage.lastPetAt > 460) state.stage.petAccum = 0;
       if (state.stage.lastPetX !== null) {
-        state.stage.petAccum += Math.abs(ev.clientX - state.stage.lastPetX);
+        const dxPet = ev.clientX - state.stage.lastPetX;
+        state.stage.petAccum += Math.abs(dxPet);
+        if (isLiveSprite() && Math.abs(dxPet) >= 2) {
+          const nextNudge = dxPet > 0 ? 2 : -2;
+          if (state.stage.petNudgeX !== nextNudge) {
+            state.stage.petNudgeX = nextNudge;
+            renderLiveCanvas();
+          }
+        }
       }
       state.stage.lastPetX = ev.clientX;
       state.stage.lastPetAt = now;
@@ -2212,6 +2390,10 @@
     hit.addEventListener('pointerleave', () => {
       state.stage.petAccum = 0;
       state.stage.lastPetX = null;
+      if (state.stage.petNudgeX !== 0) {
+        state.stage.petNudgeX = 0;
+        renderLiveCanvas();
+      }
       hit.classList.remove('is-petting');
     });
 
@@ -2252,7 +2434,7 @@
     hit.addEventListener('click', (ev) => ev.stopPropagation());
     root.appendChild(hit);
 
-    return { root, rig, tailImg, earL, earR, bodyImg, clonesLayer, fxLayer, bubble };
+    return { root, rig, canvas, ctx, tailImg, earL, earR, bodyImg, clonesLayer, fxLayer, bubble };
   };
 
   const mountToAnchor = (card) => {
@@ -2260,6 +2442,8 @@
     const built = buildNode();
     state.root = built.root;
     state.rig = built.rig;
+    state.canvas = built.canvas;
+    state.ctx = built.ctx;
     state.tailImg = built.tailImg;
     state.earL = built.earL;
     state.earR = built.earR;
@@ -2270,12 +2454,15 @@
     card.setAttribute('data-hakiaura-mascot-anchor', 'composer');
     card.appendChild(state.root);
     state.anchor = card;
-    scheduleNextBlink();
-    scheduleNextEarTwitch();
+    if (!isLiveSprite()) {
+      scheduleNextBlink();
+      scheduleNextEarTwitch();
+    }
   };
 
   const unmountMascot = () => {
     closeSkinMenu();
+    stopLiveLoop();
     if (state.stage.timer) clearTimeout(state.stage.timer);
     if (state.stage.variantTimer) clearTimeout(state.stage.variantTimer);
     if (state.stage.reactionClearTimer) clearTimeout(state.stage.reactionClearTimer);
@@ -2294,6 +2481,8 @@
     }
     state.root = null;
     state.rig = null;
+    state.canvas = null;
+    state.ctx = null;
     state.tailImg = null;
     state.earL = null;
     state.earR = null;
@@ -2540,6 +2729,7 @@
       if (sleeping) {
         closeSkinMenu();
         state.stage.press = null;
+        stopLiveLoop();
         clearBlinkSeq();
         clearEarSeq();
         clearTailSeq();
@@ -2552,11 +2742,15 @@
       } else {
         if (state.stage.fxKind) startFx(state.stage.fxKind);
         renderClones(state.stage.previewSubagentCount ?? state.stage.subagentCount);
-        const curKey = state.stage.current?.key || 'idle';
-        applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
-        applyBaseTailPosture(baseTailMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
-        scheduleNextBlink();
-        scheduleNextEarTwitch();
+        if (isLiveSprite()) {
+          startLiveLoop(false);
+        } else {
+          const curKey = state.stage.current?.key || 'idle';
+          applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
+          applyBaseTailPosture(baseTailMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
+          scheduleNextBlink();
+          scheduleNextEarTwitch();
+        }
         if (!Hakiaura.destroyed) Hakiaura.scheduleSync();
       }
     } catch {}
@@ -2591,6 +2785,40 @@
     onUserActivity();
   };
 
+  const onGlobalPointerMove = (ev) => {
+    if (Hakiaura.destroyed || !state.canvas || !isLiveSprite() || document.hidden || Hakiaura.isWindowSleeping?.()) return;
+    const now = Date.now();
+    if (now - state.stage.lastGazeAt < 85) return;
+    state.stage.lastGazeAt = now;
+    const pose = state.stage.pose || 'idle';
+    if (!skin?.eyeTrack?.poses?.includes(pose)) {
+      if (state.stage.gazeDx !== 0 || state.stage.gazeDy !== 0) {
+        state.stage.gazeDx = 0;
+        state.stage.gazeDy = 0;
+        renderLiveCanvas();
+      }
+      return;
+    }
+    const rect = state.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const eyeCx = rect.left + rect.width * 0.47;
+    const eyeCy = rect.top + rect.height * 0.48;
+    const dx = ev.clientX - eyeCx;
+    const dy = ev.clientY - eyeCy;
+    const dist = Math.hypot(dx, dy);
+    let nextDx = 0;
+    let nextDy = 0;
+    if (dist > 28 && dist < 380) {
+      if (Math.abs(dx) > 34) nextDx = dx > 0 ? 1 : -1;
+      if (Math.abs(dy) > 42) nextDy = dy > 0 ? 1 : -1;
+    }
+    if (nextDx !== state.stage.gazeDx || nextDy !== state.stage.gazeDy) {
+      state.stage.gazeDx = nextDx;
+      state.stage.gazeDy = nextDy;
+      renderLiveCanvas();
+    }
+  };
+
   const onComposerInput = (ev) => {
     if (Hakiaura.destroyed || !state.root) return;
     const target = ev.target;
@@ -2603,7 +2831,14 @@
     if (!wasListening) {
       stepMascot();
     } else if (state.stage.current?.key === 'listening' && state.stage.keyTickCount % 6 === 0) {
-      triggerEarAction(Math.random() < 0.5 ? 'twitchL' : 'twitchR');
+      if (isLiveSprite()) {
+        const curClip = skin.clips?.[state.stage.pose || 'idle'] || skin.clips?.idle;
+        const curFrames = Math.max(1, curClip?.frames || 4);
+        state.stage.liveFrame = (state.stage.liveFrame + 1) % curFrames;
+        renderLiveCanvas();
+      } else {
+        triggerEarAction(Math.random() < 0.5 ? 'twitchL' : 'twitchR');
+      }
     }
   };
 
@@ -2655,6 +2890,7 @@
   };
 
   document.addEventListener('pointerdown', onGlobalPointerDown, { passive: true, capture: true });
+  document.addEventListener('pointermove', onGlobalPointerMove, { passive: true });
   document.addEventListener('keydown', onGlobalKeyDown, { passive: true });
   document.addEventListener('input', onComposerInput, { passive: true, capture: true });
   let mascotSyncRaf = 0;
@@ -2675,6 +2911,7 @@
         if (!target) return;
         target.bodies = payload.bodies || {};
         target.parts = payload.parts || {};
+        target.clips = payload.clips || {};
         target.clones = Array.isArray(payload.clones) ? payload.clones : [];
         target.hydrated = true;
         if (payload.skinId === activeName) {
@@ -2706,6 +2943,7 @@
     unsubscribeLocale?.();
     Hakiaura.mascot = null;
     document.removeEventListener('pointerdown', onGlobalPointerDown, true);
+    document.removeEventListener('pointermove', onGlobalPointerMove);
     document.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('input', onComposerInput, true);
     unsubscribeSleep();

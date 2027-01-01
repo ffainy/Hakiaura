@@ -1,4 +1,63 @@
-# Hakiaura Mascot V4 Art Pipeline（模块化宠物制作指南）
+# Hakiaura Mascot Art Pipeline（V5 活体柔和多帧 & V4 模块化制作指南）
+
+本目录同时保留了最新的 **V5 奶油柔和多帧像素管线（`build-mascot-v5.py`，推荐）** 与历史 **V4 模块化静图拼装管线（`build-mascot-v4.ps1` + `pack-mascot-v4.mjs`）**，新增或翻新角色皮肤均可直接复用，**无需改动核心播放器逻辑**。
+
+---
+
+## V5 奶油柔和多帧像素管线（`<id>-live-pixel`，推荐）
+
+### 1. 规格与核心特性
+- **画布尺寸**：`96 × 92` 逻辑像素（`scale: 2` → `192 × 184` 整数缩放渲染，`image-rendering: pixelated`）。
+- **画风红线**：采用**彩色柔边（sel-out）与柔和多阶奶油着色**——严禁生硬黑线描边（皮肤用暖桃粉边、发丝用低反差柔色边、白衣用奶灰边），在暗色苔藓绿与浅色暖奶主题下均零绿边、零毛刺。
+- **18 态真多帧精灵带**：每个动作导出为横向拼接的无损 WebP 精灵带（`clip_<pose>.webp`，160 色自适应索引无损压缩，全套 18 态 + 3 分身总计仅 **~160–180 KB**），由 `51-mascot.js` 单 Canvas 按动作独立帧率播放，窗口休眠零空转。
+- **零露缝贴边**：除拎起后颈皮（`drag`）展示全身悬空外，其余 17 个半身动作均自动以头部水平居中、底边 100% 齐平输入框顶边。
+
+### 2. 标准原画输入目录（`_aux/assets/<id>-live-v5/`）
+以角色官方设定图（正面三视图）+ 奶油柔和像素画风参考图先生成 1 张 `soft_master_raw.png`（`1:1`，纯 `#00FF00` 亮绿幕），再以 `soft_master_raw.png` 为唯一视觉锚点生成以下 **8 张 `1:1`（`2048×2048`）2×2 绿幕动作表**：
+
+| 文件名 | 4 格动作分布（左上 / 右上 / 左下 / 右下） |
+| :--- | :--- |
+| `sheet_idle_raw.png` | `idle` 4 帧：微笑趴桌 / 轻呼吸摇尾 / 闭眼折耳眨眼 / 歪头偷瞄 |
+| `sheet_typing_raw.png` | `typing` 4 帧：敲小笔记本电脑（左手敲 / 右手敲+屏幕柔光 / 加速连打 / 闭眼拍回车蹦星） |
+| `sheet_working_raw.png` | `working` 4 帧：高举银扳手 / 弯腰卡紧金色齿轮 / 拧紧迸发火星+小汗滴 / 举扳手大笑 |
+| `sheet_think_listen_raw.png` | 上排 `thinking` 2 帧（点下巴思考 / 灵感闪星）；下排 `listening` 2 帧（双手托腮前倾 / 歪头折耳） |
+| `sheet_read_search_raw.png` | 上排 `reading` 2 帧（捧书扫读 / 小手翻书页）；下排 `searching` 2 帧（放大镜左查 / 右查） |
+| `sheet_happy_eat_raw.png` | 上排 `happy` 2 帧（双拳欢呼 / 挥手撒花）；下排 `eating` 2 帧（张嘴咬专属食物 / 闭眼鼓腮真嚼） |
+| `sheet_shy_sleep_raw.png` | 上排 `shy` 2 帧（脸红捂嘴斜眼 / 捧脸眯眼蹭手）；下排 `sleeping` 2 帧（趴睡小泡泡 / 大泡泡） |
+| `sheet_drama_raw.png` | `error` 惊慌 / `hiss` 炸毛举爪 / `sulk` 抱胸鼓腮 / `drag` 拎起后颈皮完整全身 |
+| `sheet_work_extra_raw.png` | `drawing` 调色板作画 / `delegating` 指挥棒 / `compacting` 压行李箱 / `happy` Wink 比耶 |
+
+> 提示：所有 Prompt 必须声明纯平 `#00FF00` 绿幕、无木桌条、无网格线、无文字，并固定尾巴方向始终在观众右侧。
+
+### 3. 一键切帧、去背、对齐与打包
+
+```powershell
+# 哈基米（含可选尾巴修补与木桌条裁剪开关）
+py tools/mascot-pipeline/build-mascot-v5.py `
+  --id hakimi `
+  --raw-dir _aux/assets/hakimi-live-v5 `
+  --clones-from hakimi-pixel `
+  --fix-typing-tail --strip-working-wood
+
+# 小鱼 / 其他新角色（默认自动检测木桌条并复用对应角色分身）
+py tools/mascot-pipeline/build-mascot-v5.py `
+  --id xiaoyu `
+  --raw-dir _aux/assets/xiaoyu-live-v5 `
+  --clones-from xiaoyu-pixel
+```
+
+运行后自动输出：
+- `assets/mascot/<id>-live-pixel/skin.json` 与 `sprites/clip_*.webp`（18 态精灵带 + `body_idle/happy.webp` + `clone_0..2.webp`）
+- `<raw-dir>/proof_soft_dark.png` 与 `proof_soft_light.png`（深浅双主题 2× 实机验收图，必看！）
+
+### 4. 接入与校验
+1. 新增元数据注册脚本 `scripts/50-mascot-<id>-live.js`（参考 `50-mascot-hakimi-live.js`），并将其文件名加入 `tools/check-hakiaura.mjs` 的 `ASSET_SCRIPTS`。
+2. 在 `locales/zh-CN.json` 与 `locales/en.json` 补齐 `mascot.skin.<id>-live-pixel.label`。
+3. 运行全量验收：`node tools/check-i18n.mjs && node tools/check-hakiaura.mjs --strict`（须 0 error / 0 warning）。
+
+---
+
+# Hakiaura Mascot V4 Art Pipeline（历史模块化静图指南）
 
 本目录保留了 Hakiaura V4 桌面宠物（**无耳无尾 12 态身体 + 4 态独立猫耳 + 4 态动态猫尾 + 独立眨眼/偷瞄帧**）的完整美术制作与打包流水线，后续新增其他宠物皮肤时可直接复用，**无需修改核心引擎 `scripts/51-mascot.js`**。
 

@@ -1433,7 +1433,8 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   pointer-events: none;
 }
 
-.hakiaura-mascot-body {
+.hakiaura-mascot-body,
+.hakiaura-mascot-canvas {
   position: absolute;
   left: 0;
   bottom: 0;
@@ -1443,6 +1444,17 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   object-position: center bottom;
   pointer-events: none;
   z-index: 1;
+}
+
+.hakiaura-mascot-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Live multi-frame sprite skins animate natively inside the canvas; disable redundant rig wobble except drag/recoil */
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig:not([data-anim="dangle"]):not([data-anim="recoil"]) {
+  animation: none !important;
 }
 
 /* Tail sits behind body; cat ears mount in front of lowered twin buns & head crown */

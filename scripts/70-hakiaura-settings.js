@@ -552,7 +552,7 @@
     if (mascotApi) {
       mascotApi.setHidden?.(false);
       mascotApi.setQuiet?.(false);
-      mascotApi.setSkin?.('hakimi-pixel');
+      mascotApi.setSkin?.('hakimi-live-pixel');
       mascotApi.setScale?.(1);
     }
     renderActiveTab();
@@ -1720,23 +1720,25 @@
       const charMap = new Map();
       let allStructured = true;
       for (const s of mascotSkins) {
-        const m = String(s.id || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
+        const m = String(s.id || '').match(/^([a-z0-9_-]+?)(-live|-sit)?-pixel$/i);
         if (!m) {
           allStructured = false;
           break;
         }
         const charId = m[1].toLowerCase();
-        const poseId = m[2] ? 'full' : 'half';
-        if (!charMap.has(charId)) charMap.set(charId, { half: null, full: null });
+        const suf = (m[2] || '').toLowerCase();
+        const poseId = suf === '-live' ? 'live' : (suf === '-sit' ? 'full' : 'half');
+        if (!charMap.has(charId)) charMap.set(charId, { live: null, half: null, full: null });
         charMap.get(charId)[poseId] = s;
       }
 
       if (allStructured && charMap.size >= 2) {
-        const curMatch = String(mascotState.skin || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
+        const curMatch = String(mascotState.skin || '').match(/^([a-z0-9_-]+?)(-live|-sit)?-pixel$/i);
         const curChar = curMatch && charMap.has(curMatch[1].toLowerCase())
           ? curMatch[1].toLowerCase()
           : [...charMap.keys()][0];
-        const curPose = curMatch?.[2] ? 'full' : 'half';
+        const curSuf = (curMatch?.[2] || '').toLowerCase();
+        const curPose = curSuf === '-live' ? 'live' : (curSuf === '-sit' ? 'full' : 'half');
 
         const charOptions = [...charMap.keys()].map((cid) => ({
           id: cid,
@@ -1744,7 +1746,7 @@
         }));
         const charSeg = createSegmented(charOptions, curChar, (nextChar) => {
           const entry = charMap.get(nextChar);
-          const target = entry?.[curPose] || entry?.half || entry?.full;
+          const target = entry?.[curPose] || entry?.live || entry?.half || entry?.full;
           if (target) {
             mascotApi.setSkin(target.id);
             renderActiveTab();
@@ -1758,6 +1760,7 @@
 
         const curEntry = charMap.get(curChar);
         const poseOptions = [];
+        if (curEntry?.live) poseOptions.push({ id: 'live', label: t('mascot.pose.live.label') });
         if (curEntry?.half) poseOptions.push({ id: 'half', label: t('mascot.pose.half.label') });
         if (curEntry?.full) poseOptions.push({ id: 'full', label: t('mascot.pose.full.label') });
         if (poseOptions.length > 1) {

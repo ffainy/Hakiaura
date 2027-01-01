@@ -95,7 +95,19 @@ export function readMascotSkinBundle(skinId) {
       const uri = encodeWebpDataUri(join(spritesDir, file));
       if (uri) clones.push(uri);
     }
-    const payload = { ok: true, skinId: id, bodies, parts, clones };
+    const clips = {};
+    for (const [k, meta] of Object.entries(manifest.clips || {})) {
+      const file = typeof meta === 'string' ? meta : meta?.file;
+      const uri = file ? encodeWebpDataUri(join(spritesDir, file)) : '';
+      if (uri) {
+        clips[k] = {
+          url: uri,
+          frames: Number(meta?.frames) || 1,
+          ms: Number(meta?.ms) || 160,
+        };
+      }
+    }
+    const payload = { ok: true, skinId: id, bodies, parts, clones, clips };
     mascotSkinCache.set(id, { mtimeMs, payload });
     return payload;
   } catch (err) {
