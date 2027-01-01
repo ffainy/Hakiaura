@@ -1388,7 +1388,7 @@ html[data-hakiaura-scheme="light"] .hakiaura-ps-card-wm {
   z-index: 8;
   width: var(--hakiaura-mascot-box-w, 144px);
   height: var(--hakiaura-mascot-box-h, 136px);
-  transform-origin: center bottom;
+  transform-origin: center calc(100% + var(--hakiaura-mascot-bottom-offset, -3px));
   transform: scale(var(--hakiaura-mascot-user-scale, 1));
   pointer-events: none;
   user-select: none;
@@ -1571,7 +1571,7 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 /* Companion Cat Clones (Swarm / Subagent companions resting beside Hakimi) */
 .hakiaura-mascot-clones {
   position: absolute;
-  inset: -44px 0 0 -460px;
+  inset: -44px 0 max(0px, calc(-1 * var(--hakiaura-mascot-bottom-offset, -3px) - 3px)) -460px;
   pointer-events: none;
   z-index: 6;
   overflow: visible;
@@ -1579,7 +1579,7 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 
 .hakiaura-mascot-clone {
   position: absolute;
-  right: 72px;
+  right: calc(var(--hakiaura-mascot-box-w, 144px) * 0.5);
   bottom: 0;
   width: var(--hakiaura-clone-w, 76px);
   height: var(--hakiaura-clone-h, 50px);
@@ -1616,7 +1616,7 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 
 .hakiaura-mascot-clone-extra {
   position: absolute;
-  right: 72px;
+  right: calc(var(--hakiaura-mascot-box-w, 144px) * 0.5);
   bottom: 36px;
   transform: translateX(var(--clone-extra-x, -140px));
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));

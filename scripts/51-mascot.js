@@ -697,7 +697,7 @@
   };
 
   const resolvePoseBottomOffset = (pose) => {
-    if (!pose || pose === 'drag') return 0;
+    if (!pose) return 0;
     const raw = skin?.poseBottomOffsets?.[pose];
     return Number.isFinite(raw) ? raw : 0;
   };
