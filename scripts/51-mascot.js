@@ -36,7 +36,7 @@
   const QUIET_STORAGE_KEY = 'hakiaura:mascot-quiet';
   const HIDE_STORAGE_KEY = 'hakiaura:mascot-hidden';
   const SCALE_STORAGE_KEY = 'hakiaura:mascot-scale';
-  const DEFAULT_SKIN = 'hakimi-live-pixel';
+  const DEFAULT_SKIN = 'hakimi-pixel';
 
   const MIN_SHOW_MS = 900;
   const SLEEP_AFTER_MS = 60000;
@@ -460,10 +460,19 @@
   /* ============================================================================
      Skin Storage & Helpers
      ============================================================================ */
+  const SKIN_MIGRATIONS = {
+    'hakimi-live-pixel': 'hakimi-pixel',
+    'xiaoyu-live-pixel': 'xiaoyu-pixel',
+  };
+
   const readStoredSkin = () => {
     try {
-      const saved = localStorage.getItem(SKIN_STORAGE_KEY);
-      if (saved && Skins.skins[saved]) return saved;
+      const raw = localStorage.getItem(SKIN_STORAGE_KEY);
+      const saved = (raw && SKIN_MIGRATIONS[raw]) || raw;
+      if (saved && Skins.skins[saved]) {
+        if (saved !== raw) localStorage.setItem(SKIN_STORAGE_KEY, saved);
+        return saved;
+      }
     } catch {}
     return null;
   };

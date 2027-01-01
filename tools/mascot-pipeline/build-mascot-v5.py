@@ -1,23 +1,22 @@
 #!/usr/bin/env python3
 """
-Hakiaura V5 Soft-Pixel Live Mascot Builder (Multi-Character Reusable Pipeline)
+Hakiaura V5 Soft-Pixel Live Mascot Builder (Half-Body & Full-Body Sitting)
 Processes 8 soft sel-out pixel-art 2x2 sheets (2048x2048 on #00FF00 chroma green) into:
-- Cleanly chroma-keyed, green-despilled, bottom-locked soft-pixel sprites (default 96x92 @ 2x)
-- Preserves creamy sel-out colored outlines (zero harsh black borders) across dark & light themes
-- Adaptive palette quantization + lossless WebP sprite strips (~160-180 KB total for all 18 states)
-- Dual-theme (dark Moss Forest + light Sunlit Cream) 2x verification contact sheets
+- Cleanly chroma-keyed, green-despilled, 160-color lossless WebP multi-frame sprite strips
+- Half-body mode (--mode half, 96x92 @ 2x): bottom edge locked flush to composer top rim
+- Full-body sitting mode (--mode sit, 96x116 @ 2x): constant head-crown scale & seat-line lock
+  so hips stay glued to the composer rim while both legs dangle and swing freely in front!
+- Dual-theme (dark Moss Forest + light Sunlit Cream) 2x verification boards with green rim guide
 
-Example:
-  py tools/mascot-pipeline/build-mascot-v5.py ^
-    --id hakimi ^
-    --raw-dir _aux/assets/hakimi-live-v5 ^
-    --clones-from hakimi-pixel ^
-    --fix-typing-tail --strip-working-wood
-
-  py tools/mascot-pipeline/build-mascot-v5.py ^
-    --id xiaoyu ^
-    --raw-dir _aux/assets/xiaoyu-live-v5 ^
-    --clones-from xiaoyu-pixel
+Examples:
+  py tools/mascot-pipeline/build-mascot-v5.py --skin-id hakimi-pixel --mode half ^
+    --raw-dir _aux/assets/hakimi-live-v5 --fix-typing-tail --strip-working-wood
+  py tools/mascot-pipeline/build-mascot-v5.py --skin-id hakimi-sit-pixel --mode sit ^
+    --raw-dir _aux/assets/hakimi-sit-v5 --clones-from hakimi-pixel
+  py tools/mascot-pipeline/build-mascot-v5.py --skin-id xiaoyu-pixel --mode half ^
+    --raw-dir _aux/assets/xiaoyu-live-v5
+  py tools/mascot-pipeline/build-mascot-v5.py --skin-id xiaoyu-sit-pixel --mode sit ^
+    --raw-dir _aux/assets/xiaoyu-sit-v5 --clones-from xiaoyu-pixel
 """
 
 from __future__ import annotations
@@ -32,11 +31,8 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
-DEFAULT_W, DEFAULT_H = 96, 92
-
 
 def is_chroma_green(r: int, g: int, b: int) -> bool:
-    """Detect bright chroma-key green background (tolerant to JPEG edge compression)."""
     mx = max(r, b)
     return g >= 110 and (g - mx) >= 42 and g > r * 1.25 and g > b * 1.25
 
@@ -47,12 +43,10 @@ def is_green_halo(r: int, g: int, b: int) -> bool:
 
 
 def is_wood_bar(r: int, g: int, b: int) -> bool:
-    """Detect flat medium-brown wooden desk bar without touching bright gold gear or pale skin."""
     return (110 <= r <= 198) and (72 <= g <= 138) and (48 <= b <= 108) and (r - b) >= 42 and (r - g) >= 28
 
 
 def detect_bottom_wood_bar(cell: Image.Image) -> bool:
-    """Auto-detect if a 256x256 cell contains a flat brown desk strip across the bottom edge."""
     rgba = cell.convert("RGBA")
     cw, ch = rgba.size
     pix = rgba.load()
@@ -68,10 +62,6 @@ def detect_bottom_wood_bar(cell: Image.Image) -> bool:
 
 
 def chroma_key_cell(cell: Image.Image, strip_wood: bool = False) -> Image.Image:
-    """
-    Flood-fill chroma-key removal from all outer borders + gentle edge halo cleanup & green despill.
-    Preserves internal cyan/teal laptop screen glow and all soft colored sel-out outlines.
-    """
     rgba = cell.convert("RGBA")
     cw, ch = rgba.size
     pix = rgba.load()
@@ -118,7 +108,7 @@ def chroma_key_cell(cell: Image.Image, strip_wood: bool = False) -> Image.Image:
                         visited[idx] = 1
                         q.append((nx, ny))
 
-    # Remove enclosed pure-green islands (gaps between hair locks, arms, props, tail)
+    # Remove enclosed pure-green islands (gaps between hair locks, arms, legs, props, tail)
     for y in range(1, ch - 1):
         for x in range(1, cw - 1):
             r, g, b, a = pix[x, y]
@@ -147,7 +137,7 @@ def chroma_key_cell(cell: Image.Image, strip_wood: bool = False) -> Image.Image:
         for x, y in to_clear:
             pix[x, y] = (0, 0, 0, 0)
 
-    # Final gentle despill near transparent boundary (keeps interior cyan glows intact)
+    # Final gentle despill near transparent boundary
     for y in range(ch):
         for x in range(cw):
             r, g, b, a = pix[x, y]
@@ -183,7 +173,6 @@ def split_2x2(path: Path, cell_size: int = 256) -> List[Image.Image]:
 
 
 def pad_rgb_into_alpha(im: Image.Image, passes: int = 3) -> Image.Image:
-    """Bleed boundary RGB into neighboring transparent pixels to prevent dark fringe during Lanczos resize."""
     w, h = im.size
     src = im.copy()
     for _ in range(passes):
@@ -218,28 +207,33 @@ def clean_floating_bottom_artifacts(im: Image.Image) -> Image.Image:
     return im
 
 
-def normalize_to_canvas(
-    im: Image.Image,
-    out_w: int = DEFAULT_W,
-    out_h: int = DEFAULT_H,
-    target_h: int = 88,
-    align_bottom: bool = True,
-    dx_nudge: int = 0,
-    dy_nudge: int = 0,
-    use_head_cx: bool = True,
-) -> Image.Image:
-    """Downsample smoothly to crisp soft-pixel resolution with hard alpha and head-centered alignment."""
-    im = clean_floating_bottom_artifacts(im)
-    bbox = im.getbbox()
-    if not bbox:
-        return Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
-    crop = im.crop(bbox)
-    cw, ch = crop.size
+def measure_head_band(im: Image.Image) -> Tuple[float, int]:
+    """
+    Find robust horizontal head center (cx) and crown top (crown_y) from the upper body,
+    ignoring narrow stray sparkles, raised wands, or thin ahoge tips.
+    """
+    w, h = im.size
+    pix = im.load()
+    row_spans: List[Tuple[int, int, int]] = []
+    for y in range(h):
+        xs = [x for x in range(w) if pix[x, y][3] > 180]
+        if len(xs) >= 14:  # wide enough to be head/headdress/ears, not thin ahoge or sparkle
+            row_spans.append((y, xs[0], xs[-1]))
+    if not row_spans:
+        bbox = im.getbbox()
+        if not bbox:
+            return w / 2.0, 0
+        return (bbox[0] + bbox[2]) / 2.0, bbox[1]
+    crown_y = row_spans[0][0]
+    # Average horizontal center over the head core (top 30..75px below crown)
+    head_rows = [r for r in row_spans if crown_y + 12 <= r[0] <= crown_y + 62]
+    if not head_rows:
+        head_rows = row_spans[:20]
+    cx = sum((r[1] + r[2]) * 0.5 for r in head_rows) / len(head_rows)
+    return cx, crown_y
 
-    scale = min((out_w - 4) / max(1, cw), target_h / max(1, ch))
-    nw = max(1, int(round(cw * scale)))
-    nh = max(1, int(round(ch * scale)))
 
+def resize_soft_hard_alpha(crop: Image.Image, nw: int, nh: int) -> Image.Image:
     rgb_pad = pad_rgb_into_alpha(crop)
     rgb_small = rgb_pad.resize((nw, nh), Image.Resampling.LANCZOS)
     alpha_small = crop.getchannel("A").resize((nw, nh), Image.Resampling.BILINEAR)
@@ -256,22 +250,80 @@ def normalize_to_canvas(
                 if a < 220 and g > max(r, b) + 12:
                     g = int(round((r + b) * 0.5))
                 sp_out[x, y] = (r, g, b, 255)
+    return out_small
+
+
+def normalize_half_body(
+    im: Image.Image,
+    out_w: int,
+    out_h: int,
+    target_h: int = 88,
+    align_bottom: bool = True,
+    use_head_cx: bool = True,
+) -> Image.Image:
+    im = clean_floating_bottom_artifacts(im)
+    bbox = im.getbbox()
+    if not bbox:
+        return Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    crop = im.crop(bbox)
+    cw, ch = crop.size
+
+    scale = min((out_w - 4) / max(1, cw), target_h / max(1, ch))
+    nw = max(1, int(round(cw * scale)))
+    nh = max(1, int(round(ch * scale)))
+    out_small = resize_soft_hard_alpha(crop, nw, nh)
 
     if use_head_cx:
-        xs = []
-        top_lim = max(1, int(nh * 0.45))
-        for y in range(top_lim):
-            for x in range(nw):
-                if sp_out[x, y][3] > 0:
-                    xs.append(x)
+        sp = out_small.load()
+        xs = [x for y in range(max(1, int(nh * 0.45))) for x in range(nw) if sp[x, y][3] > 0]
         head_cx = (min(xs) + max(xs)) / 2.0 if xs else nw / 2.0
     else:
         head_cx = nw / 2.0
 
-    anchor_cx = out_w // 2
-    ox = int(round(anchor_cx - head_cx)) + dx_nudge
+    ox = max(0, min(out_w - nw, int(round(out_w // 2 - head_cx))))
+    oy = (out_h - nh) if align_bottom else max(1, (out_h - nh) // 2)
+
+    canvas = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    canvas.alpha_composite(out_small, (ox, oy))
+    return canvas
+
+
+def normalize_sitting_body(
+    im: Image.Image,
+    out_w: int,
+    out_h: int,
+    fixed_scale: float,
+    crown_target_y: int = 10,
+    dy_nudge: int = 0,
+) -> Image.Image:
+    """
+    Full-body sitting normalization:
+    Uses a CONSTANT scale factor derived from idle[0] and anchors the head crown horizontally & vertically,
+    so the character's head and seated hips stay 100% locked to the composer rim even when legs kick up
+    or arms raise high in celebration!
+    """
+    im = clean_floating_bottom_artifacts(im)
+    bbox = im.getbbox()
+    if not bbox:
+        return Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    head_cx_raw, crown_y_raw = measure_head_band(im)
+    crop = im.crop(bbox)
+    cw, ch = crop.size
+
+    # Cap scale only if an extra-wide pose (e.g. arms wide open) would clip canvas width
+    eff_scale = min(fixed_scale, (out_w - 2) / max(1, cw))
+    nw = max(1, int(round(cw * eff_scale)))
+    nh = max(1, int(round(ch * eff_scale)))
+    out_small = resize_soft_hard_alpha(crop, nw, nh)
+
+    # Map measured head center & crown y into resized crop coordinates
+    head_cx_s = (head_cx_raw - bbox[0]) * eff_scale
+    crown_y_s = (crown_y_raw - bbox[1]) * eff_scale
+
+    ox = int(round((out_w // 2) - head_cx_s))
     ox = max(0, min(out_w - nw, ox))
-    oy = (out_h - nh + dy_nudge) if align_bottom else max(1, (out_h - nh) // 2 + dy_nudge)
+    oy = int(round(crown_target_y - crown_y_s)) + dy_nudge
+    oy = max(0, min(out_h - nh, oy))
 
     canvas = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
     canvas.alpha_composite(out_small, (ox, oy))
@@ -279,7 +331,6 @@ def normalize_to_canvas(
 
 
 def fix_typing_tail_consistency(cells: List[Image.Image]) -> List[Image.Image]:
-    """Optional fixer for sheets where cell 0 placed tail on the far left and cell 1 omitted it."""
     fixed = [c.copy() for c in cells]
     cw, ch = fixed[0].size
 
@@ -355,12 +406,14 @@ def save_webp_lossless(im: Image.Image, out_webp: Path, tmp_png: Path, max_color
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build Hakiaura V5 soft-pixel live mascot strips.")
-    parser.add_argument("--id", required=True, help="Character ID prefix (e.g. hakimi, xiaoyu). Skin ID becomes <id>-live-pixel.")
+    parser = argparse.ArgumentParser(description="Build Hakiaura V5 soft-pixel live mascot strips (half or sitting).")
+    parser.add_argument("--skin-id", required=True, help="Exact target skin ID (e.g. hakimi-pixel, hakimi-sit-pixel, xiaoyu-pixel, xiaoyu-sit-pixel).")
+    parser.add_argument("--mode", choices=["half", "sit"], default="half", help="Layout mode: half (96x92) or sit (96x116).")
     parser.add_argument("--raw-dir", required=True, help="Directory containing the 8 raw 2x2 sheets.")
-    parser.add_argument("--clones-from", default=None, help="Optional existing skin ID to reuse clone_*.webp from (e.g. hakimi-pixel).")
-    parser.add_argument("--width", type=int, default=DEFAULT_W, help="Logical sprite width (default 96).")
-    parser.add_argument("--height", type=int, default=DEFAULT_H, help="Logical sprite height (default 92).")
+    parser.add_argument("--clones-from", default=None, help="Optional skin ID to copy clone_*.webp from.")
+    parser.add_argument("--width", type=int, default=None, help="Logical width override.")
+    parser.add_argument("--height", type=int, default=None, help="Logical height override.")
+    parser.add_argument("--seat-y", type=int, default=80, help="Sitting mode visual seat-line Y in logical pixels for verification guide (default 80).")
     parser.add_argument("--colors", type=int, default=160, help="Adaptive palette colors per strip (default 160).")
     parser.add_argument("--fix-typing-tail", action="store_true", help="Fix typing cell 0 left tail / cell 1 missing tail.")
     parser.add_argument("--strip-working-wood", action="store_true", help="Force strip flat brown desk bar on sheet_working_raw.png.")
@@ -371,15 +424,35 @@ def main() -> None:
     if not raw_dir.is_absolute():
         raw_dir = (repo / raw_dir).resolve()
 
-    skin_id = f"{args.id}-live-pixel"
+    is_sit = args.mode == "sit"
+    W = args.width if args.width is not None else 96
+    H = args.height if args.height is not None else (116 if is_sit else 92)
+
+    skin_id = args.skin_id
     skin_dir = repo / "assets" / "mascot" / skin_id
     sprites_dir = skin_dir / "sprites"
     sprites_dir.mkdir(parents=True, exist_ok=True)
     tmp_dir = raw_dir / "tmp_soft_png"
     tmp_dir.mkdir(parents=True, exist_ok=True)
 
-    W, H = args.width, args.height
-    print(f"[{skin_id}] Processing 8 soft-pixel sprite sheets from {raw_dir}...", flush=True)
+    # Preserve existing clone_*.webp before cleaning old V4 sprites!
+    preserved_clones: Dict[str, bytes] = {}
+    for idx in range(3):
+        cf = sprites_dir / f"clone_{idx}.webp"
+        if cf.exists():
+            preserved_clones[f"clone_{idx}.webp"] = cf.read_bytes()
+    if args.clones_from:
+        src_clones = repo / "assets" / "mascot" / args.clones_from / "sprites"
+        for idx in range(3):
+            cf = src_clones / f"clone_{idx}.webp"
+            if cf.exists():
+                preserved_clones[f"clone_{idx}.webp"] = cf.read_bytes()
+
+    # Clean stale V4 body_*/part_* sprites in target sprites directory
+    for old_f in sprites_dir.glob("*.webp"):
+        old_f.unlink(missing_ok=True)
+
+    print(f"[{skin_id}] ({args.mode}, {W}x{H}) Processing 8 soft-pixel sheets from {raw_dir}...", flush=True)
 
     idle_raw = split_2x2(raw_dir / "sheet_idle_raw.png")
     typing_raw = split_2x2(raw_dir / "sheet_typing_raw.png")
@@ -391,7 +464,7 @@ def main() -> None:
     drama_raw = split_2x2(raw_dir / "sheet_drama_raw.png")
     extra_raw = split_2x2(raw_dir / "sheet_work_extra_raw.png")
 
-    strip_wood = args.strip_working_wood or any(detect_bottom_wood_bar(c) for c in working_raw)
+    strip_wood = args.strip_working_wood or (not is_sit and any(detect_bottom_wood_bar(c) for c in working_raw))
     if strip_wood:
         print(f"[{skin_id}] Stripping bottom wooden bar on sheet_working_raw.png", flush=True)
 
@@ -407,38 +480,58 @@ def main() -> None:
     drama_cells = [chroma_key_cell(c) for c in drama_raw]
     extra_cells = [chroma_key_cell(c) for c in extra_raw]
 
-    norm = lambda c, th=88, ab=True, uh=True: normalize_to_canvas(
-        c, out_w=W, out_h=H, target_h=th, align_bottom=ab, use_head_cx=uh
-    )
+    if is_sit:
+        # Derive constant reference scale from idle[0] so head & seated hips NEVER jump across poses!
+        ref_bbox = idle_cells[0].getbbox() or (0, 0, 256, 256)
+        ref_h = max(1, ref_bbox[3] - ref_bbox[1])
+        fixed_scale = 110.0 / ref_h
+        norm = lambda c, dy=0: normalize_sitting_body(c, W, H, fixed_scale=fixed_scale, crown_target_y=10, dy_nudge=dy)
 
-    idle_f = [norm(c, 88) for c in idle_cells]
-    typing_f = [norm(c, 88) for c in typing_cells]
-    working_f = [norm(c, 88) for c in working_cells]
-
-    think_f = [norm(tl_cells[0], 88), norm(tl_cells[1], 88)]
-    listen_f = [norm(tl_cells[2], 88), norm(tl_cells[3], 88)]
-
-    read_f = [norm(rs_cells[0], 88), norm(rs_cells[1], 88)]
-    search_f = [norm(rs_cells[2], 88), norm(rs_cells[3], 88)]
-
-    happy_f = [norm(he_cells[0], 88), norm(he_cells[1], 88), norm(extra_cells[3], 88)]
-    eat_f = [norm(he_cells[2], 88), norm(he_cells[3], 88)]
-
-    shy_f = [norm(ss_cells[0], 88), norm(ss_cells[1], 88)]
-    sleep_f = [norm(ss_cells[2], 72), norm(ss_cells[3], 72)]
-
-    err_0 = norm(drama_cells[0], 88)
-    hiss_0 = norm(drama_cells[1], 88)
-    sulk_0 = norm(drama_cells[2], 88)
-    drag_0 = norm(drama_cells[3], 88, ab=False, uh=False)
-
-    draw_0 = norm(extra_cells[0], 88)
-    deleg_0 = norm(extra_cells[1], 88)
-    compact_0 = norm(extra_cells[2], 86)
+        idle_f = [norm(c) for c in idle_cells]
+        typing_f = [norm(c) for c in typing_cells]
+        working_f = [norm(c) for c in working_cells]
+        think_f = [norm(tl_cells[0]), norm(tl_cells[1])]
+        listen_f = [norm(tl_cells[2]), norm(tl_cells[3])]
+        read_f = [norm(rs_cells[0]), norm(rs_cells[1])]
+        search_f = [norm(rs_cells[2]), norm(rs_cells[3])]
+        happy_f = [norm(he_cells[0]), norm(he_cells[1]), norm(extra_cells[3])]
+        eat_f = [norm(he_cells[2]), norm(he_cells[3])]
+        shy_f = [norm(ss_cells[0]), norm(ss_cells[1])]
+        sleep_f = [norm(ss_cells[2], dy=2), norm(ss_cells[3], dy=2)]
+        err_0 = norm(drama_cells[0])
+        hiss_0 = norm(drama_cells[1])
+        sulk_0 = norm(drama_cells[2])
+        drag_0 = norm(drama_cells[3])
+        draw_0 = norm(extra_cells[0])
+        deleg_0 = norm(extra_cells[1])
+        compact_0 = norm(extra_cells[2])
+    else:
+        norm = lambda c, th=88, ab=True, uh=True: normalize_half_body(
+            c, out_w=W, out_h=H, target_h=th, align_bottom=ab, use_head_cx=uh
+        )
+        idle_f = [norm(c, 88) for c in idle_cells]
+        typing_f = [norm(c, 88) for c in typing_cells]
+        working_f = [norm(c, 88) for c in working_cells]
+        think_f = [norm(tl_cells[0], 88), norm(tl_cells[1], 88)]
+        listen_f = [norm(tl_cells[2], 88), norm(tl_cells[3], 88)]
+        read_f = [norm(rs_cells[0], 88), norm(rs_cells[1], 88)]
+        search_f = [norm(rs_cells[2], 88), norm(rs_cells[3], 88)]
+        happy_f = [norm(he_cells[0], 88), norm(he_cells[1], 88), norm(extra_cells[3], 88)]
+        eat_f = [norm(he_cells[2], 88), norm(he_cells[3], 88)]
+        shy_f = [norm(ss_cells[0], 88), norm(ss_cells[1], 88)]
+        sleep_f = [norm(ss_cells[2], 72), norm(ss_cells[3], 72)]
+        err_0 = norm(drama_cells[0], 88)
+        hiss_0 = norm(drama_cells[1], 88)
+        sulk_0 = norm(drama_cells[2], 88)
+        drag_0 = norm(drama_cells[3], 88, ab=False, uh=False)
+        draw_0 = norm(extra_cells[0], 88)
+        deleg_0 = norm(extra_cells[1], 88)
+        compact_0 = norm(extra_cells[2], 86)
 
     STAR_GOLD = (255, 236, 130, 255)
     STAR_CYAN = (146, 232, 255, 255)
     STAR_PINK = (255, 168, 240, 255)
+    kb = not is_sit
 
     clips: Dict[str, Tuple[List[Image.Image], int]] = {
         "idle": ([idle_f[0], idle_f[1], idle_f[0], idle_f[2], idle_f[0], idle_f[3]], 340),
@@ -446,82 +539,82 @@ def main() -> None:
         "working": (working_f, 220),
         "thinking": ([
             think_f[0],
-            make_subtle_bounce_frame(think_f[0], squash_px=1),
+            make_subtle_bounce_frame(think_f[0], squash_px=1, keep_bottom=kb),
             think_f[1],
-            make_subtle_bounce_frame(think_f[1], sparkle_pts=[(74, 20, STAR_GOLD)]),
+            make_subtle_bounce_frame(think_f[1], sparkle_pts=[(74, 20, STAR_GOLD)], keep_bottom=kb),
         ], 340),
         "listening": ([
             listen_f[0],
             listen_f[1],
-            make_subtle_bounce_frame(listen_f[0], squash_px=1),
+            make_subtle_bounce_frame(listen_f[0], squash_px=1, keep_bottom=kb),
             listen_f[1],
         ], 300),
         "reading": ([
             read_f[0],
-            make_subtle_bounce_frame(read_f[0], squash_px=1),
+            make_subtle_bounce_frame(read_f[0], squash_px=1, keep_bottom=kb),
             read_f[1],
-            make_subtle_bounce_frame(read_f[1], sparkle_pts=[(48, 58, STAR_GOLD)]),
+            make_subtle_bounce_frame(read_f[1], sparkle_pts=[(48, 56, STAR_GOLD)], keep_bottom=kb),
         ], 320),
         "searching": ([
             search_f[0],
-            make_subtle_bounce_frame(search_f[0], sparkle_pts=[(24, 52, STAR_CYAN)]),
+            make_subtle_bounce_frame(search_f[0], sparkle_pts=[(24, 50, STAR_CYAN)], keep_bottom=kb),
             search_f[1],
-            make_subtle_bounce_frame(search_f[1], sparkle_pts=[(72, 52, STAR_CYAN)]),
+            make_subtle_bounce_frame(search_f[1], sparkle_pts=[(72, 50, STAR_CYAN)], keep_bottom=kb),
         ], 300),
         "happy": ([happy_f[0], happy_f[1], happy_f[2], happy_f[1]], 240),
         "eating": ([
             eat_f[0],
-            make_subtle_bounce_frame(eat_f[0], squash_px=1),
+            make_subtle_bounce_frame(eat_f[0], squash_px=1, keep_bottom=kb),
             eat_f[1],
-            make_subtle_bounce_frame(eat_f[1], squash_px=1, sparkle_pts=[(64, 46, STAR_GOLD)]),
+            make_subtle_bounce_frame(eat_f[1], squash_px=1, sparkle_pts=[(64, 46, STAR_GOLD)], keep_bottom=kb),
         ], 260),
         "shy": ([
             shy_f[0],
-            make_subtle_bounce_frame(shy_f[0], dx=-1),
+            make_subtle_bounce_frame(shy_f[0], dx=-1, keep_bottom=kb),
             shy_f[1],
-            make_subtle_bounce_frame(shy_f[1], dx=1, sparkle_pts=[(72, 34, STAR_PINK)]),
+            make_subtle_bounce_frame(shy_f[1], dx=1, sparkle_pts=[(72, 34, STAR_PINK)], keep_bottom=kb),
         ], 320),
         "sleeping": ([
             sleep_f[0],
-            make_subtle_bounce_frame(sleep_f[0], squash_px=1),
+            make_subtle_bounce_frame(sleep_f[0], squash_px=1, keep_bottom=kb),
             sleep_f[1],
-            make_subtle_bounce_frame(sleep_f[1], squash_px=1),
+            make_subtle_bounce_frame(sleep_f[1], squash_px=1, keep_bottom=kb),
         ], 420),
         "drawing": ([
             draw_0,
-            make_subtle_bounce_frame(draw_0, dx=-1, sparkle_pts=[(18, 34, STAR_PINK), (23, 28, STAR_CYAN)]),
-            make_subtle_bounce_frame(draw_0, squash_px=1, sparkle_pts=[(21, 30, STAR_GOLD)]),
-            make_subtle_bounce_frame(draw_0, dx=1, sparkle_pts=[(16, 38, STAR_CYAN)]),
+            make_subtle_bounce_frame(draw_0, dx=-1, sparkle_pts=[(18, 34, STAR_PINK), (23, 28, STAR_CYAN)], keep_bottom=kb),
+            make_subtle_bounce_frame(draw_0, squash_px=1, sparkle_pts=[(21, 30, STAR_GOLD)], keep_bottom=kb),
+            make_subtle_bounce_frame(draw_0, dx=1, sparkle_pts=[(16, 38, STAR_CYAN)], keep_bottom=kb),
         ], 200),
         "delegating": ([
             deleg_0,
-            make_subtle_bounce_frame(deleg_0, dx=-1, sparkle_pts=[(26, 20, STAR_GOLD), (34, 15, STAR_CYAN)]),
-            make_subtle_bounce_frame(deleg_0, squash_px=1, sparkle_pts=[(22, 26, STAR_PINK), (30, 18, STAR_GOLD)]),
-            make_subtle_bounce_frame(deleg_0, dx=1, sparkle_pts=[(28, 16, STAR_CYAN)]),
+            make_subtle_bounce_frame(deleg_0, dx=-1, sparkle_pts=[(26, 20, STAR_GOLD), (34, 15, STAR_CYAN)], keep_bottom=kb),
+            make_subtle_bounce_frame(deleg_0, squash_px=1, sparkle_pts=[(22, 26, STAR_PINK), (30, 18, STAR_GOLD)], keep_bottom=kb),
+            make_subtle_bounce_frame(deleg_0, dx=1, sparkle_pts=[(28, 16, STAR_CYAN)], keep_bottom=kb),
         ], 200),
         "compacting": ([
             compact_0,
-            make_subtle_bounce_frame(compact_0, squash_px=2),
-            make_subtle_bounce_frame(compact_0, squash_px=4),
-            make_subtle_bounce_frame(compact_0, squash_px=2),
+            make_subtle_bounce_frame(compact_0, squash_px=2, keep_bottom=kb),
+            make_subtle_bounce_frame(compact_0, squash_px=3, keep_bottom=kb),
+            make_subtle_bounce_frame(compact_0, squash_px=2, keep_bottom=kb),
         ], 170),
         "error": ([
             err_0,
-            make_subtle_bounce_frame(err_0, dx=-2),
-            make_subtle_bounce_frame(err_0, dx=2, squash_px=1),
-            make_subtle_bounce_frame(err_0, dx=-1),
+            make_subtle_bounce_frame(err_0, dx=-2, keep_bottom=kb),
+            make_subtle_bounce_frame(err_0, dx=2, squash_px=1, keep_bottom=kb),
+            make_subtle_bounce_frame(err_0, dx=-1, keep_bottom=kb),
         ], 130),
         "hiss": ([
             hiss_0,
-            make_subtle_bounce_frame(hiss_0, dx=-1, squash_px=1),
-            make_subtle_bounce_frame(hiss_0, dx=1),
-            make_subtle_bounce_frame(hiss_0, squash_px=2),
+            make_subtle_bounce_frame(hiss_0, dx=-1, squash_px=1, keep_bottom=kb),
+            make_subtle_bounce_frame(hiss_0, dx=1, keep_bottom=kb),
+            make_subtle_bounce_frame(hiss_0, squash_px=2, keep_bottom=kb),
         ], 150),
         "sulk": ([
             sulk_0,
-            make_subtle_bounce_frame(sulk_0, dx=-1),
+            make_subtle_bounce_frame(sulk_0, dx=-1, keep_bottom=kb),
             sulk_0,
-            make_subtle_bounce_frame(sulk_0, dx=1),
+            make_subtle_bounce_frame(sulk_0, dx=1, keep_bottom=kb),
         ], 300),
         "drag": ([
             make_subtle_bounce_frame(drag_0, dx=-1, dy=0, keep_bottom=False),
@@ -550,19 +643,15 @@ def main() -> None:
             bodies_meta[pose] = bf
 
     clones_list: List[str] = []
-    clone_source = args.clones_from or f"{args.id}-pixel"
-    src_clones = repo / "assets" / "mascot" / clone_source / "sprites"
-    for idx in range(3):
-        cf = src_clones / f"clone_{idx}.webp"
-        if cf.exists():
-            dst = sprites_dir / f"clone_{idx}.webp"
-            dst.write_bytes(cf.read_bytes())
-            clones_list.append(f"clone_{idx}.webp")
-            total_bytes += dst.stat().st_size
+    for fname in sorted(preserved_clones.keys()):
+        dst = sprites_dir / fname
+        dst.write_bytes(preserved_clones[fname])
+        clones_list.append(fname)
+        total_bytes += dst.stat().st_size
 
     manifest = {
         "id": skin_id,
-        "format": "live-strip-v5-soft",
+        "format": f"live-strip-v5-{args.mode}",
         "width": W,
         "height": H,
         "clips": clips_meta,
@@ -573,9 +662,9 @@ def main() -> None:
     (skin_dir / "skin.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"[{skin_id}] Exported {len(clips)} strips to {skin_dir} ({total_bytes / 1024:.1f} KB total)", flush=True)
 
-    # Dual-theme 2x verification boards
+    # Dual-theme 2x verification boards (green horizontal guide marks composer top rim!)
     verify_poses = [
-        ("idle", 0), ("idle", 3), ("typing", 1), ("typing", 3),
+        ("idle", 0), ("idle", 5), ("typing", 1), ("typing", 3),
         ("working", 0), ("working", 2), ("working", 3), ("happy", 0),
         ("happy", 2), ("eating", 0), ("eating", 2), ("reading", 2),
         ("searching", 0), ("thinking", 1), ("listening", 1), ("shy", 2),
@@ -588,6 +677,7 @@ def main() -> None:
     pad = 10
     cw_cell = W * sc + pad * 2
     ch_cell = H * sc + pad * 2 + 16
+    rim_y = args.seat_y * sc if is_sit else H * sc
 
     for bg_name, bg_col, txt_col in (
         ("proof_soft_dark.png", (20, 31, 26, 255), (225, 240, 230, 255)),
@@ -600,7 +690,8 @@ def main() -> None:
             up = fr.resize((W * sc, H * sc), Image.Resampling.NEAREST)
             r, c = idx // cols, idx % cols
             ox, oy = c * cw_cell + pad, r * ch_cell + pad + 14
-            dr.line([(ox, oy + H * sc), (ox + W * sc, oy + H * sc)], fill=(96, 200, 148, 180), width=2)
+            # Draw composer top rim line BEHIND sitting character so dangling legs hang naturally in front of it!
+            dr.line([(ox, oy + rim_y), (ox + W * sc, oy + rim_y)], fill=(96, 210, 152, 220), width=2)
             board.alpha_composite(up, (ox, oy))
             dr.text((ox, r * ch_cell + 2), f"{pose}[{fi}]", fill=txt_col)
         out_p = raw_dir / bg_name

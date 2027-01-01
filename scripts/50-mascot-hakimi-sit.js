@@ -1,8 +1,7 @@
 /*
- * Hakiaura Mascot Metadata — 哈基米·坐姿 (hakimi-sit-pixel) V4 Modular Rig
- * Full-body sitting-on-composer-rim pixel art skin (80x96 logical @ 2x = 160x192).
- * Binary WebP sprites live in assets/mascot/hakimi-sit-pixel/sprites/ and are hydrated
- * lazily for the active skin via sidecar bridge (getMascotSkin).
+ * Hakiaura Mascot Metadata — 哈基米 · 全身 (hakimi-sit-pixel) V5 Soft-Pixel Live Engine
+ * Full-body sitting-on-composer-rim animated pixel skin (96x116 @ 2x, dangling legs in front of composer).
+ * Binary WebP strips live in assets/mascot/hakimi-sit-pixel/sprites/ and are hydrated lazily via sidecar.
  */
 (() => {
   const registry = (globalThis.__hakiauraMascotSkins = globalThis.__hakiauraMascotSkins || {
@@ -13,15 +12,16 @@
   const SKINS = {
     'hakimi-sit-pixel': {
       label: '哈基米 · 全身',
-      icon: 'pixel',
+      icon: 'chibi',
       order: 2,
       pixelated: true,
-      modularRig: true,
+      liveSprite: true,
+      modularRig: false,
       scale: 2,
-      width: 80,
-      height: 96,
-      right: 14,
-      bottomOffset: -52,
+      width: 96,
+      height: 116,
+      right: 10,
+      bottomOffset: -72,
       poseBottomOffsets: {
         idle: 0,
         listening: 0,
@@ -30,63 +30,27 @@
         working: 0,
         happy: 0,
         shy: 0,
-        sleeping: -2,
+        sleeping: 0,
         error: 0,
         hiss: 0,
-        drag: 24,
+        drag: 32,
         eating: 0,
+        drawing: 0,
+        compacting: 0,
+        delegating: 0,
+        reading: 0,
+        searching: 0,
+        sulk: 0,
       },
       hitBox: {
-        left: 14,
-        top: 6,
-        width: 132,
-        height: 132,
+        left: 16,
+        top: 8,
+        width: 160,
+        height: 156,
       },
-      openEyePoses: [
-        'idle',
-        'listening',
-        'thinking',
-        'typing',
-        'working',
-        'error',
-        'hiss',
-        'drag',
-      ],
-      bodies: {},
-      parts: {},
-      clones: [],
-      hydrated: false,
       cloneSize: {
         width: 38,
         height: 25,
-      },
-      partMeta: {
-        earL_normal: { w: 14, h: 16, rx: 10, ry: 13 },
-        earL_droop: { w: 16, h: 12, rx: 12, ry: 7 },
-        earL_perk: { w: 14, h: 17, rx: 10, ry: 14 },
-        earL_flat: { w: 18, h: 12, rx: 15, ry: 7 },
-        earR_normal: { w: 14, h: 16, rx: 3, ry: 13 },
-        earR_droop: { w: 16, h: 12, rx: 3, ry: 7 },
-        earR_perk: { w: 14, h: 17, rx: 3, ry: 14 },
-        earR_flat: { w: 18, h: 12, rx: 2, ry: 7 },
-        tail_idle: { w: 23, h: 29, rx: 4, ry: 24 },
-        tail_swish: { w: 24, h: 29, rx: 4, ry: 23 },
-        tail_droop: { w: 20, h: 28, rx: 3, ry: 18 },
-        tail_bristle: { w: 24, h: 29, rx: 4, ry: 24 },
-      },
-      anchors: {
-        idle: { earL: [29, 22], earR: [45, 22], tail: [51, 66] },
-        listening: { earL: [28, 24], earR: [44, 23], tail: [50, 66] },
-        thinking: { earL: [29, 22], earR: [45, 22], tail: [51, 66] },
-        typing: { earL: [30, 22], earR: [46, 22], tail: [52, 66] },
-        working: { earL: [30, 20], earR: [46, 20], tail: [52, 66] },
-        happy: { earL: [30, 20], earR: [46, 20], tail: [52, 66] },
-        shy: { earL: [29, 22], earR: [45, 22], tail: [51, 66] },
-        sleeping: { earL: [28, 35], earR: [43, 33], tail: [51, 66] },
-        error: { earL: [29, 22], earR: [45, 22], tail: [51, 66] },
-        hiss: { earL: [28, 22], earR: [44, 22], tail: [50, 66] },
-        drag: { earL: [26, 21], earR: [42, 20], tail: [46, 63] },
-        eating: { earL: [30, 22], earR: [46, 22], tail: [52, 66] },
       },
       variants: {
         idle: [
@@ -110,9 +74,9 @@
           { id: 'radar', name: '猫耳雷达', pose: 'thinking', anim: 'lean', fx: 'radar' },
         ],
         working: [
-          { id: 'shell', name: '终端敲命令', pose: 'working', anim: 'work', fx: 'terminal' },
           { id: 'wrench', name: '扳手修 Bug', pose: 'working', anim: 'work', fx: 'wrench' },
-          { id: 'search', name: '放大镜查源码', pose: 'working', anim: 'tilt', fx: 'magnifier' },
+          { id: 'shell', name: '终端敲命令', pose: 'working', anim: 'work', fx: 'terminal' },
+          { id: 'search', name: '放大镜查源码', pose: 'searching', anim: 'tilt', fx: 'magnifier' },
           { id: 'build', name: '星光构建中', pose: 'working', anim: 'rush', fx: 'spark-rush' },
         ],
         typing: [
@@ -131,7 +95,7 @@
           { id: 'confetti', name: '四芒星撒花', pose: 'happy', anim: 'bounce', fx: 'confetti' },
           { id: 'hearts', name: '开心冒爱心', pose: 'shy', anim: 'cheer', fx: 'hearts' },
           { id: 'fish', name: '嚼小鱼干庆祝', pose: 'eating', anim: 'nom', fx: 'fish' },
-          { id: 'done', name: '轻量 OK', pose: 'idle', anim: 'jump', fx: 'done-badge' },
+          { id: 'done', name: '轻量 OK', pose: 'happy', anim: 'jump', fx: 'done-badge' },
           { id: 'grand', name: '长任务大捷', pose: 'happy', anim: 'bounce', fx: 'tickle-burst' },
         ],
         cancelled: [
@@ -154,10 +118,10 @@
           { id: 'doze', name: '呼呼大睡', pose: 'sleeping', anim: 'doze', fx: 'zzz' },
           { id: 'dream-fish', name: '梦里啃小鱼干', pose: 'sleeping', anim: 'doze', fx: 'fish' },
           { id: 'ear-twitch', name: '猫耳说梦话', pose: 'sleeping', anim: 'shy', fx: 'zzz' },
-          { id: 'late-night', name: '深夜热饮陪夜', pose: 'listening', anim: 'doze', fx: 'coffee' },
+          { id: 'late-night', name: '深夜热饮陪夜', pose: 'sleeping', anim: 'doze', fx: 'coffee' },
         ],
         waking: [
-          { id: 'bounce-up', name: '弹起满电', pose: 'idle', anim: 'jump', fx: 'stars-soft' },
+          { id: 'bounce-up', name: '弹起满电', pose: 'happy', anim: 'jump', fx: 'stars-soft' },
           { id: 'rub-eye', name: '迷糊上线', pose: 'shy', anim: 'shy', fx: 'question' },
           { id: 'stretch', name: '伸懒腰冒星', pose: 'happy', anim: 'cheer', fx: 'gemini-stars' },
         ],
@@ -165,62 +129,63 @@
           { id: 'drag', name: '被拎后颈皮', pose: 'drag', anim: 'dangle', fx: 'shock', text: '呜哇！别拎着猫猫后颈皮呀！' },
         ],
         delegating: [
-          { id: 'swarm-lead', name: '分身总指挥', pose: 'happy', anim: 'cheer', fx: 'swarm-stars' },
-          { id: 'swarm-watch', name: '监工小分身', pose: 'listening', anim: 'sway', fx: 'swarm-stars' },
+          { id: 'swarm-lead', name: '分身总指挥', pose: 'delegating', anim: 'cheer', fx: 'swarm-stars' },
+          { id: 'swarm-watch', name: '监工小分身', pose: 'delegating', anim: 'sway', fx: 'swarm-stars' },
         ],
         drawing: [
-          { id: 'paint-brush', name: '挥毫画画中', pose: 'working', anim: 'draw', fx: 'palette' },
-          { id: 'paint-joy', name: '调色灵感爆发', pose: 'happy', anim: 'cheer', fx: 'palette' },
+          { id: 'paint-brush', name: '挥毫画画中', pose: 'drawing', anim: 'draw', fx: 'palette' },
+          { id: 'paint-joy', name: '调色灵感爆发', pose: 'drawing', anim: 'cheer', fx: 'palette' },
         ],
         compacting: [
-          { id: 'compact-squish', name: '压实上下文行李箱', pose: 'thinking', anim: 'squish', fx: 'compact' },
+          { id: 'compact-squish', name: '打包压缩上下文', pose: 'compacting', anim: 'squish', fx: 'compact' },
         ],
         reading: [
-          { id: 'read-inspect', name: '翻阅源码中', pose: 'listening', anim: 'tilt', fx: 'magnifier' },
-          { id: 'read-focus', name: '细读上下文', pose: 'listening', anim: 'lean', fx: 'stars-soft' },
+          { id: 'read-inspect', name: '捧书细读源码', pose: 'reading', anim: 'tilt', fx: 'magnifier' },
+          { id: 'read-focus', name: '专注翻页查阅', pose: 'reading', anim: 'lean', fx: 'stars-soft' },
         ],
         writing: [
-          { id: 'write-code', name: '奋笔疾书改代码', pose: 'typing', anim: 'type', fx: 'code-rain' },
-          { id: 'write-rush', name: '火力全开敲键盘', pose: 'typing', anim: 'rush', fx: 'token-stream' },
+          { id: 'write-code', name: '疾速敲代码', pose: 'typing', anim: 'type', fx: 'code-rain' },
+          { id: 'write-rush', name: '全速赶工输出', pose: 'typing', anim: 'rush', fx: 'token-stream' },
         ],
         running: [
-          { id: 'run-cmd', name: '终端执行中', pose: 'working', anim: 'work', fx: 'terminal' },
-          { id: 'run-bolt', name: '跑测试验证', pose: 'working', anim: 'rush', fx: 'spark-rush' },
+          { id: 'run-cmd', name: '终端拧扳手', pose: 'working', anim: 'work', fx: 'terminal' },
+          { id: 'run-bolt', name: '星光执行中', pose: 'working', anim: 'rush', fx: 'spark-rush' },
         ],
         searching: [
-          { id: 'search-radar', name: '放大镜查情报', pose: 'thinking', anim: 'sway', fx: 'radar' },
-          { id: 'search-web', name: '细查线索中', pose: 'listening', anim: 'tilt', fx: 'magnifier' },
+          { id: 'search-radar', name: '放大镜排查中', pose: 'searching', anim: 'sway', fx: 'radar' },
+          { id: 'search-web', name: '四处搜寻线索', pose: 'searching', anim: 'tilt', fx: 'magnifier' },
         ],
         sulk: [
-          { id: 'sulk-pout', name: '生闷气中', pose: 'hiss', anim: 'sulk', fx: 'rain-cloud' },
+          { id: 'sulk-pout', name: '鼓腮生闷气', pose: 'sulk', anim: 'sulk', fx: 'rain-cloud' },
         ],
       },
       reactions: {
         headpat: [
           { id: 'pat1', pose: 'shy', anim: 'shy', fx: 'hearts', text: '诶嘿…耳朵被摸得暖呼呼的~', holdMs: 2200 },
-          { id: 'pat2', pose: 'shy', anim: 'shy', fx: 'hearts', text: '呼噜呼噜…再多撸两下嘛主人~', holdMs: 2200 },
-          { id: 'pat3', pose: 'happy', anim: 'cheer', fx: 'stars-soft', text: '被主人摸头了，满血复活 ✨', holdMs: 2100 },
+          { id: 'pat2', pose: 'happy', anim: 'shy', fx: 'hearts', text: '呼噜呼噜…再多撸两下嘛主人~', holdMs: 2200 },
+          { id: 'pat3', pose: 'happy', anim: 'bounce', fx: 'gemini-stars', text: '被主人摸头了，满血复活 ✨', holdMs: 2100 },
         ],
         click: [
-          { id: 'headpat', pose: 'shy', anim: 'shy', fx: 'hearts', text: '诶嘿…再多摸两下嘛~', holdMs: 1950 },
-          { id: 'startled', pose: 'error', anim: 'jump', fx: 'bang', text: '呜哇！突然戳我吓一跳！', holdMs: 1750 },
-          { id: 'peace', pose: 'happy', anim: 'bounce', fx: 'confetti', text: '异瞳双子星光满电中 ✦', holdMs: 1950 },
-          { id: 'curious', pose: 'listening', anim: 'tilt', fx: 'question', text: '主人戳我干嘛呀？有活派给我吗？', holdMs: 2050 },
-          { id: 'fish', pose: 'eating', anim: 'nom', fx: 'fish', text: '这条小鱼干好香呀 🐟', holdMs: 2050 },
+          { id: 'headpat', pose: 'happy', anim: 'shy', fx: 'hearts', text: '诶嘿…再多摸两下嘛~', holdMs: 2100 },
+          { id: 'startled', pose: 'error', anim: 'jump', fx: 'bang', text: '呜哇！突然戳我吓一跳！', holdMs: 1700 },
+          { id: 'peace', pose: 'happy', anim: 'cheer', fx: 'gemini-stars', text: '异瞳双子星光满电中 ✦', holdMs: 2100 },
+          { id: 'curious', pose: 'thinking', anim: 'tilt', fx: 'question', text: '主人戳我干嘛呀？有活派给我吗？', holdMs: 2100 },
+          { id: 'fish', pose: 'eating', anim: 'nom', fx: 'fish', text: '这条小鱼干好香呀 🐟', holdMs: 2200 },
         ],
-        tickle: [
-          { id: 'tickle', pose: 'shy', anim: 'tickle', fx: 'tickle-burst', text: '哈哈哈哈好痒别戳啦 ><', holdMs: 2400 },
-          { id: 'hiss', pose: 'hiss', anim: 'hiss', fx: 'paw', text: '哈…！再乱戳猫猫要炸毛了哦！', holdMs: 2200 },
-        ],
+        tickle: { id: 'tickle', pose: 'happy', anim: 'tickle', fx: 'tickle-burst', text: '哈哈哈哈好痒别戳啦 ><', holdMs: 2200 },
+        hiss: { id: 'hiss', pose: 'hiss', anim: 'hiss', fx: 'shock', text: '哈…！再乱戳猫猫要炸毛了哦！', holdMs: 2300 },
         feed: [
-          { id: 'feed1', pose: 'eating', anim: 'nom', fx: 'fish', text: '嗷呜！谢谢主人投喂小鱼干 🐟✨', holdMs: 2600 },
-          { id: 'feed2', pose: 'eating', anim: 'nom', fx: 'hearts', text: '咔嚓咔嚓好脆好香！吃完继续帮主人干活~', holdMs: 2600 },
+          { id: 'feed1', pose: 'eating', anim: 'nom', fx: 'fish', text: '嗷呜！谢谢主人投喂小鱼干 🐟✨', holdMs: 2500 },
+          { id: 'feed2', pose: 'eating', anim: 'nom', fx: 'hearts', text: '咔嚓咔嚓好脆好香！吃完继续帮主人干活~', holdMs: 2500 },
         ],
       },
+      clips: {},
+      bodies: {},
+      parts: {},
+      clones: [],
+      hydrated: false,
     },
   };
 
-  for (const [id, cfg] of Object.entries(SKINS)) {
-    registry.skins[id] = cfg;
-  }
+  Object.assign(registry.skins, SKINS);
 })();
