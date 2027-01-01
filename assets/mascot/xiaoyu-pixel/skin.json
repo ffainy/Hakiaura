@@ -1,0 +1,78 @@
+{
+  "id": "xiaoyu-pixel",
+  "bodies": {
+    "compacting_blink": "body_compacting_blink.webp",
+    "compacting": "body_compacting.webp",
+    "compacting_half": "body_compacting_half.webp",
+    "delegating_blink": "body_delegating_blink.webp",
+    "delegating": "body_delegating.webp",
+    "delegating_half": "body_delegating_half.webp",
+    "drag_blink": "body_drag_blink.webp",
+    "drag": "body_drag.webp",
+    "drag_half": "body_drag_half.webp",
+    "drawing_blink": "body_drawing_blink.webp",
+    "drawing": "body_drawing.webp",
+    "drawing_half": "body_drawing_half.webp",
+    "eating": "body_eating.webp",
+    "error_blink": "body_error_blink.webp",
+    "error": "body_error.webp",
+    "error_half": "body_error_half.webp",
+    "happy": "body_happy.webp",
+    "hiss_blink": "body_hiss_blink.webp",
+    "hiss": "body_hiss.webp",
+    "hiss_half": "body_hiss_half.webp",
+    "idle_blink": "body_idle_blink.webp",
+    "idle": "body_idle.webp",
+    "idle_half": "body_idle_half.webp",
+    "idle_lookL": "body_idle_lookL.webp",
+    "idle_lookR": "body_idle_lookR.webp",
+    "listening_blink": "body_listening_blink.webp",
+    "listening": "body_listening.webp",
+    "listening_half": "body_listening_half.webp",
+    "reading_blink": "body_reading_blink.webp",
+    "reading": "body_reading.webp",
+    "reading_half": "body_reading_half.webp",
+    "searching_blink": "body_searching_blink.webp",
+    "searching": "body_searching.webp",
+    "searching_half": "body_searching_half.webp",
+    "shy": "body_shy.webp",
+    "sleeping": "body_sleeping.webp",
+    "sulk_blink": "body_sulk_blink.webp",
+    "sulk": "body_sulk.webp",
+    "sulk_half": "body_sulk_half.webp",
+    "thinking_blink": "body_thinking_blink.webp",
+    "thinking": "body_thinking.webp",
+    "thinking_half": "body_thinking_half.webp",
+    "typing_blink": "body_typing_blink.webp",
+    "typing": "body_typing.webp",
+    "typing_half": "body_typing_half.webp",
+    "working_blink": "body_working_blink.webp",
+    "working": "body_working.webp",
+    "working_half": "body_working_half.webp"
+  },
+  "parts": {
+    "earL": {
+      "droop": "part_earL_droop.webp",
+      "flat": "part_earL_flat.webp",
+      "normal": "part_earL_normal.webp",
+      "perk": "part_earL_perk.webp"
+    },
+    "earR": {
+      "droop": "part_earR_droop.webp",
+      "flat": "part_earR_flat.webp",
+      "normal": "part_earR_normal.webp",
+      "perk": "part_earR_perk.webp"
+    },
+    "tail": {
+      "bristle": "part_tail_bristle.webp",
+      "droop": "part_tail_droop.webp",
+      "idle": "part_tail_idle.webp",
+      "swish": "part_tail_swish.webp"
+    }
+  },
+  "clones": [
+    "clone_0.webp",
+    "clone_1.webp",
+    "clone_2.webp"
+  ]
+}
