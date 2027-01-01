@@ -19,7 +19,9 @@
   const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 
   const STAGE_PREF_KEY = 'homeStage';
+  const AUTO_STAGE_MODE = 'auto';
   const DEFAULT_STAGE_ID = 'star-hakimi';
+  const OCEAN_THEME_IDS = new Set(['abyssal-coral', 'sea-salt-mist']);
   const STAGE_CLASS = 'hakiaura-home-stage';
   const STAGE_ATTR = 'data-hakiaura-home-stage';
   const STAGE_ID_ATTR = 'data-hakiaura-stage-id';
@@ -152,14 +154,6 @@
   const stageRegistry = new Map();
   const stageChangeListeners = new Set();
 
-  const resolvePreferredStageId = () => {
-    const raw = String(Hakiaura.getPref(STAGE_PREF_KEY, DEFAULT_STAGE_ID) || '').trim();
-    if (raw && stageRegistry.has(raw)) return raw;
-    if (stageRegistry.has(DEFAULT_STAGE_ID)) return DEFAULT_STAGE_ID;
-    const first = listStages()[0];
-    return first ? first.id : (raw || DEFAULT_STAGE_ID);
-  };
-
   const listStages = () =>
     Array.from(stageRegistry.values()).sort((a, b) => {
       const ao = Number.isFinite(a.order) ? a.order : 100;
@@ -169,6 +163,30 @@
     });
 
   const getStage = (id) => stageRegistry.get(String(id || '').trim()) || null;
+
+  const getSelectedStageMode = () => {
+    const raw = String(Hakiaura.getPref(STAGE_PREF_KEY, AUTO_STAGE_MODE) || '').trim();
+    if (!raw || raw === AUTO_STAGE_MODE) return AUTO_STAGE_MODE;
+    return raw;
+  };
+
+  const resolveThemeDefaultStageId = () => {
+    const themeState = Hakiaura.getThemeState?.();
+    const declared = typeof themeState?.activeHomeStage === 'string' ? themeState.activeHomeStage.trim() : '';
+    if (declared && stageRegistry.has(declared)) return declared;
+    const activeThemeId = String(themeState?.activeId || '').trim();
+    if (OCEAN_THEME_IDS.has(activeThemeId) && stageRegistry.has('ocean-whale')) return 'ocean-whale';
+    if (stageRegistry.has(DEFAULT_STAGE_ID)) return DEFAULT_STAGE_ID;
+    const first = listStages()[0];
+    return first ? first.id : DEFAULT_STAGE_ID;
+  };
+
+  const resolveActiveStageId = () => {
+    const mode = getSelectedStageMode();
+    if (mode === AUTO_STAGE_MODE) return resolveThemeDefaultStageId();
+    if (stageRegistry.has(mode)) return mode;
+    return resolveThemeDefaultStageId();
+  };
 
   const resolveStageText = (desc, keyProp, fallbackProp) => {
     const key = desc?.[keyProp];
@@ -619,7 +637,7 @@
   };
 
   const mountStageInstance = (m, targetId) => {
-    const id = targetId || resolvePreferredStageId();
+    const id = targetId || resolveActiveStageId();
     const desc = getStage(id);
     if (!desc || typeof desc.mount !== 'function') return false;
 
@@ -841,7 +859,7 @@
     m.onInput = onInput;
     m.onKeyDown = onKeyDown;
 
-    mountStageInstance(m, resolvePreferredStageId());
+    mountStageInstance(m, resolveActiveStageId());
     return m;
   };
 
@@ -859,7 +877,7 @@
       mounted = mountHomeStage(homeRoot);
     } else {
       mounted.hero.sync();
-      const desiredId = resolvePreferredStageId();
+      const desiredId = resolveActiveStageId();
       if (!mounted.instance || mounted.stageId !== desiredId) {
         mountStageInstance(mounted, desiredId);
       } else {
@@ -872,8 +890,28 @@
   // ============================================================
   // Public Modular Stage Registry API (Hakiaura.homeStages)
   // ============================================================
+  const applyStageMode = (modeOrId) => {
+    const nextMode = String(modeOrId || '').trim() || AUTO_STAGE_MODE;
+    if (nextMode !== AUTO_STAGE_MODE && !stageRegistry.has(nextMode)) return false;
+    const prevActiveId = mounted?.stageId || resolveActiveStageId();
+    const prevMode = getSelectedStageMode();
+    Hakiaura.setPref(STAGE_PREF_KEY, nextMode);
+    const nextActiveId = resolveActiveStageId();
+    if (prevActiveId !== nextActiveId && Hakiaura.homeStats?.isOpen?.()) {
+      Hakiaura.homeStats.close();
+    }
+    if (mounted && (!mounted.instance || mounted.stageId !== nextActiveId)) {
+      mountStageInstance(mounted, nextActiveId);
+    }
+    if (prevActiveId !== nextActiveId || prevMode !== nextMode) {
+      emitStageChange(nextActiveId, prevActiveId);
+    }
+    return true;
+  };
+
   const homeStagesApi = {
     PREF_KEY: STAGE_PREF_KEY,
+    AUTO_MODE: AUTO_STAGE_MODE,
     DEFAULT_ID: DEFAULT_STAGE_ID,
     utils: sharedUtils,
 
@@ -895,8 +933,8 @@
       };
       stageRegistry.set(id, normalized);
 
-      // If home is already mounted and waiting for this stage (or updating it), mount now
-      if (mounted && resolvePreferredStageId() === id && (!mounted.instance || mounted.stageId === id)) {
+      // If home is already mounted and resolved active stage now points to this newly registered id, mount it
+      if (mounted && resolveActiveStageId() === id && (!mounted.instance || mounted.stageId !== id)) {
         mountStageInstance(mounted, id);
       }
       return true;
@@ -907,7 +945,7 @@
       if (!key || !stageRegistry.has(key)) return false;
       stageRegistry.delete(key);
       if (mounted && mounted.stageId === key) {
-        const fallback = resolvePreferredStageId();
+        const fallback = resolveActiveStageId();
         if (stageRegistry.has(fallback)) mountStageInstance(mounted, fallback);
         else disposeActiveStageInstance(mounted);
       }
@@ -916,28 +954,16 @@
 
     list: listStages,
     get: getStage,
-    getActiveId: resolvePreferredStageId,
-    getActive: () => getStage(resolvePreferredStageId()),
+    getSelectedMode: getSelectedStageMode,
+    isAutoMode: () => getSelectedStageMode() === AUTO_STAGE_MODE,
+    getThemeDefaultId: resolveThemeDefaultStageId,
+    getActiveId: resolveActiveStageId,
+    getActive: () => getStage(resolveActiveStageId()),
     getLabel: (desc) => resolveStageText(desc, 'labelKey', 'label'),
     getDescription: (desc) => resolveStageText(desc, 'descKey', 'description'),
 
-    setActive(id) {
-      const nextId = String(id || '').trim();
-      if (!stageRegistry.has(nextId)) return false;
-      const prevId = resolvePreferredStageId();
-      if (prevId === nextId && Hakiaura.getPref(STAGE_PREF_KEY, DEFAULT_STAGE_ID) === nextId) {
-        return true;
-      }
-      Hakiaura.setPref(STAGE_PREF_KEY, nextId);
-      if (Hakiaura.homeStats?.isOpen?.()) {
-        Hakiaura.homeStats.close();
-      }
-      if (mounted) {
-        mountStageInstance(mounted, nextId);
-      }
-      emitStageChange(nextId, prevId);
-      return true;
-    },
+    setMode: applyStageMode,
+    setActive: applyStageMode,
 
     onChange(cb) {
       if (typeof cb !== 'function') return () => {};
@@ -977,7 +1003,7 @@
     getLiveStarCss: () => mounted?.instance?.getLiveStarCss?.() || null,
     getLivePointerCss: () => mounted?.instance?.getLivePointerCss?.() || null,
     triggerPulse: (strength = 0.9) => mounted?.instance?.triggerPulse?.(strength),
-    getActiveStageId: () => mounted?.stageId || resolvePreferredStageId(),
+    getActiveStageId: () => mounted?.stageId || resolveActiveStageId(),
     supportsOrbitalCore: () => Boolean(mounted?.stageDesc?.capabilities?.orbitalCore),
     supportsAuraTuner: () => Boolean(mounted?.stageDesc?.capabilities?.auraTuner),
     supportsCustomTuner: () => Boolean(mounted?.stageDesc?.capabilities?.customTuner),
@@ -989,14 +1015,16 @@
   globalThis.__hakiauraHomeStage = {
     isMounted: () => Boolean(mounted && mounted.instance),
     listStages: () => listStages().map((d) => ({ id: d.id, label: homeStagesApi.getLabel(d), capabilities: d.capabilities })),
-    getActiveStageId: () => mounted?.stageId || resolvePreferredStageId(),
-    setStage: (id) => homeStagesApi.setActive(id),
+    getSelectedMode: getSelectedStageMode,
+    getActiveStageId: () => mounted?.stageId || resolveActiveStageId(),
+    setStage: (id) => homeStagesApi.setMode(id),
     triggerPulse: (strength = 0.9) => mounted?.instance?.triggerPulse?.(strength),
     triggerHakimi: (mode, assetId) => (mounted?.instance?.triggerSpecial ? mounted.instance.triggerSpecial(mode, assetId) : false),
     getState: () =>
       mounted
         ? {
             mounted: Boolean(mounted.instance),
+            selectedMode: getSelectedStageMode(),
             activeStageId: mounted.stageId,
             registeredStages: listStages().map((d) => d.id),
             ...(mounted.instance?.getStatus?.() || {}),
@@ -1004,7 +1032,8 @@
           }
         : {
             mounted: false,
-            activeStageId: resolvePreferredStageId(),
+            selectedMode: getSelectedStageMode(),
+            activeStageId: resolveActiveStageId(),
             registeredStages: listStages().map((d) => d.id),
             quotePoolSize: getHomeQuotePoolSize(),
           },
@@ -1018,19 +1047,30 @@
   };
 
   const unsubscribeTheme = Hakiaura.onThemeChange(() => {
-    mounted?.instance?.refreshTheme?.();
+    const nextActiveId = resolveActiveStageId();
+    if (mounted) {
+      if (mounted.stageId !== nextActiveId) {
+        const prevId = mounted.stageId;
+        if (Hakiaura.homeStats?.isOpen?.()) Hakiaura.homeStats.close();
+        mountStageInstance(mounted, nextActiveId);
+        emitStageChange(nextActiveId, prevId);
+        return;
+      }
+      mounted.instance?.refreshTheme?.();
+    } else if (getSelectedStageMode() === AUTO_STAGE_MODE) {
+      emitStageChange(nextActiveId, nextActiveId);
+    }
   });
   const unsubscribeDotGrid = Hakiaura.onPrefChange('dotGrid', (val) => {
     mounted?.instance?.setDotGridEnabled?.(Boolean(val));
   });
-  const unsubscribeStagePref = Hakiaura.onPrefChange(STAGE_PREF_KEY, (val) => {
-    const nextId = String(val || '').trim();
-    if (!nextId || !stageRegistry.has(nextId)) return;
-    if (mounted && mounted.stageId !== nextId) {
+  const unsubscribeStagePref = Hakiaura.onPrefChange(STAGE_PREF_KEY, () => {
+    const nextActiveId = resolveActiveStageId();
+    if (mounted && mounted.stageId !== nextActiveId) {
       const prevId = mounted.stageId;
       if (Hakiaura.homeStats?.isOpen?.()) Hakiaura.homeStats.close();
-      mountStageInstance(mounted, nextId);
-      emitStageChange(nextId, prevId);
+      mountStageInstance(mounted, nextActiveId);
+      emitStageChange(nextActiveId, prevId);
     }
   });
   const unsubscribeLocale = I18n?.onLocaleChange?.(() => {

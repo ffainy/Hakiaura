@@ -89,6 +89,7 @@
   },
 
   "home": {
+    "stage": "ocean-whale",
     "rippleCrest": "#e8a8ae",
     "hakimiInk": "#5caee0",
     "hakimiDot": "#529ece",

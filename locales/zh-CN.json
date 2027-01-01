@@ -68,6 +68,8 @@
   "settings.section.homeStage": "首页舞台方案",
   "settings.homeStage.select.title": "当前首页舞台",
   "settings.homeStage.select.desc": "选择新对话首页的交互式 WebGL2 背景舞台，可按模块扩展更多方案。",
+  "settings.homeStage.mode.auto": "默认",
+  "settings.homeStage.mode.autoDesc": "跟随当前主题自动匹配最契合的首页舞台（当前生效：{stage}）。",
   "settings.ocean.surface.title": "海浪表面质感",
   "settings.ocean.surface.desc": "默认每次打开新首页从 7 种海浪质感中随机挑选一种，也可手动锁定偏好的表面。",
   "settings.ocean.surface.random": "每次随机",

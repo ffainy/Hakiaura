@@ -201,7 +201,9 @@ function normalizeThemeSpec(raw, sourceInfo) {
   // Derive the 13 home-stage star/particle colors algorithmically from the active palette
   // so any new dark/light theme automatically harmonizes without overriding undocumented keys.
   const h = raw.home || {};
+  const rawHomeStage = typeof h.stage === 'string' ? h.stage.trim() : '';
   const home = {
+    stage: SAFE_ID_RE.test(rawHomeStage) ? rawHomeStage : 'star-hakimi',
     starBgBase: safeVal(h.starBgBase, canvas),
     starBgEdge: safeVal(h.starBgEdge, isLight ? recessed : mixHex(canvas, shadow, 0.34)),
     starBgAura: safeVal(h.starBgAura, isLight ? mixHex(canvas, secondary, 0.22) : mixHex(canvas, secondary, 0.09)),
@@ -1699,6 +1701,7 @@ export function buildThemeManifest(discovery, activeTheme, modelColorMode = DEFA
   return {
     activeId: activeTheme?.id || DEFAULT_THEME_ID,
     activeScheme: activeTheme?.scheme || 'dark',
+    activeHomeStage: activeTheme?.home?.stage || 'star-hakimi',
     modelColorMode,
     userThemesDir: USER_THEMES_DIR,
     userModelsFile: USER_MODELS_FILE,
@@ -1708,6 +1711,7 @@ export function buildThemeManifest(discovery, activeTheme, modelColorMode = DEFA
       label: t.label,
       description: t.description,
       scheme: t.scheme,
+      homeStage: t.home?.stage || 'star-hakimi',
       preview: t.preview,
       source: t.source,
     })),

@@ -68,6 +68,8 @@
   "settings.section.homeStage": "Home Stage",
   "settings.homeStage.select.title": "Active Home Stage",
   "settings.homeStage.select.desc": "Choose the interactive WebGL2 stage for the New Chat home screen; additional stages can plug in modularly.",
+  "settings.homeStage.mode.auto": "Default",
+  "settings.homeStage.mode.autoDesc": "Follows the active theme automatically (active: {stage}).",
   "settings.ocean.surface.title": "Ocean wave surface",
   "settings.ocean.surface.desc": "Picks one of 7 wave surfaces at random whenever a new Home screen opens, or lock your favorite surface.",
   "settings.ocean.surface.random": "Random",
