@@ -1,8 +1,7 @@
 /*
- * Hakiaura Mascot Metadata — 小鱼·坐姿 (xiaoyu-sit-pixel) V4 Modular Rig
- * Full-body sitting-on-composer-rim pixel art skin (80x96 logical @ 2x = 160x192, white rice theme).
- * Binary WebP sprites live in assets/mascot/xiaoyu-sit-pixel/sprites/ and are hydrated
- * lazily for the active skin via sidecar bridge (getMascotSkin).
+ * Hakiaura Mascot Metadata — 小鱼 · 全身 (xiaoyu-sit-pixel) V5 Soft-Pixel Live Engine
+ * Full-body sitting-on-composer-rim animated pixel skin (96x116 @ 2x, white rice theme).
+ * Binary WebP strips live in assets/mascot/xiaoyu-sit-pixel/sprites/ and are hydrated lazily via sidecar.
  */
 (() => {
   const registry = (globalThis.__hakiauraMascotSkins = globalThis.__hakiauraMascotSkins || {
@@ -13,16 +12,17 @@
   const SKINS = {
     'xiaoyu-sit-pixel': {
       label: '小鱼 · 全身',
-      icon: 'pixel',
+      icon: 'chibi',
       food: 'rice',
       order: 4,
       pixelated: true,
-      modularRig: true,
+      liveSprite: true,
+      modularRig: false,
       scale: 2,
-      width: 80,
-      height: 96,
-      right: 14,
-      bottomOffset: -52,
+      width: 96,
+      height: 116,
+      right: 10,
+      bottomOffset: -72,
       poseBottomOffsets: {
         idle: 0,
         listening: 0,
@@ -31,70 +31,34 @@
         working: 0,
         happy: 0,
         shy: 0,
-        sleeping: -2,
+        sleeping: 0,
         error: 0,
         hiss: 0,
-        drag: 24,
+        drag: 32,
         eating: 0,
+        drawing: 0,
+        compacting: 0,
+        delegating: 0,
+        reading: 0,
+        searching: 0,
+        sulk: 0,
       },
       hitBox: {
-        left: 14,
-        top: 6,
-        width: 132,
-        height: 132,
+        left: 16,
+        top: 8,
+        width: 160,
+        height: 156,
       },
-      openEyePoses: [
-        'idle',
-        'listening',
-        'thinking',
-        'typing',
-        'working',
-        'error',
-        'hiss',
-        'drag',
-      ],
-      bodies: {},
-      parts: {},
-      clones: [],
-      hydrated: false,
       cloneSize: {
         width: 38,
         height: 25,
-      },
-      partMeta: {
-        earL_normal: { w: 16, h: 10, rx: 13, ry: 4 },
-        earR_normal: { w: 16, h: 10, rx: 3, ry: 4 },
-        tail_idle: { w: 32, h: 21, rx: 4, ry: 16 },
-        earL_droop: { w: 14, h: 11, rx: 12, ry: 4 },
-        earR_droop: { w: 14, h: 11, rx: 2, ry: 4 },
-        tail_swish: { w: 32, h: 23, rx: 4, ry: 17 },
-        earL_perk: { w: 14, h: 11, rx: 11, ry: 7 },
-        earR_perk: { w: 14, h: 11, rx: 3, ry: 7 },
-        tail_droop: { w: 32, h: 16, rx: 4, ry: 5 },
-        earL_flat: { w: 17, h: 6, rx: 14, ry: 3 },
-        earR_flat: { w: 17, h: 6, rx: 3, ry: 3 },
-        tail_bristle: { w: 31, h: 26, rx: 4, ry: 21 },
-      },
-      anchors: {
-        idle: { earL: [25, 24], earR: [49, 24], tail: [51, 64] },
-        listening: { earL: [23, 26], earR: [47, 24], tail: [50, 64] },
-        thinking: { earL: [24, 24], earR: [48, 24], tail: [51, 64] },
-        typing: { earL: [24, 24], earR: [48, 24], tail: [49, 64] },
-        working: { earL: [24, 23], earR: [48, 23], tail: [50, 64] },
-        happy: { earL: [26, 23], earR: [50, 23], tail: [54, 64] },
-        shy: { earL: [26, 25], earR: [50, 25], tail: [51, 64] },
-        sleeping: { earL: [22, 43], earR: [46, 40], tail: [53, 65] },
-        error: { earL: [24, 26], earR: [48, 26], tail: [51, 64] },
-        hiss: { earL: [25, 25], earR: [49, 25], tail: [51, 64] },
-        drag: { earL: [22, 23], earR: [45, 24], tail: [45, 62] },
-        eating: { earL: [26, 25], earR: [50, 25], tail: [52, 64] },
       },
       variants: {
         idle: [
           { id: 'breathe', name: '软萌呼吸', pose: 'idle', anim: 'breathe', fx: null },
           { id: 'peek', name: '左右偷瞄', pose: 'idle', anim: 'breathe', fx: null, glance: true },
           { id: 'music', name: '哼歌摇摆', pose: 'idle', anim: 'sway', fx: 'music' },
-          { id: 'stargaze', name: '双子星尘', pose: 'idle', anim: 'breathe', fx: 'stars-soft' },
+          { id: 'stargaze', name: '深海微光', pose: 'idle', anim: 'breathe', fx: 'stars-soft' },
           { id: 'xiaoyu-snack', name: '偷扒一口大白饭', pose: 'eating', anim: 'nom', fx: 'rice' },
         ],
         listening: [
@@ -111,9 +75,9 @@
           { id: 'xiaoyu-radar', name: '鲸鳍声呐', pose: 'thinking', anim: 'lean', fx: 'radar' },
         ],
         working: [
-          { id: 'shell', name: '终端敲命令', pose: 'working', anim: 'work', fx: 'terminal' },
           { id: 'wrench', name: '扳手修 Bug', pose: 'working', anim: 'work', fx: 'wrench' },
-          { id: 'search', name: '放大镜查源码', pose: 'working', anim: 'tilt', fx: 'magnifier' },
+          { id: 'shell', name: '终端敲命令', pose: 'working', anim: 'work', fx: 'terminal' },
+          { id: 'search', name: '放大镜查源码', pose: 'searching', anim: 'tilt', fx: 'magnifier' },
           { id: 'build', name: '星光构建中', pose: 'working', anim: 'rush', fx: 'spark-rush' },
         ],
         typing: [
@@ -132,7 +96,7 @@
           { id: 'confetti', name: '四芒星撒花', pose: 'happy', anim: 'bounce', fx: 'confetti' },
           { id: 'hearts', name: '开心冒爱心', pose: 'shy', anim: 'cheer', fx: 'hearts' },
           { id: 'xiaoyu-rice', name: '炫碗大白饭庆祝', pose: 'eating', anim: 'nom', fx: 'rice' },
-          { id: 'done', name: '轻量 OK', pose: 'idle', anim: 'jump', fx: 'done-badge' },
+          { id: 'done', name: '轻量 OK', pose: 'happy', anim: 'jump', fx: 'done-badge' },
           { id: 'grand', name: '长任务大捷', pose: 'happy', anim: 'bounce', fx: 'tickle-burst' },
         ],
         cancelled: [
@@ -155,10 +119,10 @@
           { id: 'doze', name: '呼呼大睡', pose: 'sleeping', anim: 'doze', fx: 'zzz' },
           { id: 'xiaoyu-dream-rice', name: '梦里炫大白饭', pose: 'sleeping', anim: 'doze', fx: 'rice' },
           { id: 'xiaoyu-ear-twitch', name: '鳍耳说梦话', pose: 'sleeping', anim: 'shy', fx: 'zzz' },
-          { id: 'late-night', name: '深夜热饮陪夜', pose: 'listening', anim: 'doze', fx: 'coffee' },
+          { id: 'late-night', name: '深夜热饮陪夜', pose: 'sleeping', anim: 'doze', fx: 'coffee' },
         ],
         waking: [
-          { id: 'bounce-up', name: '弹起满电', pose: 'idle', anim: 'jump', fx: 'stars-soft' },
+          { id: 'bounce-up', name: '弹起满电', pose: 'happy', anim: 'jump', fx: 'stars-soft' },
           { id: 'rub-eye', name: '迷糊上线', pose: 'shy', anim: 'shy', fx: 'question' },
           { id: 'stretch', name: '伸懒腰冒星', pose: 'happy', anim: 'cheer', fx: 'gemini-stars' },
         ],
@@ -166,34 +130,34 @@
           { id: 'xiaoyu-drag', name: '被拎后领', pose: 'drag', anim: 'dangle', fx: 'shock', text: '呜哇！别拎着小鱼后衣领呀！' },
         ],
         delegating: [
-          { id: 'swarm-lead', name: '分身总指挥', pose: 'happy', anim: 'cheer', fx: 'swarm-stars' },
-          { id: 'swarm-watch', name: '监工小分身', pose: 'listening', anim: 'sway', fx: 'swarm-stars' },
+          { id: 'swarm-lead', name: '分身总指挥', pose: 'delegating', anim: 'cheer', fx: 'swarm-stars' },
+          { id: 'swarm-watch', name: '监工小分身', pose: 'delegating', anim: 'sway', fx: 'swarm-stars' },
         ],
         drawing: [
-          { id: 'paint-brush', name: '挥毫画画中', pose: 'working', anim: 'draw', fx: 'palette' },
-          { id: 'paint-joy', name: '调色灵感爆发', pose: 'happy', anim: 'cheer', fx: 'palette' },
+          { id: 'paint-brush', name: '挥毫画画中', pose: 'drawing', anim: 'draw', fx: 'palette' },
+          { id: 'paint-joy', name: '调色灵感爆发', pose: 'drawing', anim: 'cheer', fx: 'palette' },
         ],
         compacting: [
-          { id: 'compact-squish', name: '压实上下文行李箱', pose: 'thinking', anim: 'squish', fx: 'compact' },
+          { id: 'compact-squish', name: '压实上下文行李箱', pose: 'compacting', anim: 'squish', fx: 'compact' },
         ],
         reading: [
-          { id: 'read-inspect', name: '翻阅源码中', pose: 'listening', anim: 'tilt', fx: 'magnifier' },
-          { id: 'read-focus', name: '细读上下文', pose: 'listening', anim: 'lean', fx: 'stars-soft' },
+          { id: 'read-inspect', name: '翻阅源码中', pose: 'reading', anim: 'tilt', fx: 'magnifier' },
+          { id: 'read-focus', name: '细读上下文', pose: 'reading', anim: 'lean', fx: 'stars-soft' },
         ],
         writing: [
           { id: 'write-code', name: '奋笔疾书改代码', pose: 'typing', anim: 'type', fx: 'code-rain' },
           { id: 'write-rush', name: '火力全开敲键盘', pose: 'typing', anim: 'rush', fx: 'token-stream' },
         ],
         running: [
-          { id: 'run-cmd', name: '终端执行中', pose: 'working', anim: 'work', fx: 'terminal' },
+          { id: 'run-cmd', name: '终端拧扳手', pose: 'working', anim: 'work', fx: 'terminal' },
           { id: 'run-bolt', name: '跑测试验证', pose: 'working', anim: 'rush', fx: 'spark-rush' },
         ],
         searching: [
-          { id: 'search-radar', name: '放大镜查情报', pose: 'thinking', anim: 'sway', fx: 'radar' },
-          { id: 'search-web', name: '细查线索中', pose: 'listening', anim: 'tilt', fx: 'magnifier' },
+          { id: 'search-radar', name: '放大镜查情报', pose: 'searching', anim: 'sway', fx: 'radar' },
+          { id: 'search-web', name: '细查线索中', pose: 'searching', anim: 'tilt', fx: 'magnifier' },
         ],
         sulk: [
-          { id: 'sulk-pout', name: '生闷气中', pose: 'hiss', anim: 'sulk', fx: 'rain-cloud' },
+          { id: 'sulk-pout', name: '生闷气中', pose: 'sulk', anim: 'sulk', fx: 'rain-cloud' },
         ],
       },
       reactions: {
@@ -209,19 +173,20 @@
           { id: 'curious', pose: 'listening', anim: 'tilt', fx: 'question', text: '主人戳我干嘛呀？有活派给我吗？', holdMs: 2050 },
           { id: 'xiaoyu-rice', pose: 'eating', anim: 'nom', fx: 'rice', text: '这碗大白饭好香好软糯 🍚', holdMs: 2050 },
         ],
-        tickle: [
-          { id: 'tickle', pose: 'shy', anim: 'tickle', fx: 'tickle-burst', text: '哈哈哈哈好痒别戳啦 ><', holdMs: 2400 },
-          { id: 'xiaoyu-hiss', pose: 'hiss', anim: 'hiss', fx: 'paw', text: '哼…！再乱戳小鱼要拍尾巴了哦！', holdMs: 2200 },
-        ],
+        tickle: { id: 'tickle', pose: 'happy', anim: 'tickle', fx: 'tickle-burst', text: '哈哈哈哈好痒别戳啦 ><', holdMs: 2200 },
+        hiss: { id: 'xiaoyu-hiss', pose: 'hiss', anim: 'hiss', fx: 'paw', text: '哼…！再乱戳小鱼要拍尾巴了哦！', holdMs: 2200 },
         feed: [
           { id: 'xiaoyu-feed1', pose: 'eating', anim: 'nom', fx: 'rice', text: '啊呜！谢谢投喂一大碗热腾腾的大白饭 🍚✨', holdMs: 2600 },
           { id: 'xiaoyu-feed2', pose: 'eating', anim: 'nom', fx: 'hearts', text: '香喷喷的大白饭炫完啦！满血继续干活~', holdMs: 2600 },
         ],
       },
+      clips: {},
+      bodies: {},
+      parts: {},
+      clones: [],
+      hydrated: false,
     },
   };
 
-  for (const [id, cfg] of Object.entries(SKINS)) {
-    registry.skins[id] = cfg;
-  }
+  Object.assign(registry.skins, SKINS);
 })();
