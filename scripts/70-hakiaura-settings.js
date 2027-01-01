@@ -102,6 +102,7 @@
   let subtitleEl = null;
   const navButtons = new Map();
   const pageScrollTops = new Map();
+  const disclosureOpenState = new Map();
   let avatarPendingSlot = '';
   let avatarNotice = null;
   let avatarNoticeTimer = null;
@@ -122,7 +123,24 @@
   let searchHighlightTimer = null;
   let updateCheckRequested = false;
   let auraLiveHintText = '';
-  const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats', 'homeEyebrow', 'homeQuote', 'homeAuthor'];
+  const FONT_FAMILY_GROUPS = [
+    {
+      id: 'core',
+      labelKey: 'settings.fonts.fgroup.core',
+      keys: ['ui', 'prose', 'heading', 'code', 'stats'],
+    },
+    {
+      id: 'sidebar',
+      labelKey: 'settings.fonts.fgroup.sidebar',
+      keys: ['sidebarSection', 'sidebarWorkspace', 'sidebarItem'],
+    },
+    {
+      id: 'home',
+      labelKey: 'settings.fonts.fgroup.home',
+      keys: ['homeEyebrow', 'homeQuote', 'homeAuthor'],
+    },
+  ];
+  const FONT_FAMILY_KEYS = FONT_FAMILY_GROUPS.flatMap((group) => group.keys);
   const FONT_PRESETS = [
     'Inter', 'Segoe UI', 'Segoe UI Variable Text', 'Microsoft YaHei UI',
     'PingFang SC', 'Noto Sans CJK SC', 'Georgia', 'Cambria',
@@ -149,19 +167,27 @@
       ],
     },
     {
-      id: 'chrome',
-      labelKey: 'settings.fonts.zgroup.chrome',
+      id: 'sidebar',
+      labelKey: 'settings.fonts.zgroup.sidebar',
+      zones: [
+        { path: 'sidebar.sectionHeaders', labelKey: 'settings.fonts.zone.sidebarSectionHeaders' },
+        { path: 'sidebar.workspaceHeaders', labelKey: 'settings.fonts.zone.sidebarWorkspaceHeaders' },
+        { path: 'sidebar.conversationRows', labelKey: 'settings.fonts.zone.sidebarRows' },
+        { path: 'sidebar.rowSubtext', labelKey: 'settings.fonts.zone.sidebarRowSubtext' },
+        { path: 'sidebar.rowTime', labelKey: 'settings.fonts.zone.sidebarRowTime' },
+        { path: 'sidebar.rowBadges', labelKey: 'settings.fonts.zone.sidebarRowBadges' },
+        { path: 'sidebar.navButtons', labelKey: 'settings.fonts.zone.sidebarNavButtons' },
+        { path: 'sidebar.navShortcuts', labelKey: 'settings.fonts.zone.sidebarNavShortcuts' },
+        { path: 'sidebar.footer', labelKey: 'settings.fonts.zone.sidebarFooter' },
+      ],
+    },
+    {
+      id: 'titlebar',
+      labelKey: 'settings.fonts.zgroup.titlebar',
       zones: [
         { path: 'titlebar.menu', labelKey: 'settings.fonts.zone.titlebarMenu' },
         { path: 'titlebar.breadcrumb', labelKey: 'settings.fonts.zone.titlebarBreadcrumb' },
         { path: 'titlebar.toolbar', labelKey: 'settings.fonts.zone.titlebarToolbar' },
-        { path: 'sidebar.navButtons', labelKey: 'settings.fonts.zone.sidebarNavButtons' },
-        { path: 'sidebar.navShortcuts', labelKey: 'settings.fonts.zone.sidebarNavShortcuts' },
-        { path: 'sidebar.sectionHeaders', labelKey: 'settings.fonts.zone.sidebarSectionHeaders' },
-        { path: 'sidebar.workspaceHeaders', labelKey: 'settings.fonts.zone.sidebarWorkspaceHeaders' },
-        { path: 'sidebar.conversationRows', labelKey: 'settings.fonts.zone.sidebarRows' },
-        { path: 'sidebar.rowBadges', labelKey: 'settings.fonts.zone.sidebarRowBadges' },
-        { path: 'sidebar.footer', labelKey: 'settings.fonts.zone.sidebarFooter' },
       ],
     },
     {
@@ -314,6 +340,46 @@
   const ensureObj = (parent, key) => {
     if (!isPlainObject(parent[key])) parent[key] = {};
     return parent[key];
+  };
+
+  const resolveEffectiveFamilySpec = (families, familyKey, visited = new Set()) => {
+    if (!isPlainObject(families) || !familyKey || visited.has(familyKey)) return {};
+    const raw = families[familyKey];
+    if (typeof raw === 'string') return { latin: raw };
+    if (!isPlainObject(raw)) return {};
+    const parentKey = typeof raw.inherits === 'string' ? raw.inherits.trim() : '';
+    if (!parentKey || parentKey === familyKey || !Object.prototype.hasOwnProperty.call(families, parentKey)) {
+      return raw;
+    }
+    const nextVisited = new Set(visited);
+    nextVisited.add(familyKey);
+    const parent = resolveEffectiveFamilySpec(families, parentKey, nextVisited);
+    const hasOwnLatin = Boolean(normalizeFontValue(raw.latin)) || (isPlainObject(raw.latinWeights) && Object.keys(raw.latinWeights).length > 0);
+    const hasOwnCjk = Boolean(normalizeFontValue(raw.cjk)) || (isPlainObject(raw.cjkWeights) && Object.keys(raw.cjkWeights).length > 0);
+    return {
+      ...parent,
+      ...raw,
+      latin: hasOwnLatin ? raw.latin : parent.latin,
+      latinWeights: hasOwnLatin ? raw.latinWeights : parent.latinWeights,
+      cjk: hasOwnCjk ? raw.cjk : parent.cjk,
+      cjkWeights: hasOwnCjk ? raw.cjkWeights : parent.cjkWeights,
+      fallback: normalizeFontValue(raw.fallback) ? raw.fallback : parent.fallback,
+    };
+  };
+
+  const isDisclosureOpen = (key, defaultOpen = false) => {
+    if (key && disclosureOpenState.has(key)) return Boolean(disclosureOpenState.get(key));
+    return Boolean(defaultOpen);
+  };
+
+  const bindDisclosureState = (detailsEl, key, defaultOpen = false, onToggle = null) => {
+    if (!detailsEl) return;
+    if (key) detailsEl.dataset.collapseKey = key;
+    detailsEl.open = isDisclosureOpen(key, defaultOpen);
+    detailsEl.addEventListener('toggle', () => {
+      if (key) disclosureOpenState.set(key, detailsEl.open);
+      if (typeof onToggle === 'function') onToggle(detailsEl.open);
+    });
   };
 
   const formatDynamicAvatarSlotLabel = (slot) => {
@@ -475,15 +541,94 @@
     return row;
   };
 
-  const createSection = (parent, titleText) => {
-    const sec = createTextEl('section', 'hakiaura-settings-section');
-    const head = createTextEl('div', 'hakiaura-settings-section-head');
+  let syncPageCollapseToggle = () => {};
+
+  const createSection = (parent, titleText, options = {}) => {
+    const opts = isPlainObject(options) ? options : {};
+    const collapseKey = opts.key ? `sec:${opts.key}` : '';
+    const collapsible = opts.collapsible !== undefined ? Boolean(opts.collapsible) : Boolean(collapseKey);
+
+    if (!collapsible) {
+      const sec = createTextEl('section', 'hakiaura-settings-section');
+      const head = createTextEl('div', 'hakiaura-settings-section-head');
+      head.appendChild(createTextEl('div', 'hakiaura-settings-section-title', titleText));
+      const headActions = createTextEl('div', 'hakiaura-settings-section-head-actions');
+      head.appendChild(headActions);
+      sec.appendChild(head);
+      const card = createTextEl('div', 'hakiaura-settings-card');
+      sec.appendChild(card);
+      parent.appendChild(sec);
+      return { sec, head, headActions, card, metaEl: null };
+    }
+
+    const sec = document.createElement('details');
+    sec.className = 'hakiaura-settings-section is-collapsible';
+    if (opts.key) sec.setAttribute('data-section-key', opts.key);
+    bindDisclosureState(sec, collapseKey, Boolean(opts.defaultOpen), () => {
+      syncPageCollapseToggle();
+    });
+
+    const head = document.createElement('summary');
+    head.className = 'hakiaura-settings-section-head';
     head.appendChild(createTextEl('div', 'hakiaura-settings-section-title', titleText));
+
+    const headRight = createTextEl('div', 'hakiaura-settings-section-head-right');
+    const headActions = createTextEl('div', 'hakiaura-settings-section-head-actions');
+    headActions.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+    });
+    headRight.appendChild(headActions);
+
+    let metaEl = null;
+    if (opts.summaryMeta) {
+      metaEl = createTextEl(
+        'span',
+        `hakiaura-settings-section-meta${opts.summaryActive ? ' is-active' : ''}`,
+        opts.summaryMeta,
+      );
+      headRight.appendChild(metaEl);
+    }
+
+    const chevron = createTextEl('span', 'hakiaura-settings-section-chevron', '›');
+    chevron.setAttribute('aria-hidden', 'true');
+    headRight.appendChild(chevron);
+
+    head.appendChild(headRight);
     sec.appendChild(head);
+
     const card = createTextEl('div', 'hakiaura-settings-card');
     sec.appendChild(card);
     parent.appendChild(sec);
-    return { sec, head, card };
+    return { sec, head, headActions, card, metaEl };
+  };
+
+  const appendPageCollapseToggle = (page) => {
+    const actionsSlot = page.querySelector(':scope > .hakiaura-settings-page-head .hakiaura-settings-page-actions');
+    const sections = Array.from(page.querySelectorAll(':scope > details.hakiaura-settings-section.is-collapsible'));
+    if (!actionsSlot || sections.length < 2) {
+      syncPageCollapseToggle = () => {};
+      return;
+    }
+    const toggleBtn = createTextEl('button', 'hakiaura-settings-action-btn hakiaura-settings-collapse-all-btn', '');
+    toggleBtn.type = 'button';
+    const updateLabel = () => {
+      const liveSections = Array.from(page.querySelectorAll(':scope > details.hakiaura-settings-section.is-collapsible'));
+      const allOpen = liveSections.length > 0 && liveSections.every((el) => el.open);
+      toggleBtn.textContent = t(allOpen ? 'settings.section.collapseAll' : 'settings.section.expandAll');
+    };
+    syncPageCollapseToggle = updateLabel;
+    toggleBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const liveSections = Array.from(page.querySelectorAll(':scope > details.hakiaura-settings-section.is-collapsible'));
+      const shouldOpen = !liveSections.every((el) => el.open);
+      for (const el of liveSections) {
+        el.open = shouldOpen;
+        if (el.dataset.collapseKey) disclosureOpenState.set(el.dataset.collapseKey, shouldOpen);
+      }
+      updateLabel();
+    });
+    updateLabel();
+    actionsSlot.insertBefore(toggleBtn, actionsSlot.firstChild || null);
   };
 
   const createSegmented = (options, currentId, onSelect) => {
@@ -513,8 +658,13 @@
       Hakiaura.setPref(prefKey, nextVal);
       renderActiveTab();
     });
-    card.appendChild(createRow(titleText, descText, sw));
+    const row = createRow(titleText, descText, sw);
+    row.setAttribute('data-search-key', prefKey);
+    card.appendChild(row);
   };
+
+  const countEnabledPrefs = (keys) =>
+    keys.reduce((acc, key) => acc + (Hakiaura.getPref(key, true) ? 1 : 0), 0);
 
   const appendPageResetBar = (page, onReset) => {
     const btn = createTextEl('button', 'hakiaura-settings-action-btn hakiaura-settings-reset-page-btn', t('settings.resetPage.button'));
@@ -583,14 +733,18 @@
 
   const renderLanguageSection = (page) => {
     if (!I18n) return;
-    const { card } = createSection(page, t('settings.language.section'));
-    const txt = createTextEl('div', 'hakiaura-settings-row-text');
-    setRowCopy(txt, t('settings.language.title'), t('settings.language.desc'));
     const prefLocale = I18n.getPrefLocale();
     const options = [
       { id: 'auto', label: t('settings.language.auto') },
       ...I18n.getLocales().map((loc) => ({ id: loc.id, label: loc.label })),
     ];
+    const currentOpt = options.find((opt) => opt.id === prefLocale) || options[0];
+    const { card } = createSection(page, t('settings.language.section'), {
+      key: 'appearance:language',
+      summaryMeta: currentOpt?.label || '',
+    });
+    const txt = createTextEl('div', 'hakiaura-settings-row-text');
+    setRowCopy(txt, t('settings.language.title'), t('settings.language.desc'));
     const seg = createSegmented(options, prefLocale, (nextId) => {
       I18n.setLocale(nextId);
       renderDrawerContent();
@@ -604,7 +758,11 @@
     const themeState = Hakiaura.getThemeState();
     const allThemes = Array.isArray(themeState.themes) ? themeState.themes : [];
     const filteredThemes = allThemes.filter((theme) => schemeFilter === 'all' || theme.scheme === schemeFilter);
-    const { head, card: themeSec } = createSection(page, t('settings.section.themes'));
+    const activeTheme = allThemes.find((theme) => theme.id === themeState.activeId) || Hakiaura.getTheme?.() || null;
+    const { headActions, card: themeSec } = createSection(page, t('settings.section.themes'), {
+      key: 'appearance:themes',
+      summaryMeta: activeTheme ? localizeThemeLabel(activeTheme) : '',
+    });
 
     const filterGroup = createTextEl('div', 'hakiaura-settings-filter-group');
     for (const [key, text] of [
@@ -617,13 +775,14 @@
       fbtn.className = `hakiaura-settings-filter-btn${schemeFilter === key ? ' is-active' : ''}`;
       fbtn.textContent = text;
       fbtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
         ev.stopPropagation();
         schemeFilter = key;
         renderActiveTab();
       });
       filterGroup.appendChild(fbtn);
     }
-    head.appendChild(filterGroup);
+    headActions.appendChild(filterGroup);
 
     const grid = createTextEl('div', 'hakiaura-theme-grid');
     for (const theme of filteredThemes) {
@@ -774,7 +933,7 @@
     }
   };
 
-  const createFontPicker = ({ value, onInput, onChange }) => {
+  const createFontPicker = ({ value, placeholder, onInput, onChange }) => {
     const wrap = createTextEl('div', 'hakiaura-font-picker');
     const input = document.createElement('input');
     input.type = 'text';
@@ -782,7 +941,7 @@
     input.value = value || '';
     input.spellcheck = false;
     input.autocomplete = 'off';
-    input.placeholder = t('settings.fonts.pickerPlaceholder');
+    input.placeholder = placeholder || t('settings.fonts.pickerPlaceholder');
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-expanded', 'false');
 
@@ -1007,9 +1166,11 @@
 
   const renderTypographySection = (page) => {
     const snapshot = Hakiaura.getLocalConfig?.() || null;
-    const { head, card } = createSection(page, t('settings.section.typography'));
-    card.classList.add('hakiaura-settings-font-editor');
     if (!snapshot || !isPlainObject(snapshot.typographyBase)) {
+      const { card } = createSection(page, t('settings.section.typography'), {
+        key: 'appearance:typography',
+      });
+      card.classList.add('hakiaura-settings-font-editor');
       card.appendChild(createTextEl('div', 'hakiaura-settings-font-hint', t('settings.fonts.unavailable')));
       return;
     }
@@ -1020,13 +1181,62 @@
         : {};
     }
 
+    const countTypographyOverrides = () => {
+      let total = 0;
+      const draftFams = isPlainObject(typographyDraft?.families) ? typographyDraft.families : {};
+      for (const famKey of FONT_FAMILY_KEYS) {
+        if (isPlainObject(draftFams[famKey]) && Object.keys(draftFams[famKey]).length > 0) total += 1;
+      }
+      for (const group of FONT_ZONE_GROUPS) {
+        for (const zoneDef of group.zones) {
+          const overrideZone = getByDotPath(typographyDraft, `zones.${zoneDef.path}`);
+          if (isPlainObject(overrideZone) && Object.keys(overrideZone).length > 0) total += 1;
+        }
+      }
+      return total;
+    };
+
+    const baseEnabled = base.enabled !== false;
+    const isTypographyEnabledNow = () => (
+      Object.prototype.hasOwnProperty.call(typographyDraft, 'enabled')
+        ? Boolean(typographyDraft.enabled)
+        : baseEnabled
+    );
+
+    const getTypographyMetaState = () => {
+      if (!isTypographyEnabledNow()) {
+        return { text: t('settings.section.meta.disabled'), active: false };
+      }
+      const total = countTypographyOverrides();
+      if (total > 0) {
+        return { text: t('settings.section.meta.customCount', { count: total }), active: true };
+      }
+      return { text: t('settings.section.meta.default'), active: false };
+    };
+
+    const initMeta = getTypographyMetaState();
+    const { headActions, card, metaEl: typographySectionMetaEl } = createSection(page, t('settings.section.typography'), {
+      key: 'appearance:typography',
+      summaryMeta: initMeta.text,
+      summaryActive: initMeta.active,
+    });
+    card.classList.add('hakiaura-settings-font-editor');
+
+    const refreshTypographySectionMeta = () => {
+      if (!typographySectionMetaEl) return;
+      const next = getTypographyMetaState();
+      typographySectionMetaEl.textContent = next.text;
+      typographySectionMetaEl.classList.toggle('is-active', next.active);
+    };
+
     const refreshFontsBtn = createTextEl('button', 'hakiaura-settings-action-btn', t('settings.fonts.refresh'));
     refreshFontsBtn.type = 'button';
     refreshFontsBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
       ev.stopPropagation();
       requestSystemFonts(true);
     });
-    head.appendChild(refreshFontsBtn);
+    headActions.appendChild(refreshFontsBtn);
 
     const hintText = t('settings.fonts.hint', { file: snapshot.typographyFile || '.config/typography.json' });
     card.appendChild(createTextEl('div', 'hakiaura-settings-font-hint', hintText));
@@ -1068,13 +1278,14 @@
     previewBox.append(previewHeading, previewProse, previewCode);
     card.appendChild(previewBox);
 
+    const inheritedPickerPlaceholders = [];
+
     const updatePreview = () => {
       const merged = mergeConfigObjects(base, typographyDraft || {});
       const families = isPlainObject(merged.families) ? merged.families : {};
       const zones = isPlainObject(merged.zones) ? merged.zones : {};
       const resolveStack = (familyKey) => {
-        const spec = families[familyKey];
-        if (typeof spec === 'string') return spec || 'sans-serif';
+        const spec = resolveEffectiveFamilySpec(families, familyKey);
         if (!isPlainObject(spec)) return 'sans-serif';
         const parts = [];
         const cjk = normalizeFontValue(spec.cjk);
@@ -1110,7 +1321,16 @@
         const key = sampleEl.getAttribute('data-family-key');
         if (key) sampleEl.style.fontFamily = resolveStack(key);
       });
+      for (const item of inheritedPickerPlaceholders) {
+        const parentSpec = resolveEffectiveFamilySpec(families, item.parentKey);
+        const inheritedVal = normalizeFontValue(parentSpec[item.field]);
+        const parentLabel = t(`settings.fonts.family.${item.parentKey}`);
+        item.input.placeholder = inheritedVal
+          ? t('settings.fonts.inheritsPlaceholder', { parent: parentLabel, value: inheritedVal })
+          : t('settings.fonts.inheritsPlaceholderEmpty', { parent: parentLabel });
+      }
       previewBox.classList.toggle('is-disabled', merged.enabled === false);
+      refreshTypographySectionMeta();
     };
 
     const saveTypographyDraft = () => {
@@ -1120,9 +1340,7 @@
       }
     };
 
-    const baseEnabled = base.enabled !== false;
-    const overrideHasEnabled = Object.prototype.hasOwnProperty.call(typographyDraft, 'enabled');
-    const enabledNow = overrideHasEnabled ? Boolean(typographyDraft.enabled) : baseEnabled;
+    const enabledNow = isTypographyEnabledNow();
     const enabledRow = createRow(
       t('settings.fonts.enabled.title'),
       t('settings.fonts.enabled.desc'),
@@ -1136,207 +1354,316 @@
     );
     card.appendChild(enabledRow);
 
-    // Family cards
-    const familiesWrap = createTextEl('div', 'hakiaura-settings-font-families');
-    for (const familyKey of FONT_FAMILY_KEYS) {
-      const baseFam = isPlainObject(base.families?.[familyKey]) ? base.families[familyKey] : {};
-      const famCard = createTextEl('div', 'hakiaura-settings-font-family-card');
-      famCard.appendChild(createTextEl('div', 'hakiaura-settings-font-family-title', t(`settings.fonts.family.${familyKey}`)));
-      const familySample = createTextEl('div', 'hakiaura-settings-font-family-sample', t('settings.fonts.sample'));
-      familySample.setAttribute('data-family-key', familyKey);
-      famCard.appendChild(familySample);
+    // Font Role Groups (collapsible by domain: Core / Left Sidebar / Home Hero)
+    const roleGroupsWrap = createTextEl('div', 'hakiaura-settings-font-role-groups');
+    const roleGroupCountEls = new Map();
+    const isFamilyCustomized = (familyKey) => {
+      const overrideFam = typographyDraft?.families?.[familyKey];
+      return isPlainObject(overrideFam) && Object.keys(overrideFam).length > 0;
+    };
+    const refreshRoleGroupCount = (roleGroup) => {
+      const el = roleGroupCountEls.get(roleGroup.id);
+      if (!el) return;
+      let customizedCount = 0;
+      for (const key of roleGroup.keys) {
+        if (isFamilyCustomized(key)) customizedCount += 1;
+      }
+      el.textContent = customizedCount > 0
+        ? t('settings.fonts.fgroup.customized', { count: customizedCount, total: roleGroup.keys.length })
+        : t('settings.fonts.fgroup.count', { count: roleGroup.keys.length });
+      el.classList.toggle('is-active', customizedCount > 0);
+    };
 
-      for (const [field, labelKey, weightKey] of [
-        ['latin', 'settings.fonts.latin', 'latinWeights'],
-        ['cjk', 'settings.fonts.cjk', 'cjkWeights'],
-      ]) {
-        const overrideFam = typographyDraft?.families?.[familyKey];
-        const overrideHasField =
-          isPlainObject(overrideFam) && Object.prototype.hasOwnProperty.call(overrideFam, field);
-        const displayValue = normalizeFontValue(overrideHasField ? overrideFam[field] : baseFam[field]);
+    for (const roleGroup of FONT_FAMILY_GROUPS) {
+      const roleGroupEl = document.createElement('details');
+      roleGroupEl.className = 'hakiaura-settings-font-role-group';
+      roleGroupEl.dataset.roleGroup = roleGroup.id;
+      bindDisclosureState(roleGroupEl, `fontRoleGroup:${roleGroup.id}`, false);
 
-        const row = createTextEl('div', `hakiaura-settings-font-field${overrideHasField ? ' is-overridden' : ''}`);
-        row.appendChild(createTextEl('span', 'hakiaura-settings-font-field-label', t(labelKey)));
+      const roleGroupSummary = document.createElement('summary');
+      roleGroupSummary.className = 'hakiaura-settings-font-zone-group-summary';
+      roleGroupSummary.appendChild(createTextEl('span', 'hakiaura-settings-font-zone-group-title', t(roleGroup.labelKey)));
+      const roleGroupCountEl = createTextEl('span', 'hakiaura-settings-font-zone-group-count', '');
+      roleGroupSummary.appendChild(roleGroupCountEl);
+      roleGroupCountEls.set(roleGroup.id, roleGroupCountEl);
+      roleGroupEl.appendChild(roleGroupSummary);
 
-        const handleChange = (rawText, commit) => {
-          const nextVal = parseFontInput(rawText);
-          const baseWeights = baseFam[weightKey];
-          const hasBaseWeights = isPlainObject(baseWeights) && Object.keys(baseWeights).length > 0;
-          const equalsBase = normalizeFontValue(nextVal) === normalizeFontValue(baseFam[field]);
-          const draftFams = ensureObj(typographyDraft, 'families');
-          const draftFam = ensureObj(draftFams, familyKey);
-          if (equalsBase) {
-            delete draftFam[field];
-            if (hasBaseWeights && draftFam[weightKey] === null) delete draftFam[weightKey];
-          } else {
-            draftFam[field] = nextVal;
-            if (hasBaseWeights) draftFam[weightKey] = null;
+      const familiesWrap = createTextEl('div', 'hakiaura-settings-font-families');
+      for (const familyKey of roleGroup.keys) {
+        const baseFam = isPlainObject(base.families?.[familyKey]) ? base.families[familyKey] : {};
+        const inheritsFrom = typeof baseFam.inherits === 'string' && baseFam.inherits.trim() ? baseFam.inherits.trim() : '';
+
+        const famCard = createTextEl('div', 'hakiaura-settings-font-family-card');
+        famCard.setAttribute('data-search-key', familyKey);
+
+        const famHead = createTextEl('div', 'hakiaura-settings-font-family-head');
+        famHead.appendChild(createTextEl('div', 'hakiaura-settings-font-family-title', t(`settings.fonts.family.${familyKey}`)));
+
+        const famBadges = createTextEl('div', 'hakiaura-settings-font-family-badges');
+        let statusBadge = null;
+        if (inheritsFrom) {
+          statusBadge = createTextEl('span', 'hakiaura-settings-font-inherit-badge', '');
+          famBadges.appendChild(statusBadge);
+        }
+        const resetRoleBtn = createTextEl('button', 'hakiaura-settings-font-role-reset', t('settings.fonts.resetRole'));
+        resetRoleBtn.type = 'button';
+        famBadges.appendChild(resetRoleBtn);
+        famHead.appendChild(famBadges);
+        famCard.appendChild(famHead);
+
+        const familySample = createTextEl('div', 'hakiaura-settings-font-family-sample', t('settings.fonts.sample'));
+        familySample.setAttribute('data-family-key', familyKey);
+        famCard.appendChild(familySample);
+
+        const refreshFamilyCardState = () => {
+          const customized = isFamilyCustomized(familyKey);
+          famCard.classList.toggle('is-customized', customized);
+          resetRoleBtn.hidden = !customized;
+          if (statusBadge && inheritsFrom) {
+            statusBadge.textContent = customized
+              ? t('settings.fonts.customizedBadge')
+              : t('settings.fonts.inheritsBadge', { parent: t(`settings.fonts.family.${inheritsFrom}`) });
+            statusBadge.classList.toggle('is-active', customized);
           }
-          if (Object.keys(draftFam).length === 0) delete draftFams[familyKey];
-          if (Object.keys(draftFams).length === 0) delete typographyDraft.families;
-          const currentFam = typographyDraft?.families?.[familyKey];
-          row.classList.toggle(
-            'is-overridden',
-            isPlainObject(currentFam) && Object.prototype.hasOwnProperty.call(currentFam, field),
-          );
+          refreshRoleGroupCount(roleGroup);
+        };
+
+        const fieldPickers = [];
+        for (const [field, labelKey, weightKey] of [
+          ['latin', 'settings.fonts.latin', 'latinWeights'],
+          ['cjk', 'settings.fonts.cjk', 'cjkWeights'],
+        ]) {
+          const overrideFam = typographyDraft?.families?.[familyKey];
+          const overrideHasField =
+            isPlainObject(overrideFam) && Object.prototype.hasOwnProperty.call(overrideFam, field);
+          const displayValue = normalizeFontValue(overrideHasField ? overrideFam[field] : baseFam[field]);
+
+          const row = createTextEl('div', `hakiaura-settings-font-field${overrideHasField ? ' is-overridden' : ''}`);
+          row.appendChild(createTextEl('span', 'hakiaura-settings-font-field-label', t(labelKey)));
+
+          const handleChange = (rawText, commit) => {
+            const nextVal = parseFontInput(rawText);
+            const baseWeights = baseFam[weightKey];
+            const hasBaseWeights = isPlainObject(baseWeights) && Object.keys(baseWeights).length > 0;
+            const equalsBase = normalizeFontValue(nextVal) === normalizeFontValue(baseFam[field]);
+            const draftFams = ensureObj(typographyDraft, 'families');
+            const draftFam = ensureObj(draftFams, familyKey);
+            if (equalsBase) {
+              delete draftFam[field];
+              if (hasBaseWeights && draftFam[weightKey] === null) delete draftFam[weightKey];
+            } else {
+              draftFam[field] = nextVal;
+              if (hasBaseWeights) draftFam[weightKey] = null;
+            }
+            if (Object.keys(draftFam).length === 0) delete draftFams[familyKey];
+            if (Object.keys(draftFams).length === 0) delete typographyDraft.families;
+            const currentFam = typographyDraft?.families?.[familyKey];
+            row.classList.toggle(
+              'is-overridden',
+              isPlainObject(currentFam) && Object.prototype.hasOwnProperty.call(currentFam, field),
+            );
+            refreshFamilyCardState();
+            updatePreview();
+            if (commit) saveTypographyDraft();
+          };
+
+          const picker = createFontPicker({
+            value: displayValue,
+            onInput: (rawText) => handleChange(rawText, false),
+            onChange: (rawText) => handleChange(rawText, true),
+          });
+          if (inheritsFrom) {
+            inheritedPickerPlaceholders.push({ input: picker.input, parentKey: inheritsFrom, field });
+          }
+          fieldPickers.push({ picker, row, field });
+          row.appendChild(picker.el);
+          famCard.appendChild(row);
+        }
+
+        const cleanupFamilyOverride = () => {
+          const draftFams = typographyDraft.families;
+          if (isPlainObject(draftFams) && isPlainObject(draftFams[familyKey]) && Object.keys(draftFams[familyKey]).length === 0) {
+            delete draftFams[familyKey];
+          }
+          if (isPlainObject(typographyDraft.families) && Object.keys(typographyDraft.families).length === 0) {
+            delete typographyDraft.families;
+          }
+        };
+
+        const ensureDraftFamily = () => {
+          const draftFams = ensureObj(typographyDraft, 'families');
+          return ensureObj(draftFams, familyKey);
+        };
+
+        const getFamilyRawValue = (field) => {
+          const overrideFam = typographyDraft?.families?.[familyKey];
+          if (isPlainObject(overrideFam) && Object.prototype.hasOwnProperty.call(overrideFam, field)) {
+            return overrideFam[field];
+          }
+          return baseFam[field];
+        };
+
+        const applyFamilyScalar = (field, rawValue, commit) => {
+          const trimmed = String(rawValue ?? '').trim();
+          const baseText = normalizeZoneValue(baseFam[field]);
+          const draftFam = ensureDraftFamily();
+          if (trimmed === '') {
+            if (baseText === '') delete draftFam[field];
+            else draftFam[field] = null;
+          } else if (trimmed === baseText) {
+            delete draftFam[field];
+          } else {
+            draftFam[field] = trimmed;
+          }
+          cleanupFamilyOverride();
+          refreshFamilyCardState();
           updatePreview();
           if (commit) saveTypographyDraft();
         };
 
-        const picker = createFontPicker({
-          value: displayValue,
-          onInput: (rawText) => handleChange(rawText, false),
-          onChange: (rawText) => handleChange(rawText, true),
-        });
-        row.appendChild(picker.el);
-        famCard.appendChild(row);
-      }
+        const canonicalMap = (value) => {
+          if (!isPlainObject(value)) return '';
+          const sorted = {};
+          for (const key of Object.keys(value).sort()) {
+            const entry = value[key];
+            sorted[key] = Array.isArray(entry) ? entry.map((item) => String(item ?? '').trim()).filter(Boolean) : String(entry ?? '').trim();
+          }
+          return JSON.stringify(sorted);
+        };
 
-      const cleanupFamilyOverride = (draftFam) => {
-        const draftFams = typographyDraft.families;
-        if (isPlainObject(draftFams) && isPlainObject(draftFams[familyKey]) && Object.keys(draftFams[familyKey]).length === 0) {
-          delete draftFams[familyKey];
-        }
-        if (isPlainObject(typographyDraft.families) && Object.keys(typographyDraft.families).length === 0) {
-          delete typographyDraft.families;
-        }
-      };
-
-      const ensureDraftFamily = () => {
-        const draftFams = ensureObj(typographyDraft, 'families');
-        return ensureObj(draftFams, familyKey);
-      };
-
-      const getFamilyRawValue = (field) => {
-        const overrideFam = typographyDraft?.families?.[familyKey];
-        if (isPlainObject(overrideFam) && Object.prototype.hasOwnProperty.call(overrideFam, field)) {
-          return overrideFam[field];
-        }
-        return baseFam[field];
-      };
-
-      const applyFamilyScalar = (field, rawValue, commit) => {
-        const trimmed = String(rawValue ?? '').trim();
-        const baseText = normalizeZoneValue(baseFam[field]);
-        const draftFam = ensureDraftFamily();
-        if (trimmed === '') {
-          if (baseText === '') delete draftFam[field];
-          else draftFam[field] = null;
-        } else if (trimmed === baseText) {
-          delete draftFam[field];
-        } else {
-          draftFam[field] = trimmed;
-        }
-        cleanupFamilyOverride(draftFam);
-        updatePreview();
-        if (commit) saveTypographyDraft();
-      };
-
-      const canonicalMap = (value) => {
-        if (!isPlainObject(value)) return '';
-        const sorted = {};
-        for (const key of Object.keys(value).sort()) {
-          const entry = value[key];
-          sorted[key] = Array.isArray(entry) ? entry.map((item) => String(item ?? '').trim()).filter(Boolean) : String(entry ?? '').trim();
-        }
-        return JSON.stringify(sorted);
-      };
-
-      const applyFamilyWeightMap = (field, rawText, commit) => {
-        if (!commit) return;
-        const trimmed = String(rawText ?? '').trim();
-        const draftFam = ensureDraftFamily();
-        if (trimmed === '') {
-          if (isPlainObject(baseFam[field]) && Object.keys(baseFam[field]).length > 0) draftFam[field] = null;
-          else delete draftFam[field];
-          cleanupFamilyOverride(draftFam);
+        const applyFamilyWeightMap = (field, rawText, commit) => {
+          if (!commit) return;
+          const trimmed = String(rawText ?? '').trim();
+          const draftFam = ensureDraftFamily();
+          if (trimmed === '') {
+            if (isPlainObject(baseFam[field]) && Object.keys(baseFam[field]).length > 0) draftFam[field] = null;
+            else delete draftFam[field];
+            cleanupFamilyOverride();
+            refreshFamilyCardState();
+            updatePreview();
+            saveTypographyDraft();
+            return;
+          }
+          let parsed;
+          try {
+            parsed = JSON.parse(trimmed);
+          } catch {
+            setTypographyNotice(t('settings.fonts.invalidJson'), true);
+            return;
+          }
+          const validMap =
+            isPlainObject(parsed) &&
+            Object.values(parsed).every(
+              (value) => typeof value === 'string' || Array.isArray(value),
+            );
+          if (!validMap) {
+            setTypographyNotice(t('settings.fonts.invalidJson'), true);
+            return;
+          }
+          if (canonicalMap(parsed) === canonicalMap(baseFam[field])) delete draftFam[field];
+          else draftFam[field] = parsed;
+          cleanupFamilyOverride();
+          refreshFamilyCardState();
           updatePreview();
           saveTypographyDraft();
-          return;
-        }
-        let parsed;
-        try {
-          parsed = JSON.parse(trimmed);
-        } catch {
-          setTypographyNotice(t('settings.fonts.invalidJson'), true);
-          return;
-        }
-        const validMap =
-          isPlainObject(parsed) &&
-          Object.values(parsed).every(
-            (value) => typeof value === 'string' || Array.isArray(value),
-          );
-        if (!validMap) {
-          setTypographyNotice(t('settings.fonts.invalidJson'), true);
-          return;
-        }
-        if (canonicalMap(parsed) === canonicalMap(baseFam[field])) delete draftFam[field];
-        else draftFam[field] = parsed;
-        cleanupFamilyOverride(draftFam);
-        updatePreview();
-        saveTypographyDraft();
-      };
+        };
 
-      const advancedDetails = document.createElement('details');
-      advancedDetails.className = 'hakiaura-settings-font-family-advanced';
-      const advancedSummary = document.createElement('summary');
-      advancedSummary.textContent = t('settings.fonts.advanced');
-      advancedDetails.appendChild(advancedSummary);
-      const advGrid = createTextEl('div', 'hakiaura-settings-font-advanced-grid');
+        const advancedDetails = document.createElement('details');
+        advancedDetails.className = 'hakiaura-settings-font-family-advanced';
+        bindDisclosureState(advancedDetails, `fontRoleAdv:${familyKey}`, false);
+        const advancedSummary = document.createElement('summary');
+        advancedSummary.textContent = t('settings.fonts.advanced');
+        advancedDetails.appendChild(advancedSummary);
+        const advGrid = createTextEl('div', 'hakiaura-settings-font-advanced-grid');
 
-      for (const advDef of [
-        { field: 'fallback', labelKey: 'settings.fonts.adv.fallback', placeholder: 'sans-serif' },
-        { field: 'cjkScale', labelKey: 'settings.fonts.adv.cjkScale', placeholder: '95%' },
-        { field: 'cjkAscent', labelKey: 'settings.fonts.adv.cjkAscent', placeholder: '92%' },
-        { field: 'cjkDescent', labelKey: 'settings.fonts.adv.cjkDescent', placeholder: '22%' },
-        { field: 'cjkLineGap', labelKey: 'settings.fonts.adv.cjkLineGap', placeholder: '0%' },
-      ]) {
-        const advField = createTextEl('label', 'hakiaura-settings-font-field');
-        advField.appendChild(createTextEl('span', 'hakiaura-settings-font-field-label', t(advDef.labelKey)));
-        const advInput = document.createElement('input');
-        advInput.type = 'text';
-        advInput.className = 'hakiaura-settings-input';
-        const rawAdv = getFamilyRawValue(advDef.field);
-        advInput.value = normalizeZoneValue(rawAdv);
-        advInput.placeholder = advDef.placeholder;
-        advInput.spellcheck = false;
-        advInput.autocomplete = 'off';
-        advField.appendChild(advInput);
-        advInput.addEventListener('input', () => applyFamilyScalar(advDef.field, advInput.value, false));
-        advInput.addEventListener('change', () => applyFamilyScalar(advDef.field, advInput.value, true));
-        advGrid.appendChild(advField);
+        const advControls = [];
+        for (const advDef of [
+          { field: 'fallback', labelKey: 'settings.fonts.adv.fallback', placeholder: 'sans-serif' },
+          { field: 'cjkScale', labelKey: 'settings.fonts.adv.cjkScale', placeholder: '95%' },
+          { field: 'cjkAscent', labelKey: 'settings.fonts.adv.cjkAscent', placeholder: '92%' },
+          { field: 'cjkDescent', labelKey: 'settings.fonts.adv.cjkDescent', placeholder: '22%' },
+          { field: 'cjkLineGap', labelKey: 'settings.fonts.adv.cjkLineGap', placeholder: '0%' },
+        ]) {
+          const advField = createTextEl('label', 'hakiaura-settings-font-field');
+          advField.appendChild(createTextEl('span', 'hakiaura-settings-font-field-label', t(advDef.labelKey)));
+          const advInput = document.createElement('input');
+          advInput.type = 'text';
+          advInput.className = 'hakiaura-settings-input';
+          const rawAdv = getFamilyRawValue(advDef.field);
+          advInput.value = normalizeZoneValue(rawAdv);
+          advInput.placeholder = advDef.placeholder;
+          advInput.spellcheck = false;
+          advInput.autocomplete = 'off';
+          advField.appendChild(advInput);
+          advInput.addEventListener('input', () => applyFamilyScalar(advDef.field, advInput.value, false));
+          advInput.addEventListener('change', () => applyFamilyScalar(advDef.field, advInput.value, true));
+          advControls.push({ input: advInput, field: advDef.field, isMap: false });
+          advGrid.appendChild(advField);
+        }
+
+        for (const mapDef of [
+          { field: 'latinWeights', labelKey: 'settings.fonts.adv.latinWeights' },
+          { field: 'cjkWeights', labelKey: 'settings.fonts.adv.cjkWeights' },
+        ]) {
+          const mapField = createTextEl('label', 'hakiaura-settings-font-field hakiaura-settings-font-map-field');
+          mapField.appendChild(createTextEl('span', 'hakiaura-settings-font-field-label', t(mapDef.labelKey)));
+          const textarea = document.createElement('textarea');
+          textarea.className = 'hakiaura-settings-textarea';
+          textarea.rows = 3;
+          textarea.spellcheck = false;
+          const rawMap = getFamilyRawValue(mapDef.field);
+          textarea.value = isPlainObject(rawMap) && Object.keys(rawMap).length > 0 ? JSON.stringify(rawMap, null, 2) : '';
+          textarea.placeholder = '{ "400": ["Inter"] }';
+          mapField.appendChild(textarea);
+          textarea.addEventListener('change', () => applyFamilyWeightMap(mapDef.field, textarea.value, true));
+          advControls.push({ input: textarea, field: mapDef.field, isMap: true });
+          advGrid.appendChild(mapField);
+        }
+
+        resetRoleBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (isPlainObject(typographyDraft?.families)) {
+            delete typographyDraft.families[familyKey];
+            if (Object.keys(typographyDraft.families).length === 0) delete typographyDraft.families;
+          }
+          for (const item of fieldPickers) {
+            item.picker.input.value = normalizeFontValue(baseFam[item.field]);
+            item.row.classList.remove('is-overridden');
+          }
+          for (const item of advControls) {
+            if (item.isMap) {
+              const rawMap = baseFam[item.field];
+              item.input.value = isPlainObject(rawMap) && Object.keys(rawMap).length > 0 ? JSON.stringify(rawMap, null, 2) : '';
+            } else {
+              item.input.value = normalizeZoneValue(baseFam[item.field]);
+            }
+          }
+          refreshFamilyCardState();
+          updatePreview();
+          saveTypographyDraft();
+        });
+
+        advancedDetails.appendChild(advGrid);
+        famCard.appendChild(advancedDetails);
+        refreshFamilyCardState();
+        familiesWrap.appendChild(famCard);
       }
-
-      for (const mapDef of [
-        { field: 'latinWeights', labelKey: 'settings.fonts.adv.latinWeights' },
-        { field: 'cjkWeights', labelKey: 'settings.fonts.adv.cjkWeights' },
-      ]) {
-        const mapField = createTextEl('label', 'hakiaura-settings-font-field hakiaura-settings-font-map-field');
-        mapField.appendChild(createTextEl('span', 'hakiaura-settings-font-field-label', t(mapDef.labelKey)));
-        const textarea = document.createElement('textarea');
-        textarea.className = 'hakiaura-settings-textarea';
-        textarea.rows = 3;
-        textarea.spellcheck = false;
-        const rawMap = getFamilyRawValue(mapDef.field);
-        textarea.value = isPlainObject(rawMap) && Object.keys(rawMap).length > 0 ? JSON.stringify(rawMap, null, 2) : '';
-        textarea.placeholder = '{ "400": ["Inter"] }';
-        mapField.appendChild(textarea);
-        textarea.addEventListener('change', () => applyFamilyWeightMap(mapDef.field, textarea.value, true));
-        advGrid.appendChild(mapField);
-      }
-
-      advancedDetails.appendChild(advGrid);
-      famCard.appendChild(advancedDetails);
-      familiesWrap.appendChild(famCard);
+      refreshRoleGroupCount(roleGroup);
+      roleGroupEl.appendChild(familiesWrap);
+      roleGroupsWrap.appendChild(roleGroupEl);
     }
-    card.appendChild(familiesWrap);
+    card.appendChild(roleGroupsWrap);
 
-    // Optional zone overrides (grouped by application region)
+    // Optional zone overrides (grouped by application region, collapsed by default)
     const zoneDetails = document.createElement('details');
     zoneDetails.className = 'hakiaura-settings-font-zones';
-    zoneDetails.open = true;
+    bindDisclosureState(zoneDetails, 'fontZones:root', false);
     const zoneSummary = document.createElement('summary');
-    zoneSummary.textContent = t('settings.fonts.zone.title');
+    zoneSummary.className = 'hakiaura-settings-font-zone-group-summary';
+    zoneSummary.appendChild(createTextEl('span', 'hakiaura-settings-font-zone-group-title', t('settings.fonts.zone.title')));
+    const totalZonesCountEl = createTextEl('span', 'hakiaura-settings-font-zone-group-count', '');
+    zoneSummary.appendChild(totalZonesCountEl);
     zoneDetails.appendChild(zoneSummary);
     zoneDetails.appendChild(
       createTextEl('div', 'hakiaura-settings-font-zone-intro', t('settings.fonts.zone.inheritHint')),
@@ -1351,6 +1678,15 @@
       }
       return count;
     };
+    const refreshTotalZonesCount = () => {
+      let total = 0;
+      for (const group of FONT_ZONE_GROUPS) total += countGroupOverrides(group);
+      totalZonesCountEl.textContent = total > 0
+        ? t('settings.fonts.zone.groupOverrides', { count: total })
+        : t('settings.fonts.zone.groupEmpty');
+      totalZonesCountEl.classList.toggle('is-active', total > 0);
+      refreshTypographySectionMeta();
+    };
     const refreshGroupCount = (group) => {
       const el = groupCountEls.get(group.id);
       if (!el) return;
@@ -1359,12 +1695,14 @@
         ? t('settings.fonts.zone.groupOverrides', { count })
         : t('settings.fonts.zone.groupEmpty');
       el.classList.toggle('is-active', count > 0);
+      refreshTotalZonesCount();
     };
 
     for (const group of FONT_ZONE_GROUPS) {
       const groupEl = document.createElement('details');
       groupEl.className = 'hakiaura-settings-font-zone-group';
       groupEl.dataset.zoneGroup = group.id;
+      bindDisclosureState(groupEl, `fontZoneGroup:${group.id}`, false);
       const groupSummary = document.createElement('summary');
       groupSummary.className = 'hakiaura-settings-font-zone-group-summary';
       groupSummary.appendChild(createTextEl('span', 'hakiaura-settings-font-zone-group-title', t(group.labelKey)));
@@ -1381,6 +1719,8 @@
           : {};
         const zoneRow = document.createElement('details');
         zoneRow.className = 'hakiaura-settings-font-zone';
+        zoneRow.setAttribute('data-search-key', zoneDef.path);
+        bindDisclosureState(zoneRow, `fontZone:${zoneDef.path}`, false);
         const summary = document.createElement('summary');
         summary.className = 'hakiaura-settings-font-zone-summary';
         summary.appendChild(createTextEl('span', 'hakiaura-settings-font-zone-title', t(zoneDef.labelKey)));
@@ -1456,16 +1796,7 @@
             const draftGroup = ensureObj(draftZones, groupKey);
             const draftZone = ensureObj(draftGroup, zoneName);
             const nextText = String(control.value ?? '').trim();
-            if (fieldDef.kind === 'family') {
-              if (nextText === '') {
-                if (normalizeZoneValue(baseValue) === '') delete draftZone[fieldDef.key];
-                else draftZone[fieldDef.key] = null;
-              } else if (nextText === normalizeZoneValue(baseValue)) {
-                delete draftZone[fieldDef.key];
-              } else {
-                draftZone[fieldDef.key] = nextText;
-              }
-            } else if (nextText === '') {
+            if (nextText === '') {
               if (normalizeZoneValue(baseValue) === '') delete draftZone[fieldDef.key];
               else draftZone[fieldDef.key] = null;
             } else if (nextText === normalizeZoneValue(baseValue)) {
@@ -1515,6 +1846,7 @@
       groupEl.appendChild(groupBody);
       zoneDetails.appendChild(groupEl);
     }
+    refreshTotalZonesCount();
     card.appendChild(zoneDetails);
 
     // Reset all typography overrides
@@ -1542,7 +1874,10 @@
   };
 
   const renderInterfaceSection = (page) => {
-    const { card } = createSection(page, t('settings.section.interface'));
+    const { card } = createSection(page, t('settings.section.interface'), {
+      key: 'appearance:interface',
+      summaryMeta: t('settings.section.meta.itemsCount', { count: 1 }),
+    });
     const rowPeek = createTextEl('div', 'hakiaura-settings-row');
     const rowPeekTxt = createTextEl('div', 'hakiaura-settings-row-text');
     setRowCopy(rowPeekTxt, t('settings.resetPeek.title'), t('settings.resetPeek.desc'));
@@ -1594,7 +1929,14 @@
     const slots = Array.isArray(snapshot?.avatarSlots) && snapshot.avatarSlots.length > 0
       ? snapshot.avatarSlots
       : AVATAR_SLOT_ORDER;
-    const { card } = createSection(page, t('settings.avatars.section'));
+    const overrideCount = slots.filter((s) => Object.prototype.hasOwnProperty.call(overridePaths, s)).length;
+    const { card } = createSection(page, t('settings.avatars.section'), {
+      key: 'identity:avatars',
+      summaryMeta: overrideCount > 0
+        ? t('settings.section.meta.customCount', { count: overrideCount })
+        : t('settings.section.meta.slotsCount', { count: slots.length }),
+      summaryActive: overrideCount > 0,
+    });
 
     card.appendChild(createTextEl('div', 'hakiaura-settings-avatar-hint', t('settings.avatars.hint')));
     if (avatarNotice) {
@@ -1714,7 +2056,24 @@
     const mascotState = mascotApi?.getState?.();
     if (!mascotApi || !mascotState) return;
     const mascotSkins = mascotApi?.listSkins?.() || [];
-    const { card } = createSection(page, t('settings.mascot.section'));
+    let mascotSummary = '';
+    if (mascotState.hidden) {
+      mascotSummary = t('settings.section.meta.hidden');
+    } else {
+      const skinMatch = String(mascotState.skin || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
+      if (skinMatch) {
+        const charLabel = trOr(`mascot.character.${skinMatch[1].toLowerCase()}.label`, skinMatch[1]);
+        const poseLabel = t(skinMatch[2] ? 'mascot.pose.full.label' : 'mascot.pose.half.label');
+        mascotSummary = `${charLabel} · ${poseLabel}`;
+      } else {
+        const activeSkin = mascotSkins.find((s) => s.id === mascotState.skin);
+        mascotSummary = activeSkin?.label || String(mascotState.skin || '');
+      }
+    }
+    const { card } = createSection(page, t('settings.mascot.section'), {
+      key: 'identity:mascot',
+      summaryMeta: mascotSummary,
+    });
 
     card.appendChild(createRow(
       t('settings.mascot.show.title'),
@@ -1821,7 +2180,11 @@
       resetPrefKeys(READ_PAGE_PREFS);
       renderActiveTab();
     });
-    const readingCard = createSection(page, t('settings.section.reading')).card;
+    const readingKeys = ['inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard', 'userBubbleCode'];
+    const readingCard = createSection(page, t('settings.section.reading'), {
+      key: 'reading:reading',
+      summaryMeta: t('settings.section.meta.enabledCount', { on: countEnabledPrefs(readingKeys), total: readingKeys.length }),
+    }).card;
     appendPrefSwitchRow(readingCard, 'inkTextRender', true, t('settings.pref.inkTextRender.title'), t('settings.pref.inkTextRender.desc'));
     appendPrefSwitchRow(readingCard, 'streamInk', true, t('settings.pref.streamInk.title'), t('settings.pref.streamInk.desc'));
     appendPrefSwitchRow(readingCard, 'readingLock', true, t('settings.pref.readingLock.title'), t('settings.pref.readingLock.desc'));
@@ -1829,7 +2192,11 @@
     appendPrefSwitchRow(readingCard, 'singleTildeGuard', true, t('settings.pref.singleTildeGuard.title'), t('settings.pref.singleTildeGuard.desc'));
     appendPrefSwitchRow(readingCard, 'userBubbleCode', true, t('settings.pref.userBubbleCode.title'), t('settings.pref.userBubbleCode.desc'));
 
-    const toolsCard = createSection(page, t('settings.section.tools')).card;
+    const toolsKeys = ['composerDrafts', 'contextMenu', 'fileMentionLink', 'outlineNav', 'prismHud'];
+    const toolsCard = createSection(page, t('settings.section.tools'), {
+      key: 'reading:tools',
+      summaryMeta: t('settings.section.meta.enabledCount', { on: countEnabledPrefs(toolsKeys), total: toolsKeys.length }),
+    }).card;
     appendPrefSwitchRow(toolsCard, 'composerDrafts', true, t('settings.pref.composerDrafts.title'), t('settings.pref.composerDrafts.desc'));
     appendPrefSwitchRow(toolsCard, 'contextMenu', true, t('settings.pref.contextMenu.title'), t('settings.pref.contextMenu.desc'));
     appendPrefSwitchRow(toolsCard, 'fileMentionLink', true, t('settings.pref.fileMentionLink.title'), t('settings.pref.fileMentionLink.desc'));
@@ -1860,8 +2227,14 @@
     if (stagesApi) {
       const stages = stagesApi.list();
       if (stages.length > 0) {
-        const { card: stageCard } = createSection(page, t('settings.section.homeStage'));
         const selectedMode = stagesApi.getSelectedMode?.() || stagesApi.AUTO_MODE || 'auto';
+        const stageSummary = activeStage ? stagesApi.getLabel(activeStage) : t('settings.homeStage.mode.auto');
+        const { card: stageCard } = createSection(page, t('settings.section.homeStage'), {
+          key: 'atmosphere:homeStage',
+          summaryMeta: selectedMode === (stagesApi.AUTO_MODE || 'auto')
+            ? `${t('settings.homeStage.mode.auto')} · ${stageSummary}`
+            : stageSummary,
+        });
         const seg = createSegmented(
           [
             { id: stagesApi.AUTO_MODE || 'auto', label: t('settings.homeStage.mode.auto') },
@@ -1901,7 +2274,11 @@
       }
     }
 
-    const card = createSection(page, t('settings.section.atmosphere')).card;
+    const atmosphereKeys = ['dotGrid', 'composerHalftone', 'homeStatsCard'];
+    const card = createSection(page, t('settings.section.atmosphere'), {
+      key: 'atmosphere:atmosphere',
+      summaryMeta: t('settings.section.meta.enabledCount', { on: countEnabledPrefs(atmosphereKeys), total: atmosphereKeys.length }),
+    }).card;
     appendPrefSwitchRow(card, 'dotGrid', true, t('settings.pref.dotGrid.title'), t('settings.pref.dotGrid.desc'));
     appendPrefSwitchRow(card, 'composerHalftone', true, t('settings.pref.composerHalftone.title'), t('settings.pref.composerHalftone.desc'));
     appendPrefSwitchRow(card, 'homeStatsCard', true, t('settings.pref.homeStatsCard.title'), t('settings.pref.homeStatsCard.desc'));
@@ -1912,7 +2289,16 @@
 
     const state = auraApi.getState();
     const customized = auraApi.isCustomized();
-    const { card: auraCard } = createSection(page, t('settings.section.homeAura'));
+    const presetMetaKey = state.preset === 'soft'
+      ? 'settings.aura.preset.soft'
+      : state.preset === 'sharp'
+        ? 'settings.aura.preset.sharp'
+        : 'settings.aura.preset.restrained';
+    const { card: auraCard } = createSection(page, t('settings.section.homeAura'), {
+      key: 'atmosphere:homeAura',
+      summaryMeta: customized ? t('settings.aura.customized') : t(presetMetaKey),
+      summaryActive: customized,
+    });
 
     // Preset selector row (Soft / Restrained / Sharp)
     const presetRow = createTextEl('div', 'hakiaura-settings-row');
@@ -1987,7 +2373,14 @@
       resetPrefKeys(PERFORMANCE_PAGE_PREFS);
       renderActiveTab();
     });
-    const card = createSection(page, t('settings.section.perf')).card;
+    const card = createSection(page, t('settings.section.perf'), {
+      key: 'performance:perf',
+      defaultOpen: true,
+      summaryMeta: t('settings.section.meta.enabledCount', {
+        on: countEnabledPrefs(PERFORMANCE_PAGE_PREFS),
+        total: PERFORMANCE_PAGE_PREFS.length,
+      }),
+    }).card;
     appendPrefSwitchRow(card, 'perfTailwindReindex', true, t('settings.pref.perfTailwindReindex.title'), t('settings.pref.perfTailwindReindex.desc'));
     appendPrefSwitchRow(card, 'perfOffscreenFreeze', true, t('settings.pref.perfOffscreenFreeze.title'), t('settings.pref.perfOffscreenFreeze.desc'));
     appendPrefSwitchRow(card, 'middleAutoscroll', true, t('settings.pref.middleAutoscroll.title'), t('settings.pref.middleAutoscroll.desc'));
@@ -2005,7 +2398,10 @@
     const snapshot = Hakiaura.getLocalConfig?.() || null;
     const userDir = themeState.userThemesDir || '~/.gemini/config/hakiaura/themes';
     const configDir = snapshot?.configDir || '.config';
-    const { card } = createSection(page, t('settings.section.about'));
+    const { card } = createSection(page, t('settings.section.about'), {
+      key: 'about:paths',
+      summaryMeta: 'Ctrl+Shift+H',
+    });
 
     card.appendChild(createRow(
       t('settings.about.localConfig.title'),
@@ -2023,9 +2419,16 @@
       createTextEl('span', 'hakiaura-settings-kbd', 'Ctrl+Shift+H'),
     ));
     // Version & update check
-    const { card: updateCard } = createSection(page, t('settings.section.updates'));
     const updateState = Hakiaura.getUpdateCheck?.() || null;
     const currentVersion = snapshot?.version || updateState?.currentVersion || '';
+    const hasNewVersion = Boolean(updateState?.ok && updateState.hasUpdate && updateState.latestVersion);
+    const { card: updateCard } = createSection(page, t('settings.section.updates'), {
+      key: 'about:updates',
+      summaryMeta: hasNewVersion
+        ? `v${updateState.latestVersion}`
+        : (currentVersion ? `v${currentVersion}` : ''),
+      summaryActive: hasNewVersion,
+    });
     if (currentVersion) {
       updateCard.appendChild(createRow(
         t('settings.updates.currentTitle'),
@@ -2092,7 +2495,10 @@
       ));
     }
 
-    const { card: backupCard } = createSection(page, t('settings.section.backup'));
+    const { card: backupCard } = createSection(page, t('settings.section.backup'), {
+      key: 'about:backup',
+      summaryMeta: t('settings.section.meta.backup'),
+    });
     if (configNotice) {
       const notice = createTextEl(
         'div',
@@ -2180,6 +2586,7 @@
     contentEl.appendChild(pageHead);
     const renderer = TAB_RENDERERS[activeTab] || TAB_RENDERERS.appearance;
     renderer(contentEl);
+    appendPageCollapseToggle(contentEl);
     contentEl.scrollTop = pageScrollTops.get(activeTab) || 0;
     if (pendingTabTransition) {
       pendingTabTransition = false;
@@ -2257,6 +2664,24 @@
     return results.slice(0, 80);
   };
 
+  const SEARCH_CANDIDATE_CLASSES = new Set([
+    'hakiaura-settings-row',
+    'hakiaura-theme-card',
+    'hakiaura-settings-font-family-card',
+    'hakiaura-settings-font-zone',
+    'hakiaura-settings-avatar-card',
+  ]);
+
+  const collectNodeText = (node) => {
+    if (!node) return '';
+    const extra = [
+      node.getAttribute?.('data-search-key'),
+      node.getAttribute?.('data-theme-id'),
+      node.getAttribute?.('data-avatar-slot'),
+    ].filter(Boolean).join(' ');
+    return `${String(node.textContent || '').replace(/\s+/g, ' ').trim()} ${extra}`.trim();
+  };
+
   const highlightSearchMatch = (query) => {
     if (!contentEl) return;
     const needle = String(query || '').trim().toLowerCase();
@@ -2275,11 +2700,15 @@
     };
     walk(contentEl);
     if (!target) return;
-    let anc = target.parentElement;
+    let anc = target;
     while (anc && anc !== contentEl) {
-      if (anc.tagName === 'DETAILS' && !anc.open) anc.open = true;
+      if (anc.tagName === 'DETAILS') {
+        if (!anc.open) anc.open = true;
+        if (anc.dataset?.collapseKey) disclosureOpenState.set(anc.dataset.collapseKey, true);
+      }
       anc = anc.parentElement;
     }
+    syncPageCollapseToggle();
     target.classList.add('is-search-match');
     target.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     if (searchHighlightTimer !== null) clearTimeout(searchHighlightTimer);
