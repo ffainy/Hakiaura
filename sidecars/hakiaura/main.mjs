@@ -44,7 +44,7 @@ import {
   USER_AVATARS_FILES,
   USER_TYPOGRAPHY_FILES,
 } from './paths.mjs';
-import { clearBinaryAssetCaches, readHomePortraitsBundle, readMascotSkinBundle } from './asset-store.mjs';
+import { clearBinaryAssetCaches, readHomePortraitsBundle, readHomeWhaleAtlas, readMascotSkinBundle } from './asset-store.mjs';
 import { createPrismClient } from './prism-client.mjs';
 import { HakiauraLsMonitor, parseAddress } from './ls-monitor.mjs';
 import { HakiauraUsageRollup } from './usage-rollup.mjs';
@@ -1944,7 +1944,7 @@ function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', grainSpec
       const [baseR, baseG, baseB] = bgBase;
       const [dustR, dustG, dustB] = dustCol;
 
-      // Exact OKLab-matched unified grain formula (synced with 29-conv-atmosphere.js & 60-home-stage.js)
+      // Exact OKLab-matched unified grain formula (synced with 29-conv-atmosphere.js & 61-home-stage-star.js)
       const jitterAmp = isLight ? 10.5 / 255 : 7.0 / 255;
       const grainCoverage = isLight ? 0.044 : 0.038;
       const fiberR = dustR * 0.52;
@@ -2795,6 +2795,9 @@ function startDaemon() {
     } else if (msg.action === 'getHomeAssets') {
       const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
       pushToHost('receiveHomeAssets', readHomePortraitsBundle(), targetEntry);
+    } else if (msg.action === 'getHomeOceanAtlas') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      pushToHost('receiveHomeOceanAtlas', readHomeWhaleAtlas(), targetEntry);
     } else if (msg.action === 'getMascotSkin') {
       const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
       pushToHost('receiveMascotSkin', readMascotSkinBundle(msg.skinId), targetEntry);

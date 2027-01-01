@@ -558,7 +558,7 @@
     'inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard', 'userBubbleCode',
     'composerDrafts', 'contextMenu', 'fileMentionLink', 'outlineNav', 'prismHud',
   ];
-  const ATMOSPHERE_PAGE_PREFS = ['dotGrid', 'composerHalftone', 'homeStatsCard'];
+  const ATMOSPHERE_PAGE_PREFS = ['homeStage', 'dotGrid', 'composerHalftone', 'homeStatsCard'];
   const PERFORMANCE_PAGE_PREFS = [
     'perfTailwindReindex', 'perfOffscreenFreeze', 'middleAutoscroll',
     'sidebarFlip', 'iframeThemeBridge', 'strictFocusGuard',
@@ -1776,17 +1776,67 @@
   const renderAtmosphereTab = (page) => {
     appendPageResetBar(page, () => {
       resetPrefKeys(ATMOSPHERE_PAGE_PREFS);
+      Hakiaura.homeStages?.getActive?.()?.resetSettings?.();
       Hakiaura.homeAura?.resetAll?.();
       auraLiveHintText = '';
       renderActiveTab();
     });
+
+    // Modular Home Stage selector: Default (Follow Theme) + all registered stages
+    const stagesApi = Hakiaura.homeStages;
+    const activeStage = stagesApi?.getActive?.() || null;
+    if (stagesApi) {
+      const stages = stagesApi.list();
+      if (stages.length > 0) {
+        const { card: stageCard } = createSection(page, t('settings.section.homeStage'));
+        const selectedMode = stagesApi.getSelectedMode?.() || stagesApi.AUTO_MODE || 'auto';
+        const seg = createSegmented(
+          [
+            { id: stagesApi.AUTO_MODE || 'auto', label: t('settings.homeStage.mode.auto') },
+            ...stages.map((st) => ({ id: st.id, label: stagesApi.getLabel(st) })),
+          ],
+          selectedMode,
+          (nextMode) => {
+            stagesApi.setMode(nextMode);
+            auraLiveHintText = '';
+            renderActiveTab();
+          },
+        );
+        const stageDesc = selectedMode === (stagesApi.AUTO_MODE || 'auto')
+          ? t('settings.homeStage.mode.autoDesc', {
+              stage: activeStage ? stagesApi.getLabel(activeStage) : t('settings.homeStage.select.desc'),
+            })
+          : (activeStage
+              ? (stagesApi.getDescription(activeStage) || t('settings.homeStage.select.desc'))
+              : t('settings.homeStage.select.desc'));
+        stageCard.appendChild(createRow(t('settings.homeStage.select.title'), stageDesc, seg));
+
+        // Optional stage-specific settings hook (rendered directly inside the stage section)
+        if (typeof activeStage?.renderSettings === 'function') {
+          try {
+            activeStage.renderSettings(stageCard, {
+              createRow,
+              createSegmented,
+              createTextEl,
+              rerender: renderActiveTab,
+              closeSettings,
+              t,
+            });
+          } catch (err) {
+            console.warn('[hakiaura] stage renderSettings error:', err);
+          }
+        }
+      }
+    }
+
     const card = createSection(page, t('settings.section.atmosphere')).card;
     appendPrefSwitchRow(card, 'dotGrid', true, t('settings.pref.dotGrid.title'), t('settings.pref.dotGrid.desc'));
     appendPrefSwitchRow(card, 'composerHalftone', true, t('settings.pref.composerHalftone.title'), t('settings.pref.composerHalftone.desc'));
     appendPrefSwitchRow(card, 'homeStatsCard', true, t('settings.pref.homeStatsCard.title'), t('settings.pref.homeStatsCard.desc'));
 
     const auraApi = Hakiaura.homeAura;
-    if (!auraApi) return;
+    const supportsAura = activeStage ? Boolean(activeStage.capabilities?.auraTuner) : true;
+    if (!auraApi || !supportsAura) return;
 
     const state = auraApi.getState();
     const customized = auraApi.isCustomized();

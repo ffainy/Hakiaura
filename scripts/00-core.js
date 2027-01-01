@@ -24,6 +24,7 @@
   const systemFontsListeners = [];
   const updateCheckListeners = [];
   const homeAssetsListeners = [];
+  const homeOceanAtlasListeners = [];
   const mascotSkinListeners = [];
   const prefListeners = new Map();
 
@@ -578,7 +579,7 @@
   };
 
   const OWN_NODE_SEL =
-    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-effort-popover, .hakiaura-prism-hud, .hakiaura-prism-popover, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-star-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-particles-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-aura-tuner, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-composer-halftone, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-user-code-view, .hakiaura-ctx-menu, .hakiaura-file-mention-hover-btn, .hakiaura-outline-panel, .hakiaura-reading-pill, .hakiaura-dock-glide, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
+    '[data-hakiaura-own="1"], .hakiaura-ps-backdrop, .hakiaura-ps-drawer, .hakiaura-effort-popover, .hakiaura-prism-hud, .hakiaura-prism-popover, .hakiaura-settings-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-trigger, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-smooth-caret, .hakiaura-model-display, .hakiaura-home-stage, .hakiaura-home-star-canvas, .hakiaura-home-hakimi-canvas, .hakiaura-home-particles-canvas, .hakiaura-ocean-canvas, .hakiaura-ocean-emblem-canvas, .hakiaura-home-hero, .hakiaura-home-stats, .hakiaura-aura-tuner, .hakiaura-toolbar-pin-group, .hakiaura-toolbar-pin-btn, .hakiaura-menu-pin-btn, .hakiaura-conv-backdrop, .hakiaura-composer-halftone, .hakiaura-msg-avatar, .hakiaura-msg-avatar-rail, .hakiaura-user-code-view, .hakiaura-ctx-menu, .hakiaura-file-mention-hover-btn, .hakiaura-outline-panel, .hakiaura-reading-pill, .hakiaura-dock-glide, [data-hakiaura-footer-proxy], [data-hakiaura-peek-resizer]';
 
   const isOwnNode = (target) => {
     if (!target) return false;
@@ -1070,6 +1071,24 @@
     }
   };
 
+  const requestHomeOceanAtlas = () => sendBridge({ action: 'getHomeOceanAtlas' });
+
+  const onHomeOceanAtlasUpdate = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    homeOceanAtlasListeners.push(cb);
+    return () => {
+      const idx = homeOceanAtlasListeners.indexOf(cb);
+      if (idx >= 0) homeOceanAtlasListeners.splice(idx, 1);
+    };
+  };
+
+  const receiveHomeOceanAtlas = (payload) => {
+    if (destroyed || !payload || typeof payload !== 'object') return;
+    for (let i = 0; i < homeOceanAtlasListeners.length; i += 1) {
+      try { homeOceanAtlasListeners[i](payload); } catch (err) { console.warn('[hakiaura] home ocean atlas listener error:', err); }
+    }
+  };
+
   const requestMascotSkin = (skinId) => {
     const id = String(skinId || '').trim();
     if (!id) return false;
@@ -1477,6 +1496,9 @@
     requestHomeAssets,
     onHomeAssetsUpdate,
     receiveHomeAssets,
+    requestHomeOceanAtlas,
+    onHomeOceanAtlasUpdate,
+    receiveHomeOceanAtlas,
     requestMascotSkin,
     onMascotSkinUpdate,
     receiveMascotSkin,
@@ -1584,6 +1606,7 @@
     systemFontsListeners.length = 0;
     updateCheckListeners.length = 0;
     homeAssetsListeners.length = 0;
+    homeOceanAtlasListeners.length = 0;
     mascotSkinListeners.length = 0;
     lsState = null;
     usageStatsState = null;

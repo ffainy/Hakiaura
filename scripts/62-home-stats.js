@@ -1459,8 +1459,10 @@
   // ============================================================
   const syncTunerTriggerState = () => {
     if (!tunerBtnEl) return;
-    tunerBtnEl.classList.toggle('is-active', tunerOpen);
-    tunerBtnEl.setAttribute('aria-expanded', tunerOpen ? 'true' : 'false');
+    const isCustom = Boolean(Hakiaura.homeStageBridge?.supportsCustomTuner?.());
+    const active = isCustom ? Boolean(Hakiaura.homeStageBridge?.isCustomTunerOpen?.()) : tunerOpen;
+    tunerBtnEl.classList.toggle('is-active', active);
+    tunerBtnEl.setAttribute('aria-expanded', active ? 'true' : 'false');
   };
 
   const syncTunerUi = () => {
@@ -1690,6 +1692,11 @@
 
   const openTuner = () => {
     if (Hakiaura.destroyed) return false;
+    if (Hakiaura.homeStageBridge?.supportsCustomTuner?.()) {
+      const ok = Hakiaura.homeStageBridge.openCustomTuner();
+      syncTunerTriggerState();
+      return Boolean(ok);
+    }
     if (!enabled) {
       Hakiaura.setPref(PREF_KEY, true);
       enabled = true;
@@ -1710,13 +1717,22 @@
   };
 
   const closeTuner = () => {
-    if (!tunerOpen && !tunerEl) return;
+    Hakiaura.homeStageBridge?.closeCustomTuner?.();
+    if (!tunerOpen && !tunerEl) {
+      syncTunerTriggerState();
+      return;
+    }
     tunerOpen = false;
     syncTunerTriggerState();
     destroyTunerDom();
   };
 
   const toggleTuner = () => {
+    if (Hakiaura.homeStageBridge?.supportsCustomTuner?.()) {
+      if (Hakiaura.homeStageBridge.isCustomTunerOpen()) closeTuner();
+      else openTuner();
+      return;
+    }
     if (tunerOpen) closeTuner();
     else openTuner();
   };

@@ -89,6 +89,7 @@
   },
 
   "home": {
+    "stage": "star-hakimi",
     "rippleCrest": "#d4903c",
     "hakimiInk": "#544d96",
     "hakimiDot": "#645ca8",
