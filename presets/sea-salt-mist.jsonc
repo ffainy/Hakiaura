@@ -1,0 +1,108 @@
+{
+  // ============================================================================
+  // Hakiaura Theme Preset — Sea Salt Mist (Coastal Light Theme)
+  // 海雾沙金浅色主题：清透海雾纸页 + 晴海蓝墨主色 + 贝壳沙金点缀
+  // ============================================================================
+  "id": "sea-salt-mist",
+  "name": "Sea Salt Mist",
+  "label": "海雾沙金",
+  "description": "清透海雾纸页配晴海蓝墨与贝壳沙金点缀，清爽通透的白昼阅读感。",
+  "scheme": "light",
+  "preview": ["#f4f7fa", "#256fa8", "#b88946", "#1b2838"],
+
+  "palette": {
+    "canvas": "#f4f7fa",
+    "sidebar": "#ebf0f5",
+    "recessed": "#e4ebf2",
+    "surface": "#fbfdff",
+    "surfaceRaised": "#eef3f8",
+    "surfaceGlass": "#f7fafd",
+    "secondarySurface": "#e2eaf2",
+    "mutedSurface": "#ecf2f7",
+    "composer": "#fcfeff",
+    "userBubble": "#e8f0f7",
+
+    "fg": "#1b2838",
+    "fgSecondary": "#44596f",
+    "fgMuted": "#677d94",
+    "fgPlaceholder": "#8ba0b5",
+    "fgControl": "#597088",
+    "fgOnAccent": "#f6fbff",
+    "fgOnPrimaryBtn": "#f6fbff",
+
+    "accent": "#256fa8",
+    "accentBright": "#3584bf",
+    "accentDeep": "#1b5482",
+    "secondary": "#b88946",
+    "link": "#1f6399",
+
+    "tint": "#3e5872",
+    "highlight": "#ffffff",
+    "shadow": "#1e344a",
+    "borderSolid": "#d7e2ec",
+    "cardBorderSolid": "#c9d7e5"
+  },
+
+  "semantic": {
+    "success": "#287d5e",
+    "warning": "#b27d28",
+    "danger": "#c44952",
+    "info": "#237896",
+    "important": "#7654a8"
+  },
+
+  "syntax": {
+    "comment": "#7d91a6",
+    "punctuation": "#5d7288",
+    "property": "#b44c54",
+    "deleted": "#c44952",
+    "inserted": "#257a5a",
+    "tag": "#b44c54",
+    "constant": "#a6742a",
+    "number": "#a6742a",
+    "string": "#2e7a5e",
+    "attrName": "#9e6d26",
+    "builtin": "#9c6e29",
+    "operator": "#1f7a82",
+    "variable": "#9f4c56",
+    "attrValue": "#2e7a5e",
+    "keyword": "#6d4fa0",
+    "function": "#1f679c",
+    "className": "#9b6c22",
+    "regex": "#1f7a82",
+    "defaultFg": "#1b2838"
+  },
+
+  "charts": {
+    "c1": "#256fa8",
+    "c2": "#b88946",
+    "c3": "#24858c",
+    "c4": "#7654a8",
+    "c5": "#c4545c",
+    "c6": "#2e8564",
+    "blue": "#256fa8",
+    "green": "#287d5e",
+    "purple": "#7654a8",
+    "yellow": "#b88946",
+    "orange": "#bd6d36",
+    "red": "#c44952"
+  },
+
+  "home": {
+    "rippleCrest": "#c2924c",
+    "hakimiInk": "#256fa8",
+    "hakimiDot": "#347eb8",
+    "hakimiHi": "#4e96cf",
+    "hakimiWarm": "#b88946",
+    "hakimiGoldBright": "#d1a158",
+    "hakimiDeep": "#1b5482",
+    "heroEyebrow": "rgba(166, 118, 46, 0.94)",
+    "heroQuoteTop": "rgba(27, 40, 56, 0.96)",
+    "heroQuoteMid": "rgba(37, 111, 168, 0.92)",
+    "heroQuoteBot": "rgba(62, 134, 190, 0.84)",
+    "heroAuthor": "rgba(88, 110, 134, 0.88)"
+  },
+
+  // 可选：如确需打破全局 presets/_models.jsonc 配色，可在此写局部 models / periodicTiles / overrides
+  "overrides": {}
+}

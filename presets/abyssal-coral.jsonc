@@ -1,0 +1,108 @@
+{
+  // ============================================================================
+  // Hakiaura Theme Preset — Abyssal Coral (Deep Sea Dark Theme)
+  // 深海珊瑚暗色主题：静谧深海画布 + 鲸歌海蓝主色 + 柔贝壳珊瑚点缀
+  // ============================================================================
+  "id": "abyssal-coral",
+  "name": "Abyssal Coral",
+  "label": "深海珊瑚",
+  "description": "静谧深海暗蓝画布配鲸歌海蓝与贝壳珊瑚点缀，沉静温润。",
+  "scheme": "dark",
+  "preview": ["#0f1620", "#5caee0", "#e8a8ae", "#d8e4f0"],
+
+  "palette": {
+    "canvas": "#0f1620",
+    "sidebar": "#0c121b",
+    "recessed": "#090e15",
+    "surface": "#141d2b",
+    "surfaceRaised": "#1a2536",
+    "surfaceGlass": "#121b27",
+    "secondarySurface": "#1e2b3e",
+    "mutedSurface": "#131c29",
+    "composer": "#0c131d",
+    "userBubble": "#182435",
+
+    "fg": "#d8e4f0",
+    "fgSecondary": "#9fb4c9",
+    "fgMuted": "#758ca5",
+    "fgPlaceholder": "#546a82",
+    "fgControl": "#8aa2ba",
+    "fgOnAccent": "#0b131d",
+    "fgOnPrimaryBtn": "#f0f8ff",
+
+    "accent": "#5caee0",
+    "accentBright": "#7dc4ee",
+    "accentDeep": "#2b648c",
+    "secondary": "#e8a8ae",
+    "link": "#6bb7e6",
+
+    "tint": "#adcce6",
+    "highlight": "#ecf6ff",
+    "shadow": "#04080f",
+    "borderSolid": "#202e40",
+    "cardBorderSolid": "#293a50"
+  },
+
+  "semantic": {
+    "success": "#5ccb9e",
+    "warning": "#ebc978",
+    "danger": "#e86c75",
+    "info": "#6ec8e0",
+    "important": "#bba8ec"
+  },
+
+  "syntax": {
+    "comment": "#688099",
+    "punctuation": "#96adc4",
+    "property": "#e8a0a8",
+    "deleted": "#e86c75",
+    "inserted": "#6dd4a8",
+    "tag": "#e89ca4",
+    "constant": "#e6be80",
+    "number": "#e6be80",
+    "string": "#8ed6b4",
+    "attrName": "#e6be80",
+    "builtin": "#ebc978",
+    "operator": "#74d6cf",
+    "variable": "#e8a8ae",
+    "attrValue": "#8ed6b4",
+    "keyword": "#bba8ec",
+    "function": "#74c4ee",
+    "className": "#edd08a",
+    "regex": "#74d6cf",
+    "defaultFg": "#d8e4f0"
+  },
+
+  "charts": {
+    "c1": "#7dc4ee",
+    "c2": "#e8a8ae",
+    "c3": "#6ed8ce",
+    "c4": "#bba8ec",
+    "c5": "#ebc978",
+    "c6": "#6dd4a8",
+    "blue": "#6ebce8",
+    "green": "#5ccb9e",
+    "purple": "#bba8ec",
+    "yellow": "#ebc978",
+    "orange": "#e8a57a",
+    "red": "#e86c75"
+  },
+
+  "home": {
+    "rippleCrest": "#e8a8ae",
+    "hakimiInk": "#5caee0",
+    "hakimiDot": "#529ece",
+    "hakimiHi": "#9bd4f5",
+    "hakimiWarm": "#e0a0a8",
+    "hakimiGoldBright": "#f2c4c8",
+    "hakimiDeep": "#2b5c82",
+    "heroEyebrow": "rgba(232, 168, 174, 0.92)",
+    "heroQuoteTop": "rgba(220, 238, 255, 0.95)",
+    "heroQuoteMid": "rgba(146, 206, 242, 0.88)",
+    "heroQuoteBot": "rgba(102, 168, 214, 0.74)",
+    "heroAuthor": "rgba(176, 204, 228, 0.82)"
+  },
+
+  // 可选：如确需打破全局 presets/_models.jsonc 配色，可在此写局部 models / periodicTiles / overrides
+  "overrides": {}
+}
