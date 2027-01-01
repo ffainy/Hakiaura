@@ -259,6 +259,26 @@ export const ZONE_DEFINITIONS = [
     inspectSelector: 'code, pre, .code-block',
   },
 
+  // --- Home Stage ---
+  {
+    path: 'home.eyebrow',
+    description: '首页顶部 HAKIAURA 眉标',
+    selectors: ['html body .hakiaura-home-hero-eyebrow'],
+    inspectSelector: '.hakiaura-home-hero-eyebrow',
+  },
+  {
+    path: 'home.quote',
+    description: '首页打字机名言正文',
+    selectors: ['html body .hakiaura-home-hero-quote'],
+    inspectSelector: '.hakiaura-home-hero-quote',
+  },
+  {
+    path: 'home.author',
+    description: '首页名言作者署名',
+    selectors: ['html body .hakiaura-home-hero-author'],
+    inspectSelector: '.hakiaura-home-hero-author',
+  },
+
   // --- Titlebar ---
   {
     path: 'titlebar.menu',
@@ -292,56 +312,77 @@ export const ZONE_DEFINITIONS = [
   // --- Left Sidebar ---
   {
     path: 'sidebar.navButtons',
-    description: '左侧栏顶部主按钮与插件入口（New Conversation / Automations / Plugins / MCP Apps）',
+    description: '左侧栏其余顶部导航按钮（New Conversation / Automations）',
     selectors: [
-      'html body [data-testid="sidebar-navigation-items"] :is([data-testid="new-conversation-button"], [data-testid="automations-button"], [data-testid="plugins-button"], [data-testid="plugin-sidebar-mcp-app-item"], [data-testid="plugin-sidebar-item"])',
-      'html body [data-testid="sidebar-navigation-items"] :is([data-testid="new-conversation-button"], [data-testid="automations-button"], [data-testid="plugins-button"], [data-testid="plugin-sidebar-mcp-app-item"], [data-testid="plugin-sidebar-item"]) > span.truncate',
+      'html[data-hakiaura] body [data-testid="sidebar-navigation-items"] :is([data-testid="new-conversation-button"], [data-testid="automations-button"])',
+      'html[data-hakiaura] body [data-testid="sidebar-navigation-items"] :is([data-testid="new-conversation-button"], [data-testid="automations-button"]) > span.truncate',
     ],
-    inspectSelector: '[data-testid="sidebar-navigation-items"] :is([data-testid="plugin-sidebar-mcp-app-item"], [data-testid="new-conversation-button"]) > span.truncate',
+    inspectSelector: '[data-testid="sidebar-navigation-items"] [data-testid="new-conversation-button"] > span.truncate',
   },
   {
     path: 'sidebar.navShortcuts',
     description: '左侧栏导航按钮右侧快捷键徽章（如 Ctrl+N）',
     selectors: [
-      'html body [data-testid="sidebar-navigation-items"] kbd',
-      'html body [data-testid="new-conversation-shortcut"]',
+      'html[data-hakiaura] body [data-testid="sidebar-navigation-items"] kbd',
+      'html[data-hakiaura] body [data-testid="new-conversation-shortcut"]',
     ],
     inspectSelector: '[data-testid="new-conversation-shortcut"]',
   },
   {
     path: 'sidebar.sectionHeaders',
-    description: '左侧栏区块标题（如 Plugins / Projects）',
+    description: '左侧栏第 1 层：区块眉标（Plugins / Pinned / Conversations / Projects）',
     selectors: [
-      'html body [data-testid="conversation-list-sidebar"] [data-testid="section-header"]',
-      'html body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] :is(h2, span)',
-      'html body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"]',
-      'html body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"] > span.truncate',
+      'html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"]',
+      'html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] :is(h2, h2 button, span)',
+      'html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"]',
+      'html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"] > span.truncate',
     ],
     inspectSelector: '[data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2',
   },
   {
     path: 'sidebar.workspaceHeaders',
-    description: '左侧栏 Workspace / 项目分组头',
+    description: '左侧栏第 2 层：分组头（This Computer / Workspace / 项目名）',
     selectors: [
-      'html body[data-agy-font] button[data-testid="project-header"]',
-      'html body [data-testid="project-header"] :is(h3, span.truncate)',
+      'html[data-hakiaura] body button[data-testid="project-header"]',
+      'html[data-hakiaura] body [data-testid="project-header"] :is(h3, span.truncate)',
     ],
     inspectSelector: '[data-testid="project-header"] h3, [data-testid="project-header"]',
   },
   {
     path: 'sidebar.conversationRows',
-    description: '左侧栏会话列表行标题',
+    description: '左侧栏第 3 层：会话列表行标题与顶部插件列表项',
     selectors: [
-      'html body[data-agy-font] [data-testid="conversation-row-sidebar"]',
-      'html body [data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > div :is(span, p)',
+      'html[data-hakiaura] body [data-testid="conversation-row-sidebar"]',
+      'html[data-hakiaura] body [data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > div :is(span, p):not(.agy-row-status):not(.agy-row-status *):not([data-screenshot-volatile]):not([data-testid="sidebar-row-shortcut-badge"])',
+      'html[data-hakiaura] body [data-testid="plugin-nav-items"] :is([data-testid="plugin-sidebar-mcp-app-item"], [data-testid="plugin-sidebar-item"])',
+      'html[data-hakiaura] body [data-testid="plugin-nav-items"] :is([data-testid="plugin-sidebar-mcp-app-item"], [data-testid="plugin-sidebar-item"]) > span.truncate',
     ],
-    inspectSelector: '[data-testid="conversation-row-sidebar"]',
+    inspectSelector: '[data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > div span.truncate, [data-testid="plugin-nav-items"] [data-testid="plugin-sidebar-mcp-app-item"] > span.truncate',
+  },
+  {
+    path: 'sidebar.rowSubtext',
+    description: '左侧栏会话行下方工作区副标题与底部 Show More 按钮',
+    selectors: [
+      'html[data-hakiaura] body [data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > span',
+      'html[data-hakiaura] body [data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > span span.truncate',
+      'html[data-hakiaura] body [data-testid="conversation-list-sidebar"] div.pl-5 button:not([data-testid])',
+      'html[data-hakiaura] body [data-testid="conversation-list-sidebar"] > div > div[data-index]:not(:has([data-testid])) button:not([data-testid])',
+    ],
+    inspectSelector: '[data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > span',
+  },
+  {
+    path: 'sidebar.rowTime',
+    description: '左侧栏会话行右侧相对时间（1h / 2h / 4d）',
+    selectors: [
+      'html[data-hakiaura] body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile]',
+    ],
+    inspectSelector: '[data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile]',
   },
   {
     path: 'sidebar.rowBadges',
     description: '左侧栏会话行计数/快捷键徽章',
     selectors: [
-      'html body [data-testid="sidebar-row-shortcut-badge"]',
+      'html[data-hakiaura] body [data-testid="sidebar-row-shortcut-badge"]',
     ],
     inspectSelector: '[data-testid="sidebar-row-shortcut-badge"]',
   },
@@ -349,8 +390,8 @@ export const ZONE_DEFINITIONS = [
     path: 'sidebar.footer',
     description: '左侧栏底部按钮（Settings 等）',
     selectors: [
-      'html body [data-testid="settings-button"]',
-      'html body [data-testid="settings-button"] span.truncate',
+      'html[data-hakiaura] body [data-testid="settings-button"]',
+      'html[data-hakiaura] body [data-testid="settings-button"] span.truncate',
     ],
     inspectSelector: '[data-testid="settings-button"] span.truncate',
   },
@@ -749,17 +790,112 @@ function buildZoneDeclarations(zoneCfg, compiledFamilies) {
   return decls;
 }
 
+function hasFontSpecValues(spec) {
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return false;
+  return (
+    splitFontList(spec.latin).length > 0 ||
+    splitFontList(spec.cjk).length > 0 ||
+    normalizeWeightMap(spec.latinWeights).length > 0 ||
+    normalizeWeightMap(spec.cjkWeights).length > 0 ||
+    isNonEmptyValue(spec.fallback) ||
+    isNonEmptyValue(spec.cjkScale) ||
+    isNonEmptyValue(spec.cjkAscent) ||
+    isNonEmptyValue(spec.cjkDescent) ||
+    isNonEmptyValue(spec.cjkLineGap) ||
+    isNonEmptyValue(spec.cjkUnicodeRange)
+  );
+}
+
+function resolveInheritedFamilySpec(key, familiesObj, visited = new Set()) {
+  if (!key || visited.has(key)) return null;
+  const raw = familiesObj[key];
+  if (typeof raw === 'string') return raw;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+  const parentKey = isNonEmptyValue(raw.inherits) ? String(raw.inherits).trim() : '';
+  if (!parentKey || !Object.prototype.hasOwnProperty.call(familiesObj, parentKey) || parentKey === key) {
+    return raw;
+  }
+
+  const nextVisited = new Set(visited);
+  nextVisited.add(key);
+  const resolvedParent = resolveInheritedFamilySpec(parentKey, familiesObj, nextVisited);
+  if (!resolvedParent) return raw;
+
+  const parentObj = typeof resolvedParent === 'string'
+    ? { latin: resolvedParent }
+    : resolvedParent;
+
+  const hasOwnLatin = splitFontList(raw.latin).length > 0 || normalizeWeightMap(raw.latinWeights).length > 0;
+  const hasOwnCjk = splitFontList(raw.cjk).length > 0 || normalizeWeightMap(raw.cjkWeights).length > 0;
+
+  return {
+    ...parentObj,
+    ...raw,
+    latin: hasOwnLatin ? raw.latin : parentObj.latin,
+    latinWeights: hasOwnLatin ? raw.latinWeights : parentObj.latinWeights,
+    cjk: hasOwnCjk ? raw.cjk : parentObj.cjk,
+    cjkWeights: hasOwnCjk ? raw.cjkWeights : parentObj.cjkWeights,
+    cjkScale: isNonEmptyValue(raw.cjkScale) ? raw.cjkScale : (!hasOwnCjk ? parentObj.cjkScale : null),
+    cjkAscent: isNonEmptyValue(raw.cjkAscent) ? raw.cjkAscent : (!hasOwnCjk ? parentObj.cjkAscent : null),
+    cjkDescent: isNonEmptyValue(raw.cjkDescent) ? raw.cjkDescent : (!hasOwnCjk ? parentObj.cjkDescent : null),
+    cjkLineGap: isNonEmptyValue(raw.cjkLineGap) ? raw.cjkLineGap : (!hasOwnCjk ? parentObj.cjkLineGap : null),
+    cjkUnicodeRange: isNonEmptyValue(raw.cjkUnicodeRange) ? raw.cjkUnicodeRange : parentObj.cjkUnicodeRange,
+    fallback: isNonEmptyValue(raw.fallback) ? raw.fallback : parentObj.fallback,
+  };
+}
+
 function compileFamilyMap(config, allowedKeys = null) {
   const fontFaces = [];
   const rootVars = [];
   const compiledFamilies = {};
 
   const familiesObj = config.families && typeof config.families === 'object' ? config.families : {};
-  for (const [key, spec] of Object.entries(familiesObj)) {
-    if (allowedKeys && !allowedKeys.has(key)) continue;
+  const effectiveAllowed = allowedKeys ? new Set(allowedKeys) : null;
+  if (effectiveAllowed) {
+    // Include inherited ancestors when compiling a subset (e.g. git-tree iframe)
+    for (const k of Array.from(effectiveAllowed)) {
+      let cur = familiesObj[k];
+      const seen = new Set([k]);
+      while (cur && typeof cur === 'object' && !Array.isArray(cur) && isNonEmptyValue(cur.inherits)) {
+        const parentKey = String(cur.inherits).trim();
+        if (!parentKey || seen.has(parentKey) || !Object.prototype.hasOwnProperty.call(familiesObj, parentKey)) break;
+        seen.add(parentKey);
+        effectiveAllowed.add(parentKey);
+        cur = familiesObj[parentKey];
+      }
+    }
+  }
+
+  for (const [key, rawSpec] of Object.entries(familiesObj)) {
+    if (effectiveAllowed && !effectiveAllowed.has(key)) continue;
     const safeKey = sanitizeKey(key);
     if (!safeKey) continue;
-    const compiled = compileFamily(key, spec);
+
+    // Pure alias inheritance: zero redundant @font-face when child specifies no overrides
+    const parentKey =
+      rawSpec && typeof rawSpec === 'object' && !Array.isArray(rawSpec) && isNonEmptyValue(rawSpec.inherits)
+        ? String(rawSpec.inherits).trim()
+        : '';
+    if (
+      parentKey &&
+      parentKey !== key &&
+      Object.prototype.hasOwnProperty.call(familiesObj, parentKey) &&
+      !hasFontSpecValues(rawSpec)
+    ) {
+      const resolvedParent = resolveInheritedFamilySpec(parentKey, familiesObj);
+      const compiledParent = compileFamily(parentKey, resolvedParent);
+      if (compiledParent.stack) {
+        const safeParent = sanitizeKey(parentKey);
+        const aliasValue = `var(--hakiaura-typo-font-${safeParent}, ${compiledParent.stack})`;
+        compiledFamilies[key] = { fontFaces: [], stack: aliasValue };
+        rootVars.push(`--hakiaura-typo-font-${safeKey}: ${aliasValue};`);
+        continue;
+      }
+    }
+
+    const effectiveSpec = resolveInheritedFamilySpec(key, familiesObj);
+    const compiled = compileFamily(key, effectiveSpec);
     compiledFamilies[key] = compiled;
     if (compiled.fontFaces.length > 0) {
       fontFaces.push(...compiled.fontFaces);

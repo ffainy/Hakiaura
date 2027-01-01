@@ -493,7 +493,32 @@ function listPluginDirsFromRoot(rootDir, includeOnly = null, exclude = null) {
   return dirs;
 }
 
-function collectPluginToolbarAssets() {
+function readHostPluginsMap() {
+  try {
+    if (!existsSync(HOST_CONFIG_FILE)) return null;
+    const raw = readFileSync(HOST_CONFIG_FILE, 'utf8').replace(/^\uFEFF/, '');
+    const parsed = JSON.parse(raw);
+    return parsed?.plugins && typeof parsed.plugins === 'object' ? parsed.plugins : null;
+  } catch {
+    return null;
+  }
+}
+
+function isNamedPluginEnabled(pluginName, dirName = '', pluginsMap = null) {
+  const plugins = pluginsMap || readHostPluginsMap();
+  if (!plugins || typeof plugins !== 'object') return true;
+  const candidates = new Set();
+  if (pluginName) candidates.add(String(pluginName).trim().toLowerCase());
+  if (dirName) candidates.add(String(dirName).trim().toLowerCase());
+  for (const [key, val] of Object.entries(plugins)) {
+    if (candidates.has(String(key).toLowerCase()) && val?.enabled === false) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function collectCandidatePluginDirs() {
   const candidateDirs = [];
   const seenDirs = new Set();
   const addDir = (dirPath) => {
@@ -506,6 +531,9 @@ function collectPluginToolbarAssets() {
       candidateDirs.push(real);
     } catch {}
   };
+
+  // 0. Always include Hakiaura itself so its own logo.svg is guaranteed available
+  addDir(PLUGIN_ROOT);
 
   // 1. Plugins mounted via ~/.gemini/config/plugins.json (entries + include_only)
   try {
@@ -535,6 +563,40 @@ function collectPluginToolbarAssets() {
 
   // 3. Built-in plugins (~/.gemini/antigravity/builtin/plugins/*)
   for (const d of listPluginDirsFromRoot(BUILTIN_PLUGINS_DIR)) addDir(d);
+
+  return candidateDirs;
+}
+
+function collectEcosystemStatus() {
+  const targets = ['hakiprism', 'hakimem'];
+  const status = {};
+  for (const key of targets) {
+    status[key] = { installed: false, enabled: false, version: '' };
+  }
+  const pluginsMap = readHostPluginsMap();
+  for (const pluginDir of collectCandidatePluginDirs()) {
+    let manifest = null;
+    try {
+      const raw = readFileSync(join(pluginDir, 'plugin.json'), 'utf8').replace(/^\uFEFF/, '');
+      manifest = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    const dirName = basename(pluginDir);
+    const nameKey = String(manifest?.name || dirName || '').trim().toLowerCase();
+    const matchKey = targets.find((t) => nameKey === t || dirName.toLowerCase() === t);
+    if (!matchKey || status[matchKey].installed) continue;
+    status[matchKey] = {
+      installed: true,
+      enabled: isNamedPluginEnabled(nameKey, dirName, pluginsMap),
+      version: String(manifest?.version || '').trim().replace(/^v/i, ''),
+    };
+  }
+  return status;
+}
+
+function collectPluginToolbarAssets() {
+  const candidateDirs = collectCandidatePluginDirs();
 
   const logoIcons = {};
   const toolbarSvgs = {};
@@ -906,14 +968,22 @@ function collectLocalConfigSnapshot(avatarRegistry = buildAvatarRegistry()) {
     if (value === null) avatarOverridePaths[slot] = null;
     else if (typeof value === 'string' && value.trim()) avatarOverridePaths[slot] = value.trim();
   }
-  let version = '';
-  try {
-    version = String(JSON.parse(readFileSync(join(PLUGIN_ROOT, 'plugin.json'), 'utf8').replace(/^\uFEFF/, '')).version || '');
-  } catch {}
+  const manifestMeta = readPluginManifestMeta();
+  const version = manifestMeta.version;
   return {
     configDir: LOCAL_CONFIG_DIR,
     pluginRoot: PLUGIN_ROOT,
     version,
+    pluginMeta: {
+      displayName: manifestMeta.displayName || 'Hakiaura',
+      version,
+      license: manifestMeta.license || 'MIT',
+      authorName: manifestMeta.authorName || 'farfaraway',
+      authorUrl: manifestMeta.authorUrl || 'https://github.com/ffainy',
+      homepage: manifestMeta.homepage || 'https://github.com/ffainy/Hakiaura',
+      repository: manifestMeta.repositoryUrl || 'https://github.com/ffainy/Hakiaura',
+    },
+    ecosystem: collectEcosystemStatus(),
     typographyFile: `.config/${basename(typoOverridePath || LOCAL_TYPOGRAPHY_FILES[0])}`,
     avatarFile: `.config/${basename(avatarOverridePath || LOCAL_AVATARS_FILES[0])}`,
     typographyBase,
@@ -1173,14 +1243,30 @@ function readPluginManifestMeta() {
     const data = JSON.parse(raw);
     const repositoryUrl = String(data.repository || data.homepage || '').trim();
     const match = repositoryUrl.match(/github\.com\/([^/]+)\/([^/?#]+?)(?:\.git)?\/?$/i);
+    const author = data.author && typeof data.author === 'object' ? data.author : null;
     return {
+      displayName: String(data.displayName || data.name || 'Hakiaura').trim(),
       version: String(data.version || '').trim().replace(/^v/i, ''),
+      license: String(data.license || 'MIT').trim(),
+      authorName: String(author?.name || (typeof data.author === 'string' ? data.author : '') || '').trim(),
+      authorUrl: String(author?.url || '').trim(),
+      homepage: String(data.homepage || repositoryUrl || '').trim(),
       owner: match?.[1] || '',
       repo: match?.[2] || '',
       repositoryUrl,
     };
   } catch {
-    return { version: '', owner: '', repo: '', repositoryUrl: '' };
+    return {
+      displayName: 'Hakiaura',
+      version: '',
+      license: 'MIT',
+      authorName: '',
+      authorUrl: '',
+      homepage: '',
+      owner: '',
+      repo: '',
+      repositoryUrl: '',
+    };
   }
 }
 
