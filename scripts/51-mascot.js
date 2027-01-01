@@ -1837,9 +1837,19 @@
   const classifyModelFamily = (label) => {
     const low = String(label || '').toLowerCase();
     if (!low) return '';
-    if (/\b(claude|opus|sonnet|haiku|gpt|openai|anthropic|o1|o3|o4)\b/.test(low)) return 'rival';
+    if (/\bdeepseek\b/.test(low)) return 'deepseek';
+    if (/\b(claude|opus|sonnet|haiku)\b/.test(low)) return 'claude';
+    if (/\b(gpt|openai|o1|o3|o4)\b/.test(low)) return 'gpt';
     if (/\b(gemini|neon|carbon|hydrogen|helium|argon|orchestrator)\b/.test(low)) return 'gemini';
     return '';
+  };
+
+  const modelFamilyDisplayName = (fam) => {
+    if (fam === 'deepseek') return 'DeepSeek';
+    if (fam === 'claude') return 'Claude';
+    if (fam === 'gpt') return 'GPT';
+    if (fam === 'gemini') return 'Gemini';
+    return fam;
   };
 
   const checkModelJealousy = (card) => {
@@ -1852,22 +1862,23 @@
     state.lastModelFamily = fam;
     if (!prev || prev === fam || state.stage.reaction || state.stage.sulking) return;
 
+    const isXiaoyu = activeName.startsWith('xiaoyu');
+    const homeFam = isXiaoyu ? 'deepseek' : 'gemini';
     const now = Date.now();
-    if (prev === 'gemini' && fam === 'rival' && now - state.lastRivalAt >= RIVAL_COOLDOWN_MS) {
+    if (prev === homeFam && fam !== homeFam && now - state.lastRivalAt >= RIVAL_COOLDOWN_MS) {
       state.lastRivalAt = now;
-      const rivalName = /claude|opus|sonnet|haiku/i.test(label) ? 'Claude' : 'GPT';
       triggerReactionPayload({
-        id: 'jealous',
+        id: isXiaoyu ? 'xiaoyu-jealous' : 'jealous',
         pose: pickPose('sulk', 'hiss'),
         anim: 'shake',
         fx: 'steam',
-        vars: { rival: rivalName },
+        vars: { rival: modelFamilyDisplayName(fam) },
         holdMs: 3000,
       });
-    } else if (prev === 'rival' && fam === 'gemini' && now - state.lastBackAt >= BACK_COOLDOWN_MS) {
+    } else if (prev !== homeFam && fam === homeFam && now - state.lastBackAt >= BACK_COOLDOWN_MS) {
       state.lastBackAt = now;
       triggerReactionPayload({
-        id: 'model-back',
+        id: isXiaoyu ? 'xiaoyu-model-back' : 'model-back',
         pose: 'happy',
         anim: 'bounce',
         fx: 'hearts',
