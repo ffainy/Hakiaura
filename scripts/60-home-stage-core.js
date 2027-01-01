@@ -890,6 +890,7 @@
         capabilities: {
           auraTuner: Boolean(descriptor.capabilities?.auraTuner),
           orbitalCore: Boolean(descriptor.capabilities?.orbitalCore),
+          customTuner: Boolean(descriptor.capabilities?.customTuner),
         },
       };
       stageRegistry.set(id, normalized);
@@ -979,6 +980,10 @@
     getActiveStageId: () => mounted?.stageId || resolvePreferredStageId(),
     supportsOrbitalCore: () => Boolean(mounted?.stageDesc?.capabilities?.orbitalCore),
     supportsAuraTuner: () => Boolean(mounted?.stageDesc?.capabilities?.auraTuner),
+    supportsCustomTuner: () => Boolean(mounted?.stageDesc?.capabilities?.customTuner),
+    openCustomTuner: () => Boolean(mounted?.instance?.openTuner?.()),
+    closeCustomTuner: () => { mounted?.instance?.closeTuner?.(); },
+    isCustomTunerOpen: () => Boolean(mounted?.instance?.isTunerOpen?.()),
   };
 
   globalThis.__hakiauraHomeStage = {

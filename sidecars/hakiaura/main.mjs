@@ -44,7 +44,7 @@ import {
   USER_AVATARS_FILES,
   USER_TYPOGRAPHY_FILES,
 } from './paths.mjs';
-import { clearBinaryAssetCaches, readHomePortraitsBundle, readMascotSkinBundle } from './asset-store.mjs';
+import { clearBinaryAssetCaches, readHomePortraitsBundle, readHomeWhaleAtlas, readMascotSkinBundle } from './asset-store.mjs';
 import { createPrismClient } from './prism-client.mjs';
 import { HakiauraLsMonitor, parseAddress } from './ls-monitor.mjs';
 import { HakiauraUsageRollup } from './usage-rollup.mjs';
@@ -2795,6 +2795,9 @@ function startDaemon() {
     } else if (msg.action === 'getHomeAssets') {
       const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
       pushToHost('receiveHomeAssets', readHomePortraitsBundle(), targetEntry);
+    } else if (msg.action === 'getHomeOceanAtlas') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      pushToHost('receiveHomeOceanAtlas', readHomeWhaleAtlas(), targetEntry);
     } else if (msg.action === 'getMascotSkin') {
       const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
       pushToHost('receiveMascotSkin', readMascotSkinBundle(msg.skinId), targetEntry);

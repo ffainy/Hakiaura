@@ -42,7 +42,9 @@ html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"][data-hakiaura-star-h
 
 .hakiaura-home-star-canvas,
 .hakiaura-home-hakimi-canvas,
-.hakiaura-home-particles-canvas {
+.hakiaura-home-particles-canvas,
+.hakiaura-ocean-canvas,
+.hakiaura-ocean-emblem-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -50,6 +52,16 @@ html[data-hakiaura] .agy-home[data-hakiaura-home-stage="1"][data-hakiaura-star-h
   display: block;
   pointer-events: none;
   user-select: none;
+}
+
+.hakiaura-ocean-canvas {
+  z-index: 0;
+  background-color: var(--hakiaura-canvas);
+}
+
+.hakiaura-ocean-emblem-canvas {
+  z-index: 2;
+  contain: strict;
 }
 
 .hakiaura-home-star-canvas,
@@ -114,6 +126,13 @@ html[data-hakiaura] [data-testid="home-greeting"][data-hakiaura-hakimi-hero="1"]
   flex: 0 0 auto;
   margin-bottom: clamp(18px, 3.2vh, 34px);
   pointer-events: none;
+}
+
+/* Ocean & Whale stage uses a graceful 2:1 landscape slot for the sonar humpback whale emblem */
+html[data-hakiaura] .agy-home[data-hakiaura-stage-id="ocean-whale"] .hakiaura-home-star-anchor {
+  width: clamp(248px, 31vw, 356px);
+  height: clamp(124px, 15.5vw, 178px);
+  margin-bottom: clamp(10px, 2vh, 22px);
 }
 
 .hakiaura-home-hero-main {
@@ -1485,6 +1504,83 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-stats-overflow-item 
 
 .hakiaura-aura-tuner-switch[aria-checked="true"] .hakiaura-aura-tuner-switch-thumb {
   transform: translateX(14px);
+}
+
+.hakiaura-ocean-tuner-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hakiaura-ocean-tuner-grid .hakiaura-aura-tuner-seg-btn {
+  padding: 5px 8px;
+  font-size: 11px;
+  border: 1px solid var(--hakiaura-border-subtle);
+}
+
+.hakiaura-ocean-tuner-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hakiaura-ocean-tuner-action-btn {
+  appearance: none;
+  border: 1px solid var(--hakiaura-border-subtle);
+  border-radius: var(--hakiaura-radius-sm);
+  background: var(--hakiaura-surface-raised);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.hakiaura-ocean-tuner-action-btn:hover {
+  background: var(--hakiaura-item-hover-bg);
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.42);
+}
+
+.hakiaura-ocean-tuner-active-note {
+  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, monospace);
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+}
+
+.hakiaura-ocean-settings-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  max-width: 340px;
+}
+
+.hakiaura-ocean-settings-pill {
+  appearance: none;
+  border: 1px solid var(--hakiaura-border-subtle);
+  border-radius: var(--hakiaura-radius-pill);
+  background: var(--hakiaura-surface-raised);
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.hakiaura-ocean-settings-pill:hover {
+  color: var(--foreground);
+  background: var(--hakiaura-item-hover-bg);
+}
+
+.hakiaura-ocean-settings-pill.is-active {
+  color: var(--foreground);
+  font-weight: 600;
+  background: rgba(var(--hakiaura-accent-rgb), 0.20);
+  border-color: rgba(var(--hakiaura-accent-bright-rgb), 0.48);
 }
 
 @media (prefers-reduced-motion: reduce) {

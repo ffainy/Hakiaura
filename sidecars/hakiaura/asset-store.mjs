@@ -103,7 +103,30 @@ export function readMascotSkinBundle(skinId) {
   }
 }
 
+let homeWhaleAtlasCache = { mtimeMs: -1, payload: null };
+
+export function readHomeWhaleAtlas() {
+  const atlasPath = join(HOME_ASSETS_DIR, 'breach-atlas.webp');
+  if (!existsSync(atlasPath)) {
+    return { ok: false, error: 'whale_atlas_missing', url: '' };
+  }
+  let mtimeMs = 0;
+  try {
+    mtimeMs = Math.round(statSync(atlasPath).mtimeMs);
+  } catch {}
+  if (homeWhaleAtlasCache.payload && homeWhaleAtlasCache.mtimeMs === mtimeMs) {
+    return homeWhaleAtlasCache.payload;
+  }
+  const url = encodeWebpDataUri(atlasPath);
+  const payload = url
+    ? { ok: true, url, width: 192, height: 108, columns: 12, frames: 137 }
+    : { ok: false, error: 'whale_atlas_empty', url: '' };
+  homeWhaleAtlasCache = { mtimeMs, payload };
+  return payload;
+}
+
 export function clearBinaryAssetCaches() {
   homeCache = { mtimeMs: -1, payload: null };
+  homeWhaleAtlasCache = { mtimeMs: -1, payload: null };
   mascotSkinCache.clear();
 }
