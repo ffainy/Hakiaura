@@ -166,7 +166,7 @@ html[data-hakiaura] .agy-home[data-hakiaura-stage-id="ocean-whale"] .hakiaura-ho
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, ui-monospace, monospace;
+  font-family: var(--hakiaura-typo-font-homeEyebrow, "Cascadia Mono", Consolas, "SF Mono", Menlo, ui-monospace, monospace);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
@@ -194,7 +194,8 @@ html[data-hakiaura] .agy-home[data-hakiaura-stage-id="ocean-whale"] .hakiaura-ho
   display: grid;
   margin: 0;
   max-width: 640px;
-  font-family:
+  font-family: var(
+    --hakiaura-typo-font-homeQuote,
     Georgia,
     Cambria,
     "Songti SC",
@@ -202,9 +203,10 @@ html[data-hakiaura] .agy-home[data-hakiaura-stage-id="ocean-whale"] .hakiaura-ho
     "Noto Serif CJK SC",
     "Source Han Serif SC",
     "SimSun",
-    serif;
+    serif
+  );
   font-size: clamp(23px, 2.45vw, 33px);
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1.44;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -275,7 +277,7 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] .hakiaura-orbit-ring {
 
 .hakiaura-home-hero-author {
   margin-top: calc(var(--hakiaura-space-1) * -1);
-  font-family: var(--hakiaura-typo-font-stats, "Cascadia Mono", Consolas, "SF Mono", Menlo, ui-monospace, monospace);
+  font-family: var(--hakiaura-typo-font-homeAuthor, "Cascadia Mono", Consolas, "SF Mono", Menlo, "PingFang SC", "Microsoft YaHei UI", ui-monospace, monospace);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.3;

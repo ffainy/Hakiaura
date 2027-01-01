@@ -259,6 +259,26 @@ export const ZONE_DEFINITIONS = [
     inspectSelector: 'code, pre, .code-block',
   },
 
+  // --- Home Stage ---
+  {
+    path: 'home.eyebrow',
+    description: '首页顶部 HAKIAURA 眉标',
+    selectors: ['html body .hakiaura-home-hero-eyebrow'],
+    inspectSelector: '.hakiaura-home-hero-eyebrow',
+  },
+  {
+    path: 'home.quote',
+    description: '首页打字机名言正文',
+    selectors: ['html body .hakiaura-home-hero-quote'],
+    inspectSelector: '.hakiaura-home-hero-quote',
+  },
+  {
+    path: 'home.author',
+    description: '首页名言作者署名',
+    selectors: ['html body .hakiaura-home-hero-author'],
+    inspectSelector: '.hakiaura-home-hero-author',
+  },
+
   // --- Titlebar ---
   {
     path: 'titlebar.menu',

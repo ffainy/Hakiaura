@@ -122,7 +122,7 @@
   let searchHighlightTimer = null;
   let updateCheckRequested = false;
   let auraLiveHintText = '';
-  const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats'];
+  const FONT_FAMILY_KEYS = ['ui', 'prose', 'heading', 'code', 'stats', 'homeEyebrow', 'homeQuote', 'homeAuthor'];
   const FONT_PRESETS = [
     'Inter', 'Segoe UI', 'Segoe UI Variable Text', 'Microsoft YaHei UI',
     'PingFang SC', 'Noto Sans CJK SC', 'Georgia', 'Cambria',
@@ -137,6 +137,15 @@
       zones: [
         { path: 'global.ui', labelKey: 'settings.fonts.zone.globalUi' },
         { path: 'global.code', labelKey: 'settings.fonts.zone.globalCode' },
+      ],
+    },
+    {
+      id: 'home',
+      labelKey: 'settings.fonts.zgroup.home',
+      zones: [
+        { path: 'home.eyebrow', labelKey: 'settings.fonts.zone.homeEyebrow' },
+        { path: 'home.quote', labelKey: 'settings.fonts.zone.homeQuote' },
+        { path: 'home.author', labelKey: 'settings.fonts.zone.homeAuthor' },
       ],
     },
     {

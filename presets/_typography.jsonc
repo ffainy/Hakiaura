@@ -2,13 +2,13 @@
   // ============================================================================
   // Hakiaura — 字体角色与区域排版配置文件（两层模型）
   //
-  // 第一层 families = 字体角色（可复用的字体配方，共 5 个）：
-  //   ui / prose / heading / code / stats
+  // 第一层 families = 字体角色（可复用的字体配方，共 8 个）：
+  //   ui / prose / heading / code / stats / homeEyebrow / homeQuote / homeAuthor
   //   默认仅使用跨平台常见安全字体；如需个性化字体（如楷体、编程连字等宽等），
   //   可在 Hakiaura 设置面板直接从本机已装系统字体中选择并写入 .config/typography.json。
   //
-  // 第二层 zones = 应用区域（按界面位置分 6 组）：
-  //   全局 / 顶栏与侧栏 / 对话 / 输入栏 / 右侧栏 / 弹层与辅助。
+  // 第二层 zones = 应用区域（按界面位置分 7 组）：
+  //   全局 / 首页 / 顶栏与侧栏 / 对话 / 输入栏 / 右侧栏 / 弹层与辅助。
   //   每个区域只需按需覆盖 family / size / weight / lineHeight / letterSpacing 等字段，
   //   未填写（null 或省略）即不生成 CSS，按以下优先级继承：
   //     区域显式覆盖 → 全局同名字段 → 宿主原生样式
@@ -108,6 +108,45 @@
       "cjkDescent": null,
       "cjkLineGap": null,
       "fallback": "ui-monospace, monospace"
+    },
+
+    // 6) 首页顶部眉标（HAKIAURA）
+    "homeEyebrow": {
+      "latin": ["Cascadia Mono", "Consolas", "SF Mono", "Menlo"],
+      "latinWeights": {},
+      "cjk": ["PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC"],
+      "cjkWeights": {},
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "ui-monospace, monospace"
+    },
+
+    // 7) 首页打字机名言正文（默认常见衬线体，可在设置页自由更换）
+    "homeQuote": {
+      "latin": ["Georgia", "Cambria", "Times New Roman"],
+      "latinWeights": {},
+      "cjk": ["Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun"],
+      "cjkWeights": {},
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "serif"
+    },
+
+    // 8) 首页名言作者署名
+    "homeAuthor": {
+      "latin": ["Cascadia Mono", "Consolas", "SF Mono", "Menlo"],
+      "latinWeights": {},
+      "cjk": ["PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC"],
+      "cjkWeights": {},
+      "cjkScale": null,
+      "cjkAscent": null,
+      "cjkDescent": null,
+      "cjkLineGap": null,
+      "fallback": "ui-monospace, monospace"
     }
   },
 
@@ -144,7 +183,35 @@
       }
     },
 
-    // 2. 顶部标题栏
+    // 2. 首页主视觉文本（眉标 / 打字机名言 / 作者署名）
+    "home": {
+      // 上方 HAKIAURA 眉标
+      "eyebrow": {
+        "family": "homeEyebrow",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 中间打字机名言
+      "quote": {
+        "family": "homeQuote",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      },
+      // 下方作者署名
+      "author": {
+        "family": "homeAuthor",
+        "size": null,
+        "weight": null,
+        "lineHeight": null,
+        "letterSpacing": null
+      }
+    },
+
+    // 3. 顶部标题栏
     "titlebar": {
       // 左上角窗口菜单（2.40 Logo Menu / 旧版菜单栏）
       "menu": {
@@ -172,7 +239,7 @@
       }
     },
 
-    // 3. 左侧边栏（导航大按钮 与 Workspace 列表分离）
+    // 4. 左侧边栏（导航大按钮 与 Workspace 列表分离）
     "sidebar": {
       // 顶部三大主按钮：New Conversation / Automations / Plugins
       "navButtons": {
@@ -234,7 +301,7 @@
       }
     },
 
-    // 4. 会话栏正文（标题 / 非标题正文 / 代码 / 折叠条各自独立）
+    // 5. 会话栏正文（标题 / 非标题正文 / 代码 / 折叠条各自独立）
     "conversation": {
       // 你自己发出的消息气泡
       "userBubble": {
@@ -366,7 +433,7 @@
       }
     },
 
-    // 5. 会话栏底部输入区与上下伴随控件
+    // 6. 会话栏底部输入区与上下伴随控件
     "composer": {
       // 新对话输入框上方上下文选择栏（This Computer / 项目 / 分支）
       "contextBar": {
@@ -427,7 +494,7 @@
       }
     },
 
-    // 6. 右侧辅助栏（UI 控件归 ui，代码与 Diff 归 code）
+    // 7. 右侧辅助栏（UI 控件归 ui，代码与 Diff 归 code）
     "rightPane": {
       // AGY 原生右侧栏顶部标签页标题
       "tabs": {
@@ -479,7 +546,7 @@
       }
     },
 
-    // 7. 弹窗与辅助视图
+    // 8. 弹窗与辅助视图
     "overlays": {
       // 右键菜单、模型下拉列表等菜单选项
       "menus": {
