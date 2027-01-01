@@ -262,6 +262,31 @@
       ],
       pal: { '1': '#2e243d', 'W': '#e6ecf7', 'S': '#9aa7c4' },
     },
+    rice: {
+      grid: [
+        '...11111...',
+        '..1WWWWW1..',
+        '.1WWSWWWW1.',
+        '1WWWWWWSWW1',
+        '11111111111',
+        '1BBBBBBBBB1',
+        '.1CBBBBBC1.',
+        '..11CCC11..',
+        '...11111...',
+      ],
+      pal: { '1': '#202b48', 'W': '#ffffff', 'S': '#dce6f5', 'B': '#eef4ff', 'C': '#4a80d8' },
+    },
+    'rice-empty': {
+      grid: [
+        '11111111111',
+        '1SSSSSSSSS1',
+        '11BBBBBBB11',
+        '.1CBBBBBC1.',
+        '..11CCC11..',
+        '...11111...',
+      ],
+      pal: { '1': '#202b48', 'S': '#c4d2e8', 'B': '#eef4ff', 'C': '#4a80d8' },
+    },
     wrench: {
       grid: [
         '....111..',
@@ -1246,6 +1271,12 @@
       case 'fishbone':
         spawnPixel({ sprite: 'fishbone', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 });
         break;
+      case 'rice':
+        spawnPixel({ sprite: pick(['rice', 'star-sm']), colorA: '#78c4ff', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -32, duration: 1180 });
+        break;
+      case 'rice-empty':
+        spawnPixel({ sprite: 'rice-empty', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 });
+        break;
       case 'battery-low':
         spawnPixel({ sprite: 'battery-low', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1200 });
         break;
@@ -1337,7 +1368,7 @@
     if (p) {
       if (p.pose === 'error' || p.pose === 'hiss' || p.pose === 'drag') return 'alert';
       if (p.pose === 'shy' || p.fx === 'hearts' || p.fx === 'tickle-burst') return 'love';
-      if (p.pose === 'eating' || p.fx === 'fish' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
+      if (p.pose === 'eating' || p.fx === 'fish' || p.fx === 'rice' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
     }
     if (key === 'cancelled' || key === 'error') return 'alert';
     if (key === 'happy') return 'gold';
@@ -1447,7 +1478,7 @@
 
     // Special contextual weighting
     if (key === 'happy' && meta?.longTask) {
-      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'fish');
+      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'fish' || v.id === 'xiaoyu-rice');
       if (grandPool.length > 0) return grandPool[Math.floor(Math.random() * grandPool.length)];
     }
     if (key === 'sleeping' && isLateNight() && Math.random() < 0.45) {
@@ -1575,7 +1606,7 @@
     } else if (next.key === 'drawing') {
       showBubble(t('mascot.bubble.drawing'), 2000, false, 'gold');
     } else if (next.key === 'happy' && next.meta?.longTask) {
-      showBubble(t('mascot.bubble.longTaskDone'), 2400, false, 'gold');
+      showBubble(t(skin?.food === 'rice' ? 'mascot.bubble.longTaskDoneRice' : 'mascot.bubble.longTaskDone'), 2400, false, 'gold');
     }
     scheduleVariantRoll(next.key);
     if (!state.root.hasAttribute('data-ready')) state.root.setAttribute('data-ready', '');
@@ -1806,9 +1837,19 @@
   const classifyModelFamily = (label) => {
     const low = String(label || '').toLowerCase();
     if (!low) return '';
-    if (/\b(claude|opus|sonnet|haiku|gpt|openai|anthropic|o1|o3|o4)\b/.test(low)) return 'rival';
+    if (/\bdeepseek\b/.test(low)) return 'deepseek';
+    if (/\b(claude|opus|sonnet|haiku)\b/.test(low)) return 'claude';
+    if (/\b(gpt|openai|o1|o3|o4)\b/.test(low)) return 'gpt';
     if (/\b(gemini|neon|carbon|hydrogen|helium|argon|orchestrator)\b/.test(low)) return 'gemini';
     return '';
+  };
+
+  const modelFamilyDisplayName = (fam) => {
+    if (fam === 'deepseek') return 'DeepSeek';
+    if (fam === 'claude') return 'Claude';
+    if (fam === 'gpt') return 'GPT';
+    if (fam === 'gemini') return 'Gemini';
+    return fam;
   };
 
   const checkModelJealousy = (card) => {
@@ -1821,22 +1862,23 @@
     state.lastModelFamily = fam;
     if (!prev || prev === fam || state.stage.reaction || state.stage.sulking) return;
 
+    const isXiaoyu = activeName.startsWith('xiaoyu');
+    const homeFam = isXiaoyu ? 'deepseek' : 'gemini';
     const now = Date.now();
-    if (prev === 'gemini' && fam === 'rival' && now - state.lastRivalAt >= RIVAL_COOLDOWN_MS) {
+    if (prev === homeFam && fam !== homeFam && now - state.lastRivalAt >= RIVAL_COOLDOWN_MS) {
       state.lastRivalAt = now;
-      const rivalName = /claude|opus|sonnet|haiku/i.test(label) ? 'Claude' : 'GPT';
       triggerReactionPayload({
-        id: 'jealous',
+        id: isXiaoyu ? 'xiaoyu-jealous' : 'jealous',
         pose: pickPose('sulk', 'hiss'),
         anim: 'shake',
         fx: 'steam',
-        vars: { rival: rivalName },
+        vars: { rival: modelFamilyDisplayName(fam) },
         holdMs: 3000,
       });
-    } else if (prev === 'rival' && fam === 'gemini' && now - state.lastBackAt >= BACK_COOLDOWN_MS) {
+    } else if (prev !== homeFam && fam === homeFam && now - state.lastBackAt >= BACK_COOLDOWN_MS) {
       state.lastBackAt = now;
       triggerReactionPayload({
-        id: 'model-back',
+        id: isXiaoyu ? 'xiaoyu-model-back' : 'model-back',
         pose: 'happy',
         anim: 'bounce',
         fx: 'hearts',
@@ -1915,6 +1957,11 @@
       ['path', { d: 'M16.2 12L20.8 7.8C20.1 10.6 20.1 13.4 20.8 16.2Z' }],
       ['path', { d: 'M10.8 9.2C10.1 10.8 10.1 13.2 10.8 14.8' }],
       ['circle', { cx: '7.5', cy: '11.3', r: '1.05', fill: 'currentColor', stroke: 'none' }],
+    ],
+    rice: [
+      ['path', { d: 'M4 13.5H20C19.6 17.2 16.4 19.5 12 19.5C7.6 19.5 4.4 17.2 4 13.5Z' }],
+      ['path', { d: 'M5.5 13.5C6.2 9.2 8.8 6.8 12 6.8C15.2 6.8 17.8 9.2 18.5 13.5' }],
+      ['path', { d: 'M9 19.5H15' }],
     ],
     quiet: [
       ['path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }],
@@ -2008,7 +2055,8 @@
       showBubble(variantName(nextVar), 1400, true);
       scheduleVariantRoll(curKey);
     });
-    addAction('fish', t('mascot.menu.feed'), false, triggerFeed);
+    const isRiceSkin = skin?.food === 'rice';
+    addAction(isRiceSkin ? 'rice' : 'fish', t(isRiceSkin ? 'mascot.menu.feedRice' : 'mascot.menu.feed'), false, triggerFeed);
     addAction('quiet', t('mascot.menu.quiet'), state.quietMode, toggleQuietMode);
     if (Math.abs(state.userScale - 1) >= 0.01) {
       addAction('dice', t('mascot.menu.resetScale', { pct: Math.round(state.userScale * 100) }), false, () => {
@@ -2465,17 +2513,18 @@
 
   const handleQuotaEvent = (ev) => {
     if (Hakiaura.destroyed || !state.root || !ev) return;
+    const isRiceSkin = skin?.food === 'rice';
     if (ev.type === 'quota_refilled') {
       triggerReactionPayload({
-        id: 'quota-refilled',
+        id: isRiceSkin ? 'xiaoyu-quota-refilled' : 'quota-refilled',
         pose: 'happy',
         anim: 'cheer',
-        fx: 'fish',
+        fx: isRiceSkin ? 'rice' : 'fish',
         holdMs: 3000,
       });
     } else if (ev.type === 'reset_soon') {
       triggerEarAction('perk');
-      showBubble(t('mascot.bubble.resetSoon'), 2400, false, 'gold');
+      showBubble(t(isRiceSkin ? 'mascot.bubble.resetSoonRice' : 'mascot.bubble.resetSoon'), 2400, false, 'gold');
     } else if (ev.type === 'quota_mood_changed') {
       const curKey = state.stage.current?.key || 'idle';
       applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));

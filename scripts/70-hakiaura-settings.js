@@ -479,10 +479,14 @@
 
   const createSegmented = (options, currentId, onSelect) => {
     const seg = createTextEl('div', 'hakiaura-settings-seg');
+    seg.setAttribute('role', 'group');
+    if (options.length >= 4) seg.classList.add('is-multi');
     for (const opt of options) {
       const btn = document.createElement('button');
+      const isActive = currentId === opt.id;
       btn.type = 'button';
-      btn.className = `hakiaura-settings-seg-btn${currentId === opt.id ? ' is-active' : ''}`;
+      btn.className = `hakiaura-settings-seg-btn${isActive ? ' is-active' : ''}`;
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       btn.textContent = opt.label;
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -1713,15 +1717,74 @@
     ));
 
     if (mascotSkins.length > 0) {
-      const seg = createSegmented(
-        mascotSkins.map((s) => ({ id: s.id, label: s.label })),
-        mascotState.skin,
-        (nextSkin) => {
-          mascotApi.setSkin(nextSkin);
-          renderActiveTab();
-        },
-      );
-      card.appendChild(createRow(t('settings.mascot.skin.title'), t('settings.mascot.skin.desc'), seg));
+      const charMap = new Map();
+      let allStructured = true;
+      for (const s of mascotSkins) {
+        const m = String(s.id || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
+        if (!m) {
+          allStructured = false;
+          break;
+        }
+        const charId = m[1].toLowerCase();
+        const poseId = m[2] ? 'full' : 'half';
+        if (!charMap.has(charId)) charMap.set(charId, { half: null, full: null });
+        charMap.get(charId)[poseId] = s;
+      }
+
+      if (allStructured && charMap.size >= 2) {
+        const curMatch = String(mascotState.skin || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
+        const curChar = curMatch && charMap.has(curMatch[1].toLowerCase())
+          ? curMatch[1].toLowerCase()
+          : [...charMap.keys()][0];
+        const curPose = curMatch?.[2] ? 'full' : 'half';
+
+        const charOptions = [...charMap.keys()].map((cid) => ({
+          id: cid,
+          label: trOr(`mascot.character.${cid}.label`, cid),
+        }));
+        const charSeg = createSegmented(charOptions, curChar, (nextChar) => {
+          const entry = charMap.get(nextChar);
+          const target = entry?.[curPose] || entry?.half || entry?.full;
+          if (target) {
+            mascotApi.setSkin(target.id);
+            renderActiveTab();
+          }
+        });
+        card.appendChild(createRow(
+          t('settings.mascot.character.title'),
+          t('settings.mascot.character.desc'),
+          charSeg,
+        ));
+
+        const curEntry = charMap.get(curChar);
+        const poseOptions = [];
+        if (curEntry?.half) poseOptions.push({ id: 'half', label: t('mascot.pose.half.label') });
+        if (curEntry?.full) poseOptions.push({ id: 'full', label: t('mascot.pose.full.label') });
+        if (poseOptions.length > 1) {
+          const poseSeg = createSegmented(poseOptions, curPose, (nextPose) => {
+            const target = curEntry?.[nextPose];
+            if (target) {
+              mascotApi.setSkin(target.id);
+              renderActiveTab();
+            }
+          });
+          card.appendChild(createRow(
+            t('settings.mascot.pose.title'),
+            t('settings.mascot.pose.desc'),
+            poseSeg,
+          ));
+        }
+      } else {
+        const seg = createSegmented(
+          mascotSkins.map((s) => ({ id: s.id, label: s.label })),
+          mascotState.skin,
+          (nextSkin) => {
+            mascotApi.setSkin(nextSkin);
+            renderActiveTab();
+          },
+        );
+        card.appendChild(createRow(t('settings.mascot.skin.title'), t('settings.mascot.skin.desc'), seg));
+      }
     }
 
     card.appendChild(createRow(
@@ -2148,7 +2211,8 @@
       pushItem(def.tab, t(def.titleKey), `${t(def.descKey)} ${prefKey}`);
     }
 
-    // 2) Themes & model color mode
+    // 2) Language, themes & model color mode
+    pushItem('appearance', t('settings.language.title'), t('settings.language.desc'));
     const themeState = Hakiaura.getThemeState?.();
     for (const theme of themeState?.themes || []) {
       const label = localizeThemeLabel(theme);
@@ -2157,23 +2221,27 @@
     }
     pushItem('appearance', t('settings.modelMode.title'), t('settings.modelMode.desc'));
 
-    // 3) Typography families & zones
+    // 3) Typography families & zones (hosted in Appearance tab)
     for (const famKey of FONT_FAMILY_KEYS) {
-      pushItem('typography', t(`settings.fonts.family.${famKey}`), famKey);
+      pushItem('appearance', t(`settings.fonts.family.${famKey}`), famKey);
     }
     for (const grp of FONT_ZONE_GROUPS) {
       for (const zone of grp.zones || []) {
-        pushItem('typography', t(zone.labelKey), zone.path);
+        pushItem('appearance', t(zone.labelKey), zone.path);
       }
     }
 
-    // 4) Avatars
+    // 4) Avatars & Desktop Mascot (hosted in Identity tab)
     for (const slot of getOrderedAvatarSlots()) {
-      pushItem('avatars', avatarSlotLabel(slot), slot);
+      pushItem('identity', avatarSlotLabel(slot), slot);
     }
+    pushItem('identity', t('settings.mascot.section'), `${t('settings.mascot.show.desc')} ${t('settings.mascot.character.desc')} ${t('settings.mascot.pose.desc')}`);
+    pushItem('identity', t('settings.mascot.character.title'), t('settings.mascot.character.desc'));
+    pushItem('identity', t('settings.mascot.pose.title'), t('settings.mascot.pose.desc'));
+    pushItem('identity', t('settings.mascot.quiet.title'), t('settings.mascot.quiet.desc'));
 
-    // 5) Mascot & Home Aura & Updates
-    pushItem('atmosphere', t('settings.mascot.section'), t('settings.mascot.skin.desc'));
+    // 5) Home Stage, Home Aura & Updates
+    pushItem('atmosphere', t('settings.homeStage.select.title'), t('settings.homeStage.select.desc'));
     pushItem('atmosphere', t('settings.aura.preset.title'), t('settings.aura.preset.desc'));
     pushItem('about', t('settings.updates.currentTitle'), t('settings.updates.currentDesc'));
 

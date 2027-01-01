@@ -10,7 +10,7 @@
   });
   const SKINS = {
   "hakimi-pixel": {
-    "label": "半身",
+    "label": "哈基米 · 半身",
     "icon": "pixel",
     "order": 1,
     "pixelated": true,

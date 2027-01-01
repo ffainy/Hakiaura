@@ -19,7 +19,7 @@ const PRESETS_DIR = join(ROOT, 'presets');
 const SIDECARS_DIR = join(ROOT, 'sidecars');
 const TOOLS_DIR = join(ROOT, 'tools');
 
-const ASSET_SCRIPTS = new Set(['50-mascot-hakimi.js', '50-mascot-hakimi-sit.js', '59-home-hakimi-asset.js']);
+const ASSET_SCRIPTS = new Set(['50-mascot-hakimi.js', '50-mascot-hakimi-sit.js', '50-mascot-xiaoyu.js', '50-mascot-xiaoyu-sit.js', '59-home-hakimi-asset.js']);
 const BASE_LOCALE = 'zh-CN';
 const ALLOWED_DORMANT_I18N_KEYS = new Set(['settings.avatars.slot.claude']);
 
@@ -356,7 +356,7 @@ async function checkI18n() {
     /^settings\.avatars\.slot\./,
     /^periodic\.effort\./,
     /^periodic\.spec\.[^.]+\.(?:title|series|desc)$/,
-    /^mascot\.(?:skin\.[^.]+\.label|variant\.[^.]+\.name|reaction\.[^.]+)$/,
+    /^mascot\.(?:character\.[^.]+\.label|skin\.[^.]+\.label|variant\.[^.]+\.name|reaction\.[^.]+)$/,
     /^home\.stage\.[^.]+\.(?:label|desc|hint)$/,
     /^home\.quote\.\d+\.(?:text|author)$/,
     /^stats\.quip\.\d+\./,

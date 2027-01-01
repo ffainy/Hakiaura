@@ -1492,6 +1492,7 @@
 
 /* Settings Rows (Model Colors, Mascot & Workspace Controls) */
 .hakiaura-settings-card {
+  container-type: inline-size;
   border-radius: var(--hakiaura-radius-lg);
   border: 1px solid var(--hakiaura-border-subtle);
   background: var(--hakiaura-glass-inner-bg);
@@ -1510,6 +1511,12 @@
   transition: background-color var(--hakiaura-dur-fast) ease;
 }
 
+.hakiaura-settings-row:has(> .hakiaura-settings-seg.is-multi) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--hakiaura-space-3);
+}
+
 .hakiaura-settings-row:hover {
   background: var(--hakiaura-row-hover-bg);
 }
@@ -1522,6 +1529,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--hakiaura-space-1);
+  flex: 1 1 13rem;
   min-width: 0;
 }
 
@@ -1585,27 +1593,39 @@
 .hakiaura-settings-seg {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--hakiaura-space-1);
-  padding: var(--hakiaura-space-1);
-  border-radius: var(--hakiaura-radius-sm);
-  background: var(--hakiaura-glass-control-bg);
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--hakiaura-radius-md);
+  background: color-mix(in srgb, var(--hakiaura-glass-control-bg) 82%, transparent);
   border: 1px solid var(--hakiaura-border-subtle);
-  flex-shrink: 1;
-  min-width: 0;
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--foreground) 6%, transparent);
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.hakiaura-settings-seg.is-multi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  width: 100%;
+  gap: 3px;
 }
 
 .hakiaura-settings-seg-btn {
-  min-height: 28px;
-  padding: 0 var(--hakiaura-space-3);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 13px;
   border: 0;
-  border-radius: var(--hakiaura-radius-sm);
+  border-radius: calc(var(--hakiaura-radius-md) - 3px);
   background: transparent;
   color: var(--muted-foreground);
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -1613,6 +1633,28 @@
     color var(--hakiaura-dur-fast) ease,
     box-shadow var(--hakiaura-dur-fast) ease,
     transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-settings-seg:not(.is-multi) .hakiaura-settings-seg-btn + .hakiaura-settings-seg-btn::before {
+  content: "";
+  position: absolute;
+  left: -1.5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--hakiaura-border-subtle);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: opacity var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-settings-seg:not(.is-multi) .hakiaura-settings-seg-btn.is-active::before,
+.hakiaura-settings-seg:not(.is-multi) .hakiaura-settings-seg-btn.is-active + .hakiaura-settings-seg-btn::before,
+.hakiaura-settings-seg:not(.is-multi) .hakiaura-settings-seg-btn:hover::before,
+.hakiaura-settings-seg:not(.is-multi) .hakiaura-settings-seg-btn:hover + .hakiaura-settings-seg-btn::before {
+  opacity: 0;
 }
 
 .hakiaura-settings-seg-btn:hover {
@@ -1625,9 +1667,28 @@
 }
 
 .hakiaura-settings-seg-btn.is-active {
-  background: rgba(var(--hakiaura-accent-rgb), 0.16);
+  background: color-mix(in srgb, var(--hakiaura-accent-bright) 17%, var(--hakiaura-glass-inner-hover-bg));
   color: var(--foreground);
-  box-shadow: inset 0 0 0 1px rgba(var(--hakiaura-accent-bright-rgb), 0.26);
+  font-weight: 600;
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--hakiaura-accent-bright-rgb), 0.36),
+    inset 0 1px 0 color-mix(in srgb, var(--foreground) 12%, transparent),
+    var(--hakiaura-card-shadow-sm);
+}
+
+@container (max-width: 540px) {
+  .hakiaura-settings-row:has(> .hakiaura-settings-seg) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--hakiaura-space-3);
+  }
+
+  .hakiaura-settings-row > .hakiaura-settings-seg:not(.is-multi) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    width: 100%;
+  }
 }
 
 .hakiaura-settings-switch {

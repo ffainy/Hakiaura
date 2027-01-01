@@ -12,7 +12,7 @@
 
   const SKINS = {
     'hakimi-sit-pixel': {
-      label: '全身',
+      label: '哈基米 · 全身',
       icon: 'pixel',
       order: 2,
       pixelated: true,
