@@ -1585,12 +1585,15 @@
 .hakiaura-settings-seg {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--hakiaura-space-1);
   padding: var(--hakiaura-space-1);
   border-radius: var(--hakiaura-radius-sm);
   background: var(--hakiaura-glass-control-bg);
   border: 1px solid var(--hakiaura-border-subtle);
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .hakiaura-settings-seg-btn {
@@ -1603,6 +1606,7 @@
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--hakiaura-dur-fast) ease,

@@ -14,7 +14,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LOCALES_DIR = join(ROOT, 'locales');
 const SCRIPTS_DIR = join(ROOT, 'scripts');
 const BASE_LOCALE = 'zh-CN';
-const SKIP_SCRIPTS = new Set(['50-mascot-hakimi.js', '59-home-hakimi-asset.js']);
+const SKIP_SCRIPTS = new Set(['50-mascot-hakimi.js', '50-mascot-hakimi-sit.js', '59-home-hakimi-asset.js']);
 
 const issues = [];
 const warn = (msg) => issues.push(msg);

@@ -1388,7 +1388,7 @@ html[data-hakiaura-scheme="light"] .hakiaura-ps-card-wm {
   z-index: 8;
   width: var(--hakiaura-mascot-box-w, 144px);
   height: var(--hakiaura-mascot-box-h, 136px);
-  transform-origin: center bottom;
+  transform-origin: center calc(100% + var(--hakiaura-mascot-bottom-offset, -3px));
   transform: scale(var(--hakiaura-mascot-user-scale, 1));
   pointer-events: none;
   user-select: none;
@@ -1431,11 +1431,6 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   height: var(--hakiaura-mascot-box-h, 136px);
   transform-origin: center bottom;
   pointer-events: none;
-  filter: drop-shadow(0 3px 8px rgba(var(--hakiaura-shadow-rgb), 0.28));
-}
-
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig {
-  filter: none;
 }
 
 .hakiaura-mascot-body {
@@ -1459,7 +1454,6 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   object-fit: contain;
   pointer-events: none;
   will-change: transform;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hakiaura-mascot-tail {
@@ -1470,90 +1464,36 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   z-index: 2;
 }
 
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-tail,
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-ear,
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-body {
+.hakiaura-mascot-tail,
+.hakiaura-mascot-ear,
+.hakiaura-mascot-body {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  transition: none;
 }
 
-/* Smooth motion presets for high-res chibi (hakimi) */
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="breathe"] { animation: hakiauraMascotBreathe 2.8s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="sway"] { animation: hakiauraMascotSway 2.1s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="lean"] { animation: hakiauraMascotLean 2.2s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="doze"] { animation: hakiauraMascotDoze 3.6s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="tilt"] { animation: hakiauraMascotTilt 2.4s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="type"] { animation: hakiauraMascotType 0.38s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="work"] { animation: hakiauraMascotWork 0.62s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="rush"] { animation: hakiauraMascotRush 0.26s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="bounce"] { animation: hakiauraMascotBounce 0.82s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="cheer"] { animation: hakiauraMascotCheer 0.72s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="shake"] { animation: hakiauraMascotShake 0.34s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="glitch"] { animation: hakiauraMascotGlitch 0.42s steps(2) infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="hiss"] { animation: hakiauraMascotHiss 0.46s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="shy"] { animation: hakiauraMascotShy 1.25s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="jump"] { animation: hakiauraMascotJump 0.48s cubic-bezier(0.16, 1, 0.3, 1) 1; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="tickle"] { animation: hakiauraMascotTickle 0.18s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="dangle"] { animation: hakiauraMascotDangle 1.2s ease-in-out infinite; transform-origin: center top; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="nom"] { animation: hakiauraMascotNom 0.56s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="squish"] { animation: hakiauraMascotSquish 0.52s cubic-bezier(0.36, 0, 0.66, 1) infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="sulk"] { animation: hakiauraMascotSulk 2.8s ease-in-out infinite; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="recoil"] { animation: hakiauraMascotRecoil 0.34s ease-out 1; }
-.hakiaura-mascot:not([data-pixelated="1"]) .hakiaura-mascot-rig[data-anim="draw"] { animation: hakiauraMascotDraw 0.68s ease-in-out infinite; }
-
-/* Pixel-locked even-integer steps for hakimi-pixel (zero rotation/fractional blur) */
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="breathe"] { animation: hakiauraMascotPxBreathe 2.6s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="sway"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="tilt"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="lean"] { animation: hakiauraMascotPxSway 1.5s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="doze"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="sulk"] { animation: hakiauraMascotPxDoze 2.8s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="type"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="work"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="draw"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="rush"] { animation: hakiauraMascotPxType 0.34s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="bounce"] { animation: hakiauraMascotPxBounce 0.70s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="cheer"] { animation: hakiauraMascotPxCheer 0.72s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="squish"] { animation: hakiauraMascotPxSquish 0.48s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="shake"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="glitch"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="hiss"] { animation: hakiauraMascotPxShake 0.30s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="recoil"] { animation: hakiauraMascotPxRecoil 0.32s steps(1) 1; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="shy"],
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="nom"] { animation: hakiauraMascotPxNom 0.56s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="jump"] { animation: hakiauraMascotPxJump 0.44s steps(1) 1; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="tickle"] { animation: hakiauraMascotPxShake 0.16s steps(1) infinite; }
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-rig[data-anim="dangle"] { animation: hakiauraMascotPxDangle 0.9s steps(1) infinite; transform-origin: center top; }
-
-/* Grounded motion keyframes: stay anchored on composer rim (only dangle/drag lifts off) */
-@keyframes hakiauraMascotBreathe { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(0) scale(0.992, 1.024); } }
-@keyframes hakiauraMascotSway { 0%, 100% { transform: translateY(1.5px) rotate(-1.6deg); } 50% { transform: translateY(1.5px) rotate(1.8deg); } }
-@keyframes hakiauraMascotLean { 0%, 100% { transform: translateY(1px) rotate(-1deg) scale(1.01); } 50% { transform: translateY(2px) rotate(1.4deg) scale(1.02); } }
-@keyframes hakiauraMascotDoze { 0%, 100% { transform: translateY(0) scaleY(1); } 55% { transform: translateY(2.5px) scaleY(0.965); } 82% { transform: translateY(0) scaleY(1.012); } }
-@keyframes hakiauraMascotTilt { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(2px) rotate(-2.4deg); } }
-@keyframes hakiauraMascotType { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(2px) scale(1.018, 0.982); } }
-@keyframes hakiauraMascotWork { 0%, 100% { transform: translateY(1.5px) rotate(-1.8deg); } 50% { transform: translateY(1.5px) rotate(2deg) scaleY(1.02); } }
-@keyframes hakiauraMascotRush { 0%, 100% { transform: translate(-1.5px, 1px) rotate(-1deg); } 50% { transform: translate(1.5px, 2px) rotate(1deg); } }
-@keyframes hakiauraMascotBounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 35% { transform: translateY(0) scale(0.955, 1.065); } 68% { transform: translateY(2px) scale(1.045, 0.955); } }
-@keyframes hakiauraMascotCheer { 0%, 100% { transform: translateY(1.5px) rotate(-2deg) scale(0.985, 1.025); } 50% { transform: translateY(1.5px) rotate(2deg) scale(0.975, 1.045); } }
-@keyframes hakiauraMascotShake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-2.5px, 1px) rotate(-1.3deg); } 75% { transform: translate(2.5px, 1px) rotate(1.3deg); } }
-@keyframes hakiauraMascotHiss { 0%, 100% { transform: translateY(1px) scale(1.025, 0.975); } 40% { transform: translateY(0) scale(0.975, 1.05); } }
-@keyframes hakiauraMascotGlitch {
-  0% { transform: translate(0, 0); filter: drop-shadow(0 3px 8px rgba(var(--hakiaura-shadow-rgb), 0.28)); }
-  33% { transform: translate(-2px, 0); filter: drop-shadow(2px 0 0 rgba(var(--hakiaura-danger-rgb), 0.70)) drop-shadow(-2px 0 0 rgba(var(--hakiaura-info-rgb), 0.70)); }
-  66% { transform: translate(2px, 1px); filter: drop-shadow(-2px 0 0 rgba(var(--hakiaura-danger-rgb), 0.70)) drop-shadow(2px 0 0 rgba(var(--hakiaura-info-rgb), 0.70)); }
-  100% { transform: translate(0, 0); }
-}
-@keyframes hakiauraMascotShy { 0%, 100% { transform: translateY(1px) rotate(-1.5deg) scale(1.015, 0.985); } 50% { transform: translateY(1px) rotate(1.5deg) scale(0.99, 1.012); } }
-@keyframes hakiauraMascotJump { 0% { transform: translateY(2px) scale(1.06, 0.92); } 38% { transform: translateY(0) scale(0.94, 1.085); } 74% { transform: translateY(1.5px) scale(1.025, 0.975); } 100% { transform: translateY(0) scale(1, 1); } }
-@keyframes hakiauraMascotTickle { 0%, 100% { transform: translate(-2px, 2px) rotate(-2.2deg) scale(1.015, 0.985); } 50% { transform: translate(2px, 2px) rotate(2.2deg) scale(0.985, 1.02); } }
-@keyframes hakiauraMascotDangle { 0%, 100% { transform: translateY(-8px) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
-@keyframes hakiauraMascotNom { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(1.5px) scale(1.025, 0.975); } }
-@keyframes hakiauraMascotSquish { 0%, 100% { transform: translateY(0) scale(1, 1); } 40% { transform: translateY(0) scale(0.945, 1.065); } 70% { transform: translateY(3px) scale(1.09, 0.89); } }
-@keyframes hakiauraMascotSulk { 0%, 100% { transform: translateY(2px) scale(0.985, 0.97); } 50% { transform: translateY(3.5px) scale(0.995, 0.955); } }
-@keyframes hakiauraMascotRecoil { 0% { transform: translate(0, 0); } 35% { transform: translate(-6px, 2px) rotate(-2.4deg); } 100% { transform: translate(0, 0); } }
-@keyframes hakiauraMascotDraw { 0%, 100% { transform: translateY(1.5px) rotate(-2deg); } 35% { transform: translateY(2px) rotate(2.2deg) scaleY(1.025); } 70% { transform: translateY(1px) rotate(-1deg) scaleY(1.01); } }
+/* Pixel-locked even-integer steps (zero rotation/fractional blur; only dangle/drag lifts off) */
+.hakiaura-mascot-rig[data-anim="breathe"] { animation: hakiauraMascotPxBreathe 2.6s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="sway"],
+.hakiaura-mascot-rig[data-anim="tilt"],
+.hakiaura-mascot-rig[data-anim="lean"] { animation: hakiauraMascotPxSway 1.5s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="doze"],
+.hakiaura-mascot-rig[data-anim="sulk"] { animation: hakiauraMascotPxDoze 2.8s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="type"],
+.hakiaura-mascot-rig[data-anim="work"],
+.hakiaura-mascot-rig[data-anim="draw"],
+.hakiaura-mascot-rig[data-anim="rush"] { animation: hakiauraMascotPxType 0.34s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="bounce"] { animation: hakiauraMascotPxBounce 0.70s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="cheer"] { animation: hakiauraMascotPxCheer 0.72s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="squish"] { animation: hakiauraMascotPxSquish 0.48s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="shake"],
+.hakiaura-mascot-rig[data-anim="glitch"],
+.hakiaura-mascot-rig[data-anim="hiss"] { animation: hakiauraMascotPxShake 0.30s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="recoil"] { animation: hakiauraMascotPxRecoil 0.32s steps(1) 1; }
+.hakiaura-mascot-rig[data-anim="shy"],
+.hakiaura-mascot-rig[data-anim="nom"] { animation: hakiauraMascotPxNom 0.56s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="jump"] { animation: hakiauraMascotPxJump 0.44s steps(1) 1; }
+.hakiaura-mascot-rig[data-anim="tickle"] { animation: hakiauraMascotPxShake 0.16s steps(1) infinite; }
+.hakiaura-mascot-rig[data-anim="dangle"] { animation: hakiauraMascotPxDangle 0.9s steps(1) infinite; transform-origin: center top; }
 
 @keyframes hakiauraMascotPxBreathe { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, 2px); } }
 @keyframes hakiauraMascotPxSway { 0%, 100% { transform: translate(-2px, 0); } 25% { transform: translate(0, 2px); } 50% { transform: translate(2px, 0); } 75% { transform: translate(0, 2px); } }
@@ -1571,7 +1511,7 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 /* Companion Cat Clones (Swarm / Subagent companions resting beside Hakimi) */
 .hakiaura-mascot-clones {
   position: absolute;
-  inset: -44px 0 0 -460px;
+  inset: -44px 0 max(0px, calc(-1 * var(--hakiaura-mascot-bottom-offset, -3px) - 3px)) -460px;
   pointer-events: none;
   z-index: 6;
   overflow: visible;
@@ -1579,7 +1519,7 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
 
 .hakiaura-mascot-clone {
   position: absolute;
-  right: 72px;
+  right: calc(var(--hakiaura-mascot-box-w, 144px) * 0.5);
   bottom: 0;
   width: var(--hakiaura-clone-w, 76px);
   height: var(--hakiaura-clone-h, 50px);
@@ -1588,7 +1528,7 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   transform: translate(var(--clone-x, 0px), var(--clone-y, 0px));
   pointer-events: none;
   opacity: 0.98;
-  animation: hakiauraMascotCloneLoaf 2.6s ease-in-out infinite;
+  animation: hakiauraMascotClonePxLoaf 1.8s steps(1) infinite;
   animation-delay: var(--clone-delay, 0s);
 }
 
@@ -1598,25 +1538,13 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   object-fit: contain;
   object-position: center bottom;
   display: block;
-  filter: drop-shadow(0 2px 4px rgba(var(--hakiaura-shadow-rgb), 0.28));
-}
-
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-clone {
-  width: var(--hakiaura-clone-w, 76px);
-  height: var(--hakiaura-clone-h, 50px);
-  animation: hakiauraMascotClonePxLoaf 1.8s steps(1) infinite;
-  animation-delay: var(--clone-delay, 0s);
-}
-
-.hakiaura-mascot[data-pixelated="1"] .hakiaura-mascot-clone img {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  filter: none;
 }
 
 .hakiaura-mascot-clone-extra {
   position: absolute;
-  right: 72px;
+  right: calc(var(--hakiaura-mascot-box-w, 144px) * 0.5);
   bottom: 36px;
   transform: translateX(var(--clone-extra-x, -140px));
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
@@ -1631,11 +1559,6 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   box-shadow: var(--hakiaura-card-shadow-sm);
 }
 
-@keyframes hakiauraMascotCloneLoaf {
-  0%, 100% { transform: translate(var(--clone-x, 0px), var(--clone-y, 0px)) scale(1, 1); }
-  50% { transform: translate(var(--clone-x, 0px), var(--clone-y, 0px)) scale(1.028, 0.962); }
-}
-
 @keyframes hakiauraMascotClonePxLoaf {
   0%, 100% { transform: translate(var(--clone-x, 0px), var(--clone-y, 0px)); }
   50% { transform: translate(var(--clone-x, 0px), calc(var(--clone-y, 0px) + 1px)); }
@@ -1646,7 +1569,7 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   animation-play-state: paused !important;
 }
 
-/* Dual-pipeline particle FX layer above mascot head (Smooth Vector vs 2x Pixel Sprites) */
+/* 2x Pixel sprite particle FX layer above mascot head */
 .hakiaura-mascot-fx {
   position: absolute;
   left: -32px;
@@ -1738,43 +1661,6 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   image-rendering: crisp-edges;
   will-change: transform, opacity;
   display: block;
-}
-
-.hakiaura-mascot-fx-orbit {
-  position: absolute;
-  left: 50%;
-  top: 24px;
-  width: 80px;
-  height: 24px;
-  margin-left: -40px;
-  border: 1.5px dashed rgba(var(--hakiaura-important-rgb), 0.58);
-  border-radius: 50%;
-  animation: hakiauraMascotOrbitPulse 2.2s ease-in-out infinite;
-}
-
-.hakiaura-mascot-fx-orbit-dot {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  top: -3px;
-  left: 50%;
-  background: var(--hakiaura-gold);
-  box-shadow: 0 0 8px var(--hakiaura-gold);
-  animation: hakiauraMascotOrbitDot 1.8s linear infinite;
-}
-
-@keyframes hakiauraMascotOrbitPulse {
-  0%, 100% { transform: scale(0.96) rotate(-5deg); opacity: 0.75; }
-  50% { transform: scale(1.04) rotate(5deg); opacity: 1; }
-}
-
-@keyframes hakiauraMascotOrbitDot {
-  0% { transform: translate(-36px, 11px) scale(0.85); }
-  25% { transform: translate(0, -1px) scale(1.15); }
-  50% { transform: translate(36px, 11px) scale(0.85); }
-  75% { transform: translate(0, 22px) scale(0.75); }
-  100% { transform: translate(-36px, 11px) scale(0.85); }
 }
 
 /* Pixel stepped orbit (4 crisp 2x pixel stars orbiting in stepped positions) */

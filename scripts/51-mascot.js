@@ -1,12 +1,11 @@
 /*
- * Hakiaura Core Desktop Mascot Engine — Hakimi V4 Modular Rig (AGY Desktop Exclusive)
- * - Dual Hakimi skins (default: hakimi-pixel 72x68 native grid-locked pixel art, optional: hakimi 288x272 HD chibi)
+ * Hakiaura Core Desktop Mascot Engine — Hakimi V4 Modular Pixel Rig (AGY Desktop Exclusive)
+ * - Dual grid-locked pixel skins: half-body (hakimi-pixel 72x68) & sitting full-body (hakimi-sit-pixel 80x96)
  * - Full modular layered character rig: behind-body dynamic 4-state tail + earless/tailless body + front-mounted 4-state cat ears
  * - Natural random blinking (half/full + double-blink + idle glance) decoupled from CSS motion
- * - 4-state cat ears (normal/droop/perk/flat) & 4-state cat tail (idle/swish/droop/bristle):
- *   native hard-alpha frame swaps on pixel skin, layered sprite swaps + spring physics on chibi skin
- * - Dual-pipeline head FX (19 hand-crafted 2x pixel sprite matrices vs smooth vector FX) + soft rounded bubble
- * - 12 real AGY desktop states x 3-5 variants + headpat rub, click, 4x tickle/hiss, collar drag, feed, quiet mode
+ * - Native hard-alpha frame swaps for 4-state cat ears (normal/droop/perk/flat) & 4-state cat tail (idle/swish/droop/bristle)
+ * - 2x pixel sprite matrix head FX + soft rounded bubble
+ * - Real AGY desktop states x 3-5 variants + headpat rub, click, progressive annoyance/sulk, collar drag, feed, quiet mode
  */
 (() => {
   const Hakiaura = globalThis.__hakiaura;
@@ -505,7 +504,6 @@
   let skin = activeName ? Skins.skins[activeName] : null;
   if (!skin) return;
 
-  const isPixelSkin = () => Boolean(skin.pixelated);
   const motionReduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const isOpenEyePose = (pose) => Array.isArray(skin.openEyePoses) && skin.openEyePoses.includes(pose);
 
@@ -659,9 +657,7 @@
     el.style.top = `${topPx}px`;
     el.style.width = `${wPx}px`;
     el.style.height = `${hPx}px`;
-    el.style.transformOrigin = isPixelSkin()
-      ? 'center center'
-      : `${Math.round(m.rx * scale)}px ${Math.round(m.ry * scale)}px`;
+    el.style.transformOrigin = 'center center';
     if (src && el.src !== src) el.src = src;
   };
 
@@ -674,10 +670,8 @@
 
     const stL = parts.earL[state.stage.earStateL] ? state.stage.earStateL : 'normal';
     const stR = parts.earR[state.stage.earStateR] ? state.stage.earStateR : 'normal';
-    if (isPixelSkin()) {
-      state.earL.style.transform = '';
-      state.earR.style.transform = '';
-    }
+    state.earL.style.transform = '';
+    state.earR.style.transform = '';
     placeModularPart(state.earL, `earL_${stL}`, anchor.earL[0], anchor.earL[1], parts.earL[stL]);
     placeModularPart(state.earR, `earR_${stR}`, anchor.earR[0], anchor.earR[1], parts.earR[stR]);
   };
@@ -690,14 +684,12 @@
     if (!parts?.tail || !anchor) return;
 
     const st = parts.tail[state.stage.tailState] ? state.stage.tailState : 'idle';
-    if (isPixelSkin()) {
-      state.tailImg.style.transform = '';
-    }
+    state.tailImg.style.transform = '';
     placeModularPart(state.tailImg, `tail_${st}`, anchor.tail[0], anchor.tail[1], parts.tail[st]);
   };
 
   const resolvePoseBottomOffset = (pose) => {
-    if (!pose || pose === 'drag') return 0;
+    if (!pose) return 0;
     const raw = skin?.poseBottomOffsets?.[pose];
     return Number.isFinite(raw) ? raw : 0;
   };
@@ -898,13 +890,13 @@
           const padT = 8;
           const cw = lw + padL + padR;
           const ch = lh + padT;
-          const mult = skinCfg.pixelated ? 2 : 4;
+          const mult = 2;
           const canvas = document.createElement('canvas');
           canvas.width = cw * mult;
           canvas.height = ch * mult;
           const ctx = canvas.getContext('2d');
           if (!ctx) return;
-          ctx.imageSmoothingEnabled = !skinCfg.pixelated;
+          ctx.imageSmoothingEnabled = false;
           const drawPart = (im, metaKey, anchorPt) => {
             const m = skinCfg.partMeta[metaKey];
             if (!m || !anchorPt) return;
@@ -1035,42 +1027,9 @@
 
     if (motionReduced() || document.hidden) return;
 
-    if (isPixelSkin()) {
-      if (mood === 'wiggle') runEarFrameLoop([['perk', 'normal', 260], ['normal', 'perk', 260]]);
-      else if (mood === 'radar') runEarFrameLoop([['perk', 'normal', 540], ['normal', 'perk', 540], ['droop', 'perk', 420], ['normal', 'normal', 760]]);
-      else if (mood === 'flat') runEarFrameLoop([['flat', 'flat', 140], ['droop', 'flat', 100], ['flat', 'droop', 100]]);
-      return;
-    }
-
-    // Chibi: combine native 4-state ear art with silky spring micro-motion around exact root pivot
-    try {
-      if (mood === 'wiggle') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(-7deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-7deg)' }], { duration: 720, iterations: Infinity, easing: 'ease-in-out' }),
-          state.earR.animate([{ transform: 'rotate(5deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(5deg)' }], { duration: 720, iterations: Infinity, easing: 'ease-in-out' }),
-        );
-      } else if (mood === 'radar') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(0deg)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }),
-          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(0deg)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out', delay: 340 }),
-        );
-      } else if (mood === 'flat') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(2deg)' }], { duration: 240, iterations: Infinity }),
-          state.earR.animate([{ transform: 'rotate(4deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-2deg)' }], { duration: 240, iterations: Infinity }),
-        );
-      } else if (mood === 'perk') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(3deg) translateY(-1px)' }, { transform: 'rotate(0deg)' }], { duration: 1900, iterations: Infinity, easing: 'ease-in-out' }),
-          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-3deg) translateY(-1px)' }, { transform: 'rotate(0deg)' }], { duration: 1900, iterations: Infinity, easing: 'ease-in-out' }),
-        );
-      } else if (mood === 'droop') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(0deg)' }], { duration: 2800, iterations: Infinity, easing: 'ease-in-out' }),
-          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0deg)' }], { duration: 2800, iterations: Infinity, easing: 'ease-in-out' }),
-        );
-      }
-    } catch {}
+    if (mood === 'wiggle') runEarFrameLoop([['perk', 'normal', 260], ['normal', 'perk', 260]]);
+    else if (mood === 'radar') runEarFrameLoop([['perk', 'normal', 540], ['normal', 'perk', 540], ['droop', 'perk', 420], ['normal', 'normal', 760]]);
+    else if (mood === 'flat') runEarFrameLoop([['flat', 'flat', 140], ['droop', 'flat', 100], ['flat', 'droop', 100]]);
   };
 
   const applyBaseTailPosture = (mood) => {
@@ -1084,63 +1043,22 @@
 
     if (motionReduced() || document.hidden) return;
 
-    if (isPixelSkin()) {
-      if (mood === 'swish') {
-        runTailFrameLoop([['swish', 300], ['idle', 260]]);
-      } else if (mood === 'idle') {
-        runTailFrameLoop([['idle', 1650], ['swish', 520]]);
-      } else if (mood === 'bristle') {
-        try {
-          state.stage.tailAnims.push(
-            state.tailImg.animate([
-              { transform: 'translate(0px, 0px)' },
-              { transform: 'translate(2px, -2px)' },
-              { transform: 'translate(0px, 0px)' },
-              { transform: 'translate(-2px, 0px)' },
-            ], { duration: 280, iterations: Infinity, easing: 'steps(1)' }),
-          );
-        } catch {}
-      }
-      return;
+    if (mood === 'swish') {
+      runTailFrameLoop([['swish', 300], ['idle', 260]]);
+    } else if (mood === 'idle') {
+      runTailFrameLoop([['idle', 1650], ['swish', 520]]);
+    } else if (mood === 'bristle') {
+      try {
+        state.stage.tailAnims.push(
+          state.tailImg.animate([
+            { transform: 'translate(0px, 0px)' },
+            { transform: 'translate(2px, -2px)' },
+            { transform: 'translate(0px, 0px)' },
+            { transform: 'translate(-2px, 0px)' },
+          ], { duration: 280, iterations: Infinity, easing: 'steps(1)' }),
+        );
+      } catch {}
     }
-
-    // Chibi: smooth springy tail sway around tail root pivot
-    try {
-      if (mood === 'swish') {
-        state.stage.tailAnims.push(
-          state.tailImg.animate([
-            { transform: 'rotate(-8deg)' },
-            { transform: 'rotate(10deg)' },
-            { transform: 'rotate(-8deg)' },
-          ], { duration: 760, iterations: Infinity, easing: 'ease-in-out' }),
-        );
-      } else if (mood === 'bristle') {
-        state.stage.tailAnims.push(
-          state.tailImg.animate([
-            { transform: 'rotate(-4deg) scale(1.03)' },
-            { transform: 'rotate(5deg) scale(1.05)' },
-            { transform: 'rotate(-5deg) scale(1.02)' },
-            { transform: 'rotate(3deg) scale(1.04)' },
-          ], { duration: 220, iterations: Infinity }),
-        );
-      } else if (mood === 'droop') {
-        state.stage.tailAnims.push(
-          state.tailImg.animate([
-            { transform: 'rotate(-2deg)' },
-            { transform: 'rotate(3deg)' },
-            { transform: 'rotate(-2deg)' },
-          ], { duration: 3200, iterations: Infinity, easing: 'ease-in-out' }),
-        );
-      } else {
-        state.stage.tailAnims.push(
-          state.tailImg.animate([
-            { transform: 'rotate(-5deg)' },
-            { transform: 'rotate(6deg)' },
-            { transform: 'rotate(-5deg)' },
-          ], { duration: 2300, iterations: Infinity, easing: 'ease-in-out' }),
-        );
-      }
-    } catch {}
   };
 
   const triggerEarAction = (action) => {
@@ -1150,68 +1068,24 @@
     clearEarSeq();
     state.stage.earMood = action;
 
-    if (isPixelSkin()) {
-      let seq = [];
-      if (action === 'twitchL') seq = [['droop', 'normal', 95], ['normal', 'normal', 70], ['droop', 'normal', 85], ['normal', 'normal', 40]];
-      else if (action === 'twitchR') seq = [['normal', 'droop', 95], ['normal', 'normal', 70], ['normal', 'droop', 85], ['normal', 'normal', 40]];
-      else if (action === 'perk') seq = [['perk', 'perk', 360], ['normal', 'normal', 40]];
-      else if (action === 'radar') seq = [['perk', 'normal', 320], ['normal', 'perk', 320], ['droop', 'perk', 280], ['perk', 'droop', 280], ['normal', 'normal', 40]];
-      let acc = 0;
-      for (const [l, r, ms] of seq) {
-        state.stage.earSeqTimers.push(setTimeout(() => {
-          if (Hakiaura.destroyed) return;
-          state.stage.earStateL = l;
-          state.stage.earStateR = r;
-          refreshEars();
-        }, acc));
-        acc += ms;
-      }
+    let seq = [];
+    if (action === 'twitchL') seq = [['droop', 'normal', 95], ['normal', 'normal', 70], ['droop', 'normal', 85], ['normal', 'normal', 40]];
+    else if (action === 'twitchR') seq = [['normal', 'droop', 95], ['normal', 'normal', 70], ['normal', 'droop', 85], ['normal', 'normal', 40]];
+    else if (action === 'perk') seq = [['perk', 'perk', 360], ['normal', 'normal', 40]];
+    else if (action === 'radar') seq = [['perk', 'normal', 320], ['normal', 'perk', 320], ['droop', 'perk', 280], ['perk', 'droop', 280], ['normal', 'normal', 40]];
+    let acc = 0;
+    for (const [l, r, ms] of seq) {
       state.stage.earSeqTimers.push(setTimeout(() => {
-        if (!Hakiaura.destroyed) applyBaseEarPosture(restoreMood);
-      }, acc + 30));
-      return;
-    }
-
-    try {
-      if (action === 'twitchL') {
-        state.stage.earAnims.push(state.earL.animate([
-          { transform: 'rotate(0deg)' },
-          { transform: 'rotate(-13deg) scaleY(0.92)' },
-          { transform: 'rotate(2deg) scaleY(1.02)' },
-          { transform: 'rotate(-8deg) scaleY(0.95)' },
-          { transform: 'rotate(0deg)' },
-        ], { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }));
-        state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 420));
-      } else if (action === 'twitchR') {
-        state.stage.earAnims.push(state.earR.animate([
-          { transform: 'rotate(0deg)' },
-          { transform: 'rotate(13deg) scaleY(0.92)' },
-          { transform: 'rotate(-2deg) scaleY(1.02)' },
-          { transform: 'rotate(8deg) scaleY(0.95)' },
-          { transform: 'rotate(0deg)' },
-        ], { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }));
-        state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 420));
-      } else if (action === 'perk') {
-        state.stage.earStateL = 'perk';
-        state.stage.earStateR = 'perk';
+        if (Hakiaura.destroyed) return;
+        state.stage.earStateL = l;
+        state.stage.earStateR = r;
         refreshEars();
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(8deg) translateY(-1.5px)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'ease-out' }),
-          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-8deg) translateY(-1.5px)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(0deg)' }], { duration: 520, easing: 'ease-out' }),
-        );
-        state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 540));
-      } else if (action === 'radar') {
-        state.stage.earAnims.push(
-          state.earL.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' }),
-          state.earR.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' }),
-        );
-        state.stage.earSeqTimers.push(setTimeout(() => applyBaseEarPosture(restoreMood), 1140));
-      } else {
-        applyBaseEarPosture(restoreMood);
-      }
-    } catch {
-      applyBaseEarPosture(restoreMood);
+      }, acc));
+      acc += ms;
     }
+    state.stage.earSeqTimers.push(setTimeout(() => {
+      if (!Hakiaura.destroyed) applyBaseEarPosture(restoreMood);
+    }, acc + 30));
   };
 
   const scheduleNextEarTwitch = () => {
@@ -1238,7 +1112,7 @@
   };
 
   /* ============================================================================
-     Dual-Pipeline Head FX Engine (2x Pixel Sprites vs Smooth Vector)
+     2x Pixel Sprite Head FX Engine
      ============================================================================ */
   const stopFx = () => {
     if (state.stage.fxTimer) {
@@ -1250,31 +1124,6 @@
   };
 
   const snap2 = (n) => Math.round(n / 2) * 2;
-
-  const spawnSmooth = ({ text, cls, color, startX, startY, dx, dy, duration = 1200, scaleFrom = 0.72, scaleTo = 1.04, rot = 0 }) => {
-    const layer = state.fxLayer;
-    if (!layer || !layer.isConnected || document.hidden || motionReduced() || state.quietMode) return;
-    if (layer.childElementCount >= 10) return;
-    const el = document.createElement('span');
-    el.className = `hakiaura-mascot-fx-p ${cls || ''}`;
-    el.textContent = text;
-    if (color) el.style.color = color;
-    el.style.left = `calc(50% + ${Math.round(startX)}px)`;
-    el.style.top = `${Math.round(startY)}px`;
-    layer.appendChild(el);
-    try {
-      const anim = el.animate([
-        { opacity: 0, transform: `translate(-50%, 0) scale(${scaleFrom}) rotate(0deg)` },
-        { opacity: 1, offset: 0.2, transform: `translate(calc(-50% + ${dx * 0.25}px), ${dy * 0.25}px) scale(${scaleTo}) rotate(${rot * 0.35}deg)` },
-        { opacity: 0.92, offset: 0.72, transform: `translate(calc(-50% + ${dx * 0.8}px), ${dy * 0.8}px) scale(${scaleTo}) rotate(${rot * 0.8}deg)` },
-        { opacity: 0, transform: `translate(calc(-50% + ${dx}px), ${dy}px) scale(${scaleTo * 0.86}) rotate(${rot}deg)` },
-      ], { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
-      anim.onfinish = () => el.remove();
-      anim.oncancel = () => el.remove();
-    } catch {
-      setTimeout(() => el.remove(), duration);
-    }
-  };
 
   const spawnPixel = ({ sprite, colorA, colorB, startX, startY, dx, dy, duration = 1150 }) => {
     const layer = state.fxLayer;
@@ -1333,178 +1182,113 @@
 
   const runFxTick = (fxKind) => {
     if (!fxKind || document.hidden || motionReduced() || state.quietMode) return;
-    const isPx = isPixelSkin();
     const rand = (min, max) => min + Math.random() * (max - min);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
     switch (fxKind) {
       case 'music':
-        isPx
-          ? spawnPixel({ sprite: 'note', colorA: pick(GEMINI_COLORS), startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-12, 12), dy: -32, duration: 1350 })
-          : spawnSmooth({ text: pick(['♪', '♫', '♩']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-30, 30), startY: rand(12, 28), dx: rand(-14, 14), dy: -34, duration: 1450, rot: rand(-16, 16) });
+        spawnPixel({ sprite: 'note', colorA: pick(GEMINI_COLORS), startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-12, 12), dy: -32, duration: 1350 });
         break;
       case 'stars-soft':
-        isPx
-          ? spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-40, 40), startY: rand(16, 36), dx: rand(-10, 10), dy: -28, duration: 1450 })
-          : spawnSmooth({ text: pick(['✦', '✧', '·']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-42, 42), startY: rand(16, 38), dx: rand(-10, 10), dy: -30, duration: 1500, scaleFrom: 0.55, scaleTo: 0.95 });
+        spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-40, 40), startY: rand(16, 36), dx: rand(-10, 10), dy: -28, duration: 1450 });
         break;
       case 'gemini-stars':
         for (let i = 0; i < 2; i += 1) {
           const col = pick(GEMINI_COLORS);
-          isPx
-            ? spawnPixel({ sprite: pick(['star-lg', 'star-sm']), colorA: col, colorB: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(10, 32), dx: rand(-18, 18), dy: rand(-38, -22), duration: 1080 })
-            : spawnSmooth({ text: pick(['✦', '✧']), cls: 'is-star', color: col, startX: rand(-40, 40), startY: rand(12, 34), dx: rand(-18, 18), dy: rand(-40, -24), duration: 1120, rot: rand(-36, 36) });
+          spawnPixel({ sprite: pick(['star-lg', 'star-sm']), colorA: col, colorB: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(10, 32), dx: rand(-18, 18), dy: rand(-38, -22), duration: 1080 });
         }
         break;
       case 'code-thought':
-        isPx
-          ? spawnPixelTag({ text: pick(THOUGHT_TOKENS), cls: 'is-code', startX: rand(-30, 30), startY: rand(12, 24), dx: rand(-10, 10), dy: -32, duration: 1250 })
-          : spawnSmooth({ text: pick(THOUGHT_TOKENS), cls: 'is-code', startX: rand(-34, 34), startY: rand(12, 26), dx: rand(-12, 12), dy: -34, duration: 1320 });
+        spawnPixelTag({ text: pick(THOUGHT_TOKENS), cls: 'is-code', startX: rand(-30, 30), startY: rand(12, 24), dx: rand(-10, 10), dy: -32, duration: 1250 });
         break;
       case 'note-pad':
-        isPx
-          ? spawnPixelTag({ text: pick(['TODO', 'SPEC', 'NOTE', '✦']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1250 })
-          : spawnSmooth({ text: pick([t('mascot.fx.notePad'), '✦ TODO', 'SPEC']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1300 });
+        spawnPixelTag({ text: pick(['TODO', 'SPEC', 'NOTE', '✦']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1250 });
         break;
       case 'question':
-        isPx
-          ? spawnPixel({ sprite: 'question', colorA: pick(['#f4c85b', '#9ca8ff']), startX: rand(-26, 28), startY: rand(10, 24), dx: rand(-8, 10), dy: -28, duration: 1150 })
-          : spawnSmooth({ text: pick(['?', '？', '·?']), cls: 'is-star', color: pick(['#9ca8ff', '#f4c85b']), startX: rand(-24, 32), startY: rand(12, 24), dx: rand(-10, 12), dy: -28, duration: 1180, rot: rand(-12, 12) });
+        spawnPixel({ sprite: 'question', colorA: pick(['#f4c85b', '#9ca8ff']), startX: rand(-26, 28), startY: rand(10, 24), dx: rand(-8, 10), dy: -28, duration: 1150 });
         break;
       case 'radar':
-        isPx
-          ? spawnPixel({ sprite: pick(['star-sm', 'question']), colorA: '#72d19e', startX: rand(-34, 34), startY: 12, dx: rand(-16, 16), dy: -30, duration: 1000 })
-          : spawnSmooth({ text: pick(['((✦))', '◎', '✦']), cls: 'is-star', color: '#72d19e', startX: rand(-30, 30), startY: 14, dx: rand(-12, 12), dy: -32, duration: 1100 });
+        spawnPixel({ sprite: pick(['star-sm', 'question']), colorA: '#72d19e', startX: rand(-34, 34), startY: 12, dx: rand(-16, 16), dy: -30, duration: 1000 });
         break;
       case 'terminal':
-        isPx
-          ? spawnPixel({ sprite: 'terminal', startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-12, 12), dy: -34, duration: 1120 })
-          : spawnSmooth({ text: pick(['>_ run', '$ sh', '✓ ok', 'exec']), cls: 'is-code', startX: rand(-34, 34), startY: rand(12, 28), dx: rand(-12, 12), dy: -34, duration: 1150 });
+        spawnPixel({ sprite: 'terminal', startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-12, 12), dy: -34, duration: 1120 });
         break;
       case 'wrench':
-        isPx
-          ? spawnPixel({ sprite: pick(['wrench', 'star-sm']), colorA: '#f4c85b', startX: rand(-32, 32), startY: rand(12, 28), dx: rand(-14, 14), dy: -32, duration: 1100 })
-          : spawnSmooth({ text: pick(['🔧', '⚙️', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-32, 32), startY: rand(12, 28), dx: rand(-14, 14), dy: -32, duration: 1100, rot: rand(-30, 30) });
+        spawnPixel({ sprite: pick(['wrench', 'star-sm']), colorA: '#f4c85b', startX: rand(-32, 32), startY: rand(12, 28), dx: rand(-14, 14), dy: -32, duration: 1100 });
         break;
       case 'magnifier':
-        isPx
-          ? spawnPixel({ sprite: 'magnifier', startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-12, 12), dy: -30, duration: 1180 })
-          : spawnSmooth({ text: pick(['🔍', 'grep', 'read']), cls: 'is-code', startX: rand(-32, 32), startY: rand(12, 28), dx: rand(-12, 12), dy: -32, duration: 1180 });
+        spawnPixel({ sprite: 'magnifier', startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-12, 12), dy: -30, duration: 1180 });
         break;
       case 'code-rain':
-        isPx
-          ? spawnPixelTag({ text: pick(CODE_TOKENS), cls: 'is-code', startX: rand(-36, 36), startY: rand(14, 30), dx: rand(-12, 12), dy: -38, duration: 980 })
-          : spawnSmooth({ text: pick(CODE_TOKENS), cls: 'is-code', startX: rand(-40, 40), startY: rand(14, 32), dx: rand(-14, 14), dy: -42, duration: 1020 });
+        spawnPixelTag({ text: pick(CODE_TOKENS), cls: 'is-code', startX: rand(-36, 36), startY: rand(14, 30), dx: rand(-12, 12), dy: -38, duration: 980 });
         break;
       case 'token-stream':
-        isPx
-          ? spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(16, 34), dx: rand(-18, 18), dy: -38, duration: 880 })
-          : spawnSmooth({ text: pick(['✦', '▪', '1', '0', '✧']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(18, 36), dx: rand(-20, 20), dy: -40, duration: 900 });
+        spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(16, 34), dx: rand(-18, 18), dy: -38, duration: 880 });
         break;
       case 'spark-rush':
-        isPx
-          ? spawnPixel({ sprite: pick(['bolt', 'star-sm']), colorA: '#f4c85b', startX: rand(-38, 38), startY: rand(14, 32), dx: rand(-20, 20), dy: -34, duration: 760 })
-          : spawnSmooth({ text: pick(['⚡', '✦', '»']), cls: 'is-star', color: pick(['#f4c85b', '#72d19e', '#9ca8ff']), startX: rand(-40, 40), startY: rand(16, 34), dx: rand(-22, 22), dy: -34, duration: 760, rot: rand(-22, 22) });
+        spawnPixel({ sprite: pick(['bolt', 'star-sm']), colorA: '#f4c85b', startX: rand(-38, 38), startY: rand(14, 32), dx: rand(-20, 20), dy: -34, duration: 760 });
         break;
       case 'bell':
-        isPx
-          ? spawnPixel({ sprite: 'bell', startX: rand(-24, 24), startY: rand(10, 22), dx: rand(-8, 8), dy: -30, duration: 1120 })
-          : spawnSmooth({ text: pick(['🔔', t('mascot.fx.awaitingDecision')]), cls: 'is-warn', startX: rand(-22, 22), startY: 12, dx: rand(-8, 8), dy: -30, duration: 1250 });
+        spawnPixel({ sprite: 'bell', startX: rand(-24, 24), startY: rand(10, 22), dx: rand(-8, 8), dy: -30, duration: 1120 });
         break;
       case 'confetti':
         for (let i = 0; i < 2; i += 1) {
           const col = pick(GEMINI_COLORS);
-          isPx
-            ? spawnPixel({ sprite: pick(['star-lg', 'star-sm', 'heart']), colorA: col, colorB: '#ffffff', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-34, 34), dy: rand(-42, -20), duration: 1020 })
-            : spawnSmooth({ text: pick(['✦', '★', '✧', '♦']), cls: 'is-star', color: col, startX: rand(-32, 32), startY: rand(16, 32), dx: rand(-38, 38), dy: rand(-44, -22), duration: 1080, rot: rand(-80, 80) });
+          spawnPixel({ sprite: pick(['star-lg', 'star-sm', 'heart']), colorA: col, colorB: '#ffffff', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-34, 34), dy: rand(-42, -20), duration: 1020 });
         }
         break;
       case 'hearts':
-        isPx
-          ? spawnPixel({ sprite: 'heart', colorA: pick(['#f376b8', '#ff94cc', '#ff649c']), startX: rand(-30, 30), startY: rand(12, 28), dx: rand(-14, 14), dy: -34, duration: 1180 })
-          : spawnSmooth({ text: pick(['♥', '♡']), cls: 'is-star', color: pick(['#f376b8', '#ffb3d6', '#ff6b9d']), startX: rand(-32, 32), startY: rand(14, 30), dx: rand(-16, 16), dy: -36, duration: 1200 });
+        spawnPixel({ sprite: 'heart', colorA: pick(['#f376b8', '#ff94cc', '#ff649c']), startX: rand(-30, 30), startY: rand(12, 28), dx: rand(-14, 14), dy: -34, duration: 1180 });
         break;
       case 'fish':
-        isPx
-          ? spawnPixel({ sprite: pick(['fish', 'star-sm']), colorA: '#f4c85b', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -32, duration: 1180 })
-          : spawnSmooth({ text: pick(['🐟', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-18, 18), dy: -34, duration: 1180 });
+        spawnPixel({ sprite: pick(['fish', 'star-sm']), colorA: '#f4c85b', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -32, duration: 1180 });
         break;
       case 'fishbone':
-        isPx
-          ? spawnPixel({ sprite: 'fishbone', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 })
-          : spawnSmooth({ text: pick([t('mascot.fx.hungry'), t('mascot.fx.fishLow')]), cls: 'is-warn', startX: rand(-22, 22), startY: 14, dx: rand(-8, 8), dy: -30, duration: 1350 });
+        spawnPixel({ sprite: 'fishbone', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 });
         break;
       case 'battery-low':
-        isPx
-          ? spawnPixel({ sprite: 'battery-low', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1200 })
-          : spawnSmooth({ text: pick(['🪫 LOW', t('mascot.fx.saveFish')]), cls: 'is-err', startX: rand(-24, 24), startY: 14, dx: rand(-8, 8), dy: -28, duration: 1200 });
+        spawnPixel({ sprite: 'battery-low', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1200 });
         break;
       case 'done-badge':
-        isPx
-          ? spawnPixelTag({ text: pick(['OK!', 'DONE', '✦']), cls: 'is-badge', startX: rand(-16, 16), startY: 14, dx: rand(-6, 6), dy: -28, duration: 1180 })
-          : spawnSmooth({ text: pick(['✨ DONE!', '✦ OK!', '✓']), cls: 'is-badge', color: '#87efc0', startX: rand(-18, 18), startY: 16, dx: rand(-8, 8), dy: -30, duration: 1250 });
+        spawnPixelTag({ text: pick(['OK!', 'DONE', '✦']), cls: 'is-badge', startX: rand(-16, 16), startY: 14, dx: rand(-6, 6), dy: -28, duration: 1180 });
         break;
       case 'shock':
-        isPx
-          ? spawnPixel({ sprite: pick(['bolt', 'drop', 'bang']), colorA: '#ff6f80', startX: rand(-34, 34), startY: rand(10, 26), dx: rand(-16, 16), dy: -28, duration: 840 })
-          : spawnSmooth({ text: pick(['⚡', '💧', '!']), cls: 'is-star', color: pick(['#f4c85b', '#9ca8ff', '#ff7b89']), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -28, duration: 820, rot: rand(-18, 18) });
+        spawnPixel({ sprite: pick(['bolt', 'drop', 'bang']), colorA: '#ff6f80', startX: rand(-34, 34), startY: rand(10, 26), dx: rand(-16, 16), dy: -28, duration: 840 });
         break;
       case 'err-tags':
-        isPx
-          ? spawnPixelTag({ text: pick(['ERR!', '500', 'NaN', '!?']), cls: 'is-err', startX: rand(-30, 30), startY: rand(12, 24), dx: rand(-12, 12), dy: -28, duration: 1020 })
-          : spawnSmooth({ text: pick(['ERR!', '500', 'NaN', '!?']), cls: 'is-err', startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 1020 });
+        spawnPixelTag({ text: pick(['ERR!', '500', 'NaN', '!?']), cls: 'is-err', startX: rand(-30, 30), startY: rand(12, 24), dx: rand(-12, 12), dy: -28, duration: 1020 });
         break;
       case 'rain-cloud':
-        isPx
-          ? spawnPixel({ sprite: pick(['cloud', 'drop']), startX: rand(-24, 24), startY: 10, dx: rand(-6, 6), dy: 16, duration: 1100 })
-          : spawnSmooth({ text: pick(['☁', '💧', '·']), cls: 'is-star', color: '#9ab6cc', startX: rand(-24, 24), startY: 10, dx: rand(-6, 6), dy: 18, duration: 1120 });
+        spawnPixel({ sprite: pick(['cloud', 'drop']), startX: rand(-24, 24), startY: 10, dx: rand(-6, 6), dy: 16, duration: 1100 });
         break;
       case 'bang':
-        isPx
-          ? spawnPixel({ sprite: 'bang', colorA: '#f4c85b', startX: rand(-16, 16), startY: 12, dx: rand(-10, 10), dy: -30, duration: 820 })
-          : spawnSmooth({ text: '❗', cls: 'is-star', color: '#f4c85b', startX: rand(-18, 18), startY: 14, dx: rand(-12, 12), dy: -32, duration: 800 });
+        spawnPixel({ sprite: 'bang', colorA: '#f4c85b', startX: rand(-16, 16), startY: 12, dx: rand(-10, 10), dy: -30, duration: 820 });
         break;
       case 'paw':
-        isPx
-          ? spawnPixel({ sprite: 'paw', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 960 })
-          : spawnSmooth({ text: pick(['🐾', '💢', t('mascot.fx.hiss')]), cls: 'is-star', color: '#ff96c2', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 960 });
+        spawnPixel({ sprite: 'paw', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -30, duration: 960 });
         break;
       case 'zzz':
-        isPx
-          ? spawnPixel({ sprite: 'zzz', startX: rand(16, 28), startY: 20, dx: 16, dy: -30, duration: 1650 })
-          : spawnSmooth({ text: pick(['Z', 'z', 'z']), cls: 'is-star', color: '#9cd2ff', startX: rand(16, 30), startY: 20, dx: 16, dy: -30, duration: 1750, scaleFrom: 0.65, scaleTo: 1.08 });
+        spawnPixel({ sprite: 'zzz', startX: rand(16, 28), startY: 20, dx: 16, dy: -30, duration: 1650 });
         break;
       case 'coffee':
-        isPx
-          ? spawnPixel({ sprite: 'coffee', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -30, duration: 1450 })
-          : spawnSmooth({ text: pick(['☕', '🌙', '✦']), cls: 'is-star', color: '#f4c85b', startX: rand(-24, 24), startY: 16, dx: rand(-8, 8), dy: -30, duration: 1450 });
+        spawnPixel({ sprite: 'coffee', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -30, duration: 1450 });
         break;
       case 'tickle-burst':
         for (let i = 0; i < 3; i += 1) {
-          isPx
-            ? spawnPixel({ sprite: pick(['heart', 'star-lg', 'note']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-34, 34), startY: rand(12, 30), dx: rand(-40, 40), dy: rand(-44, -18), duration: 880 })
-            : spawnSmooth({ text: pick(['♥', '✦', '★', '♪']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(12, 34), dx: rand(-44, 44), dy: rand(-46, -20), duration: 900, rot: rand(-70, 70) });
+          spawnPixel({ sprite: pick(['heart', 'star-lg', 'note']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-34, 34), startY: rand(12, 30), dx: rand(-40, 40), dy: rand(-44, -18), duration: 880 });
         }
         break;
       case 'palette':
-        isPx
-          ? spawnPixel({ sprite: pick(['palette', 'star-sm']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-32, 32), startY: rand(10, 26), dx: rand(-16, 16), dy: -34, duration: 1120 })
-          : spawnSmooth({ text: pick(['🎨', '✦', '🖌️']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-16, 16), dy: -36, duration: 1150, rot: rand(-20, 20) });
+        spawnPixel({ sprite: pick(['palette', 'star-sm']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-32, 32), startY: rand(10, 26), dx: rand(-16, 16), dy: -34, duration: 1120 });
         break;
       case 'compact':
-        isPx
-          ? spawnPixel({ sprite: 'compact', startX: rand(-24, 24), startY: rand(10, 24), dx: rand(-8, 8), dy: -28, duration: 960 })
-          : spawnSmooth({ text: pick([t('mascot.fx.compacting'), '⇣ compact', '✦']), cls: 'is-badge', startX: rand(-26, 26), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1020 });
+        spawnPixel({ sprite: 'compact', startX: rand(-24, 24), startY: rand(10, 24), dx: rand(-8, 8), dy: -28, duration: 960 });
         break;
       case 'steam':
-        isPx
-          ? spawnPixel({ sprite: pick(['steam', 'bang']), colorA: '#ff7086', startX: rand(-28, 28), startY: rand(8, 22), dx: rand(-16, 16), dy: -34, duration: 860 })
-          : spawnSmooth({ text: pick(['💢', '💨', '！']), cls: 'is-star', color: '#ff7b89', startX: rand(-28, 28), startY: rand(10, 22), dx: rand(-16, 16), dy: -36, duration: 880, rot: rand(-18, 18) });
+        spawnPixel({ sprite: pick(['steam', 'bang']), colorA: '#ff7086', startX: rand(-28, 28), startY: rand(8, 22), dx: rand(-16, 16), dy: -34, duration: 860 });
         break;
       case 'swarm-stars':
-        isPx
-          ? spawnPixel({ sprite: pick(['swarm-star', 'star-sm']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -34, duration: 1080 })
-          : spawnSmooth({ text: pick([t('mascot.fx.swarmDeploy'), '✧', '★']), cls: 'is-star', color: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(12, 26), dx: rand(-18, 18), dy: -36, duration: 1120, rot: rand(-25, 25) });
+        spawnPixel({ sprite: pick(['swarm-star', 'star-sm']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -34, duration: 1080 });
         break;
       default:
         break;
@@ -1517,31 +1301,22 @@
     if (!fxKind || !state.fxLayer || motionReduced() || document.hidden || state.quietMode) return;
 
     if (fxKind === 'orbit') {
-      if (isPixelSkin()) {
-        const box = document.createElement('span');
-        box.className = 'hakiaura-mascot-px-orbit';
-        const cols = ['#f376b8', '#f4c85b', '#9ca8ff', '#72d19e'];
-        cols.forEach((c, idx) => {
-          const sp = renderPixelSprite('star-sm', c, '#ffffff');
-          if (!sp) return;
-          const st = document.createElement('img');
-          st.className = 'hakiaura-mascot-px-orbit-star';
-          st.src = sp.url;
-          st.width = sp.w;
-          st.height = sp.h;
-          st.alt = '';
-          st.style.animationDelay = `${-idx * 0.4}s`;
-          box.appendChild(st);
-        });
-        state.fxLayer.appendChild(box);
-      } else {
-        const ring = document.createElement('span');
-        ring.className = 'hakiaura-mascot-fx-orbit';
-        const dot = document.createElement('span');
-        dot.className = 'hakiaura-mascot-fx-orbit-dot';
-        ring.appendChild(dot);
-        state.fxLayer.appendChild(ring);
-      }
+      const box = document.createElement('span');
+      box.className = 'hakiaura-mascot-px-orbit';
+      const cols = ['#f376b8', '#f4c85b', '#9ca8ff', '#72d19e'];
+      cols.forEach((c, idx) => {
+        const sp = renderPixelSprite('star-sm', c, '#ffffff');
+        if (!sp) return;
+        const st = document.createElement('img');
+        st.className = 'hakiaura-mascot-px-orbit-star';
+        st.src = sp.url;
+        st.width = sp.w;
+        st.height = sp.h;
+        st.alt = '';
+        st.style.animationDelay = `${-idx * 0.4}s`;
+        box.appendChild(st);
+      });
+      state.fxLayer.appendChild(box);
       state.stage.fxTimer = setInterval(() => runFxTick('stars-soft'), 1050);
       return;
     }
@@ -2267,7 +2042,7 @@
     root.className = 'hakiaura-mascot';
     root.setAttribute('aria-hidden', 'true');
     root.setAttribute('data-skin', activeName);
-    if (isPixelSkin()) root.setAttribute('data-pixelated', '1');
+    root.setAttribute('data-pixelated', '1');
 
     const boxW = (skin.width || 69) * scale;
     const boxH = (skin.height || 66) * scale;
