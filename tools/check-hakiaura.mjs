@@ -357,6 +357,7 @@ async function checkI18n() {
     /^periodic\.effort\./,
     /^periodic\.spec\.[^.]+\.(?:title|series|desc)$/,
     /^mascot\.(?:skin\.[^.]+\.label|variant\.[^.]+\.name|reaction\.[^.]+)$/,
+    /^home\.stage\.[^.]+\.(?:label|desc|hint)$/,
     /^home\.quote\.\d+\.(?:text|author)$/,
     /^stats\.quip\.\d+\./,
     /^prismHud\.quota\.health\./,

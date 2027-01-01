@@ -1,32 +1,30 @@
 /*
- * Hakiaura Interactive Gemini Star & Hakimi Home Stage
- * - Layer z=0 (.hakiaura-home-star-canvas): OKLab unified grain + 12px dot matrix +
- *   4-point hollow-corona Gemini star (concavity=0.36) with pass.omp.sh organic rim-hugging
- *   stipple spray + live 4-plume aim_spectrum corona when Orbital Stats stage is open.
- * - Layer z=1 (.hakiaura-home-hero-main & .hakiaura-home-hakimi-canvas):
- *   editorial typewriter quotes with dual-rule eyebrow strictly below the star, plus
- *   blank-click GPU WebGL2 Luminance-Ramp ASCII Hakimi portraits (4 unified catgirl poses +
- *   6% SSR Chibi Starlight Hakimi) with stardust-condense reveal, 100% clean star curtain
- *   handover (zero ghosting), subtle 10% original color tint, and interactive cursor scramble.
- * - Layer z=2 (.hakiaura-home-particles-canvas): 7,200 premultiplied chaotic cosmic star-spray
- *   particles with organic clumping, 2D curl eddy turbulence, crisp starlight pinpoints,
- *   mouse star-wind, and composer typing/send energy pulses.
- * - Exposes Hakiaura.homeStageBridge for 62-home-stats.js to glide the star into the Orbital
- *   Stats core and feed live 4-satellite azimuth/color telemetry into the GPU corona.
+ * Hakiaura Home Stage Module — Star & Hakimi (61-home-stage-star.js)
+ * Self-registers 'star-hakimi' into Hakiaura.homeStages:
+ * - Split 2-canvas WebGL2 4-point Gemini Star + 7,200 cosmic star-spray particles
+ * - Dynamic 4-plume aim_spectrum corona + Hakiaura.homeAura preset/tuner config store
+ * - Blank-click GPU WebGL2 Luminance-Ramp ASCII Hakimi Portrait layer
  */
 (() => {
   const Hakiaura = globalThis.__hakiaura;
-  if (!Hakiaura) return;
-  const I18n = Hakiaura.i18n;
-  const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
+  const homeStages = Hakiaura?.homeStages;
+  if (!Hakiaura || !homeStages) return;
 
-  const STAGE_CLASS = 'hakiaura-home-stage';
+  const {
+    ACTIVE_FRAME_MS,
+    MAX_PIXELS,
+    FULL_VS,
+    createProgram,
+    clamp01,
+    hashF,
+    parseCssColor01,
+    mixRgb01,
+    isMotionReduced: getMotionReduced,
+  } = homeStages.utils;
+
   const STAR_CANVAS_CLASS = 'hakiaura-home-star-canvas';
   const HAKIMI_CANVAS_CLASS = 'hakiaura-home-hakimi-canvas';
   const PARTICLE_CANVAS_CLASS = 'hakiaura-home-particles-canvas';
-  const STAGE_ATTR = 'data-hakiaura-home-stage';
-  const STAR_HOVER_ATTR = 'data-hakiaura-star-hover';
-  const HERO_ATTR = 'data-hakiaura-hakimi-hero';
 
   // Approved visual parameters
   const CELL_SIZE = 2.0;
@@ -37,7 +35,6 @@
   const SPRAY_CHAOS = 1.35;
   const SPRAY_CRISP = 1.0;
   const SPRAY_SPREAD = 2.0;
-  const MAX_PIXELS = 2_200_000;
   const SDF_TEX_SIZE = 256;
   const SDF_DOMAIN = 1.04;
   const BASE_SEED = 20261223;
@@ -243,12 +240,6 @@
   const FALLBACK_RADIUS_SCALE = 0.145;
 
   // Slight headroom below 33.3ms so 60Hz displays hold steady ~30fps
-  const ACTIVE_FRAME_MS = 30.5;
-  const TYPE_PULSE_THROTTLE_MS = 65;
-
-  const HERO_HOLD_MS = 60_000;
-  const HERO_PRE_BLINK_MS = 380;
-  const HERO_CLEAR_MS = 240;
 
   // Approved GPU WebGL2 ASCII Condense Portrait config
   const PORTRAIT_CFG = {
@@ -266,64 +257,6 @@
     colorMix: 0.10,
   };
 
-  const HOME_QUOTE_CATEGORIES = [
-    'dev', 'dev', 'dev', 'humor', 'humor', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev',
-    'hakimi', 'ai', 'ai', 'ai', 'hakimi', 'hakimi', 'hakimi', 'dev', 'dev', 'dev', 'dev', 'dev',
-    'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev',
-    'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev', 'dev',
-    'dev', 'dev', 'dev', 'dev', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor',
-    'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'humor', 'ai', 'ai', 'ai', 'ai',
-    'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai', 'ai',
-  ];
-  const getHomeQuotePoolSize = () => HOME_QUOTE_CATEGORIES.length;
-  const getHomeQuotes = () =>
-    HOME_QUOTE_CATEGORIES.map((category, idx) => ({
-      text: t(`home.quote.${idx}.text`),
-      author: t(`home.quote.${idx}.author`),
-      category,
-    }));
-
-  let lastQuoteIdx = -1;
-  const pickNextQuote = () => {
-    const pool = getHomeQuotes();
-    if (pool.length <= 1) return pool[0];
-    let idx = Math.floor(Math.random() * pool.length);
-    if (idx === lastQuoteIdx) {
-      idx = (idx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
-    }
-    lastQuoteIdx = idx;
-    return pool[idx];
-  };
-
-  const reducedMql = typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)')
-    : null;
-  let isMotionReduced = Boolean(reducedMql?.matches);
-  const onReducedMotionChange = (ev) => {
-    isMotionReduced = Boolean(ev.matches);
-    mounted?.stage.onMotionPrefChange();
-    if (isMotionReduced) mounted?.hakimi.stop();
-  };
-  try { reducedMql?.addEventListener?.('change', onReducedMotionChange); } catch {}
-
-  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-
-  const hashU32 = (n) => {
-    let t = n >>> 0;
-    t = Math.imul(t ^ (t >>> 16), 0x7feb352d);
-    t = Math.imul(t ^ (t >>> 15), 0x846ca68b);
-    return (t ^ (t >>> 16)) >>> 0;
-  };
-  const hashF = (n) => (hashU32(n) >>> 8) / 16777216;
-
-  const parseCssColor01 = (str, fallback) =>
-    Hakiaura.color?.parseRgb01?.(str, fallback) || fallback;
-
-  const mixRgb01 = (a, b, f) => [
-    a[0] + (b[0] - a[0]) * f,
-    a[1] + (b[1] - a[1]) * f,
-    a[2] + (b[2] - a[2]) * f,
-  ];
 
   // First-quadrant cubic Bezier for Gemini 4-point star (normalized radius = 1)
   const buildStarCurve = (segments = CURVE_SEGMENTS, concavity = CONCAVITY) => {
@@ -489,14 +422,7 @@
     return arr;
   };
 
-  // ============================================================
-  // Shaders
-  // ============================================================
-  const FULL_VS = `#version 300 es
-  void main() {
-    vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
-    gl_Position = vec4(p, 0.0, 1.0);
-  }`;
+
 
   const BG_FS = `#version 300 es
   precision highp float;
@@ -1170,41 +1096,6 @@
     outColor = vec4(outCol * outAlpha, outAlpha);
   }`;
 
-  const compileShader = (ctx, type, src) => {
-    const s = ctx.createShader(type);
-    if (!s) throw new Error('createShader failed');
-    ctx.shaderSource(s, src);
-    ctx.compileShader(s);
-    if (!ctx.getShaderParameter(s, ctx.COMPILE_STATUS)) {
-      const info = ctx.getShaderInfoLog(s) || 'shader compile error';
-      ctx.deleteShader(s);
-      throw new Error(info);
-    }
-    return s;
-  };
-
-  const createProgram = (ctx, vsSrc, fsSrc) => {
-    const vs = compileShader(ctx, ctx.VERTEX_SHADER, vsSrc);
-    const fs = compileShader(ctx, ctx.FRAGMENT_SHADER, fsSrc);
-    const p = ctx.createProgram();
-    if (!p) {
-      ctx.deleteShader(vs);
-      ctx.deleteShader(fs);
-      throw new Error('createProgram failed');
-    }
-    ctx.attachShader(p, vs);
-    ctx.attachShader(p, fs);
-    ctx.linkProgram(p);
-    ctx.deleteShader(vs);
-    ctx.deleteShader(fs);
-    if (!ctx.getProgramParameter(p, ctx.LINK_STATUS)) {
-      const info = ctx.getProgramInfoLog(p) || 'program link error';
-      ctx.deleteProgram(p);
-      throw new Error(info);
-    }
-    return p;
-  };
-
   // ============================================================
   // Blank-Click GPU WebGL2 ASCII Condense Hakimi Portrait Layer
   // ============================================================
@@ -1579,8 +1470,8 @@
 
     const tick = (now) => {
       rafId = 0;
-      if (disposed || document.hidden || isMotionReduced || startedAt < 0) {
-        if (startedAt >= 0 && isMotionReduced) stop();
+      if (disposed || document.hidden || getMotionReduced() || startedAt < 0) {
+        if (startedAt >= 0 && getMotionReduced()) stop();
         return;
       }
       if (now - lastPaint >= 24) {
@@ -1593,7 +1484,7 @@
     };
 
     const startPlayback = (entry) => {
-      if (disposed || webglDead || document.hidden || isMotionReduced || startedAt >= 0 || !entry) return false;
+      if (disposed || webglDead || document.hidden || getMotionReduced() || startedAt >= 0 || !entry) return false;
       activeEntry = entry;
       startedAt = performance.now();
       lastPaint = 0;
@@ -1612,7 +1503,7 @@
     };
 
     const play = (_ignoredMode, forceId) => {
-      if (disposed || webglDead || document.hidden || isMotionReduced) return false;
+      if (disposed || webglDead || document.hidden || getMotionReduced()) return false;
       if (startedAt >= 0) return false;
       const meta = assets.pickMeta(forceId);
       if (!meta) return false;
@@ -2125,7 +2016,7 @@
       const resized = !document.hidden ? applyBufferSize(W, H) : false;
       if (resized) bufferDirty = true;
       syncAnchorGeometry();
-      if (!document.hidden && (resized || bufferDirty || isMotionReduced || paused)) {
+      if (!document.hidden && (resized || bufferDirty || getMotionReduced() || paused)) {
         drawSingleFrame(0);
         lastPaint = performance.now();
       }
@@ -2137,7 +2028,7 @@
         applyBufferSize(bufW, bufH);
       }
 
-      if (!isMotionReduced) {
+      if (!getMotionReduced()) {
         simTime += dt;
         const posK = Math.min(1, dt * 7.5);
         if (targetRadiusBuf > 0) {
@@ -2280,7 +2171,7 @@
     const frame = (now) => {
       rafId = 0;
       if (disposed || paused || document.hidden || webglDead) return;
-      if (isMotionReduced) {
+      if (getMotionReduced()) {
         if (!drawnOnce || bufferDirty) drawSingleFrame(0);
         return;
       }
@@ -2297,7 +2188,7 @@
 
     const wake = () => {
       if (disposed || paused || document.hidden || webglDead) return;
-      if (isMotionReduced) {
+      if (getMotionReduced()) {
         drawSingleFrame(0);
         return;
       }
@@ -2315,7 +2206,7 @@
     };
 
     const triggerPulse = (strength = 0.72) => {
-      if (disposed || webglDead || isMotionReduced) return;
+      if (disposed || webglDead || getMotionReduced()) return;
       fx.pulseAge = 0;
       fx.pulseAmp = Math.max(fx.pulseAmp * 0.4, strength);
     };
@@ -2391,7 +2282,7 @@
       statsStageOpen = Boolean(open);
       statsCoreCss = open && coreGeom ? coreGeom : null;
       syncAnchorGeometry();
-      if ((paused || isMotionReduced) && !document.hidden) drawSingleFrame(0);
+      if ((paused || getMotionReduced()) && !document.hidden) drawSingleFrame(0);
     };
 
     const setPlumeTelemetry = (angles4, boosts4, cols12) => {
@@ -2430,11 +2321,11 @@
         syncAnchorGeometry();
         lastNow = performance.now();
         lastPaint = 0;
-        if (!document.hidden && (resized || bufferDirty || isMotionReduced)) {
+        if (!document.hidden && (resized || bufferDirty || getMotionReduced())) {
           drawSingleFrame(0);
           lastPaint = lastNow;
         }
-        if (!isMotionReduced) wake();
+        if (!getMotionReduced()) wake();
       }
     };
 
@@ -2463,7 +2354,7 @@
       if (disposed) return;
       modelCache = null;
       readModelAccent();
-      if ((paused || isMotionReduced) && !document.hidden) drawSingleFrame(0);
+      if ((paused || getMotionReduced()) && !document.hidden) drawSingleFrame(0);
     }) || null;
 
     const bindModelObserver = () => {
@@ -2475,7 +2366,7 @@
       buildGlResources();
       bindModelObserver();
       layout();
-      if (!paused && !isMotionReduced) {
+      if (!paused && !getMotionReduced()) {
         wake();
       } else if (!document.hidden && !drawnOnce) {
         drawSingleFrame(0);
@@ -2500,7 +2391,7 @@
       syncModel: bindModelObserver,
       onMotionPrefChange() {
         if (disposed || webglDead) return;
-        if (isMotionReduced) {
+        if (getMotionReduced()) {
           stopLoop();
           if (!document.hidden) drawSingleFrame(0);
         } else if (!paused) {
@@ -2558,664 +2449,134 @@
   };
 
   // ============================================================
-  // Editorial Home Hero (Upper Star Anchor + Dual-Rule Eyebrow + Quote)
+  // Register 'star-hakimi' Stage into Hakiaura.homeStages
   // ============================================================
-  const createHomeHero = (homeRoot, onAnchorMounted) => {
-    let greetingEl = null;
-    let heroEl = null;
-    let anchorEl = null;
-    let quoteEl = null;
-    let quoteSizerEl = null;
-    let quoteTextEl = null;
-    let caretEl = null;
-    let authorEl = null;
-    let starHintEl = null;
-    let eggBadgeEl = null;
-    let revealTimer = 0;
-    let typeTimer = 0;
-    let holdTimer = 0;
-    let clearTimer = 0;
-    let currentQuote = pickNextQuote();
-    let typedChars = [];
-    let typedIndex = 0;
-    let phase = 'idle';
-    let holdStartedAt = 0;
-    let holdRemainingMs = HERO_HOLD_MS;
-    let stageActive = false;
-    let eggActive = false;
-    let heroPaused = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
-    let disposed = false;
-
-    const PAUSE_PUNCT_RE = /^[，。！？；：、—.,!?;:…]$/;
-
-    const clearTypeTimers = () => {
-      if (typeTimer) { clearTimeout(typeTimer); typeTimer = 0; }
-      if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
-      if (clearTimer) { clearTimeout(clearTimer); clearTimer = 0; }
-    };
-
-    const formatFullQuote = (q) => `“${q.text}”`;
-    const setCaretTyping = (isTyping) => {
-      if (caretEl) caretEl.setAttribute('data-typing', isTyping ? '1' : '0');
-    };
-    const setAuthorVisible = (visible) => {
-      if (authorEl) authorEl.setAttribute('data-revealed', visible ? '1' : '0');
-    };
-
-    const canAnimateNow = () =>
-      !disposed &&
-      !heroPaused &&
-      !stageActive &&
-      !document.hidden &&
-      Boolean(heroEl && heroEl.isConnected);
-
-    const scheduleHoldTimer = (ms) => {
-      if (holdTimer) clearTimeout(holdTimer);
-      phase = 'holding';
-      holdRemainingMs = Math.max(1000, ms);
-      if (!canAnimateNow()) return;
-      holdStartedAt = Date.now();
-      holdTimer = setTimeout(() => {
-        holdTimer = 0;
-        if (!canAnimateNow()) return;
-        if (Hakiaura.homeStats?.isOpen?.()) {
-          scheduleHoldTimer(4000);
-          return;
-        }
-        rotateToNextQuote();
-      }, holdRemainingMs);
-    };
-
-    const finishTypingCurrent = () => {
-      if (!quoteTextEl || !authorEl) return;
-      quoteTextEl.textContent = formatFullQuote(currentQuote);
-      typedIndex = typedChars.length;
-      setCaretTyping(false);
-      setAuthorVisible(true);
-      scheduleHoldTimer(HERO_HOLD_MS);
-    };
-
-    const stepTypeNext = () => {
-      typeTimer = 0;
-      if (!canAnimateNow() || !quoteTextEl) return;
-      if (typedIndex >= typedChars.length) {
-        finishTypingCurrent();
-        return;
-      }
-      phase = 'typing';
-      setCaretTyping(true);
-      const ch = typedChars[typedIndex];
-      typedIndex += 1;
-      quoteTextEl.textContent = typedChars.slice(0, typedIndex).join('');
-
-      if (typedIndex >= typedChars.length) {
-        typeTimer = setTimeout(() => {
-          typeTimer = 0;
-          if (!disposed) finishTypingCurrent();
-        }, 120);
-        return;
-      }
-
-      const isAscii = ch.charCodeAt(0) < 128;
-      let delay = isAscii ? 26 + Math.floor(Math.random() * 18) : 44 + Math.floor(Math.random() * 24);
-      if (PAUSE_PUNCT_RE.test(ch)) delay += 115;
-      typeTimer = setTimeout(stepTypeNext, delay);
-    };
-
-    const startTypingQuote = (quoteObj, { immediate = false } = {}) => {
-      clearTypeTimers();
-      currentQuote = quoteObj;
-      const full = formatFullQuote(currentQuote);
-      typedChars = Array.from(full);
-      typedIndex = 0;
-      holdRemainingMs = HERO_HOLD_MS;
-
-      if (quoteSizerEl) quoteSizerEl.textContent = full;
-      if (authorEl) authorEl.textContent = `— ${currentQuote.author}`;
-      if (quoteEl) quoteEl.removeAttribute('data-clearing');
-
-      if (immediate || isMotionReduced) {
-        finishTypingCurrent();
-        return;
-      }
-
-      if (quoteTextEl) quoteTextEl.textContent = '';
-      setAuthorVisible(false);
-      setCaretTyping(false);
-      phase = 'preblink';
-
-      if (!canAnimateNow()) return;
-      typeTimer = setTimeout(() => {
-        typeTimer = 0;
-        if (canAnimateNow()) stepTypeNext();
-      }, HERO_PRE_BLINK_MS);
-    };
-
-    const rotateToNextQuote = () => {
-      clearTypeTimers();
-      phase = 'clearing';
-      setAuthorVisible(false);
-      if (quoteEl) quoteEl.setAttribute('data-clearing', '1');
-      clearTimer = setTimeout(() => {
-        clearTimer = 0;
-        if (disposed) return;
-        startTypingQuote(pickNextQuote());
-      }, HERO_CLEAR_MS);
-    };
-
-    const setPaused = (nextPaused) => {
-      const val = Boolean(nextPaused);
-      if (val === heroPaused) return;
-      heroPaused = val;
-      if (val) {
-        if (phase === 'holding' && holdStartedAt > 0) {
-          holdRemainingMs = Math.max(1000, holdRemainingMs - (Date.now() - holdStartedAt));
-          holdStartedAt = 0;
-        }
-        clearTypeTimers();
-        return;
-      }
-      if (!canAnimateNow()) return;
-      if (phase === 'holding') scheduleHoldTimer(holdRemainingMs);
-      else if (phase === 'typing') stepTypeNext();
-      else if (phase === 'preblink') {
-        typeTimer = setTimeout(() => {
-          typeTimer = 0;
-          if (canAnimateNow()) stepTypeNext();
-        }, 220);
-      } else if (phase === 'clearing') {
-        startTypingQuote(pickNextQuote());
-      }
-    };
-
-    const buildHeroDom = () => {
-      const hero = document.createElement('div');
-      hero.className = 'hakiaura-home-hero';
-      hero.setAttribute('data-hakiaura-own', '1');
-      hero.setAttribute('data-stage-active', stageActive ? '1' : '0');
-      hero.setAttribute('data-egg-active', eggActive ? '1' : '0');
-
-      const starAnchor = document.createElement('div');
-      starAnchor.className = 'hakiaura-home-star-anchor';
-      starAnchor.setAttribute('aria-hidden', 'true');
-
-      const main = document.createElement('div');
-      main.className = 'hakiaura-home-hero-main';
-
-      // Approved dual-rule eyebrow (─── HAKIAURA ───)
-      const eyebrow = document.createElement('span');
-      eyebrow.className = 'hakiaura-home-hero-eyebrow';
-      const ruleL = document.createElement('span');
-      ruleL.className = 'hakiaura-home-eyebrow-rule';
-      ruleL.setAttribute('aria-hidden', 'true');
-      const eyeText = document.createElement('span');
-      eyeText.textContent = 'HAKIAURA';
-      const ruleR = document.createElement('span');
-      ruleR.className = 'hakiaura-home-eyebrow-rule is-right';
-      ruleR.setAttribute('aria-hidden', 'true');
-      eyebrow.append(ruleL, eyeText, ruleR);
-
-      const quote = document.createElement('blockquote');
-      quote.className = 'hakiaura-home-hero-quote';
-
-      const sizer = document.createElement('span');
-      sizer.className = 'hakiaura-home-hero-quote-sizer';
-      sizer.setAttribute('aria-hidden', 'true');
-
-      const live = document.createElement('span');
-      live.className = 'hakiaura-home-hero-quote-live';
-
-      const textSpan = document.createElement('span');
-      textSpan.className = 'hakiaura-home-hero-quote-text';
-
-      const caret = document.createElement('span');
-      caret.className = 'hakiaura-home-hero-caret';
-      caret.setAttribute('aria-hidden', 'true');
-      caret.setAttribute('data-typing', '0');
-
-      live.append(textSpan, caret);
-      quote.append(sizer, live);
-
-      const author = document.createElement('span');
-      author.className = 'hakiaura-home-hero-author';
-      author.setAttribute('data-revealed', '0');
-
-      const starHint = document.createElement('span');
-      starHint.className = 'hakiaura-home-star-hint';
-      starHint.setAttribute('aria-hidden', 'true');
-      starHint.textContent = t('home.starHint');
-
-      main.append(eyebrow, quote, author, starHint);
-
-      const eggBadge = document.createElement('div');
-      eggBadge.className = 'hakiaura-home-hero-egg-badge';
-      eggBadge.setAttribute('aria-hidden', 'true');
-      eggBadge.textContent = t('home.eggBadge');
-
-      hero.append(starAnchor, main, eggBadge);
-
-      anchorEl = starAnchor;
-      quoteEl = quote;
-      quoteSizerEl = sizer;
-      quoteTextEl = textSpan;
-      caretEl = caret;
-      authorEl = author;
-      starHintEl = starHint;
-      eggBadgeEl = eggBadge;
-      return hero;
-    };
-
-    const clearStageLayoutTags = () => {
-      homeRoot.querySelectorAll('[data-hakiaura-home-greeting-wrap]').forEach((el) => el.removeAttribute('data-hakiaura-home-greeting-wrap'));
-      homeRoot.querySelectorAll('[data-hakiaura-home-composer-wrap]').forEach((el) => el.removeAttribute('data-hakiaura-home-composer-wrap'));
-    };
-
-    const syncStageLayoutTags = (target) => {
-      for (let cur = target?.parentElement; cur && cur !== homeRoot; cur = cur.parentElement) {
-        if (!cur.classList.contains('hakiaura-home-hero') && cur.getAttribute('data-hakiaura-home-greeting-wrap') !== '1') {
-          cur.setAttribute('data-hakiaura-home-greeting-wrap', '1');
-        }
-      }
-      const composer = homeRoot.querySelector('.surface-composer-card, #antigravity\\.agentSidePanelInputBox');
-      if (composer) {
-        for (let cur = composer.parentElement; cur && cur !== homeRoot; cur = cur.parentElement) {
-          if (cur.hasAttribute('data-hakiaura-home-greeting-wrap')) break;
-          if (cur.getAttribute('data-hakiaura-home-composer-wrap') !== '1') {
-            cur.setAttribute('data-hakiaura-home-composer-wrap', '1');
-          }
-        }
-      }
-    };
-
-    const detach = () => {
-      clearTypeTimers();
-      if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; }
-      clearStageLayoutTags();
-      heroEl?.remove();
-      greetingEl?.removeAttribute(HERO_ATTR);
-      heroEl = null;
-      anchorEl = null;
-      greetingEl = null;
-      quoteEl = null;
-      quoteSizerEl = null;
-      quoteTextEl = null;
-      caretEl = null;
-      authorEl = null;
-      starHintEl = null;
-      eggBadgeEl = null;
-    };
-
-    const sync = () => {
-      if (disposed) return;
-      const target = homeRoot.querySelector('[data-testid="home-greeting"]');
-      if (!target || !target.isConnected) {
-        detach();
-        return;
-      }
-      if (greetingEl !== target || !heroEl || !heroEl.isConnected || heroEl.parentElement !== target) {
-        detach();
-        greetingEl = target;
-        greetingEl.setAttribute(HERO_ATTR, '1');
-        heroEl = buildHeroDom();
-        greetingEl.appendChild(heroEl);
-        syncStageLayoutTags(target);
-        startTypingQuote(currentQuote);
-        if (typeof onAnchorMounted === 'function') onAnchorMounted();
-      } else {
-        syncStageLayoutTags(target);
-      }
-    };
-
-    const refreshLocale = () => {
-      if (starHintEl) starHintEl.textContent = t('home.starHint');
-      if (eggBadgeEl) eggBadgeEl.textContent = t('home.eggBadge');
-      if (!heroEl) return;
-      if (stageActive) {
-        currentQuote = pickNextQuote();
-        return;
-      }
-      startTypingQuote(pickNextQuote());
-    };
-
-    const setStageActive = (playing, meta) => {
-      if (disposed) return;
-      if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; }
-      if (playing) {
-        Hakiaura.homeStats?.close?.();
-        clearTypeTimers();
-        stageActive = true;
-        eggActive = Boolean(meta?.goldenBoost);
-        homeRoot.setAttribute('data-hakiaura-stage-active', '1');
-        if (heroEl) {
-          heroEl.setAttribute('data-stage-active', '1');
-          heroEl.setAttribute('data-egg-active', eggActive ? '1' : '0');
-        }
-        return;
-      }
-
-      const next = pickNextQuote();
-      currentQuote = next;
-      if (quoteSizerEl) quoteSizerEl.textContent = formatFullQuote(next);
-      if (quoteTextEl) quoteTextEl.textContent = '';
-      if (authorEl) {
-        authorEl.textContent = `— ${next.author}`;
-        authorEl.setAttribute('data-revealed', '0');
-      }
-      revealTimer = setTimeout(() => {
-        revealTimer = 0;
-        if (disposed) return;
-        stageActive = false;
-        eggActive = false;
-        homeRoot.removeAttribute('data-hakiaura-stage-active');
-        if (heroEl) {
-          heroEl.setAttribute('data-stage-active', '0');
-          heroEl.setAttribute('data-egg-active', '0');
-        }
-        startTypingQuote(next);
-        if (typeof onAnchorMounted === 'function') onAnchorMounted();
-      }, 160);
-    };
-
-    sync();
-
-    return {
-      sync,
-      getStarAnchor: () => anchorEl,
-      setStageActive,
-      setPaused,
-      refreshLocale,
-      getStatus: () => ({
-        heroMounted: Boolean(heroEl && heroEl.isConnected),
-        quote: currentQuote,
-        phase,
-        stageActive,
-        eggActive,
-      }),
-      dispose() {
-        disposed = true;
-        detach();
-      },
-    };
-  };
-
-  // ============================================================
-  // Lifecycle & Home Interactions
-  // ============================================================
-  let mounted = null;
-
-  const INTERACTIVE_UI_SEL =
-    'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menu"], [role="listbox"], [role="dialog"], .surface-composer-card, .hakiaura-mascot, .hakiaura-mascot-menu, .hakiaura-ps-drawer, .hakiaura-ps-backdrop, .hakiaura-settings-drawer, .hakiaura-settings-backdrop, .hakiaura-dcard, .hakiaura-stats-nav-pill, .hakiaura-stats-empty, .hakiaura-aura-tuner, .hakiaura-ctx-menu';
-
-  const isInteractiveTarget = (target) => {
-    if (!target || typeof target.closest !== 'function') return false;
-    return Boolean(target.closest(INTERACTIVE_UI_SEL));
-  };
-
-  const isComposerTarget = (target) => {
-    if (!target || typeof target.closest !== 'function') return false;
-    return Boolean(target.closest('.surface-composer-card, #antigravity\\.agentSidePanelInputBox, [data-lexical-editor="true"]'));
-  };
-
-  const unmountHomeStage = () => {
-    if (!mounted) return;
-    try {
-      const { homeRoot } = mounted;
-      homeRoot.removeEventListener('pointerenter', mounted.onPointerEnter);
-      homeRoot.removeEventListener('pointermove', mounted.onPointerMove);
-      homeRoot.removeEventListener('pointerleave', mounted.onPointerLeave);
-      homeRoot.removeEventListener('pointerdown', mounted.onPointerDown);
-      homeRoot.removeEventListener('click', mounted.onClick);
-      homeRoot.removeEventListener('focusin', mounted.onFocusIn);
-      homeRoot.removeEventListener('focusout', mounted.onFocusOut);
-      homeRoot.removeEventListener('input', mounted.onInput, true);
-      homeRoot.removeEventListener('keydown', mounted.onKeyDown, true);
-      mounted.ro?.disconnect();
-      mounted.hero.dispose();
-      mounted.hakimi.dispose();
-      mounted.stage.dispose();
-      mounted.stageEl.remove();
-      homeRoot.removeAttribute(STAGE_ATTR);
-      homeRoot.removeAttribute(STAR_HOVER_ATTR);
-      homeRoot.removeAttribute('data-hakiaura-stage-active');
-    } catch {}
-    mounted = null;
-  };
-
-  const mountHomeStage = (homeRoot) => {
-    const stageEl = document.createElement('div');
-    stageEl.className = STAGE_CLASS;
-    stageEl.setAttribute('data-hakiaura-own', '1');
-    stageEl.setAttribute('aria-hidden', 'true');
-    homeRoot.setAttribute(STAGE_ATTR, '1');
-    homeRoot.prepend(stageEl);
-
-    let hero = null;
+  const mountStarHakimiStage = (host) => {
+    const { homeRoot, stageEl, getHeroAnchorEl, setHeroStageActive, setEmblemHover, isStatsEnabled, isInteractiveTarget } = host;
     let stage = null;
 
     const hakimi = createHakimiLayer(
       homeRoot,
       (playing, meta) => {
         stage?.setPortraitActive(playing);
-        hero?.setStageActive(playing, meta);
-        if (!playing) {
-          stage?.triggerPulse(0.55);
-        }
+        setHeroStageActive(playing, meta);
+        if (!playing) stage?.triggerPulse(0.55);
       },
       (exitFrac) => {
         stage?.setPortraitExitFrac(exitFrac);
       },
     );
 
-    hero = createHomeHero(homeRoot, () => {
-      requestAnimationFrame(() => stage?.syncAnchorGeometry());
+    stage = createStarStage(homeRoot, stageEl, getHeroAnchorEl);
+    const unsubHomeAura = homeAuraApi.onChange((resolved) => {
+      stage?.refreshAuraConfig?.(resolved);
     });
 
-    stage = createStarStage(homeRoot, stageEl, () => hero?.getStarAnchor?.() || null);
-    requestAnimationFrame(() => stage.syncAnchorGeometry());
-
-    let lastStarHover = false;
-    let downX = 0;
-    let downY = 0;
-    let downValid = false;
-    let downInStar = false;
-    let lastTypePulseAt = 0;
-
-    const setStarHoverAttr = (val) => {
-      if (val === lastStarHover) return;
-      lastStarHover = val;
-      if (val) homeRoot.setAttribute(STAR_HOVER_ATTR, '1');
-      else homeRoot.removeAttribute(STAR_HOVER_ATTR);
-    };
-
-    const statsCanTrigger = () => Boolean(Hakiaura.getPref('homeStatsCard', true));
-
-    const onPointerEnter = () => {
-      stage.syncAnchorGeometry();
-    };
-
-    const onPointerMove = (ev) => {
-      const rect = homeRoot.getBoundingClientRect();
-      if (hakimi.isPlaying()) {
-        hakimi.updatePointer(ev.clientX - rect.left, ev.clientY - rect.top);
-      }
-      const allowHover = statsCanTrigger() && !hakimi.isPlaying() && !isInteractiveTarget(ev.target);
-      const overStar = stage.updatePointer(ev.clientX, ev.clientY, allowHover);
-      setStarHoverAttr(overStar);
-    };
-
-    const onPointerLeave = () => {
-      stage.clearPointer();
-      hakimi.clearPointer();
-      setStarHoverAttr(false);
-    };
-
-    const onPointerDown = (ev) => {
-      if (ev.button !== 0 || isInteractiveTarget(ev.target)) {
-        downValid = false;
-        downInStar = false;
-        return;
-      }
-      downX = ev.clientX;
-      downY = ev.clientY;
-      downValid = true;
-      downInStar = !hakimi.isPlaying() && stage.hitTestStar(ev.clientX, ev.clientY);
-    };
-
-    const onClick = (ev) => {
-      if (!downValid) return;
-      const wasInStar = downInStar;
-      downValid = false;
-      downInStar = false;
-
-      if (isInteractiveTarget(ev.target)) return;
-      if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 8) return;
-
-      // Clicking star toggles Orbital Stats stage (open when closed, close when open)
-      if (wasInStar && stage.hitTestStar(ev.clientX, ev.clientY)) {
-        if (statsCanTrigger()) {
-          stage.triggerPulse(1.0);
-          setStarHoverAttr(false);
-          if (Hakiaura.homeStats?.isOpen?.()) Hakiaura.homeStats.close();
-          else Hakiaura.homeStats?.open?.();
-        }
-        return;
-      }
-
-      if (Hakiaura.homeStats?.isOpen?.()) {
-        Hakiaura.homeStats.close();
-        return;
-      }
-
-      if (hakimi.isPlaying()) {
-        hakimi.stop();
-        return;
-      }
-
-      // Blank-space click outside the star hides star/particles/quote and plays GPU ASCII Hakimi
-      if (!isMotionReduced) {
-        setStarHoverAttr(false);
-        stage.triggerPulse(0.85);
-        hakimi.play();
-      }
-    };
-
-    const onFocusIn = (ev) => {
-      if (isComposerTarget(ev.target)) stage.setFocus(true);
-    };
-
-    const onFocusOut = (ev) => {
-      if (!isComposerTarget(ev.relatedTarget)) stage.setFocus(false);
-    };
-
-    const onInput = (ev) => {
-      if (!isComposerTarget(ev.target)) return;
-      const now = performance.now();
-      if (now - lastTypePulseAt < TYPE_PULSE_THROTTLE_MS) return;
-      lastTypePulseAt = now;
-      stage.triggerPulse(0.50);
-    };
-
-    const onKeyDown = (ev) => {
-      if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
-      if (!isComposerTarget(ev.target)) return;
-      stage.triggerPulse(1.25);
-    };
-
-    homeRoot.addEventListener('pointerenter', onPointerEnter, { passive: true });
-    homeRoot.addEventListener('pointermove', onPointerMove, { passive: true });
-    homeRoot.addEventListener('pointerleave', onPointerLeave, { passive: true });
-    homeRoot.addEventListener('pointerdown', onPointerDown, { passive: true });
-    homeRoot.addEventListener('click', onClick);
-    homeRoot.addEventListener('focusin', onFocusIn, { passive: true });
-    homeRoot.addEventListener('focusout', onFocusOut, { passive: true });
-    homeRoot.addEventListener('input', onInput, true);
-    homeRoot.addEventListener('keydown', onKeyDown, true);
-
-    let ro = null;
-    if (typeof ResizeObserver === 'function') {
-      ro = new ResizeObserver(() => {
+    return {
+      layout() {
         stage.layout();
         hakimi.layout();
-      });
-      ro.observe(homeRoot);
-    }
-
-    return {
-      homeRoot,
-      stageEl,
-      stage,
-      hakimi,
-      hero,
-      ro,
-      onPointerEnter,
-      onPointerMove,
-      onPointerLeave,
-      onPointerDown,
-      onClick,
-      onFocusIn,
-      onFocusOut,
-      onInput,
-      onKeyDown,
+      },
+      syncAnchorGeometry() {
+        stage.syncAnchorGeometry();
+      },
+      syncModel() {
+        stage.syncModel();
+      },
+      setHidden(sleeping, releaseVram) {
+        stage.setHidden(sleeping, releaseVram);
+        hakimi.setHidden(sleeping);
+      },
+      onMotionPrefChange() {
+        stage.onMotionPrefChange();
+        if (getMotionReduced()) hakimi.stop();
+      },
+      refreshTheme() {
+        stage.refreshTheme();
+        hakimi.refreshTheme();
+      },
+      setDotGridEnabled(enabled) {
+        stage.setDotGridEnabled(enabled);
+      },
+      onPointerMove(ev) {
+        const rect = homeRoot.getBoundingClientRect();
+        if (hakimi.isPlaying()) {
+          hakimi.updatePointer(ev.clientX - rect.left, ev.clientY - rect.top);
+        }
+        const allowHover = isStatsEnabled() && !hakimi.isPlaying() && !isInteractiveTarget(ev.target);
+        const overStar = stage.updatePointer(ev.clientX, ev.clientY, allowHover);
+        setEmblemHover(overStar);
+      },
+      onPointerLeave() {
+        stage.clearPointer();
+        hakimi.clearPointer();
+        setEmblemHover(false);
+      },
+      onEmblemHitTest(clientX, clientY) {
+        return !hakimi.isPlaying() && stage.hitTestStar(clientX, clientY);
+      },
+      onBlankClick() {
+        if (hakimi.isPlaying()) {
+          hakimi.stop();
+          return;
+        }
+        if (!getMotionReduced()) {
+          setEmblemHover(false);
+          stage.triggerPulse(0.85);
+          hakimi.play();
+        }
+      },
+      onFocusChange(focused) {
+        stage.setFocus(focused);
+      },
+      triggerPulse(strength = 0.9) {
+        stage.triggerPulse(strength);
+      },
+      triggerSpecial(mode, assetId) {
+        return hakimi.play(mode, assetId);
+      },
+      setStatsStage(open, coreGeom) {
+        stage.setStatsStage(open, coreGeom);
+      },
+      setPlumeTelemetry(angles4, boosts4, cols12) {
+        stage.setPlumeTelemetry(angles4, boosts4, cols12);
+      },
+      getLiveStarCss() {
+        return stage.getLiveStarCss();
+      },
+      getLivePointerCss() {
+        return stage.getLivePointerCss();
+      },
+      getStatus() {
+        return {
+          stage: stage.getStatus(),
+          hakimi: hakimi.getStatus(),
+        };
+      },
+      dispose() {
+        try { unsubHomeAura?.(); } catch {}
+        hakimi.dispose();
+        stage.dispose();
+      },
     };
   };
 
-  const syncHomeStage = () => {
-    if (Hakiaura.destroyed) return;
-    const homeRoot = document.querySelector('.agy-home');
-    if (!homeRoot || !homeRoot.isConnected) {
-      unmountHomeStage();
-      return;
-    }
-    if (mounted && (mounted.homeRoot !== homeRoot || !mounted.stageEl.isConnected)) {
-      unmountHomeStage();
-    }
-    if (!mounted) {
-      mounted = mountHomeStage(homeRoot);
-    } else {
-      mounted.hero.sync();
-      mounted.stage.syncAnchorGeometry();
-      mounted.stage.syncModel();
-    }
-  };
-
-  const onSleepChange = (sleeping) => {
-    if (!mounted) return;
-    mounted.stage.setHidden(sleeping, Boolean(document.hidden));
-    mounted.hakimi.setHidden(sleeping);
-    mounted.hero.setPaused(sleeping || document.hidden);
-  };
-
-  const onVisibilityChange = () => {
-    if (!mounted) return;
-    const sleeping = Boolean(Hakiaura.isWindowSleeping?.() || document.hidden);
-    mounted.stage.setHidden(sleeping, Boolean(document.hidden));
-    mounted.hakimi.setHidden(sleeping);
-    mounted.hero.setPaused(sleeping);
-  };
-
-  // Bridge for 62-home-stats.js Orbital Stage synchronization
-  Hakiaura.homeStageBridge = {
-    setStatsStage: (open, coreGeom) => mounted?.stage.setStatsStage(open, coreGeom),
-    setPlumeTelemetry: (angles4, boosts4, cols12) => mounted?.stage.setPlumeTelemetry(angles4, boosts4, cols12),
-    getLiveStarCss: () => mounted?.stage.getLiveStarCss() || null,
-    getLivePointerCss: () => mounted?.stage.getLivePointerCss() || null,
-    triggerPulse: (strength = 0.9) => mounted?.stage.triggerPulse(strength),
-  };
-
-  globalThis.__hakiauraHomeStage = {
-    isMounted: () => Boolean(mounted),
-    triggerPulse: (strength = 0.9) => mounted?.stage.triggerPulse(strength),
-    triggerHakimi: (mode, assetId) => (mounted ? mounted.hakimi.play(mode, assetId) : false),
-    getState: () =>
-      mounted
-        ? {
-            mounted: true,
-            stage: mounted.stage.getStatus(),
-            hakimi: mounted.hakimi.getStatus(),
-            hero: mounted.hero.getStatus(),
-          }
-        : { mounted: false, quotePoolSize: getHomeQuotePoolSize() },
-    smokeTestOffscreen: () => {
+  homeStages.register({
+    id: 'star-hakimi',
+    order: 10,
+    labelKey: 'home.stage.star-hakimi.label',
+    descKey: 'home.stage.star-hakimi.desc',
+    hintKey: 'home.starHint',
+    label: 'Starlight · Hakimi',
+    description: '4-point Gemini star with 7,200 cosmic spray particles and blank-click ASCII Hakimi portraits.',
+    capabilities: {
+      auraTuner: true,
+      orbitalCore: true,
+    },
+    resetSettings() {
+      homeAuraApi.resetAll();
+    },
+    smokeTestOffscreen() {
       const c = document.createElement('canvas');
       const gl = c.getContext('webgl2');
       let bgOk = false;
@@ -3236,40 +2597,11 @@
         particles: PARTICLE_COUNT,
       };
     },
-  };
+    mount: mountStarHakimiStage,
+  });
 
-  const unsubscribeTheme = Hakiaura.onThemeChange(() => {
-    if (!mounted) return;
-    mounted.stage.refreshTheme();
-    mounted.hakimi.refreshTheme();
-  });
-  const unsubscribeDotGrid = Hakiaura.onPrefChange('dotGrid', (val) => {
-    if (!mounted) return;
-    mounted.stage.setDotGridEnabled?.(Boolean(val));
-  });
-  const unsubscribeHomeAura = homeAuraApi.onChange((resolved) => {
-    if (!mounted) return;
-    mounted.stage.refreshAuraConfig?.(resolved);
-  });
-  const unsubscribeLocale = I18n?.onLocaleChange?.(() => {
-    if (!mounted) return;
-    mounted.hero.refreshLocale?.();
-  }) || null;
-
-  const unsubscribeSleep = Hakiaura.onSleepChange(onSleepChange);
-  document.addEventListener('visibilitychange', onVisibilityChange);
-  Hakiaura.subscribeSync(syncHomeStage);
   Hakiaura.registerCleanup(() => {
-    try { reducedMql?.removeEventListener?.('change', onReducedMotionChange); } catch {}
-    unsubscribeTheme();
-    unsubscribeDotGrid();
-    unsubscribeHomeAura();
-    unsubscribeLocale?.();
-    unsubscribeSleep();
-    document.removeEventListener('visibilitychange', onVisibilityChange);
-    unmountHomeStage();
-    delete Hakiaura.homeStageBridge;
+    homeStages.unregister('star-hakimi');
     delete Hakiaura.homeAura;
-    delete globalThis.__hakiauraHomeStage;
   });
 })();

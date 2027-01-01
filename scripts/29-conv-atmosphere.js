@@ -24,7 +24,7 @@
 
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-  // Deterministic Murmur3-style 32-bit unsigned integer hash (identical to 60-home-stage.js BG_FS)
+  // Deterministic Murmur3-style 32-bit unsigned integer hash (identical to 61-home-stage-star.js BG_FS)
   const hashU32 = (n) => {
     let t = n >>> 0;
     t = Math.imul(t ^ (t >>> 16), 0x7feb352d);
@@ -115,7 +115,7 @@
     const [baseR, baseG, baseB] = spec.bgBase;
     const [dustR, dustG, dustB] = spec.dustCol;
 
-    // OKLab-matched unified stochastic grain (identical formula to 60-home-stage.js BG_FS):
+    // OKLab-matched unified stochastic grain (identical formula to 61-home-stage-star.js BG_FS):
     // - Dark: refined velvety matte grain with balanced +/- speckles (no bright static snow).
     // - Light: fine warm cotton/rag paper tooth with warm-sepia fiber speckles.
     const jitterAmp = isLight ? 10.5 / 255 : 7.0 / 255;

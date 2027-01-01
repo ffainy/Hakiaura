@@ -1944,7 +1944,7 @@ function buildPluginIframeSyncExpression({ themeCss = '', scheme = '', grainSpec
       const [baseR, baseG, baseB] = bgBase;
       const [dustR, dustG, dustB] = dustCol;
 
-      // Exact OKLab-matched unified grain formula (synced with 29-conv-atmosphere.js & 60-home-stage.js)
+      // Exact OKLab-matched unified grain formula (synced with 29-conv-atmosphere.js & 61-home-stage-star.js)
       const jitterAmp = isLight ? 10.5 / 255 : 7.0 / 255;
       const grainCoverage = isLight ? 0.044 : 0.038;
       const fiberR = dustR * 0.52;
