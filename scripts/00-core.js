@@ -789,6 +789,79 @@
 
   const requestUpdateCheck = () => sendBridge({ action: 'checkForUpdates' });
 
+  const GIT_RPC_TIMEOUT_MS = 8000;
+  const gitPending = new Map();
+  let gitReqSeq = 0;
+
+  const makeGitRequestId = () => {
+    gitReqSeq += 1;
+    return `git-${Date.now()}-${gitReqSeq}`;
+  };
+
+  const settleGitRequest = (requestId, payload) => {
+    const entry = gitPending.get(requestId);
+    if (!entry) return false;
+    gitPending.delete(requestId);
+    clearTimeout(entry.timer);
+    try {
+      entry.resolve(payload);
+    } catch {}
+    return true;
+  };
+
+  const sendGitRequest = (payload, fallback) => {
+    if (destroyed) {
+      return Promise.resolve({ ...fallback, ok: false, error: 'destroyed' });
+    }
+    const requestId = makeGitRequestId();
+    return new Promise((resolvePromise) => {
+      const timer = setTimeout(() => {
+        settleGitRequest(requestId, { ...fallback, ok: false, error: 'timeout' });
+      }, GIT_RPC_TIMEOUT_MS);
+      gitPending.set(requestId, { resolve: resolvePromise, timer });
+      const sent = sendBridge({ ...payload, requestId });
+      if (!sent) {
+        settleGitRequest(requestId, { ...fallback, ok: false, error: 'bridge-unavailable' });
+      }
+    });
+  };
+
+  const receiveGitResponse = (payload) => {
+    if (!payload || typeof payload !== 'object') return false;
+    const requestId = String(payload.requestId || '');
+    if (!requestId) return false;
+    return settleGitRequest(requestId, payload);
+  };
+
+  const requestGitContext = (workspacePath, opts = {}) =>
+    sendGitRequest(
+      {
+        action: 'getGitContext',
+        workspacePath: typeof workspacePath === 'string' ? workspacePath : '',
+        force: Boolean(opts?.force),
+      },
+      { isGit: false },
+    );
+
+  const listGitBranches = (workspacePath) =>
+    sendGitRequest(
+      {
+        action: 'listGitBranches',
+        workspacePath: typeof workspacePath === 'string' ? workspacePath : '',
+      },
+      { branches: [] },
+    );
+
+  const switchGitBranch = (workspacePath, branch) =>
+    sendGitRequest(
+      {
+        action: 'switchGitBranch',
+        workspacePath: typeof workspacePath === 'string' ? workspacePath : '',
+        branch: typeof branch === 'string' ? branch : '',
+      },
+      {},
+    );
+
   const setTypographyOverride = (override) => {
     if (!override || typeof override !== 'object' || Array.isArray(override)) return false;
     return sendBridge({ action: 'setTypographyOverride', override });
@@ -1556,6 +1629,10 @@
     onUpdateCheckUpdate,
     receiveUpdateCheck,
     requestUpdateCheck,
+    requestGitContext,
+    listGitBranches,
+    switchGitBranch,
+    receiveGitResponse,
     setTypographyOverride,
     setAvatarSlot,
     uploadAvatar,
@@ -1626,6 +1703,13 @@
     localConfigListeners.length = 0;
     systemFontsListeners.length = 0;
     updateCheckListeners.length = 0;
+    for (const [reqId, entry] of Array.from(gitPending.entries())) {
+      gitPending.delete(reqId);
+      clearTimeout(entry.timer);
+      try {
+        entry.resolve({ ok: false, error: 'destroyed' });
+      } catch {}
+    }
     homeAssetsListeners.length = 0;
     homeOceanAtlasListeners.length = 0;
     mascotSkinListeners.length = 0;

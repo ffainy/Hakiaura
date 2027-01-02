@@ -791,6 +791,11 @@
     windowUnreadBadge: true,
     sidebarDatePrefix: false,
   });
+  const WORKFLOW_EXTRA_PREF_DEFAULTS = Object.freeze({
+    composerGitBar: false,
+    autoCollapseMcpCards: false,
+    pasteLongTextAsFile: false,
+  });
   const ATMOSPHERE_PAGE_PREFS = ['homeStage', 'dotGrid', 'composerHalftone', 'homeStatsCard'];
   const PERFORMANCE_PAGE_PREFS = [
     'perfTailwindReindex', 'perfOffscreenFreeze', 'middleAutoscroll',
@@ -2440,6 +2445,10 @@
       for (const [key, defaultVal] of Object.entries(SIDEBAR_MONITOR_PREF_DEFAULTS)) {
         Hakiaura.setPref(key, defaultVal);
       }
+      for (const [key, defaultVal] of Object.entries(WORKFLOW_EXTRA_PREF_DEFAULTS)) {
+        Hakiaura.setPref(key, defaultVal);
+      }
+      Hakiaura.setPref('pasteLongTextThreshold', 4000);
       renderActiveTab();
     });
     const readingKeys = ['inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard', 'userBubbleCode'];
@@ -2485,6 +2494,40 @@
     appendPrefSwitchRow(monitorCard, 'sidebarRunningGlow', SIDEBAR_MONITOR_PREF_DEFAULTS.sidebarRunningGlow, t('settings.pref.sidebarRunningGlow.title'), t('settings.pref.sidebarRunningGlow.desc'));
     appendPrefSwitchRow(monitorCard, 'windowUnreadBadge', SIDEBAR_MONITOR_PREF_DEFAULTS.windowUnreadBadge, t('settings.pref.windowUnreadBadge.title'), t('settings.pref.windowUnreadBadge.desc'));
     appendPrefSwitchRow(monitorCard, 'sidebarDatePrefix', SIDEBAR_MONITOR_PREF_DEFAULTS.sidebarDatePrefix, t('settings.pref.sidebarDatePrefix.title'), t('settings.pref.sidebarDatePrefix.desc'));
+
+    const extrasEntries = Object.entries(WORKFLOW_EXTRA_PREF_DEFAULTS);
+    const countExtrasOn = extrasEntries.reduce(
+      (acc, [key, defaultVal]) => acc + (Hakiaura.getPref(key, defaultVal) ? 1 : 0),
+      0,
+    );
+    const extrasCard = createSection(page, t('settings.section.workflowExtras'), {
+      key: 'reading:workflowExtras',
+      icon: 'slidersHorizontal',
+      summaryMeta: t('settings.section.meta.enabledCount', { on: countExtrasOn, total: extrasEntries.length }),
+    }).card;
+    appendPrefSwitchRow(extrasCard, 'composerGitBar', WORKFLOW_EXTRA_PREF_DEFAULTS.composerGitBar, t('settings.pref.composerGitBar.title'), t('settings.pref.composerGitBar.desc'));
+    appendPrefSwitchRow(extrasCard, 'autoCollapseMcpCards', WORKFLOW_EXTRA_PREF_DEFAULTS.autoCollapseMcpCards, t('settings.pref.autoCollapseMcpCards.title'), t('settings.pref.autoCollapseMcpCards.desc'));
+    appendPrefSwitchRow(extrasCard, 'pasteLongTextAsFile', WORKFLOW_EXTRA_PREF_DEFAULTS.pasteLongTextAsFile, t('settings.pref.pasteLongTextAsFile.title'), t('settings.pref.pasteLongTextAsFile.desc'));
+    const curPasteThreshold = String(Hakiaura.getPref('pasteLongTextThreshold', 4000));
+    const pasteThresholdSeg = createSegmented(
+      [
+        { id: '2000', label: '2000' },
+        { id: '4000', label: '4000' },
+        { id: '8000', label: '8000' },
+      ],
+      curPasteThreshold,
+      (nextId) => {
+        Hakiaura.setPref('pasteLongTextThreshold', Number(nextId) || 4000);
+        renderActiveTab();
+      },
+    );
+    const pasteThresholdRow = createRow(
+      t('settings.pref.pasteLongTextThreshold.title'),
+      t('settings.pref.pasteLongTextThreshold.desc'),
+      pasteThresholdSeg,
+    );
+    pasteThresholdRow.setAttribute('data-search-key', 'pasteLongTextThreshold');
+    extrasCard.appendChild(pasteThresholdRow);
   };
 
   // ---------------------------------------------------------------------------
@@ -3167,6 +3210,12 @@
     for (const key of sidebarMonitorKeys) {
       pushItem('reading', t(`settings.pref.${key}.title`), `${t(`settings.pref.${key}.desc`)} ${key}`);
     }
+    const workflowExtraKeys = Object.keys(WORKFLOW_EXTRA_PREF_DEFAULTS);
+    pushItem('reading', t('settings.section.workflowExtras'), `${workflowExtraKeys.join(' ')} pasteLongTextThreshold`);
+    pushItem('reading', t('settings.pref.composerGitBar.title'), `${t('settings.pref.composerGitBar.desc')} composerGitBar`);
+    pushItem('reading', t('settings.pref.autoCollapseMcpCards.title'), `${t('settings.pref.autoCollapseMcpCards.desc')} autoCollapseMcpCards`);
+    pushItem('reading', t('settings.pref.pasteLongTextAsFile.title'), `${t('settings.pref.pasteLongTextAsFile.desc')} pasteLongTextAsFile`);
+    pushItem('reading', t('settings.pref.pasteLongTextThreshold.title'), `${t('settings.pref.pasteLongTextThreshold.desc')} pasteLongTextThreshold`);
     pushItem('performance', t('settings.pref.perfMotionFps.title'), t('settings.pref.perfMotionFps.desc'));
     pushItem('atmosphere', t('settings.homeStage.select.title'), t('settings.homeStage.select.desc'));
     pushItem('atmosphere', t('settings.aura.preset.title'), t('settings.aura.preset.desc'));

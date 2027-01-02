@@ -49,6 +49,11 @@ import { clearBinaryAssetCaches, readHomePortraitsBundle, readHomeWhaleAtlas, re
 import { createPrismClient } from './prism-client.mjs';
 import { HakiauraLsMonitor, parseAddress } from './ls-monitor.mjs';
 import { HakiauraUsageRollup } from './usage-rollup.mjs';
+import {
+  inspectWorkspaceGit,
+  listWorkspaceBranches,
+  switchWorkspaceBranch,
+} from './git-context.mjs';
 
 migrateLegacyLocalConfigOnce();
 
@@ -2813,6 +2818,7 @@ function startDaemon() {
   const pushLocalConfig = (payload, onlyEntry = null) => pushToHost('receiveLocalConfig', payload, onlyEntry);
   const pushUpdateCheck = (payload, onlyEntry = null) => pushToHost('receiveUpdateCheck', payload, onlyEntry);
   const pushSystemFonts = (payload, onlyEntry = null) => pushToHost('receiveSystemFonts', payload, onlyEntry);
+  const pushGitResponse = (payload, onlyEntry = null) => pushToHost('receiveGitResponse', payload, onlyEntry);
   const broadcastUsageStats = (report, onlyEntry = null) => pushToHost('receiveUsageStats', report, onlyEntry);
   const broadcastQuotaSummary = (payload, onlyEntry = null) => pushToHost('receiveQuotaSummary', payload, onlyEntry);
   const broadcastPrismHud = (payload, onlyEntry = null) => pushToHost('receivePrismHud', payload, onlyEntry);
@@ -3127,6 +3133,31 @@ function startDaemon() {
       const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
       void checkForUpdates().then((payload) => {
         pushUpdateCheck(payload, targetEntry);
+      });
+    } else if (msg.action === 'getGitContext') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      const requestId = String(msg.requestId || '');
+      try {
+        const result = inspectWorkspaceGit(msg.workspacePath, { force: Boolean(msg.force) });
+        pushGitResponse({ ...result, requestId }, targetEntry);
+      } catch (err) {
+        pushGitResponse({ ok: false, isGit: false, error: err?.message || String(err), requestId }, targetEntry);
+      }
+    } else if (msg.action === 'listGitBranches') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      const requestId = String(msg.requestId || '');
+      void listWorkspaceBranches(msg.workspacePath).then((result) => {
+        pushGitResponse({ ...result, requestId }, targetEntry);
+      }).catch((err) => {
+        pushGitResponse({ ok: false, branches: [], error: err?.message || String(err), requestId }, targetEntry);
+      });
+    } else if (msg.action === 'switchGitBranch') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      const requestId = String(msg.requestId || '');
+      void switchWorkspaceBranch(msg.workspacePath, msg.branch).then((result) => {
+        pushGitResponse({ ...result, requestId }, targetEntry);
+      }).catch((err) => {
+        pushGitResponse({ ok: false, error: err?.message || String(err), requestId }, targetEntry);
       });
     }
   };

@@ -2738,3 +2738,306 @@ html[data-hakiaura] .hakiaura-ph-link-btn.is-primary:hover {
   background: color-mix(in srgb, var(--hakiaura-accent-bright) 20%, transparent);
   border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 54%, transparent);
 }
+
+/* ============================================================================
+   Composer Git Branch Bar & Quick Switcher Popover (default-off)
+   ============================================================================ */
+html[data-hakiaura] .hakiaura-git-bar {
+  position: absolute;
+  left: 14px;
+  bottom: calc(100% + 6px);
+  z-index: 14;
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100% - 28px);
+  min-width: 0;
+  pointer-events: auto;
+}
+
+html[data-hakiaura] .hakiaura-git-bar[hidden],
+html[data-hakiaura] .hakiaura-git-bar[data-crowded="1"],
+html[data-hakiaura] .agy-floating-composer-pill .hakiaura-git-bar {
+  display: none !important;
+}
+
+html[data-hakiaura] .hakiaura-git-pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--hakiaura-radius-pill);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight), var(--hakiaura-glass-composer-shadow);
+  color: var(--secondary-foreground);
+  font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-spring);
+}
+
+html[data-hakiaura] .hakiaura-git-pill:hover,
+html[data-hakiaura] .hakiaura-git-pill[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 44%, var(--hakiaura-border-strong));
+  color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-git-pill:active {
+  transform: scale(0.97);
+}
+
+html[data-hakiaura] .hakiaura-git-pill:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hakiaura-accent-bright) 45%, transparent);
+}
+
+html[data-hakiaura] .hakiaura-git-pill-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--hakiaura-accent-bright);
+}
+
+html[data-hakiaura] .hakiaura-git-pill-branch {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-hakiaura] .hakiaura-git-pill-tag {
+  flex-shrink: 0;
+  padding: 2px 5px;
+  border-radius: var(--hakiaura-radius-xs);
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-recessed);
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+html[data-hakiaura] .hakiaura-git-pill-op {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: var(--hakiaura-radius-xs);
+  border: 1px solid color-mix(in srgb, var(--hakiaura-warning) 44%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-warning) 16%, transparent);
+  color: var(--hakiaura-warning);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+html[data-hakiaura] .hakiaura-git-pill-op[data-op="rebasing"],
+html[data-hakiaura] .hakiaura-git-pill-op[data-op="reverting"] {
+  border-color: color-mix(in srgb, var(--hakiaura-danger) 42%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-danger) 14%, transparent);
+  color: var(--hakiaura-danger);
+}
+
+html[data-hakiaura] .hakiaura-git-popover {
+  position: fixed;
+  z-index: 10032;
+  display: flex;
+  flex-direction: column;
+  width: 288px;
+  max-width: calc(100vw - 24px);
+  max-height: 360px;
+  border-radius: var(--hakiaura-radius-overlay-md);
+  border: 1px solid var(--hakiaura-glass-float-border);
+  background: var(--hakiaura-glass-float-surface);
+  backdrop-filter: var(--hakiaura-glass-float-blur);
+  -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight), var(--hakiaura-glass-float-shadow);
+  color: var(--foreground);
+  font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
+  overflow: hidden;
+  transform-origin: bottom left;
+  animation: hakiauraEffortPopUp 140ms var(--hakiaura-ease-spring);
+}
+
+html[data-hakiaura] .hakiaura-git-popover[data-placement="bottom"] {
+  transform-origin: top left;
+  animation: hakiauraEffortPopDown 140ms var(--hakiaura-ease-spring);
+}
+
+html[data-hakiaura] .hakiaura-git-popover-search-wrap {
+  padding: var(--hakiaura-space-2);
+  border-bottom: 1px solid var(--hakiaura-border-subtle);
+}
+
+html[data-hakiaura] .hakiaura-git-popover-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--hakiaura-radius-xs);
+  border: 1px solid var(--hakiaura-control-border);
+  background: var(--hakiaura-recessed);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color var(--hakiaura-dur-fast) ease, background-color var(--hakiaura-dur-fast) ease;
+}
+
+html[data-hakiaura] .hakiaura-git-popover-search::placeholder {
+  color: var(--muted-foreground);
+}
+
+html[data-hakiaura] .hakiaura-git-popover-search:focus {
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 52%, var(--hakiaura-border-strong));
+}
+
+html[data-hakiaura] .hakiaura-git-popover-error {
+  margin: var(--hakiaura-space-2) var(--hakiaura-space-2) 0;
+  padding: 6px 9px;
+  border-radius: var(--hakiaura-radius-xs);
+  border: 1px solid color-mix(in srgb, var(--hakiaura-danger) 42%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-danger) 12%, transparent);
+  color: var(--hakiaura-danger);
+  font-size: 11.5px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+html[data-hakiaura] .hakiaura-git-popover-error[hidden] {
+  display: none;
+}
+
+html[data-hakiaura] .hakiaura-git-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  min-height: 44px;
+  max-height: 248px;
+}
+
+html[data-hakiaura] .hakiaura-git-popover-status {
+  padding: 14px 10px;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+html[data-hakiaura] .hakiaura-git-branch-item {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: var(--hakiaura-radius-overlay-item);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--secondary-foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hakiaura-space-2);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease;
+}
+
+html[data-hakiaura] .hakiaura-git-branch-item:not(:disabled):hover,
+html[data-hakiaura] .hakiaura-git-branch-item:not(:disabled):focus-visible {
+  background: var(--hakiaura-item-hover-bg);
+  border-color: var(--hakiaura-border-subtle);
+  color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-git-branch-item.is-current {
+  background: color-mix(in srgb, var(--hakiaura-accent-bright) 14%, transparent);
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright) 38%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+html[data-hakiaura] .hakiaura-git-branch-item:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+html[data-hakiaura] .hakiaura-git-branch-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-hakiaura] .hakiaura-git-branch-check-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--hakiaura-accent-bright);
+}
+
+html[data-hakiaura] .hakiaura-git-popover-foot {
+  padding: 6px var(--hakiaura-space-2);
+  border-top: 1px solid var(--hakiaura-border-subtle);
+  background: color-mix(in srgb, var(--hakiaura-recessed) 62%, transparent);
+}
+
+html[data-hakiaura] .hakiaura-git-popover-foot[hidden] {
+  display: none;
+}
+
+html[data-hakiaura] .hakiaura-git-foot-btn {
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: var(--hakiaura-radius-xs);
+  border: 1px solid var(--hakiaura-control-border);
+  background: var(--hakiaura-control-bg);
+  color: var(--secondary-foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease;
+}
+
+html[data-hakiaura] .hakiaura-git-foot-btn:hover,
+html[data-hakiaura] .hakiaura-git-foot-btn:focus-visible {
+  background: var(--hakiaura-control-hover-bg);
+  border-color: var(--hakiaura-control-hover-border);
+  color: var(--foreground);
+}
+
+html[data-hakiaura] .hakiaura-git-foot-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
