@@ -6,6 +6,8 @@
   const SETTINGS_FULL_ATTR = 'data-hakiaura-settings-fullpage';
   const FIELD_SHELL_ATTR = 'data-hakiaura-field-shell';
   const FIELD_INNER_ATTR = 'data-hakiaura-field-inner';
+  const BC_THINKING_ATTR = 'data-hakiaura-bc-thinking';
+  const ACTIVE_TURN_SEL = '[data-testid="input-cancel-button"], [data-testid="thinking-collapsible-trigger"] .shimmer-active';
   const COMPOSITE_INPUT_SEL =
     ':is([data-hakiaura-settings-host="1"], .settings-modal-container, [data-testid="settings-main-scroller"], [role="dialog"]:not(.agy-overlay), [data-base-ui-portal]) ' +
     'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-testid="fastpick-input"]):not([data-testid="settings-search-input"]):not(.hakiaura-own-input)';
@@ -114,15 +116,52 @@
     } catch {}
   };
 
+  // ── 3. Titlebar Breadcrumb Thinking State Sync (Aurora Stream Pill) ───────
+  const isNavPaneRunning = (nav, globalFallback) => {
+    let cur = nav?.parentElement;
+    for (let depth = 0; depth < 7 && cur && cur !== document.body; depth += 1, cur = cur.parentElement) {
+      if (cur.querySelector?.('.surface-composer-card, [data-testid="model-selector-trigger"], [data-testid="send-button"]')) {
+        return Boolean(cur.querySelector(ACTIVE_TURN_SEL));
+      }
+    }
+    return globalFallback;
+  };
+
+  const syncTitlebarBreadcrumbs = () => {
+    if (Hakiaura.destroyed) return;
+    const segs = document.querySelectorAll('[data-testid="breadcrumb-segment"]');
+    if (!segs.length) return;
+    const navs = new Set();
+    for (let i = 0; i < segs.length; i += 1) {
+      const nav = segs[i].closest('nav');
+      if (nav && !Hakiaura.isOwnNode(nav)) navs.add(nav);
+    }
+    if (!navs.size) return;
+    const globalRunning = Boolean(
+      Hakiaura.queryHost?.('cancelButton') || document.querySelector(ACTIVE_TURN_SEL),
+    );
+    for (const nav of navs) {
+      const running = isNavPaneRunning(nav, globalRunning);
+      const hasAttr = nav.getAttribute(BC_THINKING_ATTR) === '1';
+      if (running && !hasAttr) {
+        nav.setAttribute(BC_THINKING_ATTR, '1');
+      } else if (!running && hasAttr) {
+        nav.removeAttribute(BC_THINKING_ATTR);
+      }
+    }
+  };
+
   const unsubTheme = Hakiaura.onThemeChange(() => {
     Hakiaura.measure(syncTitleBarOverlay);
   });
 
   Hakiaura.measure(syncTitleBarOverlay);
+  syncTitlebarBreadcrumbs();
 
   Hakiaura.subscribeSync(() => {
     syncSettingsHosts();
     syncCompositeFields();
+    syncTitlebarBreadcrumbs();
   });
 
   Hakiaura.registerCleanup(() => {
@@ -131,5 +170,6 @@
     document.querySelectorAll(`[${SETTINGS_FULL_ATTR}]`).forEach((el) => el.removeAttribute(SETTINGS_FULL_ATTR));
     document.querySelectorAll(`[${FIELD_SHELL_ATTR}]`).forEach((el) => el.removeAttribute(FIELD_SHELL_ATTR));
     document.querySelectorAll(`[${FIELD_INNER_ATTR}]`).forEach((el) => el.removeAttribute(FIELD_INNER_ATTR));
+    document.querySelectorAll(`[${BC_THINKING_ATTR}]`).forEach((el) => el.removeAttribute(BC_THINKING_ATTR));
   });
 })();
