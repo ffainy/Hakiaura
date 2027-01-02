@@ -824,6 +824,7 @@
 
   const state = {
     root: null,
+    stageEl: null,
     rig: null,
     canvas: null,
     ctx: null,
@@ -833,6 +834,7 @@
     bodyImg: null,
     clonesLayer: null,
     fxLayer: null,
+    fxTextLayer: null,
     bubble: null,
     menu: null,
     anchor: null,
@@ -1569,6 +1571,7 @@
     }
     state.stage.fxKind = null;
     if (state.fxLayer) state.fxLayer.replaceChildren();
+    if (state.fxTextLayer) state.fxTextLayer.replaceChildren();
   };
 
   const snap2 = (n) => Math.round(n / 2) * 2;
@@ -1605,7 +1608,7 @@
   };
 
   const spawnPixelTag = ({ text, cls, startX, startY, dx, dy, duration = 1150 }) => {
-    const layer = state.fxLayer;
+    const layer = state.fxTextLayer || state.fxLayer;
     if (!layer || !layer.isConnected || document.hidden || motionReduced() || state.quietMode) return;
     if (layer.childElementCount >= 10) return;
     const el = document.createElement('span');
@@ -3015,13 +3018,21 @@
     root.style.setProperty('--hakiaura-mascot-hit-h', `${hitBox.height}px`);
     root.style.setProperty('--hakiaura-mascot-user-scale', String(state.userScale));
 
+    const stageEl = document.createElement('span');
+    stageEl.className = 'hakiaura-mascot-stage';
+    root.appendChild(stageEl);
+
     const clonesLayer = document.createElement('span');
     clonesLayer.className = 'hakiaura-mascot-clones';
-    root.appendChild(clonesLayer);
+    stageEl.appendChild(clonesLayer);
 
     const fxLayer = document.createElement('span');
     fxLayer.className = 'hakiaura-mascot-fx';
-    root.appendChild(fxLayer);
+    stageEl.appendChild(fxLayer);
+
+    const fxTextLayer = document.createElement('span');
+    fxTextLayer.className = 'hakiaura-mascot-fx-text';
+    root.appendChild(fxTextLayer);
 
     const bubble = document.createElement('span');
     bubble.className = 'hakiaura-mascot-bubble';
@@ -3072,7 +3083,7 @@
       rig.appendChild(earL);
       rig.appendChild(earR);
     }
-    root.appendChild(rig);
+    stageEl.appendChild(rig);
 
     const hit = document.createElement('span');
     hit.className = 'hakiaura-mascot-hit';
@@ -3193,15 +3204,16 @@
     hit.addEventListener('pointercancel', (ev) => endPress(ev, false));
     hit.addEventListener('lostpointercapture', (ev) => endPress(ev, false));
     hit.addEventListener('click', (ev) => ev.stopPropagation());
-    root.appendChild(hit);
+    stageEl.appendChild(hit);
 
-    return { root, rig, canvas, ctx, tailImg, earL, earR, bodyImg, clonesLayer, fxLayer, bubble };
+    return { root, stageEl, rig, canvas, ctx, tailImg, earL, earR, bodyImg, clonesLayer, fxLayer, fxTextLayer, bubble };
   };
 
   const mountToAnchor = (card) => {
     preloadActiveSkin();
     const built = buildNode();
     state.root = built.root;
+    state.stageEl = built.stageEl;
     state.rig = built.rig;
     state.canvas = built.canvas;
     state.ctx = built.ctx;
@@ -3211,6 +3223,7 @@
     state.bodyImg = built.bodyImg;
     state.clonesLayer = built.clonesLayer;
     state.fxLayer = built.fxLayer;
+    state.fxTextLayer = built.fxTextLayer;
     state.bubble = built.bubble;
     card.setAttribute('data-hakiaura-mascot-anchor', 'composer');
     card.appendChild(state.root);
@@ -3242,6 +3255,7 @@
       state.anchor.style?.removeProperty?.('--hakiaura-mascot-lift');
     }
     state.root = null;
+    state.stageEl = null;
     state.rig = null;
     state.canvas = null;
     state.ctx = null;
@@ -3251,6 +3265,7 @@
     state.bodyImg = null;
     state.clonesLayer = null;
     state.fxLayer = null;
+    state.fxTextLayer = null;
     state.bubble = null;
     state.anchor = null;
     state.stage = freshStage(Date.now());
@@ -3506,6 +3521,7 @@
           state.stage.fxTimer = null;
         }
         if (state.fxLayer) state.fxLayer.replaceChildren();
+        if (state.fxTextLayer) state.fxTextLayer.replaceChildren();
         renderClones(0);
       } else {
         if (state.stage.fxKind) startFx(state.stage.fxKind);

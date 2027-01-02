@@ -271,7 +271,8 @@
           if (isObstacleVisible(children[j])) list.push(children[j]);
         }
       } else {
-        list.push(node);
+        const stage = node.querySelector?.('.hakiaura-mascot-stage');
+        list.push(stage && isObstacleVisible(stage) ? stage : node);
       }
     }
     return list;
