@@ -270,6 +270,8 @@
     'hakiauraMascotPxDangle',
     'hakiauraMascotClonePxLoaf',
     'hakiauraMascotPxOrbitStar',
+    'hakiauraBcSpin',
+    'hakiauraBcStarBreath',
   ]);
 
   let motionFps = normalizeMotionFps(Hakiaura.getPref(MOTION_FPS_PREF, 0));

@@ -204,6 +204,238 @@ html[data-hakiaura][data-hakiaura-theme] body :is(
   transition: transform 180ms var(--hakiaura-ease-spring), filter 180ms ease !important;
 }
 
+/* ============================================================================
+   Titlebar Conversation Breadcrumb — Aurora Stream Workspace Pill + Clear Title
+   Uses theme accent tint with zero DOM intrusion (::before star, ::after halo)
+   ============================================================================ */
+@property --hakiaura-bc-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes hakiauraBcSpin {
+  to { --hakiaura-bc-angle: 360deg; }
+}
+
+@keyframes hakiauraBcStarBreath {
+  0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.82; }
+  50% { transform: scale(1.18) rotate(90deg); opacity: 1; }
+}
+
+/* Allow vertical + left halo clearance without shifting horizontal layout */
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]),
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) > ol {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+
+/* Optical centering within the 46px titlebar (compensates host pt-1 offset) */
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) {
+  transform: translateY(-1px);
+  padding-left: 10px;
+  margin-left: -10px;
+}
+
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) > ol {
+  gap: 1px !important;
+  padding-left: 10px !important;
+  margin-left: -10px !important;
+}
+
+/* Prevent workspace segment from collapsing aggressively before the title truncates */
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) > ol > li:has(> a[data-testid="breadcrumb-segment"]) {
+  flex-shrink: 1 !important;
+  max-width: 230px;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  padding-left: 10px;
+  margin-left: -10px;
+}
+
+/* Workspace Prefix — Aurora Stream Glass Pill */
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"] {
+  position: relative !important;
+  isolation: isolate;
+  height: 24px !important;
+  padding: 0 11px 0 8.5px !important;
+  gap: 6px !important;
+  border-radius: var(--hakiaura-radius-pill, 999px) !important;
+  overflow: visible !important;
+  font-size: 12px;
+  font-weight: 630;
+  line-height: 1 !important;
+  letter-spacing: 0.015em;
+  color: color-mix(in srgb, var(--hakiaura-accent-bright) 90%, var(--foreground)) !important;
+  background:
+    radial-gradient(84% 120% at 18% 58%, rgba(var(--hakiaura-accent-rgb), 0.24), transparent 72%),
+    rgba(var(--hakiaura-accent-rgb), 0.12) !important;
+  border: 1px solid rgba(var(--hakiaura-accent-rgb), 0.34) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.09) inset,
+    0 0 10px -2px rgba(var(--hakiaura-accent-rgb), 0.26);
+  transition:
+    background-color 160ms ease,
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    color 160ms ease,
+    transform 160ms var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"] > span.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+/* Leading 4-point star emblem inside workspace pill */
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]::before {
+  content: "✦";
+  display: inline-block;
+  flex-shrink: 0;
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--hakiaura-accent-bright);
+  text-shadow: 0 0 8px rgba(var(--hakiaura-accent-rgb), 0.55);
+  transition: color 200ms ease, text-shadow 200ms ease, transform 200ms var(--hakiaura-ease-spring);
+}
+
+/* Rotating accent-to-gold aurora rim (revealed while thinking/generating) */
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.25px;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(
+    from var(--hakiaura-bc-angle),
+    transparent 0deg,
+    rgba(var(--hakiaura-accent-rgb), 0.92) 78deg,
+    rgba(var(--hakiaura-gold-rgb), 0.96) 145deg,
+    transparent 225deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(var(--foreground) 0 0) content-box, linear-gradient(var(--foreground) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 240ms ease;
+}
+
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]:is(:hover, :focus-visible) {
+  background:
+    radial-gradient(84% 120% at 18% 58%, rgba(var(--hakiaura-accent-rgb), 0.32), transparent 72%),
+    rgba(var(--hakiaura-accent-rgb), 0.18) !important;
+  border-color: rgba(var(--hakiaura-accent-rgb), 0.54) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.14) inset,
+    0 0 14px -2px rgba(var(--hakiaura-accent-rgb), 0.38);
+  color: var(--foreground) !important;
+}
+
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]:active {
+  transform: scale(0.97);
+}
+
+/* Thinking / Generating Live Aurora Stream State */
+html[data-hakiaura] body nav[data-hakiaura-bc-thinking="1"] a[data-testid="breadcrumb-segment"] {
+  border-color: transparent !important;
+  box-shadow:
+    0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.10) inset,
+    0 0 12px -2px rgba(var(--hakiaura-accent-rgb), 0.48);
+}
+
+html[data-hakiaura] body nav[data-hakiaura-bc-thinking="1"] a[data-testid="breadcrumb-segment"]::after {
+  opacity: 1;
+  animation: hakiauraBcSpin 2.8s linear infinite;
+}
+
+html[data-hakiaura] body nav[data-hakiaura-bc-thinking="1"] a[data-testid="breadcrumb-segment"]::before {
+  color: var(--hakiaura-gold);
+  text-shadow: 0 0 8px rgba(var(--hakiaura-gold-rgb), 0.82);
+  animation: hakiauraBcStarBreath 1.8s ease-in-out infinite;
+}
+
+/* Subtle chevron separator replacing harsh "/" without mutating React text nodes */
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) > ol > li > span[aria-hidden="true"] {
+  font-size: 0 !important;
+  line-height: 1 !important;
+  height: 24px !important;
+  margin-inline: 5px 3px !important;
+  translate: none !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) > ol > li > span[aria-hidden="true"]::before {
+  content: "›";
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1;
+  transform: translateY(-0.5px);
+  color: var(--muted-foreground);
+  opacity: 0.42;
+}
+
+/* Conversation Main Title — Crisp Foreground Hero Segment */
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) > ol > li:last-child [data-testid="breadcrumb-segment"]:not(a) {
+  height: 24px !important;
+  padding: 0 8px !important;
+  border-radius: var(--hakiaura-radius-sm, 7px) !important;
+  font-weight: 580;
+  line-height: 1 !important;
+  letter-spacing: -0.005em;
+  color: var(--foreground) !important;
+  transition: background-color 150ms ease, color 150ms ease !important;
+}
+
+html[data-hakiaura] body nav:has([data-testid="breadcrumb-segment"]) > ol > li:last-child [data-testid="breadcrumb-segment"]:not(a):is(:hover, :focus-visible) {
+  background: rgba(var(--hakiaura-tint-rgb), 0.085) !important;
+  color: var(--foreground) !important;
+}
+
+/* Light Scheme Contrast Polish (Sunlit Cream & Sea Salt Mist) */
+html[data-hakiaura][data-hakiaura-scheme="light"] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"] {
+  color: var(--hakiaura-accent) !important;
+  background:
+    radial-gradient(84% 120% at 18% 58%, rgba(var(--hakiaura-accent-rgb), 0.18), transparent 72%),
+    rgba(var(--hakiaura-accent-rgb), 0.09) !important;
+  border-color: rgba(var(--hakiaura-accent-rgb), 0.30) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.65) inset,
+    0 0 8px -2px rgba(var(--hakiaura-accent-rgb), 0.22);
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]::before {
+  color: var(--hakiaura-accent);
+  text-shadow: none;
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] body nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]:is(:hover, :focus-visible) {
+  background:
+    radial-gradient(84% 120% at 18% 58%, rgba(var(--hakiaura-accent-rgb), 0.24), transparent 72%),
+    rgba(var(--hakiaura-accent-rgb), 0.14) !important;
+  border-color: rgba(var(--hakiaura-accent-rgb), 0.48) !important;
+  color: var(--hakiaura-accent) !important;
+}
+
+html[data-hakiaura][data-hakiaura-scheme="light"] body nav[data-hakiaura-bc-thinking="1"] a[data-testid="breadcrumb-segment"] {
+  box-shadow:
+    0 1px 0 rgba(var(--hakiaura-highlight-rgb), 0.65) inset,
+    0 0 14px -3px rgba(var(--hakiaura-accent-rgb), 0.38);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hakiaura] body nav[data-hakiaura-bc-thinking="1"] a[data-testid="breadcrumb-segment"]::after,
+  html[data-hakiaura] body nav[data-hakiaura-bc-thinking="1"] a[data-testid="breadcrumb-segment"]::before {
+    animation: none !important;
+  }
+}
+
 html[data-hakiaura] body :is(
   [data-testid="app-logo-menu-trigger"] > svg:first-of-type,
   [data-testid="app-icon-new-conversation-button"] svg
