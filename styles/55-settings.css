@@ -649,10 +649,13 @@
 }
 
 .hakiaura-font-picker-option {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hakiaura-space-2);
   width: 100%;
-  min-height: 28px;
-  padding: 0 var(--hakiaura-space-2);
+  min-height: 30px;
+  padding: 2px var(--hakiaura-space-2);
   border: 0;
   border-radius: var(--hakiaura-radius-xs);
   background: transparent;
@@ -660,11 +663,60 @@
   font-size: 0.8125rem;
   line-height: 1.35;
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
   transition: background-color var(--hakiaura-dur-fast) ease, color var(--hakiaura-dur-fast) ease, padding-left var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-font-picker-option-text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hakiaura-font-picker-option-main {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+.hakiaura-font-picker-option-sub {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 2 auto;
+}
+
+.hakiaura-font-picker-option-weights {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-control-bg);
+  color: var(--muted-foreground);
+  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, monospace));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.hakiaura-settings-font-weights-hint {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+.hakiaura-settings-font-weight-warn {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: color-mix(in oklch, var(--hakiaura-gold) 82%, var(--foreground));
 }
 
 .hakiaura-font-picker-option.is-selected {
@@ -1888,6 +1940,10 @@
   gap: var(--hakiaura-space-3);
 }
 
+.hakiaura-settings-row:has(> .hakiaura-settings-seg.is-multi) > .hakiaura-settings-row-text {
+  flex: 0 0 auto;
+}
+
 .hakiaura-settings-row:hover {
   background: var(--hakiaura-row-hover-bg);
 }
@@ -2008,6 +2064,11 @@
   gap: 3px;
 }
 
+.hakiaura-settings-seg.is-compact .hakiaura-settings-seg-btn {
+  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+
 .hakiaura-settings-seg-btn {
   position: relative;
   display: inline-flex;
@@ -2078,6 +2139,10 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--hakiaura-space-3);
+  }
+
+  .hakiaura-settings-row:has(> .hakiaura-settings-seg) > .hakiaura-settings-row-text {
+    flex: 0 0 auto;
   }
 
   .hakiaura-settings-row > .hakiaura-settings-seg:not(.is-multi) {
@@ -2629,6 +2694,34 @@
   justify-content: flex-start;
   padding-top: var(--hakiaura-space-2);
   border-top: 1px solid var(--hakiaura-border-subtle);
+}
+
+.hakiaura-about-diag-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hakiaura-border-subtle);
+  background: var(--hakiaura-glass-control-bg);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hakiaura-about-diag-status.is-ok {
+  color: var(--hakiaura-selected-accent);
+  border-color: color-mix(in oklch, var(--hakiaura-selected-accent) 34%, transparent);
+  background: color-mix(in oklch, var(--hakiaura-selected-accent) 12%, transparent);
+}
+
+.hakiaura-about-diag-status.is-warn {
+  color: color-mix(in oklch, var(--hakiaura-gold) 88%, var(--foreground));
+  border-color: color-mix(in oklch, var(--hakiaura-gold) 44%, transparent);
+  background: color-mix(in oklch, var(--hakiaura-gold) 14%, transparent);
 }
 
 /* Home Aura Preset Row Helpers */

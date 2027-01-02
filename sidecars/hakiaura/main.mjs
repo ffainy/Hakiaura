@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, watch, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, watch } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
-import { basename, dirname, extname, join, resolve, sep } from 'node:path';
+import { basename, extname, join, resolve, sep } from 'node:path';
+import { atomicWriteFile, atomicWriteJson } from './atomic-fs.mjs';
 import {
   collectSystemFonts,
   GIT_TREE_ZONE_DEFINITIONS,
@@ -48,6 +49,11 @@ import { clearBinaryAssetCaches, readHomePortraitsBundle, readHomeWhaleAtlas, re
 import { createPrismClient } from './prism-client.mjs';
 import { HakiauraLsMonitor, parseAddress } from './ls-monitor.mjs';
 import { HakiauraUsageRollup } from './usage-rollup.mjs';
+import {
+  inspectWorkspaceGit,
+  listWorkspaceBranches,
+  switchWorkspaceBranch,
+} from './git-context.mjs';
 
 migrateLegacyLocalConfigOnce();
 
@@ -91,14 +97,158 @@ const AVATAR_MIME_BY_EXT = {
   '.svg': 'image/svg+xml',
 };
 
-function httpGet(host, port, reqPath, timeoutMs = 2000) {
-  return new Promise((resolvePromise, reject) => {
+const PROXY_ENV_VAR_NAMES = [
+  'HTTP_PROXY',
+  'HTTPS_PROXY',
+  'ALL_PROXY',
+  'http_proxy',
+  'https_proxy',
+  'all_proxy',
+];
+
+function normalizeLoopbackHost(rawHost) {
+  const host = String(rawHost || '').trim().toLowerCase();
+  if (!LOOPBACK_HOSTS.has(host)) return null;
+  if (host === 'localhost') return '127.0.0.1';
+  if (host === '[::1]') return '::1';
+  return host;
+}
+
+export function detectLeakedEnvProxyConfig(env = process.env) {
+  const source = env && typeof env === 'object' ? env : {};
+  const triggers = [];
+  const rawUseEnvProxy = String(source.NODE_USE_ENV_PROXY ?? '').trim().toLowerCase();
+  if (rawUseEnvProxy === '1' || rawUseEnvProxy === 'true') {
+    triggers.push('NODE_USE_ENV_PROXY');
+  }
+  const rawNodeOptions = typeof source.NODE_OPTIONS === 'string' ? source.NODE_OPTIONS : '';
+  if (rawNodeOptions) {
+    const tokens = rawNodeOptions.split(/\s+/).filter(Boolean);
+    const hasFlag = tokens.some((tok) => {
+      const unquoted = tok.length >= 2 && ((tok.startsWith('"') && tok.endsWith('"')) || (tok.startsWith("'") && tok.endsWith("'")))
+        ? tok.slice(1, -1)
+        : tok;
+      return unquoted === '--use-env-proxy';
+    });
+    if (hasFlag) triggers.push('NODE_OPTIONS:--use-env-proxy');
+  }
+  const proxyVars = [];
+  for (const name of PROXY_ENV_VAR_NAMES) {
+    const val = source[name];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      proxyVars.push(name);
+    }
+  }
+  return {
+    detected: triggers.length > 0,
+    triggers,
+    proxyVars,
+  };
+}
+
+function warnIfEnvProxyLeak(env = process.env) {
+  const leak = detectLeakedEnvProxyConfig(env);
+  if (!leak.detected) return leak;
+  const names = [...leak.triggers, ...leak.proxyVars].join(', ');
+  console.warn(`[${PLUGIN_NAME}] Detected env proxy config (${names}); loopback HTTP requests bypass proxy directly (agent: false).`);
+  return leak;
+}
+
+export function fetchLoopbackJsonDirect(url, { timeoutMs = 2000, maxBytes = 4 * 1024 * 1024, signal } = {}) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    let parsed;
+    try {
+      parsed = new URL(String(url ?? '').trim());
+    } catch (err) {
+      rejectPromise(new Error(`Invalid loopback URL: ${err?.message || err}`));
+      return;
+    }
+    if (parsed.protocol !== 'http:') {
+      rejectPromise(new Error(`Refusing non-http loopback URL protocol: ${parsed.protocol}`));
+      return;
+    }
+    const hostname = normalizeLoopbackHost(parsed.hostname);
+    if (!hostname) {
+      rejectPromise(new Error(`Refusing non-loopback host: ${parsed.hostname}`));
+      return;
+    }
+    const port = parsed.port ? Number(parsed.port) : 80;
+    if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+      rejectPromise(new Error(`Invalid loopback port: ${parsed.port}`));
+      return;
+    }
+    const reqPath = `${parsed.pathname || '/'}${parsed.search || ''}`;
+    let settled = false;
+    const finish = (err, val) => {
+      if (settled) return;
+      settled = true;
+      if (err) rejectPromise(err);
+      else resolvePromise(val);
+    };
     const req = httpRequest(
       {
-        hostname: host,
+        hostname,
+        port,
+        path: reqPath,
+        method: 'GET',
+        agent: false,
+        timeout: timeoutMs,
+        signal,
+      },
+      (res) => {
+        const chunks = [];
+        let totalBytes = 0;
+        res.on('data', (chunk) => {
+          totalBytes += chunk.length;
+          if (totalBytes > maxBytes) {
+            const err = new Error(`Loopback JSON response exceeded ${maxBytes} bytes`);
+            req.destroy(err);
+            finish(err);
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on('error', (err) => finish(err));
+        res.on('end', () => {
+          if (settled) return;
+          const status = res.statusCode ?? 0;
+          const body = Buffer.concat(chunks).toString('utf8');
+          if (status < 200 || status >= 300) {
+            const err = new Error(`HTTP ${status} from ${hostname}:${port}${reqPath}`);
+            err.status = status;
+            finish(err);
+            return;
+          }
+          try {
+            finish(null, JSON.parse(body));
+          } catch (err) {
+            finish(new Error(`Invalid JSON from ${hostname}:${port}${reqPath}: ${err?.message || err}`));
+          }
+        });
+      },
+    );
+    req.on('timeout', () => {
+      req.destroy(new Error(`HTTP timeout after ${timeoutMs}ms`));
+    });
+    req.on('error', (err) => finish(err));
+    req.end();
+  });
+}
+
+function httpGet(host, port, reqPath, timeoutMs = 2000) {
+  return new Promise((resolvePromise, reject) => {
+    const hostname = normalizeLoopbackHost(host);
+    if (!hostname) {
+      reject(new Error(`Refusing non-loopback HTTP request to ${host}`));
+      return;
+    }
+    const req = httpRequest(
+      {
+        hostname,
         port: Number(port),
         path: reqPath,
         method: 'GET',
+        agent: false,
         timeout: timeoutMs,
       },
       (res) => {
@@ -110,7 +260,7 @@ function httpGet(host, port, reqPath, timeoutMs = 2000) {
           if (status >= 200 && status < 300) {
             resolvePromise({ status, body });
           } else {
-            reject(new Error(`HTTP ${status} from ${host}:${port}${reqPath}`));
+            reject(new Error(`HTTP ${status} from ${hostname}:${port}${reqPath}`));
           }
         });
       },
@@ -927,17 +1077,7 @@ function readLocalJsonObject(filePath) {
 }
 
 function writeLocalFileAtomic(filePath, content) {
-  mkdirSync(dirname(filePath), { recursive: true });
-  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-  writeFileSync(tmpPath, content, typeof content === 'string' ? 'utf8' : undefined);
-  try {
-    renameSync(tmpPath, filePath);
-  } catch {
-    writeFileSync(filePath, content, typeof content === 'string' ? 'utf8' : undefined);
-    try {
-      unlinkSync(tmpPath);
-    } catch {}
-  }
+  atomicWriteFile(filePath, content);
 }
 
 function writeLocalJsonFile(filePath, data) {
@@ -992,6 +1132,9 @@ function collectLocalConfigSnapshot(avatarRegistry = buildAvatarRegistry()) {
     avatarOverridePaths,
     avatarSlots: avatarRegistry.slots,
     avatarMeta: avatarRegistry.meta,
+    diagnostics: {
+      envProxyLeak: detectLeakedEnvProxyConfig(process.env),
+    },
     error: errors.length > 0 ? errors.join('; ') : undefined,
   };
 }
@@ -2335,14 +2478,14 @@ function runInitConfigCli() {
       families: {},
       zones: {},
     };
-    writeFileSync(typographyPath, `${JSON.stringify(starter, null, 2)}\n`, 'utf8');
+    atomicWriteJson(typographyPath, starter);
     wrote.push(typographyPath);
   }
   if (!existsSync(avatarsPath)) {
     const starter = {
       _comment: 'Map avatar slots (user, hakimi, happy, thinking, error, neon, carbon, helium, hydrogen, argon, gemini, opus, sonnet, haiku, claude-thinking, claude-error, deepseek, deepseek-thinking, deepseek-error, or any custom <model>, <model>-thinking, <model>-error) to image paths relative to .config/ (e.g. "user": "avatars/me.png"). Use null to hide a slot. Keys starting with _ are ignored.',
     };
-    writeFileSync(avatarsPath, `${JSON.stringify(starter, null, 2)}\n`, 'utf8');
+    atomicWriteJson(avatarsPath, starter);
     wrote.push(avatarsPath);
   }
   if (wrote.length === 0) {
@@ -2487,6 +2630,9 @@ function runCheckThemeCli() {
 }
 
 async function runCli(mode, extraArg = '') {
+  if (mode === 'once') {
+    warnIfEnvProxyLeak();
+  }
   if (mode === 'set-theme') {
     const discovery = discoverThemes(THEMES_DIR, USER_THEMES_DIR);
     const targetId = String(extraArg || '').trim().toLowerCase();
@@ -2626,6 +2772,7 @@ async function runCli(mode, extraArg = '') {
 }
 
 function startDaemon() {
+  warnIfEnvProxyLeak();
   let stopping = false;
   let currentThemeBundle = loadCompiledThemeBundle();
   let currentDotGridEnabled = true;
@@ -2671,6 +2818,7 @@ function startDaemon() {
   const pushLocalConfig = (payload, onlyEntry = null) => pushToHost('receiveLocalConfig', payload, onlyEntry);
   const pushUpdateCheck = (payload, onlyEntry = null) => pushToHost('receiveUpdateCheck', payload, onlyEntry);
   const pushSystemFonts = (payload, onlyEntry = null) => pushToHost('receiveSystemFonts', payload, onlyEntry);
+  const pushGitResponse = (payload, onlyEntry = null) => pushToHost('receiveGitResponse', payload, onlyEntry);
   const broadcastUsageStats = (report, onlyEntry = null) => pushToHost('receiveUsageStats', report, onlyEntry);
   const broadcastQuotaSummary = (payload, onlyEntry = null) => pushToHost('receiveQuotaSummary', payload, onlyEntry);
   const broadcastPrismHud = (payload, onlyEntry = null) => pushToHost('receivePrismHud', payload, onlyEntry);
@@ -2985,6 +3133,31 @@ function startDaemon() {
       const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
       void checkForUpdates().then((payload) => {
         pushUpdateCheck(payload, targetEntry);
+      });
+    } else if (msg.action === 'getGitContext') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      const requestId = String(msg.requestId || '');
+      try {
+        const result = inspectWorkspaceGit(msg.workspacePath, { force: Boolean(msg.force) });
+        pushGitResponse({ ...result, requestId }, targetEntry);
+      } catch (err) {
+        pushGitResponse({ ok: false, isGit: false, error: err?.message || String(err), requestId }, targetEntry);
+      }
+    } else if (msg.action === 'listGitBranches') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      const requestId = String(msg.requestId || '');
+      void listWorkspaceBranches(msg.workspacePath).then((result) => {
+        pushGitResponse({ ...result, requestId }, targetEntry);
+      }).catch((err) => {
+        pushGitResponse({ ok: false, branches: [], error: err?.message || String(err), requestId }, targetEntry);
+      });
+    } else if (msg.action === 'switchGitBranch') {
+      const targetEntry = sessionId ? sessions.get(sessionId) || null : null;
+      const requestId = String(msg.requestId || '');
+      void switchWorkspaceBranch(msg.workspacePath, msg.branch).then((result) => {
+        pushGitResponse({ ...result, requestId }, targetEntry);
+      }).catch((err) => {
+        pushGitResponse({ ok: false, error: err?.message || String(err), requestId }, targetEntry);
       });
     }
   };

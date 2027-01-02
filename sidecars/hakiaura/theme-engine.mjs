@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { atomicWriteJson } from './atomic-fs.mjs';
 import { parseJsonc } from './jsonc.mjs';
 import {
   BUILTIN_MODELS_FILE,
@@ -416,8 +417,7 @@ export function writePersistedState(patch, stateFile = USER_STATE_FILE) {
   const prev = readPersistedState(stateFile);
   const next = { ...prev, ...patch, updatedAt: new Date().toISOString() };
   try {
-    mkdirSync(join(stateFile, '..'), { recursive: true });
-    writeFileSync(stateFile, JSON.stringify(next, null, 2) + '\n', 'utf8');
+    atomicWriteJson(stateFile, next);
     return { ok: true, state: next };
   } catch (err) {
     return { ok: false, error: err?.message || String(err), state: next };

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { atomicWriteJson } from './atomic-fs.mjs';
 import { parseJsonc, stripJsonComments } from './jsonc.mjs';
 import { SYSTEM_FONTS_CACHE_FILE } from './paths.mjs';
 
@@ -1313,19 +1313,6 @@ export function readSystemFontsCache() {
   }
 }
 
-function writeCacheAtomic(filePath, data) {
-  mkdirSync(dirname(filePath), { recursive: true });
-  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-  const payload = `${JSON.stringify(data, null, 2)}\n`;
-  writeFileSync(tmpPath, payload, 'utf8');
-  try {
-    renameSync(tmpPath, filePath);
-  } catch {
-    writeFileSync(filePath, payload, 'utf8');
-    try { unlinkSync(tmpPath); } catch {}
-  }
-}
-
 let systemFontsInFlight = null;
 
 export async function collectSystemFonts(force = false) {
@@ -1340,7 +1327,7 @@ export async function collectSystemFonts(force = false) {
       if (fonts.length === 0) throw new Error('No installed fonts were returned by the system query');
       const updatedAt = Date.now();
       try {
-        writeCacheAtomic(SYSTEM_FONTS_CACHE_FILE, {
+        atomicWriteJson(SYSTEM_FONTS_CACHE_FILE, {
           version: SYSTEM_FONTS_CACHE_VERSION,
           platform: process.platform,
           fonts,

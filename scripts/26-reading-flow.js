@@ -7,6 +7,12 @@
   const PREF_READING_LOCK = 'readingLock';
   const PREF_CODE_FOLD = 'codeBlockFold';
   const PREF_TILDE_GUARD = 'singleTildeGuard';
+  const PREF_AUTO_COLLAPSE_MCP = 'autoCollapseMcpCards';
+
+  const MCP_CARD_SELECTOR =
+    '[data-testid="tool-group-collapsible"], [data-testid*="mcp"], [data-testid*="tool-call"], [data-testid*="tool_call"]';
+  const APPROVAL_TEXT_RE = /\b(approve|allow|accept|reject|deny|confirm)\b|同意|允许|批准|拒绝/i;
+  const COMPLETED_DURATION_RE = /\b\d+(?:\.\d+)?\s*(?:ms|s|m|min|sec)\b|已耗时|用时/i;
 
   const LOCK_DISTANCE_PX = 96;
   const UNLOCK_DISTANCE_PX = 48;
@@ -23,6 +29,10 @@
   let readingLockEnabled = Hakiaura.getPref(PREF_READING_LOCK, true);
   let codeFoldEnabled = Hakiaura.getPref(PREF_CODE_FOLD, true);
   let tildeGuardEnabled = Hakiaura.getPref(PREF_TILDE_GUARD, true);
+  let autoCollapseMcpEnabled = Boolean(Hakiaura.getPref(PREF_AUTO_COLLAPSE_MCP, false));
+
+  const mcpAutoCollapsed = new WeakSet();
+  const mcpUserTouched = new WeakSet();
 
   // ── 1. Anti-Frustration Reading Scroll-Lock + "New Output" Pill ───────────
   let activeScroller = null;
@@ -346,7 +356,113 @@
     }
   };
 
+  // ── 5. Auto-Collapse Completed MCP / Tool Output Cards (One-Shot) ─────────
+  const findMcpContainer = (el, resp) => {
+    if (!el || typeof el.closest !== 'function') return null;
+    const hit = el.closest(MCP_CARD_SELECTOR);
+    if (!hit) return null;
+    if (resp && !resp.contains(hit)) return null;
+    return hit;
+  };
+
+  const recordMcpUserTouch = (ev) => {
+    if (!ev || ev.isTrusted !== true) return;
+    if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+    const target = ev.target;
+    if (!target || typeof target.closest !== 'function') return;
+    if (Hakiaura.isOwnNode(target)) return;
+    const resp = target.closest('[data-testid="agent-response"]');
+    if (!resp) return;
+    const trigger = target.closest('button[aria-expanded]');
+    const container = findMcpContainer(trigger || target, resp);
+    if (trigger && container) {
+      mcpUserTouched.add(trigger);
+      mcpUserTouched.add(container);
+    } else if (container) {
+      mcpUserTouched.add(container);
+      const innerBtn = container.querySelector('button[aria-expanded]');
+      if (innerBtn) mcpUserTouched.add(innerBtn);
+    }
+  };
+
+  const isMcpCardRunning = (trigger, container, resp, lastResp, isStreaming) => {
+    if (trigger.getAttribute('aria-busy') === 'true' || container.getAttribute('aria-busy') === 'true') {
+      return true;
+    }
+    const spinnerSel = '[data-testid="status-loading-spinner"], .animate-spin, .shimmer-active, [aria-busy="true"]';
+    if (trigger.matches(spinnerSel) || container.matches(spinnerSel)) return true;
+    if (trigger.querySelector(spinnerSel) || container.querySelector(spinnerSel)) return true;
+
+    if (resp === lastResp && isStreaming) {
+      const doneSel =
+        '[data-testid*="check"], [data-testid*="done"], [data-testid*="complete"], [data-status="done"], [data-status="completed"], [data-status="success"], [data-state="complete"], svg.lucide-check';
+      const hasDoneIcon = Boolean(trigger.querySelector(doneSel) || container.querySelector(doneSel));
+      const hasDuration = COMPLETED_DURATION_RE.test(String(trigger.textContent || ''));
+      if (!hasDoneIcon && !hasDuration) return true;
+    }
+    return false;
+  };
+
+  const isMcpCardWaitingApproval = (trigger, container) => {
+    const approvalSel =
+      '[data-testid*="approve"], [data-testid*="allow"], [data-testid*="confirm"], [data-testid*="reject"], [data-testid="interaction-takeover-card"]';
+    if (container.matches(approvalSel) || container.querySelector(approvalSel)) return true;
+    const buttons = container.querySelectorAll('button');
+    for (let i = 0; i < buttons.length; i += 1) {
+      const btn = buttons[i];
+      if (btn === trigger || Hakiaura.isOwnNode(btn)) continue;
+      if (APPROVAL_TEXT_RE.test(String(btn.textContent || ''))) return true;
+    }
+    return false;
+  };
+
+  const isMcpCardErrored = (container) => {
+    const errSel =
+      '[data-testid*="error"], [data-testid*="failed"], [data-status="error"], [data-status="failed"], [data-state="error"], [role="alert"], .text-destructive, .is-error, .error-state';
+    return Boolean(container.matches(errSel) || container.querySelector(errSel));
+  };
+
+  const syncAutoCollapseMcpCards = () => {
+    if (!autoCollapseMcpEnabled || Hakiaura.destroyed) return;
+    const responses = document.querySelectorAll('[data-testid="agent-response"]');
+    if (!responses.length) return;
+    const lastResp = responses[responses.length - 1];
+    const isStreaming = Boolean(Hakiaura.queryHost('cancelButton'));
+
+    for (let r = 0; r < responses.length; r += 1) {
+      const resp = responses[r];
+      const expanded = resp.querySelectorAll('button[aria-expanded="true"]');
+      for (let i = 0; i < expanded.length; i += 1) {
+        const trigger = expanded[i];
+        if (!trigger || Hakiaura.isOwnNode(trigger)) continue;
+        const container = findMcpContainer(trigger, resp);
+        if (!container || Hakiaura.isOwnNode(container)) continue;
+
+        // 4-way safety guard: untouched, not running, not awaiting approval, no error
+        if (
+          mcpAutoCollapsed.has(trigger) ||
+          mcpAutoCollapsed.has(container) ||
+          mcpUserTouched.has(trigger) ||
+          mcpUserTouched.has(container)
+        ) {
+          continue;
+        }
+        if (isMcpCardRunning(trigger, container, resp, lastResp, isStreaming)) continue;
+        if (isMcpCardWaitingApproval(trigger, container)) continue;
+        if (isMcpCardErrored(container)) continue;
+
+        mcpAutoCollapsed.add(trigger);
+        mcpAutoCollapsed.add(container);
+        try {
+          trigger.click();
+        } catch {}
+      }
+    }
+  };
+
   document.addEventListener('keydown', onUserScrollIntent, { passive: true });
+  document.addEventListener('click', recordMcpUserTouch, true);
+  document.addEventListener('keydown', recordMcpUserTouch, true);
 
   const unsubLock = Hakiaura.onPrefChange(PREF_READING_LOCK, (v) => {
     readingLockEnabled = Boolean(v);
@@ -370,6 +486,12 @@
       syncSingleTildeGuard();
     }
   });
+  const unsubAutoCollapseMcp = Hakiaura.onPrefChange(PREF_AUTO_COLLAPSE_MCP, (v) => {
+    autoCollapseMcpEnabled = Boolean(v);
+    if (autoCollapseMcpEnabled) syncAutoCollapseMcpCards();
+  });
+
+  Hakiaura.readingFlowMcp = { sync: syncAutoCollapseMcpCards };
 
   const refreshReadingFlowLocale = () => {
     if (readingPill) {
@@ -397,14 +519,19 @@
     syncQueuedRecall();
     syncCodeBlockFolding();
     syncSingleTildeGuard();
+    syncAutoCollapseMcpCards();
   });
 
   Hakiaura.registerCleanup(() => {
     unsubLock();
     unsubFold();
     unsubTilde();
+    unsubAutoCollapseMcp();
     unsubLocale?.();
     document.removeEventListener('keydown', onUserScrollIntent);
+    document.removeEventListener('click', recordMcpUserTouch, true);
+    document.removeEventListener('keydown', recordMcpUserTouch, true);
+    delete Hakiaura.readingFlowMcp;
     detachScroller();
     if (readingPill) {
       readingPill.remove();

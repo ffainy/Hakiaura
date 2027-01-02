@@ -879,7 +879,8 @@
     const clip = skin.clips?.[pose] || skin.clips?.idle;
     const frames = Math.max(1, clip?.frames || 1);
     if (frames <= 1) return;
-    const stepMs = Math.max(60, Number(clip?.ms) || 160);
+    const baseStepMs = Math.max(60, Number(clip?.ms) || 160);
+    const stepMs = Math.max(baseStepMs, Math.round(Hakiaura.motion?.getFrameIntervalMs?.() || 0));
 
     const tick = () => {
       state.stage.liveTimer = null;
@@ -890,7 +891,8 @@
       const curFrames = Math.max(1, curClip?.frames || 1);
       state.stage.liveFrame = (state.stage.liveFrame + 1) % curFrames;
       renderLiveCanvas();
-      const nextMs = Math.max(60, Number(curClip?.ms) || stepMs);
+      const baseNextMs = Math.max(60, Number(curClip?.ms) || baseStepMs);
+      const nextMs = Math.max(baseNextMs, Math.round(Hakiaura.motion?.getFrameIntervalMs?.() || 0));
       state.stage.liveTimer = setTimeout(tick, nextMs);
     };
     state.stage.liveTimer = setTimeout(tick, stepMs);

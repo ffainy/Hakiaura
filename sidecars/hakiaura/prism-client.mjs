@@ -51,6 +51,7 @@ export function postPrismApi(endpoint, route, params = {}, ifNoneMatch = '', tim
         port: endpoint.port,
         path: queryPath,
         method: 'POST',
+        agent: false,
         headers,
         timeout: timeoutMs,
       },

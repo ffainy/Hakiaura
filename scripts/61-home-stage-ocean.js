@@ -32,6 +32,19 @@
     isMotionReduced: getMotionReduced,
   } = homeStages.utils;
 
+  const scheduleRaf = (cb) => (
+    typeof Hakiaura.motion?.requestFrame === 'function'
+      ? Hakiaura.motion.requestFrame(cb)
+      : requestAnimationFrame(cb)
+  );
+  const cancelRaf = (id) => {
+    if (typeof Hakiaura.motion?.cancelFrame === 'function') {
+      Hakiaura.motion.cancelFrame(id);
+    } else {
+      cancelAnimationFrame(id);
+    }
+  };
+
   const OCEAN_CANVAS_CLASS = 'hakiaura-ocean-canvas';
   const EMBLEM_CANVAS_CLASS = 'hakiaura-ocean-emblem-canvas';
   const TUNER_CLASS = 'hakiaura-aura-tuner';
@@ -1384,15 +1397,19 @@
         if (!drawnOnce || bufferDirty) drawSingleFrame(0, now);
         return;
       }
-      if (!bufferDirty && lastPaint > 0 && now - lastPaint < ACTIVE_FRAME_MS) {
-        rafId = requestAnimationFrame(frame);
+      const motionMs = Hakiaura.motion?.getFrameIntervalMs?.() || 0;
+      const minFrameMs = motionMs > 0
+        ? (motionMs >= ACTIVE_FRAME_MS ? 0 : Math.max(0, ACTIVE_FRAME_MS - 2))
+        : ACTIVE_FRAME_MS;
+      if (!bufferDirty && lastPaint > 0 && minFrameMs > 0 && now - lastPaint < minFrameMs) {
+        rafId = scheduleRaf(frame);
         return;
       }
-      const dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
+      const dt = Math.min(0.1, Math.max(0, (now - lastNow) * 0.001));
       lastNow = now;
       lastPaint = now;
       drawSingleFrame(dt, now);
-      rafId = requestAnimationFrame(frame);
+      rafId = scheduleRaf(frame);
     };
 
     const wake = () => {
@@ -1404,12 +1421,12 @@
       if (rafId) return;
       lastNow = performance.now();
       lastPaint = 0;
-      rafId = requestAnimationFrame(frame);
+      rafId = scheduleRaf(frame);
     };
 
     const stopLoop = () => {
       if (rafId) {
-        cancelAnimationFrame(rafId);
+        cancelRaf(rafId);
         rafId = 0;
       }
     };
