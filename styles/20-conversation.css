@@ -448,6 +448,27 @@ html[data-hakiaura] [data-testid="conversation-view"][data-hakiaura-has-viewport
   bottom: calc(var(--hakiaura-composer-dock-h, 112px) + 16px) !important;
 }
 
+/* Keep native Overview panel floating without shifting conversation content left in medium breakpoint */
+html[data-hakiaura] body [data-testid="overview-panel-host"] [data-testid="conversation-view"] {
+  padding-right: 0 !important;
+}
+
+html[data-hakiaura] body [data-testid="overview-panel-host"] [data-testid="conversation-view"] > div:has(> [data-hakiaura-viewport-wrap="1"], [data-testid="autoscroll-viewport"]) {
+  margin-right: 0 !important;
+}
+
+html[data-hakiaura] body [data-testid="overview-panel-host"] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] {
+  padding-right: 1rem !important;
+}
+
+html[data-hakiaura] body [data-testid="overview-panel-host"] [data-testid="conversation-view"] .agy-scroll-bottom {
+  margin-left: 0 !important;
+}
+
+html[data-hakiaura] body [data-testid="overview-panel-host-sibling"] {
+  z-index: 45 !important;
+}
+
 /* ============================================================================
    Conversation Prose, User Bubbles (Frosted Accent Mist + Gilded Top Glint), Avatars
    ============================================================================ */
