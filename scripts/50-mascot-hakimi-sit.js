@@ -11,7 +11,11 @@
 
   const SKINS = {
     'hakimi-sit-pixel': {
-      label: '哈基米 · 全身',
+      label: 'Gemini · 全身',
+      character: 'gemini',
+      pose: 'full',
+      accent: '#b78bfa',
+      food: 'fish',
       icon: 'chibi',
       order: 2,
       pixelated: true,

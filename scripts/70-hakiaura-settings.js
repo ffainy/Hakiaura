@@ -2071,17 +2071,26 @@
     const mascotState = mascotApi?.getState?.();
     if (!mascotApi || !mascotState) return;
     const mascotSkins = mascotApi?.listSkins?.() || [];
+    const LEGACY_MASCOT_CHAR = { hakimi: 'gemini', xiaoyu: 'deepseek' };
+    const resolveMascotMeta = (s) => {
+      if (!s) return null;
+      const m = String(s.id || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
+      const rawChar = (s.character || (m ? m[1] : '') || '').toLowerCase();
+      const character = LEGACY_MASCOT_CHAR[rawChar] || rawChar || null;
+      const pose = (s.pose || (m ? (m[2] ? 'full' : 'half') : '') || '').toLowerCase() || null;
+      return { character, pose };
+    };
     let mascotSummary = '';
     if (mascotState.hidden) {
       mascotSummary = t('settings.section.meta.hidden');
     } else {
-      const skinMatch = String(mascotState.skin || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
-      if (skinMatch) {
-        const charLabel = trOr(`mascot.character.${skinMatch[1].toLowerCase()}.label`, skinMatch[1]);
-        const poseLabel = t(skinMatch[2] ? 'mascot.pose.full.label' : 'mascot.pose.half.label');
-        mascotSummary = `${charLabel} · ${poseLabel}`;
+      const activeSkin = mascotSkins.find((s) => s.id === mascotState.skin);
+      const activeMeta = resolveMascotMeta(activeSkin || { id: mascotState.skin });
+      if (activeMeta?.character && activeMeta?.pose) {
+        const charLabel = trOr(`mascot.character.${activeMeta.character}.label`, activeMeta.character);
+        const poseLbl = trOr(`mascot.pose.${activeMeta.pose}.label`, activeMeta.pose);
+        mascotSummary = `${charLabel} · ${poseLbl}`;
       } else {
-        const activeSkin = mascotSkins.find((s) => s.id === mascotState.skin);
         mascotSummary = activeSkin?.label || String(mascotState.skin || '');
       }
     }
@@ -2104,31 +2113,30 @@
       const charMap = new Map();
       let allStructured = true;
       for (const s of mascotSkins) {
-        const m = String(s.id || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
-        if (!m) {
+        const meta = resolveMascotMeta(s);
+        if (!meta?.character || !meta?.pose) {
           allStructured = false;
           break;
         }
-        const charId = m[1].toLowerCase();
-        const poseId = m[2] ? 'full' : 'half';
-        if (!charMap.has(charId)) charMap.set(charId, { half: null, full: null });
-        charMap.get(charId)[poseId] = s;
+        if (!charMap.has(meta.character)) charMap.set(meta.character, new Map());
+        charMap.get(meta.character).set(meta.pose, s);
       }
 
       if (allStructured && charMap.size >= 2) {
-        const curMatch = String(mascotState.skin || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
-        const curChar = curMatch && charMap.has(curMatch[1].toLowerCase())
-          ? curMatch[1].toLowerCase()
+        const activeSkinObj = mascotSkins.find((s) => s.id === mascotState.skin);
+        const curMeta = resolveMascotMeta(activeSkinObj || { id: mascotState.skin });
+        const curChar = curMeta?.character && charMap.has(curMeta.character)
+          ? curMeta.character
           : [...charMap.keys()][0];
-        const curPose = curMatch?.[2] ? 'full' : 'half';
+        const curPose = curMeta?.pose || 'half';
 
         const charOptions = [...charMap.keys()].map((cid) => ({
           id: cid,
           label: trOr(`mascot.character.${cid}.label`, cid),
         }));
         const charSeg = createSegmented(charOptions, curChar, (nextChar) => {
-          const entry = charMap.get(nextChar);
-          const target = entry?.[curPose] || entry?.half || entry?.full;
+          const poses = charMap.get(nextChar);
+          const target = poses?.get(curPose) || poses?.get('half') || [...(poses?.values() || [])][0];
           if (target) {
             mascotApi.setSkin(target.id);
             renderActiveTab();
@@ -2142,13 +2150,16 @@
         charRow.setAttribute('data-search-key', charOptions.map((o) => `${o.id} ${o.label}`).join(' '));
         card.appendChild(charRow);
 
-        const curEntry = charMap.get(curChar);
-        const poseOptions = [];
-        if (curEntry?.half) poseOptions.push({ id: 'half', label: t('mascot.pose.half.label') });
-        if (curEntry?.full) poseOptions.push({ id: 'full', label: t('mascot.pose.full.label') });
+        const curPoses = charMap.get(curChar);
+        const poseOptions = curPoses
+          ? [...curPoses.keys()].map((pid) => ({
+            id: pid,
+            label: trOr(`mascot.pose.${pid}.label`, pid),
+          }))
+          : [];
         if (poseOptions.length > 1) {
           const poseSeg = createSegmented(poseOptions, curPose, (nextPose) => {
-            const target = curEntry?.[nextPose];
+            const target = curPoses?.get(nextPose);
             if (target) {
               mascotApi.setSkin(target.id);
               renderActiveTab();
@@ -2829,8 +2840,9 @@
     const mascotCharKeywords = Array.from(new Set(
       (Hakiaura.mascot?.listSkins?.() || []).flatMap((s) => {
         const m = String(s.id || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
-        if (!m) return [s.id, s.label].filter(Boolean);
-        const cid = m[1].toLowerCase();
+        const rawCid = (s.character || (m ? m[1] : '') || '').toLowerCase();
+        const cid = rawCid === 'hakimi' ? 'gemini' : rawCid === 'xiaoyu' ? 'deepseek' : rawCid;
+        if (!cid) return [s.id, s.label].filter(Boolean);
         return [cid, trOr(`mascot.character.${cid}.label`, cid)];
       }),
     )).join(' ');

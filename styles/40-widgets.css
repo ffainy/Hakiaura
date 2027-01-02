@@ -1817,40 +1817,383 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   }
 }
 
-/* Right-click context menu */
+/* Right-click context menu (Quick Action Dock + Decoupled Character / Pose Controls) */
 .hakiaura-mascot-menu {
   position: fixed;
   z-index: var(--hakiaura-z-mascot-menu, 10055);
-  min-width: 214px;
-  padding: var(--hakiaura-space-1);
-  border-radius: var(--hakiaura-radius-overlay-md);
+  width: 282px;
+  max-width: calc(100vw - 20px);
+  padding: var(--hakiaura-space-2);
+  border-radius: var(--hakiaura-radius-overlay-lg);
   background: var(--hakiaura-glass-float-surface);
   backdrop-filter: var(--hakiaura-glass-float-blur);
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
   border: 1px solid var(--hakiaura-glass-float-border);
-  box-shadow: var(--hakiaura-glass-float-shadow);
+  box-shadow:
+    var(--hakiaura-glass-float-shadow),
+    inset 0 1px 0 var(--hakiaura-card-highlight);
   display: flex;
   flex-direction: column;
-  gap: var(--hakiaura-space-05);
+  gap: 6px;
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   color: var(--foreground);
-  animation: hakiauraMascotMenuIn 120ms var(--hakiaura-ease-spring) forwards;
+  animation: hakiauraMascotMenuIn 140ms var(--hakiaura-ease-spring) forwards;
 }
 
 @keyframes hakiauraMascotMenuIn {
-  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.hakiaura-mascot-menu-title {
-  padding: var(--hakiaura-space-1) var(--hakiaura-space-3);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--muted-foreground);
+.hakiaura-mascot-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 3px 2px;
   user-select: none;
 }
 
+.hakiaura-mascot-menu-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.hakiaura-mascot-menu-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5.5px;
+  max-width: 162px;
+  min-height: 22px;
+  padding: 0 9px;
+  border-radius: var(--hakiaura-radius-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--char-accent, var(--hakiaura-accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--char-accent, var(--hakiaura-accent)) 26%, transparent);
+  white-space: nowrap;
+}
+
+.hakiaura-mascot-menu-badge-text {
+  display: inline-block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+}
+
+.hakiaura-mascot-menu-dot {
+  width: 6.5px;
+  height: 6.5px;
+  flex: 0 0 6.5px;
+  border-radius: var(--hakiaura-radius-pill);
+  background: var(--char-accent, var(--hakiaura-accent));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--char-accent, var(--hakiaura-accent)) 55%, transparent);
+}
+
+/* Top 4-Icon Quick Action Dock */
+.hakiaura-mascot-menu-dock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hakiaura-mascot-dock-btn {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--hakiaura-border-subtle) 85%, transparent);
+  background: color-mix(in srgb, var(--hakiaura-glass-control-bg) 70%, transparent);
+  color: var(--muted-foreground);
+  font-family: inherit;
+  border-radius: 9px;
+  padding: 8px 3px 7px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-mascot-dock-btn:not(:disabled):hover {
+  background: var(--hakiaura-hover-wash);
+  border-color: var(--hakiaura-control-hover-border);
+  color: var(--foreground);
+}
+
+.hakiaura-mascot-dock-btn:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+.hakiaura-mascot-dock-btn:focus-visible,
+.hakiaura-mascot-char-pill:focus-visible,
+.hakiaura-mascot-pose-btn:focus-visible,
+.hakiaura-mascot-menu-item:focus-visible {
+  outline: 2px solid var(--nux-focus-ring);
+  outline-offset: 1px;
+}
+
+.hakiaura-mascot-dock-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hakiaura-control-ink);
+  transition:
+    color var(--hakiaura-dur-fast) ease,
+    transform 170ms var(--hakiaura-ease-spring);
+}
+
+.hakiaura-mascot-dock-icon svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+.hakiaura-mascot-dock-btn:not(:disabled):hover .hakiaura-mascot-dock-icon {
+  color: var(--foreground);
+  transform: translateY(-1px) scale(1.06);
+}
+
+.hakiaura-mascot-dock-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.hakiaura-mascot-dock-btn.is-active {
+  background: color-mix(in srgb, var(--hakiaura-accent) 16%, var(--hakiaura-glass-inner-hover-bg, transparent));
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright, var(--hakiaura-accent)) 42%, transparent);
+  color: var(--hakiaura-selected-accent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.hakiaura-mascot-dock-btn.is-active .hakiaura-mascot-dock-icon {
+  color: var(--hakiaura-selected-accent);
+}
+
+.hakiaura-mascot-dock-btn.is-active::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--hakiaura-radius-pill);
+  background: var(--hakiaura-selected-accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--hakiaura-selected-accent) 70%, transparent);
+}
+
+.hakiaura-mascot-dock-btn.is-hint {
+  border-color: color-mix(in srgb, var(--hakiaura-accent-bright, var(--hakiaura-accent)) 34%, transparent);
+  color: var(--foreground);
+}
+
+.hakiaura-mascot-dock-btn.is-hint .hakiaura-mascot-dock-icon {
+  color: var(--hakiaura-selected-accent);
+}
+
+.hakiaura-mascot-dock-btn:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+
+/* Decoupled Character Grid + Pose Segmented Control */
+.hakiaura-mascot-menu-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hakiaura-mascot-char-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 156px;
+  overflow-y: auto;
+}
+
+.hakiaura-mascot-char-grid[data-cols="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hakiaura-mascot-char-grid[data-cols="1"] {
+  grid-template-columns: 1fr;
+}
+
+.hakiaura-mascot-char-pill {
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--hakiaura-glass-control-bg) 52%, transparent);
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  min-height: 32px;
+  padding: 0 7px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5.5px;
+  min-width: 0;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    border-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-mascot-char-pill:hover {
+  background: var(--hakiaura-hover-wash);
+  border-color: var(--hakiaura-border-subtle);
+  color: var(--foreground);
+}
+
+.hakiaura-mascot-char-pill:active {
+  transform: scale(var(--hakiaura-press-scale));
+}
+
+.hakiaura-mascot-char-pill .hakiaura-mascot-menu-dot {
+  opacity: 0.72;
+  transition: opacity var(--hakiaura-dur-fast) ease, transform var(--hakiaura-dur-fast) ease;
+}
+
+.hakiaura-mascot-char-pill:hover .hakiaura-mascot-menu-dot,
+.hakiaura-mascot-char-pill.is-active .hakiaura-mascot-menu-dot {
+  opacity: 1;
+}
+
+.hakiaura-mascot-char-pill.is-active {
+  background: color-mix(in srgb, var(--char-accent, var(--hakiaura-accent)) 16%, var(--hakiaura-glass-inner-hover-bg, transparent));
+  border-color: color-mix(in srgb, var(--char-accent, var(--hakiaura-accent)) 44%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent),
+    0 1px 4px color-mix(in srgb, var(--char-accent, var(--hakiaura-accent)) 16%, transparent);
+}
+
+.hakiaura-mascot-char-pill.is-active .hakiaura-mascot-menu-dot {
+  transform: scale(1.1);
+}
+
+.hakiaura-mascot-char-name {
+  display: inline-block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+}
+
+/* Pose Segmented Control (aligned with Settings segmented track) */
+.hakiaura-mascot-pose-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--hakiaura-glass-control-bg) 82%, transparent);
+  border: 1px solid var(--hakiaura-border-subtle);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.hakiaura-mascot-pose-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition:
+    background-color var(--hakiaura-dur-fast) ease,
+    color var(--hakiaura-dur-fast) ease,
+    box-shadow var(--hakiaura-dur-fast) ease,
+    transform var(--hakiaura-dur-fast) var(--hakiaura-ease-smooth);
+}
+
+.hakiaura-mascot-pose-label {
+  display: inline-block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+}
+
+.hakiaura-mascot-pose-btn:hover {
+  color: var(--foreground);
+  background: var(--hakiaura-row-hover-bg, var(--hakiaura-hover-wash));
+}
+
+.hakiaura-mascot-pose-btn:active {
+  transform: scale(var(--hakiaura-press-scale));
+}
+
+.hakiaura-mascot-pose-btn.is-active {
+  background: color-mix(in srgb, var(--hakiaura-accent-bright, var(--hakiaura-accent)) 17%, var(--hakiaura-glass-inner-hover-bg, transparent));
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--hakiaura-accent-bright, var(--hakiaura-accent)) 36%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--foreground) 12%, transparent),
+    var(--hakiaura-card-shadow-sm);
+}
+
+.hakiaura-mascot-pose-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.82;
+}
+
+.hakiaura-mascot-pose-icon svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.hakiaura-mascot-pose-btn.is-active .hakiaura-mascot-pose-icon {
+  color: var(--hakiaura-selected-accent);
+  opacity: 1;
+}
+
+.hakiaura-mascot-standalone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Menu Item Row (Settings Footer & Standalone Skin Fallback) */
 .hakiaura-mascot-menu-item {
   border: 0;
   background: transparent;
@@ -1859,13 +2202,13 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.35;
-  padding: var(--hakiaura-space-2) var(--hakiaura-space-3);
-  border-radius: var(--hakiaura-radius-overlay-item);
+  padding: 7px 9px;
+  border-radius: 8px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--hakiaura-space-3);
+  gap: 8px;
   text-align: left;
   transition: background-color 100ms ease, color 100ms ease;
 }
@@ -1893,8 +2236,6 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  line-height: 1;
   color: var(--hakiaura-control-ink);
   transition: color 100ms ease;
 }
@@ -1914,6 +2255,9 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
 }
 
 .hakiaura-mascot-menu-label {
+  display: inline-block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
   white-space: nowrap;
 }
 
@@ -1925,10 +2269,34 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   text-align: right;
 }
 
+.hakiaura-mascot-menu-chevron {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+  opacity: 0.65;
+  transition: transform 140ms var(--hakiaura-ease-spring), opacity 120ms ease, color 120ms ease;
+}
+
+.hakiaura-mascot-menu-chevron svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.hakiaura-mascot-menu-settings:hover .hakiaura-mascot-menu-chevron {
+  opacity: 1;
+  color: var(--foreground);
+  transform: translateX(2px);
+}
+
 .hakiaura-mascot-menu-sep {
   height: 1px;
   background: var(--hakiaura-border-subtle);
-  margin: var(--hakiaura-space-1) var(--hakiaura-space-2);
+  margin: 0 2px;
 }
 
 .hakiaura-mascot-hit {

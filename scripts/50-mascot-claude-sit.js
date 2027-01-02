@@ -12,6 +12,9 @@
   const SKINS = {
     'claude-sit-pixel': {
       label: 'Claude · 全身',
+      character: 'claude',
+      pose: 'full',
+      accent: '#e59a58',
       icon: 'chibi',
       food: 'cake',
       order: 6,
