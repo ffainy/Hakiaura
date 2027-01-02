@@ -2134,11 +2134,13 @@
             renderActiveTab();
           }
         });
-        card.appendChild(createRow(
+        const charRow = createRow(
           t('settings.mascot.character.title'),
           t('settings.mascot.character.desc'),
           charSeg,
-        ));
+        );
+        charRow.setAttribute('data-search-key', charOptions.map((o) => `${o.id} ${o.label}`).join(' '));
+        card.appendChild(charRow);
 
         const curEntry = charMap.get(curChar);
         const poseOptions = [];
@@ -2824,8 +2826,16 @@
     for (const slot of getOrderedAvatarSlots()) {
       pushItem('identity', avatarSlotLabel(slot), slot);
     }
-    pushItem('identity', t('settings.mascot.section'), `${t('settings.mascot.show.desc')} ${t('settings.mascot.character.desc')} ${t('settings.mascot.pose.desc')}`);
-    pushItem('identity', t('settings.mascot.character.title'), t('settings.mascot.character.desc'));
+    const mascotCharKeywords = Array.from(new Set(
+      (Hakiaura.mascot?.listSkins?.() || []).flatMap((s) => {
+        const m = String(s.id || '').match(/^([a-z0-9_-]+?)(-sit)?-pixel$/i);
+        if (!m) return [s.id, s.label].filter(Boolean);
+        const cid = m[1].toLowerCase();
+        return [cid, trOr(`mascot.character.${cid}.label`, cid)];
+      }),
+    )).join(' ');
+    pushItem('identity', t('settings.mascot.section'), `${t('settings.mascot.show.desc')} ${t('settings.mascot.character.desc')} ${t('settings.mascot.pose.desc')} ${mascotCharKeywords}`);
+    pushItem('identity', t('settings.mascot.character.title'), `${t('settings.mascot.character.desc')} ${mascotCharKeywords}`);
     pushItem('identity', t('settings.mascot.pose.title'), t('settings.mascot.pose.desc'));
     pushItem('identity', t('settings.mascot.quiet.title'), t('settings.mascot.quiet.desc'));
 
