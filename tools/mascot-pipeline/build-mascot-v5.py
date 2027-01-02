@@ -624,6 +624,115 @@ def main() -> None:
         ], 190),
     }
 
+    # Optional V6 per-pose extra variant sheets (auto-detected if present in raw_dir)
+    variant_clips_added: List[str] = []
+    optional_pairs = [
+        ("sheet_idle_var1_raw.png", [
+            ("idle_tea", 0, 1, 88, 340, "gentle", [(48, 42, STAR_GOLD)]),
+            ("idle_stretch", 2, 3, 91, 360, "stretch", [(22, 18, STAR_PINK), (74, 18, STAR_GOLD)]),
+        ]),
+        ("sheet_idle_var2_raw.png", [
+            ("idle_play", 0, 1, 88, 290, "sway", [(28, 32, STAR_GOLD), (68, 30, STAR_PINK)]),
+            ("idle_music", 2, 3, 88, 310, "sway", [(22, 22, STAR_PINK), (74, 20, STAR_CYAN)]),
+        ]),
+        ("sheet_think_var_raw.png", [
+            ("thinking_pen", 0, 1, 88, 330, "gentle", [(32, 32, STAR_GOLD)]),
+            ("thinking_holo", 2, 3, 88, 310, "gentle", [(26, 48, STAR_CYAN), (34, 42, STAR_GOLD)]),
+        ]),
+        ("sheet_type_work_var_raw.png", [
+            ("typing_rush", 0, 1, 88, 150, "rush", [(34, 64, STAR_GOLD), (56, 62, STAR_CYAN)]),
+            ("working_term", 2, 3, 88, 240, "gentle", [(28, 52, STAR_CYAN)]),
+        ]),
+        ("sheet_listen_read_var_raw.png", [
+            ("listening_notes", 0, 1, 88, 300, "gentle", [(44, 56, STAR_GOLD)]),
+            ("reading_scroll", 2, 3, 88, 320, "gentle", [(48, 58, STAR_GOLD)]),
+        ]),
+        ("sheet_sleep_happy_var_raw.png", [
+            ("sleeping_dream", 0, 1, 72, 430, "sleep", None),
+            ("happy_wink", 2, 3, 88, 240, "cheer", [(24, 28, STAR_GOLD), (74, 26, STAR_PINK)]),
+        ]),
+        ("sheet_drama_var_raw.png", [
+            ("error_dizzy", 0, 1, 88, 175, "shake", None),
+            ("sulk_peek", 2, 3, 88, 340, "sulk", None),
+        ]),
+    ]
+
+    for sheet_name, specs in optional_pairs:
+        sheet_path = raw_dir / sheet_name
+        if not sheet_path.exists():
+            continue
+        raw_cells = split_2x2(sheet_path)
+        keyed = [chroma_key_cell(c) for c in raw_cells]
+        for clip_key, i0, i1, half_th, ms, style, sparks in specs:
+            if is_sit:
+                dy_n = 2 if clip_key.startswith("sleeping") else 0
+                f0 = norm(keyed[i0], dy=dy_n)
+                f1 = norm(keyed[i1], dy=dy_n)
+            else:
+                f0 = norm(keyed[i0], half_th)
+                f1 = norm(keyed[i1], half_th)
+
+            sp0 = [sparks[0]] if sparks and len(sparks) >= 1 else None
+            sp1 = [sparks[-1]] if sparks and len(sparks) >= 1 else None
+            if style == "sway":
+                seq = [
+                    f0,
+                    make_subtle_bounce_frame(f0, dx=-1, squash_px=1, keep_bottom=kb),
+                    f1,
+                    make_subtle_bounce_frame(f1, dx=1, sparkle_pts=sp1, keep_bottom=kb),
+                ]
+            elif style == "rush":
+                seq = [
+                    f0,
+                    make_subtle_bounce_frame(f0, squash_px=1, sparkle_pts=sp0, keep_bottom=kb),
+                    f1,
+                    make_subtle_bounce_frame(f1, dx=1, squash_px=1, sparkle_pts=sp1, keep_bottom=kb),
+                ]
+            elif style == "cheer":
+                seq = [
+                    f0,
+                    make_subtle_bounce_frame(f0, squash_px=1, sparkle_pts=sp0, keep_bottom=kb),
+                    f1,
+                    make_subtle_bounce_frame(f1, squash_px=1, sparkle_pts=sp1, keep_bottom=kb),
+                ]
+            elif style == "shake":
+                seq = [
+                    f0,
+                    make_subtle_bounce_frame(f0, dx=-1, squash_px=1, keep_bottom=kb),
+                    f1,
+                    make_subtle_bounce_frame(f1, dx=1, keep_bottom=kb),
+                ]
+            elif style == "sulk":
+                seq = [
+                    f0,
+                    make_subtle_bounce_frame(f0, squash_px=1, keep_bottom=kb),
+                    f1,
+                    make_subtle_bounce_frame(f1, squash_px=1, keep_bottom=kb),
+                ]
+            elif style == "stretch":
+                seq = [
+                    f0,
+                    make_subtle_bounce_frame(f0, squash_px=1, keep_bottom=kb),
+                    f1,
+                    make_subtle_bounce_frame(f1, sparkle_pts=sp1, keep_bottom=kb),
+                ]
+            elif style == "sleep":
+                seq = [
+                    f0,
+                    make_subtle_bounce_frame(f0, squash_px=1, keep_bottom=kb),
+                    f1,
+                    make_subtle_bounce_frame(f1, squash_px=1, keep_bottom=kb),
+                ]
+            else:
+                seq = [
+                    f0,
+                    make_subtle_bounce_frame(f0, squash_px=1, keep_bottom=kb),
+                    f1,
+                    make_subtle_bounce_frame(f1, sparkle_pts=sp1, keep_bottom=kb),
+                ]
+            clips[clip_key] = (seq, ms)
+            variant_clips_added.append(clip_key)
+
     clips_meta: Dict[str, dict] = {}
     bodies_meta: Dict[str, str] = {}
     total_bytes = 0
@@ -697,6 +806,31 @@ def main() -> None:
         out_p = raw_dir / bg_name
         board.save(out_p, "PNG")
         print(f"[{skin_id}] Wrote {out_p}", flush=True)
+
+    if variant_clips_added:
+        v_entries = []
+        for ck in variant_clips_added:
+            v_entries.append((ck, 0))
+            v_entries.append((ck, 2))
+        v_cols = 7
+        v_rows = math.ceil(len(v_entries) / v_cols)
+        for bg_name, bg_col, txt_col in (
+            ("proof_variants_dark.png", (20, 31, 26, 255), (225, 240, 230, 255)),
+            ("proof_variants_light.png", (248, 241, 230, 255), (64, 52, 42, 255)),
+        ):
+            board = Image.new("RGBA", (v_cols * cw_cell, v_rows * ch_cell), bg_col)
+            dr = ImageDraw.Draw(board)
+            for idx, (pose, fi) in enumerate(v_entries):
+                fr = clips[pose][0][fi]
+                up = fr.resize((W * sc, H * sc), Image.Resampling.NEAREST)
+                r, c = idx // v_cols, idx % v_cols
+                ox, oy = c * cw_cell + pad, r * ch_cell + pad + 14
+                dr.line([(ox, oy + rim_y), (ox + W * sc, oy + rim_y)], fill=(96, 210, 152, 220), width=2)
+                board.alpha_composite(up, (ox, oy))
+                dr.text((ox, r * ch_cell + 2), f"{pose}[{fi}]", fill=txt_col)
+            out_p = raw_dir / bg_name
+            board.save(out_p, "PNG")
+            print(f"[{skin_id}] Wrote {out_p}", flush=True)
 
 
 if __name__ == "__main__":

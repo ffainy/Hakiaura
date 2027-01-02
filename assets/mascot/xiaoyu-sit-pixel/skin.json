@@ -93,6 +93,76 @@
       "file": "clip_drag.webp",
       "frames": 4,
       "ms": 190
+    },
+    "idle_tea": {
+      "file": "clip_idle_tea.webp",
+      "frames": 4,
+      "ms": 340
+    },
+    "idle_stretch": {
+      "file": "clip_idle_stretch.webp",
+      "frames": 4,
+      "ms": 360
+    },
+    "idle_play": {
+      "file": "clip_idle_play.webp",
+      "frames": 4,
+      "ms": 290
+    },
+    "idle_music": {
+      "file": "clip_idle_music.webp",
+      "frames": 4,
+      "ms": 310
+    },
+    "thinking_pen": {
+      "file": "clip_thinking_pen.webp",
+      "frames": 4,
+      "ms": 330
+    },
+    "thinking_holo": {
+      "file": "clip_thinking_holo.webp",
+      "frames": 4,
+      "ms": 310
+    },
+    "typing_rush": {
+      "file": "clip_typing_rush.webp",
+      "frames": 4,
+      "ms": 150
+    },
+    "working_term": {
+      "file": "clip_working_term.webp",
+      "frames": 4,
+      "ms": 240
+    },
+    "listening_notes": {
+      "file": "clip_listening_notes.webp",
+      "frames": 4,
+      "ms": 300
+    },
+    "reading_scroll": {
+      "file": "clip_reading_scroll.webp",
+      "frames": 4,
+      "ms": 320
+    },
+    "sleeping_dream": {
+      "file": "clip_sleeping_dream.webp",
+      "frames": 4,
+      "ms": 430
+    },
+    "happy_wink": {
+      "file": "clip_happy_wink.webp",
+      "frames": 4,
+      "ms": 240
+    },
+    "error_dizzy": {
+      "file": "clip_error_dizzy.webp",
+      "frames": 4,
+      "ms": 175
+    },
+    "sulk_peek": {
+      "file": "clip_sulk_peek.webp",
+      "frames": 4,
+      "ms": 340
     }
   },
   "bodies": {
