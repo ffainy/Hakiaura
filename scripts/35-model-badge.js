@@ -52,7 +52,8 @@
   const trayPendingMeasure = new WeakSet();
 
   let effortPopoverEl = null;
-  let effortPopoverOwner = null; // { triggerBtn, effortBtn }
+  let effortPopoverOwner = null; // { triggerBtn, effortBtn, stopLoop, setIdx, commitStep, cancelAutoClose }
+  let effortAutoCloseTimer = 0;
   let lastPreOrchState = null;   // { baseKey, effortId, usedFallback }
   let lastOrchPlannerValue = null;
 
@@ -625,8 +626,19 @@
   };
 
   // ── Independent Effort Popover & Orchestrator Toggle Controls ──────────────
+  const cancelEffortAutoClose = () => {
+    if (effortAutoCloseTimer) {
+      clearTimeout(effortAutoCloseTimer);
+      effortAutoCloseTimer = 0;
+    }
+  };
+
   const closeEffortPopover = (immediate) => {
     const isImmediate = immediate === true;
+    cancelEffortAutoClose();
+    if (effortPopoverOwner?.stopLoop) {
+      try { effortPopoverOwner.stopLoop(); } catch {}
+    }
     if (effortPopoverOwner?.effortBtn?.isConnected) {
       effortPopoverOwner.effortBtn.setAttribute('aria-expanded', 'false');
     }
@@ -658,7 +670,7 @@
     }, 90);
   };
 
-  const applyEffortVariant = (btn, variant) => {
+  const applyEffortVariant = (btn, variant, opts = null) => {
     if (!btn || !btn.isConnected || !variant?.option) return;
     const raw = getRawLabel(btn);
     const parsed = parseModelTriggerLabel(raw, btn);
@@ -689,7 +701,22 @@
       if (slug && variant.effortId) rememberFamilyEffort(slug, variant.effortId);
     }
 
-    closeEffortPopover();
+    const keepOpen = opts?.keepOpen === true;
+    const closeDelayMs = typeof opts?.closeDelayMs === 'number' ? opts.closeDelayMs : 0;
+    cancelEffortAutoClose();
+    if (!keepOpen) {
+      if (closeDelayMs > 0) {
+        const popSnapshot = effortPopoverEl;
+        effortAutoCloseTimer = setTimeout(() => {
+          effortAutoCloseTimer = 0;
+          if (effortPopoverEl && effortPopoverEl === popSnapshot) {
+            closeEffortPopover();
+          }
+        }, closeDelayMs);
+      } else {
+        closeEffortPopover();
+      }
+    }
     scheduleTriggerRefresh(btn);
   };
 
@@ -780,19 +807,137 @@
     scheduleTriggerRefresh(btn);
   };
 
-  const buildEffortBarsNode = (idx, total) => {
-    const maxBars = total >= 5 ? 5 : 4;
-    const count = Math.min(maxBars, Math.max(1, total <= maxBars ? idx + 1 : Math.ceil(((idx + 1) / total) * maxBars)));
-    const step = maxBars >= 5 ? 1.5 : 2;
-    const wrap = document.createElement('span');
-    wrap.className = 'hakiaura-effort-opt-bars';
-    wrap.setAttribute('aria-hidden', 'true');
-    for (let b = 0; b < count; b += 1) {
-      const bar = document.createElement('i');
-      bar.style.height = `${(4 + b * step).toFixed(1)}px`;
-      wrap.appendChild(bar);
+  const EFFORT_WAVE_STATUS_LABELS = ['IDLE PULSE', 'BALANCED SYNC', 'DEEP RESONANCE', 'OVERDRIVE ✦'];
+
+  const computeEffortVisualTier = (variant, idx, total) => {
+    if (total <= 1 || idx <= 0) return 0;
+    if (variant?.isPeak || idx >= total - 1) return 3;
+    const ratio = idx / (total - 1);
+    return ratio < 0.45 ? 1 : 2;
+  };
+
+  const spawnEffortPeakSparks = (popover, ratio) => {
+    const layer = popover.querySelector('.hakiaura-effort-sparks');
+    if (!layer) return;
+    const scopeBox = popover.querySelector('.hakiaura-effort-scope');
+    if (scopeBox) {
+      scopeBox.classList.remove('is-kicking');
+      void scopeBox.offsetWidth;
+      scopeBox.classList.add('is-kicking');
     }
-    return wrap;
+
+    const xPct = 6 + Math.max(0, Math.min(1, ratio)) * 88;
+    const count = 9;
+    for (let i = 0; i < count; i += 1) {
+      const s = document.createElement('span');
+      const isStar = i % 3 === 0;
+      s.className = `hakiaura-effort-spark${isStar ? ' is-star' : ''}`;
+      if (isStar) s.textContent = '✦';
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42;
+      const dist = 16 + Math.random() * 24;
+      s.style.left = `${xPct.toFixed(1)}%`;
+      s.style.top = '66%';
+      s.style.setProperty('--spark-dx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+      s.style.setProperty('--spark-dy', `${(Math.sin(angle) * dist - 5).toFixed(1)}px`);
+      layer.appendChild(s);
+      setTimeout(() => {
+        try { s.remove(); } catch {}
+      }, 580);
+    }
+  };
+
+  const drawEffortWaveform = (canvas, scope, nowMs) => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 260;
+    const h = canvas.clientHeight || 46;
+    const targetW = Math.max(1, Math.round(w * dpr));
+    const targetH = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const t = nowMs * 0.001;
+    const lvl = scope.lvl;
+    const tier = scope.tier;
+    const { dotRgb, goldRgb, mutedColor, isLight } = scope.palette;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle oscilloscope reference grid & center baseline
+    ctx.strokeStyle = `rgba(${dotRgb}, ${isLight ? 0.16 : 0.13})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+
+    const layers = tier === 0 ? 1 : tier === 1 ? 2 : 3;
+    const speed = 1.5 + lvl * 5.3;
+    const baseAmp = 3.2 + lvl * 13.0;
+
+    for (let l = 0; l < layers; l += 1) {
+      ctx.beginPath();
+      const freq = 0.022 + lvl * 0.032 + l * 0.011;
+      const amp = baseAmp * (1 - l * 0.24);
+      const phase = t * (speed + l * 1.1) + l * 1.7;
+
+      for (let x = 0; x <= w; x += 3) {
+        const env = Math.sin((x / w) * Math.PI);
+        const y =
+          h / 2 +
+          Math.sin(x * freq - phase) * amp * env +
+          (tier >= 2 ? Math.sin(x * freq * 2.3 + phase * 1.4) * (amp * 0.34) * env : 0);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+
+      if (tier === 0) {
+        ctx.strokeStyle = mutedColor;
+        ctx.globalAlpha = isLight ? 0.72 : 0.62;
+        ctx.lineWidth = 1.4;
+        ctx.shadowBlur = 0;
+      } else if (tier === 3 && l === 0) {
+        const grad = ctx.createLinearGradient(0, 0, w, 0);
+        grad.addColorStop(0, `rgba(${dotRgb}, 0.92)`);
+        grad.addColorStop(0.55, `rgba(${goldRgb}, 1)`);
+        grad.addColorStop(1, isLight ? `rgba(${goldRgb}, 0.95)` : '#fff7cf');
+        ctx.strokeStyle = grad;
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = `rgba(${goldRgb}, ${isLight ? 0.55 : 0.85})`;
+        ctx.shadowBlur = isLight ? 6 : 10;
+      } else {
+        const alpha = l === 0 ? 0.95 : Math.max(0.22, 0.52 - l * 0.14);
+        const rgb = l === 0 ? dotRgb : (tier === 3 ? goldRgb : dotRgb);
+        ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = l === 0 ? 1.9 : 1.25;
+        ctx.shadowColor = `rgba(${dotRgb}, ${isLight ? 0.38 : 0.65})`;
+        ctx.shadowBlur = l === 0 ? (isLight ? 5 : 8) : 0;
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // Floating resonance sparks along crest at peak tier
+    if (tier === 3) {
+      for (let p = 0; p < 6; p += 1) {
+        const px = ((t * (54 + p * 13) + p * 47) % Math.max(12, w - 16)) + 8;
+        const env = Math.sin((px / w) * Math.PI);
+        const py = h / 2 + Math.sin(px * 0.06 - t * 6.4 + p) * 13.5 * env;
+        ctx.fillStyle = p % 2 === 0 ? `rgba(${goldRgb}, 0.95)` : (isLight ? `rgba(${dotRgb}, 0.95)` : '#ffffff');
+        ctx.beginPath();
+        ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
   };
 
   const positionEffortPopover = (popover, anchorBtn) => {
@@ -827,24 +972,46 @@
     const state = resolveControlState(triggerBtn, raw, parsed, true);
     if (state.isDisabled || state.variants.length <= 1) return;
 
+    const variants = state.variants;
+    const total = variants.length;
+    const initialIdx = state.activeVariantIdx >= 0 ? state.activeVariantIdx : 0;
+
     const popover = document.createElement('div');
     popover.className = EFFORT_POPOVER_CLASS;
     popover.setAttribute('data-hakiaura-own', '1');
-    popover.setAttribute('role', 'menu');
+    popover.setAttribute('role', 'dialog');
     popover.setAttribute('aria-label', t('modelBadge.effortMenuAria'));
     popover.setAttribute('data-hakiaura-model-tone', parsed.tone);
+    popover.setAttribute('data-tier-count', String(total));
+    popover.style.setProperty('--hakiaura-effort-count', String(total));
+    // Adaptive width so 2-3 tiers stay compact and 5+ tiers never crowd labels
+    const popWidth = total <= 3 ? 276 : total === 4 ? 296 : Math.min(368, 252 + total * 15);
+    popover.style.width = `${popWidth}px`;
 
     // Mirror active model color tokens onto portal popover
     const cs = getComputedStyle(triggerBtn);
+    const rootCs = getComputedStyle(document.documentElement);
     const dot = cs.getPropertyValue('--hakiaura-model-dot').trim();
     const ink = cs.getPropertyValue('--hakiaura-model-ink').trim();
-    const rgb = cs.getPropertyValue('--hakiaura-model-dot-rgb').trim() || parseColorToRgbStr(dot);
+    const dotRgb = cs.getPropertyValue('--hakiaura-model-dot-rgb').trim() || parseColorToRgbStr(dot) || '92, 224, 158';
+    const goldRgb = rootCs.getPropertyValue('--hakiaura-gold-rgb').trim() || '235, 201, 117';
+    const mutedColor = rootCs.getPropertyValue('--muted-foreground').trim() || '#7d9681';
+    const isLight = document.documentElement.getAttribute('data-hakiaura-scheme') === 'light';
     if (dot) popover.style.setProperty('--hakiaura-model-dot', dot);
     if (ink) popover.style.setProperty('--hakiaura-model-ink', ink);
-    if (rgb) popover.style.setProperty('--hakiaura-model-dot-rgb', rgb);
+    if (dotRgb) popover.style.setProperty('--hakiaura-model-dot-rgb', dotRgb);
 
+    const sparksLayer = document.createElement('div');
+    sparksLayer.className = 'hakiaura-effort-sparks';
+    sparksLayer.setAttribute('aria-hidden', 'true');
+    popover.appendChild(sparksLayer);
+
+    // Header: Eyebrow + Model pill on left, live current level readout on right
     const head = document.createElement('div');
     head.className = 'hakiaura-effort-pop-head';
+
+    const headLeft = document.createElement('div');
+    headLeft.className = 'hakiaura-effort-pop-head-left';
     const headTitle = document.createElement('span');
     headTitle.className = 'hakiaura-effort-pop-title';
     headTitle.textContent = t('modelBadge.effortMenuTitle');
@@ -853,59 +1020,280 @@
     headModel.textContent = state.isOrchActive
       ? `${t('modelBadge.orchestrator')} · ${state.modelShortName}`
       : state.modelShortName;
-    head.append(headTitle, headModel);
+    headLeft.append(headTitle, headModel);
+
+    const readout = document.createElement('div');
+    readout.className = 'hakiaura-effort-pop-readout';
+    const peakStar = document.createElement('span');
+    peakStar.className = 'hakiaura-effort-peak-star';
+    peakStar.setAttribute('aria-hidden', 'true');
+    peakStar.textContent = '✦';
+    const readoutText = document.createElement('span');
+    readoutText.className = 'hakiaura-effort-readout-text';
+    readout.append(peakStar, readoutText);
+
+    head.append(headLeft, readout);
     popover.appendChild(head);
 
-    const list = document.createElement('div');
-    list.className = 'hakiaura-effort-pop-list';
+    // Neural Waveform Oscilloscope Viewport
+    const scopeBox = document.createElement('div');
+    scopeBox.className = 'hakiaura-effort-scope';
+    const canvas = document.createElement('canvas');
+    canvas.className = 'hakiaura-effort-wave-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    const scopeTag = document.createElement('span');
+    scopeTag.className = 'hakiaura-effort-scope-tag';
+    scopeTag.setAttribute('aria-hidden', 'true');
+    const scopeHz = document.createElement('span');
+    scopeHz.className = 'hakiaura-effort-scope-hz';
+    scopeHz.setAttribute('aria-hidden', 'true');
+    scopeBox.append(canvas, scopeTag, scopeHz);
+    popover.appendChild(scopeBox);
 
-    state.variants.forEach((variant, idx) => {
-      const isAct = idx === state.activeVariantIdx;
-      const optBtn = document.createElement('button');
-      optBtn.type = 'button';
-      optBtn.className = `hakiaura-effort-opt${isAct ? ' is-active' : ''}`;
-      optBtn.setAttribute('role', 'menuitemradio');
-      optBtn.setAttribute('aria-checked', isAct ? 'true' : 'false');
-      if (variant.isPeak) optBtn.setAttribute('data-is-peak', '1');
+    // Precision Magnetic Slider Track
+    const trackWrap = document.createElement('div');
+    trackWrap.className = 'hakiaura-effort-track-wrap';
+    trackWrap.setAttribute('role', 'slider');
+    trackWrap.setAttribute('tabindex', '0');
+    trackWrap.setAttribute('aria-label', t('modelBadge.effortMenuAria'));
+    trackWrap.setAttribute('aria-valuemin', '1');
+    trackWrap.setAttribute('aria-valuemax', String(total));
 
-      const left = document.createElement('span');
-      left.className = 'hakiaura-effort-opt-left';
-      const lbl = document.createElement('span');
-      lbl.className = 'hakiaura-effort-opt-label';
-      lbl.textContent = localizeEffortDisplay(variant.effortDisplay);
-      left.append(buildEffortBarsNode(idx, state.variants.length), lbl);
+    const rail = document.createElement('div');
+    rail.className = 'hakiaura-effort-rail';
+    const fill = document.createElement('div');
+    fill.className = 'hakiaura-effort-fill';
+    const dotsWrap = document.createElement('div');
+    dotsWrap.className = 'hakiaura-effort-dots';
+    const dotNodes = [];
+    for (let i = 0; i < total; i += 1) {
+      const d = document.createElement('span');
+      d.className = 'hakiaura-effort-notch';
+      const r = total <= 1 ? 0 : i / (total - 1);
+      d.style.setProperty('--notch-r', r.toFixed(6));
+      dotsWrap.appendChild(d);
+      dotNodes.push(d);
+    }
+    rail.append(fill, dotsWrap);
 
-      const right = document.createElement('span');
-      right.className = 'hakiaura-effort-opt-right';
-      if (variant.isPeak) {
-        const star = document.createElement('span');
-        star.className = 'hakiaura-effort-opt-peak';
-        star.setAttribute('aria-hidden', 'true');
-        star.textContent = '✦';
-        right.appendChild(star);
+    const thumb = document.createElement('div');
+    thumb.className = 'hakiaura-effort-thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    const thumbCore = document.createElement('span');
+    thumbCore.className = 'hakiaura-effort-thumb-core';
+    thumbCore.textContent = '✦';
+    thumb.appendChild(thumbCore);
+
+    trackWrap.append(rail, thumb);
+    popover.appendChild(trackWrap);
+
+    // Aligned Step Labels Row (pixel-aligned to each notch for 2 / 3 / 4 / 5+ tiers)
+    const stepsRow = document.createElement('div');
+    stepsRow.className = 'hakiaura-effort-steps';
+    const stepBtns = variants.map((variant, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hakiaura-effort-step-btn';
+      btn.textContent = localizeEffortDisplay(variant.effortDisplay);
+      const r = total <= 1 ? 0 : idx / (total - 1);
+      btn.style.setProperty('--step-r', r.toFixed(6));
+      if (idx === 0) btn.setAttribute('data-edge', 'start');
+      else if (idx === total - 1) btn.setAttribute('data-edge', 'end');
+      else btn.setAttribute('data-edge', 'mid');
+      stepsRow.appendChild(btn);
+      return btn;
+    });
+    popover.appendChild(stepsRow);
+
+    // Interactive Slider & Oscilloscope State
+    let curIdx = initialIdx;
+    let dragging = false;
+    let stopped = false;
+    let frameHandle = 0;
+    const prefersReducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+
+    const scopeState = {
+      lvl: total <= 1 ? 0 : initialIdx / (total - 1),
+      tier: computeEffortVisualTier(variants[initialIdx], initialIdx, total),
+      palette: { dotRgb, goldRgb, mutedColor, isLight },
+    };
+
+    const requestAnimFrame = (cb) =>
+      (Hakiaura.motion?.requestFrame ? Hakiaura.motion.requestFrame(cb) : requestAnimationFrame(cb));
+    const cancelAnimFrame = (id) => {
+      if (!id) return;
+      if (Hakiaura.motion?.cancelFrame) Hakiaura.motion.cancelFrame(id);
+      else cancelAnimationFrame(id);
+    };
+
+    const renderVisual = (ratio, activeIdx, shouldSpark = false) => {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      const safeIdx = Math.max(0, Math.min(total - 1, activeIdx));
+      const variant = variants[safeIdx];
+      const tier = computeEffortVisualTier(variant, safeIdx, total);
+      const localized = localizeEffortDisplay(variant.effortDisplay);
+      const hz = Math.round(12 + Math.pow(clamped, 1.35) * 132);
+
+      popover.setAttribute('data-visual-tier', String(tier));
+      popover.style.setProperty('--effort-ratio', clamped.toFixed(4));
+      popover.style.setProperty('--effort-pct', `${(clamped * 100).toFixed(2)}%`);
+
+      readoutText.textContent = localized;
+      scopeTag.textContent = EFFORT_WAVE_STATUS_LABELS[tier] || EFFORT_WAVE_STATUS_LABELS[0];
+      scopeHz.textContent = `${hz} Hz`;
+
+      trackWrap.setAttribute('aria-valuenow', String(safeIdx + 1));
+      trackWrap.setAttribute('aria-valuetext', localized);
+
+      dotNodes.forEach((d, i) => d.classList.toggle('is-lit', i <= safeIdx && tier >= 1));
+      stepBtns.forEach((b, i) => {
+        b.classList.toggle('is-active', i === safeIdx);
+        b.setAttribute('aria-pressed', i === safeIdx ? 'true' : 'false');
+      });
+
+      scopeState.lvl = clamped;
+      scopeState.tier = tier;
+      if (prefersReducedMotion || document.hidden || Hakiaura.isSleeping?.()) {
+        drawEffortWaveform(canvas, scopeState, performance.now());
       }
-      const dotEl = document.createElement('span');
-      dotEl.className = 'hakiaura-effort-opt-dot';
-      dotEl.setAttribute('aria-hidden', 'true');
-      right.appendChild(dotEl);
+      if (shouldSpark && tier === 3) {
+        spawnEffortPeakSparks(popover, clamped);
+      }
+    };
 
-      optBtn.append(left, right);
-      optBtn.addEventListener('click', (ev) => {
+    const commitIdx = (nextIdx, commitOpts = null) => {
+      const safeIdx = Math.max(0, Math.min(total - 1, nextIdx));
+      const changed = safeIdx !== curIdx;
+      curIdx = safeIdx;
+      const ratio = total <= 1 ? 0 : safeIdx / (total - 1);
+      const variant = variants[safeIdx];
+      const tier = computeEffortVisualTier(variant, safeIdx, total);
+      const spark = commitOpts?.spark !== false && tier === 3;
+      renderVisual(ratio, safeIdx, spark);
+      if (changed) {
+        const keepOpen = commitOpts?.keepOpen === true;
+        const closeDelayMs = keepOpen ? 0 : (tier === 3 ? 380 : 220);
+        applyEffortVariant(triggerBtn, variant, { keepOpen, closeDelayMs });
+      }
+    };
+
+    stepBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        applyEffortVariant(triggerBtn, variant);
+        cancelEffortAutoClose();
+        commitIdx(idx, { keepOpen: false, spark: true });
       });
-      list.appendChild(optBtn);
     });
 
-    popover.appendChild(list);
+    const ratioFromClientX = (clientX) => {
+      const rect = trackWrap.getBoundingClientRect();
+      const pad = 10;
+      const usable = Math.max(1, rect.width - pad * 2);
+      return Math.max(0, Math.min(1, (clientX - rect.left - pad) / usable));
+    };
+
+    const nearestIdxFromRatio = (r) => Math.round(r * (total - 1));
+
+    trackWrap.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      cancelEffortAutoClose();
+      dragging = true;
+      trackWrap.classList.add('is-dragging');
+      trackWrap.focus?.();
+      try { trackWrap.setPointerCapture?.(ev.pointerId); } catch {}
+
+      const r = ratioFromClientX(ev.clientX);
+      const idx = nearestIdxFromRatio(r);
+      renderVisual(r, idx, false);
+    });
+
+    trackWrap.addEventListener('pointermove', (ev) => {
+      if (!dragging) return;
+      const r = ratioFromClientX(ev.clientX);
+      const idx = nearestIdxFromRatio(r);
+      const notch = total <= 1 ? 0 : idx / (total - 1);
+      const dist = Math.abs(r - notch);
+      // Gentle magnetic detent pull around each available model tier
+      const magnetized = dist < 0.065 ? notch + (r - notch) * 0.25 : r;
+      renderVisual(magnetized, idx, false);
+    });
+
+    const finishDrag = (ev) => {
+      if (!dragging) return;
+      dragging = false;
+      trackWrap.classList.remove('is-dragging');
+      const r = ratioFromClientX(ev.clientX);
+      const idx = nearestIdxFromRatio(r);
+      commitIdx(idx, { keepOpen: false, spark: true });
+    };
+
+    trackWrap.addEventListener('pointerup', finishDrag);
+    trackWrap.addEventListener('pointercancel', finishDrag);
+
+    // Wheel cycling directly inside the popover (keeps open for smooth multi-step scrolling)
+    let lastPopWheelAt = 0;
+    popover.addEventListener('wheel', (ev) => {
+      if (!ev.deltaY && !ev.deltaX) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const now = performance.now();
+      if (now - lastPopWheelAt < 110) return;
+      lastPopWheelAt = now;
+      cancelEffortAutoClose();
+      const delta = (ev.deltaY < 0 || ev.deltaX > 0) ? 1 : -1;
+      const next = Math.max(0, Math.min(total - 1, curIdx + delta));
+      if (next !== curIdx) commitIdx(next, { keepOpen: true, spark: true });
+    }, { passive: false });
+
     popover.style.visibility = 'hidden';
     document.body.appendChild(popover);
+    renderVisual(total <= 1 ? 0 : initialIdx / (total - 1), initialIdx, false);
     positionEffortPopover(popover, effortBtn);
     popover.style.visibility = '';
 
+    // Oscilloscope animation loop (auto-stopped on dismiss / sleep / reduced-motion)
+    const tickWaveform = (now) => {
+      frameHandle = 0;
+      if (stopped || !popover.isConnected || popover !== effortPopoverEl) return;
+      if (!document.hidden && !Hakiaura.isSleeping?.()) {
+        drawEffortWaveform(canvas, scopeState, now);
+      }
+      if (!prefersReducedMotion) {
+        frameHandle = requestAnimFrame(tickWaveform);
+      }
+    };
+
+    drawEffortWaveform(canvas, scopeState, performance.now());
+    if (!prefersReducedMotion) {
+      frameHandle = requestAnimFrame(tickWaveform);
+    }
+
+    const stopLoop = () => {
+      stopped = true;
+      cancelAnimFrame(frameHandle);
+      frameHandle = 0;
+    };
+
     effortPopoverEl = popover;
-    effortPopoverOwner = { triggerBtn, effortBtn };
+    effortPopoverOwner = {
+      triggerBtn,
+      effortBtn,
+      stopLoop,
+      stepBy: (delta) => {
+        cancelEffortAutoClose();
+        const next = Math.max(0, Math.min(total - 1, curIdx + delta));
+        if (next !== curIdx) commitIdx(next, { keepOpen: true, spark: true });
+      },
+      jumpTo: (targetIdx) => {
+        cancelEffortAutoClose();
+        const safe = Math.max(0, Math.min(total - 1, targetIdx));
+        if (safe !== curIdx) commitIdx(safe, { keepOpen: true, spark: true });
+      },
+      total,
+    };
     effortBtn.setAttribute('aria-expanded', 'true');
   };
 
@@ -928,8 +1316,8 @@
   };
 
   const onDocKeyDownForPopover = (ev) => {
-    if (!effortPopoverEl) return;
-    if (ev.key === 'Escape') {
+    if (!effortPopoverEl || !effortPopoverOwner) return;
+    if (ev.key === 'Escape' || ev.key === 'Enter') {
       ev.preventDefault();
       ev.stopPropagation();
       const focusBack = effortPopoverOwner?.effortBtn;
@@ -937,18 +1325,22 @@
       focusBack?.focus?.();
       return;
     }
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'Home' || ev.key === 'End') {
-      const items = Array.from(effortPopoverEl.querySelectorAll('.hakiaura-effort-opt'));
-      if (!items.length) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') {
       ev.preventDefault();
       ev.stopPropagation();
-      const curIdx = items.indexOf(document.activeElement);
-      let nextIdx = 0;
-      if (ev.key === 'Home') nextIdx = 0;
-      else if (ev.key === 'End') nextIdx = items.length - 1;
-      else if (ev.key === 'ArrowDown') nextIdx = curIdx < 0 ? 0 : (curIdx + 1) % items.length;
-      else nextIdx = curIdx < 0 ? items.length - 1 : (curIdx - 1 + items.length) % items.length;
-      items[nextIdx]?.focus?.();
+      effortPopoverOwner.stepBy?.(1);
+    } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      effortPopoverOwner.stepBy?.(-1);
+    } else if (ev.key === 'Home') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      effortPopoverOwner.jumpTo?.(0);
+    } else if (ev.key === 'End') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      effortPopoverOwner.jumpTo?.((effortPopoverOwner.total || 1) - 1);
     }
   };
 
@@ -986,7 +1378,7 @@
       effortBtn.type = 'button';
       effortBtn.className = EFFORT_BTN_CLASS;
       effortBtn.setAttribute('data-hakiaura-own', '1');
-      effortBtn.setAttribute('aria-haspopup', 'menu');
+      effortBtn.setAttribute('aria-haspopup', 'dialog');
       effortBtn.setAttribute('aria-expanded', 'false');
       effortBtn.addEventListener('click', (ev) => {
         ev.preventDefault();
