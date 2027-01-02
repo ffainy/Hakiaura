@@ -287,6 +287,30 @@
       ],
       pal: { '1': '#202b48', 'S': '#c4d2e8', 'B': '#eef4ff', 'C': '#4a80d8' },
     },
+    cake: {
+      grid: [
+        '....111....',
+        '...1OOO1...',
+        '..11WWW11..',
+        '.1WWCCCWW1.',
+        '.1CCCCCCW1.',
+        '.1YYYYYYY1.',
+        '.1WWWWWYY1.',
+        '11YYYYYYY11',
+        '1PPPPPPPPP1',
+        '.111111111.',
+      ],
+      pal: { '1': '#3d2820', 'O': '#e8763e', 'W': '#fff7ee', 'C': '#d97a3a', 'Y': '#f5cf87', 'P': '#f0e6dc' },
+    },
+    'cake-empty': {
+      grid: [
+        '..1111111..',
+        '.1PPPPPPP1.',
+        '1PPSSPPPPP1',
+        '.111111111.',
+      ],
+      pal: { '1': '#3d2820', 'P': '#f0e6dc', 'S': '#d4c3b3' },
+    },
     wrench: {
       grid: [
         '....111..',
@@ -1434,6 +1458,12 @@
       case 'rice-empty':
         spawnPixel({ sprite: 'rice-empty', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 });
         break;
+      case 'cake':
+        spawnPixel({ sprite: pick(['cake', 'star-sm']), colorA: '#e88b52', startX: rand(-28, 28), startY: rand(12, 26), dx: rand(-14, 14), dy: -32, duration: 1180 });
+        break;
+      case 'cake-empty':
+        spawnPixel({ sprite: 'cake-empty', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-10, 10), dy: -30, duration: 1320 });
+        break;
       case 'battery-low':
         spawnPixel({ sprite: 'battery-low', startX: rand(-24, 24), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1200 });
         break;
@@ -1525,7 +1555,7 @@
     if (p) {
       if (p.pose === 'error' || p.pose === 'hiss' || p.pose === 'drag') return 'alert';
       if (p.pose === 'shy' || p.fx === 'hearts' || p.fx === 'tickle-burst') return 'love';
-      if (p.pose === 'eating' || p.fx === 'fish' || p.fx === 'rice' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
+      if (p.pose === 'eating' || p.fx === 'fish' || p.fx === 'rice' || p.fx === 'cake' || p.fx === 'confetti' || p.fx === 'stars-soft') return 'gold';
     }
     if (key === 'cancelled' || key === 'error') return 'alert';
     if (key === 'happy') return 'gold';
@@ -1635,7 +1665,7 @@
 
     // Special contextual weighting
     if (key === 'happy' && meta?.longTask) {
-      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'fish' || v.id === 'xiaoyu-rice');
+      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'fish' || v.id === 'xiaoyu-rice' || v.id === 'claude-cake');
       if (grandPool.length > 0) return grandPool[Math.floor(Math.random() * grandPool.length)];
     }
     if (key === 'sleeping' && isLateNight() && Math.random() < 0.45) {
@@ -1763,7 +1793,12 @@
     } else if (next.key === 'drawing') {
       showBubble(t('mascot.bubble.drawing'), 2000, false, 'gold');
     } else if (next.key === 'happy' && next.meta?.longTask) {
-      showBubble(t(skin?.food === 'rice' ? 'mascot.bubble.longTaskDoneRice' : 'mascot.bubble.longTaskDone'), 2400, false, 'gold');
+      const doneKey = skin?.food === 'rice'
+        ? 'mascot.bubble.longTaskDoneRice'
+        : skin?.food === 'cake'
+          ? 'mascot.bubble.longTaskDoneCake'
+          : 'mascot.bubble.longTaskDone';
+      showBubble(t(doneKey), 2400, false, 'gold');
     }
     scheduleVariantRoll(next.key);
     if (!state.root.hasAttribute('data-ready')) state.root.setAttribute('data-ready', '');
@@ -2020,12 +2055,14 @@
     if (!prev || prev === fam || state.stage.reaction || state.stage.sulking) return;
 
     const isXiaoyu = activeName.startsWith('xiaoyu');
-    const homeFam = isXiaoyu ? 'deepseek' : 'gemini';
+    const isClaude = activeName.startsWith('claude');
+    const homeFam = isXiaoyu ? 'deepseek' : isClaude ? 'claude' : 'gemini';
+    const idPrefix = isXiaoyu ? 'xiaoyu-' : isClaude ? 'claude-' : '';
     const now = Date.now();
     if (prev === homeFam && fam !== homeFam && now - state.lastRivalAt >= RIVAL_COOLDOWN_MS) {
       state.lastRivalAt = now;
       triggerReactionPayload({
-        id: isXiaoyu ? 'xiaoyu-jealous' : 'jealous',
+        id: `${idPrefix}jealous`,
         pose: pickPose('sulk', 'hiss'),
         anim: 'shake',
         fx: 'steam',
@@ -2035,7 +2072,7 @@
     } else if (prev !== homeFam && fam === homeFam && now - state.lastBackAt >= BACK_COOLDOWN_MS) {
       state.lastBackAt = now;
       triggerReactionPayload({
-        id: isXiaoyu ? 'xiaoyu-model-back' : 'model-back',
+        id: `${idPrefix}model-back`,
         pose: 'happy',
         anim: 'bounce',
         fx: 'hearts',
@@ -2119,6 +2156,12 @@
       ['path', { d: 'M4 13.5H20C19.6 17.2 16.4 19.5 12 19.5C7.6 19.5 4.4 17.2 4 13.5Z' }],
       ['path', { d: 'M5.5 13.5C6.2 9.2 8.8 6.8 12 6.8C15.2 6.8 17.8 9.2 18.5 13.5' }],
       ['path', { d: 'M9 19.5H15' }],
+    ],
+    cake: [
+      ['path', { d: 'M5 12H19V18.5C19 19.3 18.3 20 17.5 20H6.5C5.7 20 5 19.3 5 18.5V12Z' }],
+      ['path', { d: 'M5 15.5C7 16.8 9 14.2 12 15.5C15 16.8 17 14.2 19 15.5' }],
+      ['path', { d: 'M6 12C6.8 9.4 9.2 8 12 8C14.8 8 17.2 9.4 18 12' }],
+      ['circle', { cx: '12', cy: '5.5', r: '1.6' }],
     ],
     quiet: [
       ['path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }],
@@ -2212,8 +2255,10 @@
       showBubble(variantName(nextVar), 1400, true);
       scheduleVariantRoll(curKey);
     });
-    const isRiceSkin = skin?.food === 'rice';
-    addAction(isRiceSkin ? 'rice' : 'fish', t(isRiceSkin ? 'mascot.menu.feedRice' : 'mascot.menu.feed'), false, triggerFeed);
+    const foodType = skin?.food || 'fish';
+    const feedIcon = foodType === 'rice' ? 'rice' : foodType === 'cake' ? 'cake' : 'fish';
+    const feedKey = foodType === 'rice' ? 'mascot.menu.feedRice' : foodType === 'cake' ? 'mascot.menu.feedCake' : 'mascot.menu.feed';
+    addAction(feedIcon, t(feedKey), false, triggerFeed);
     addAction('quiet', t('mascot.menu.quiet'), state.quietMode, toggleQuietMode);
     if (Math.abs(state.userScale - 1) >= 0.01) {
       addAction('dice', t('mascot.menu.resetScale', { pct: Math.round(state.userScale * 100) }), false, () => {
@@ -2711,18 +2756,23 @@
 
   const handleQuotaEvent = (ev) => {
     if (Hakiaura.destroyed || !state.root || !ev) return;
-    const isRiceSkin = skin?.food === 'rice';
+    const foodType = skin?.food || 'fish';
     if (ev.type === 'quota_refilled') {
       triggerReactionPayload({
-        id: isRiceSkin ? 'xiaoyu-quota-refilled' : 'quota-refilled',
+        id: foodType === 'rice' ? 'xiaoyu-quota-refilled' : foodType === 'cake' ? 'claude-quota-refilled' : 'quota-refilled',
         pose: 'happy',
         anim: 'cheer',
-        fx: isRiceSkin ? 'rice' : 'fish',
+        fx: foodType === 'rice' ? 'rice' : foodType === 'cake' ? 'cake' : 'fish',
         holdMs: 3000,
       });
     } else if (ev.type === 'reset_soon') {
       triggerEarAction('perk');
-      showBubble(t(isRiceSkin ? 'mascot.bubble.resetSoonRice' : 'mascot.bubble.resetSoon'), 2400, false, 'gold');
+      const soonKey = foodType === 'rice'
+        ? 'mascot.bubble.resetSoonRice'
+        : foodType === 'cake'
+          ? 'mascot.bubble.resetSoonCake'
+          : 'mascot.bubble.resetSoon';
+      showBubble(t(soonKey), 2400, false, 'gold');
     } else if (ev.type === 'quota_mood_changed') {
       const curKey = state.stage.current?.key || 'idle';
       applyBaseEarPosture(baseEarMoodFor(curKey, state.stage.pose, state.stage.variant?.id));
