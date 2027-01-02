@@ -2629,6 +2629,8 @@
   const renderPerformanceTab = (page) => {
     appendPageResetBar(page, () => {
       resetPrefKeys(PERFORMANCE_PAGE_PREFS);
+      if (typeof Hakiaura.motion?.setFps === 'function') Hakiaura.motion.setFps(0);
+      else Hakiaura.setPref('perfMotionFps', 0);
       renderActiveTab();
     });
     const card = createSection(page, t('settings.section.perf'), {
@@ -2642,6 +2644,29 @@
     }).card;
     appendPrefSwitchRow(card, 'perfTailwindReindex', true, t('settings.pref.perfTailwindReindex.title'), t('settings.pref.perfTailwindReindex.desc'));
     appendPrefSwitchRow(card, 'perfOffscreenFreeze', true, t('settings.pref.perfOffscreenFreeze.title'), t('settings.pref.perfOffscreenFreeze.desc'));
+    const curMotionFps = String(Hakiaura.motion?.getFps?.() ?? Hakiaura.getPref('perfMotionFps', 0) ?? 0);
+    const motionFpsSeg = createSegmented(
+      [
+        { id: '0', label: t('settings.pref.perfMotionFps.native') },
+        { id: '60', label: '60' },
+        { id: '45', label: '45' },
+        { id: '30', label: '30' },
+        { id: '24', label: '24' },
+        { id: '15', label: '15' },
+      ],
+      curMotionFps,
+      (nextId) => {
+        const nextFps = Number(nextId) || 0;
+        if (typeof Hakiaura.motion?.setFps === 'function') Hakiaura.motion.setFps(nextFps);
+        else Hakiaura.setPref('perfMotionFps', nextFps);
+        renderActiveTab();
+      },
+    );
+    card.appendChild(createRow(
+      t('settings.pref.perfMotionFps.title'),
+      t('settings.pref.perfMotionFps.desc'),
+      motionFpsSeg,
+    ));
     appendPrefSwitchRow(card, 'middleAutoscroll', true, t('settings.pref.middleAutoscroll.title'), t('settings.pref.middleAutoscroll.desc'));
     appendPrefSwitchRow(card, 'sidebarFlip', true, t('settings.pref.sidebarFlip.title'), t('settings.pref.sidebarFlip.desc'));
     appendPrefSwitchRow(card, 'iframeThemeBridge', true, t('settings.pref.iframeThemeBridge.title'), t('settings.pref.iframeThemeBridge.desc'));
@@ -3112,7 +3137,8 @@
     pushItem('identity', t('settings.mascot.pose.title'), t('settings.mascot.pose.desc'));
     pushItem('identity', t('settings.mascot.quiet.title'), t('settings.mascot.quiet.desc'));
 
-    // 5) Home Stage, Home Aura, Config/Backup & About/Ecosystem
+    // 5) Home Stage, Home Aura, Motion FPS Cap, Config/Backup & About/Ecosystem
+    pushItem('performance', t('settings.pref.perfMotionFps.title'), t('settings.pref.perfMotionFps.desc'));
     pushItem('atmosphere', t('settings.homeStage.select.title'), t('settings.homeStage.select.desc'));
     pushItem('atmosphere', t('settings.aura.preset.title'), t('settings.aura.preset.desc'));
     pushItem('config', t('settings.about.localConfig.title'), t('settings.about.userThemes.title'));

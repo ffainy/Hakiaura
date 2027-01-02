@@ -6,6 +6,9 @@
   const DECODED_ATTR = 'data-hakiaura-async-img';
   const REINDEX_PREF = 'perfTailwindReindex';
   const FREEZE_PREF = 'perfOffscreenFreeze';
+  const MOTION_FPS_PREF = 'perfMotionFps';
+  const VALID_MOTION_FPS = new Set([0, 15, 24, 30, 45, 60]);
+  const FRAME_REQUEST_LEAD_MS = 4;
 
   // ── 1. Tailwind `&:is(:where(.group...) *)` / `peer ... ~ *` Re-indexing ──
   // Rewrites Blink-unindexable `&:is(:where(.group...) ... *)` and
@@ -219,6 +222,379 @@
     }
   };
 
+  // ── 4. Shared Motion Clock & WAAPI Infinite Status Animation Throttler ────
+  const normalizeMotionFps = (raw) => {
+    const n = Number(raw);
+    return VALID_MOTION_FPS.has(n) ? n : 0;
+  };
+
+  // Verified whitelist of infinite status / ambient animations only.
+  // Never whitelist short UI transitions (modals, popups, dropdowns, caret blinks, one-shot reactions).
+  const THROTTLED_ANIM_NAMES = new Set([
+    // Host animations
+    'agentStateDot',
+    'agentStateCaret',
+    'shimmer-text-mask',
+    'shimmer-text-content',
+    'spin',
+    'pulse',
+    'bounce',
+    'ping',
+    // Hakiaura infinite animations
+    'hakiauraConvAuraBreathe',
+    'hakiauraAvatarRingPulse',
+    'hakiauraThinkingBarPulse',
+    'hakiauraThinkingSpinnerGlow',
+    'hakiauraOrchSheen',
+    'hakiauraStopOrbitSpin',
+    'hakiauraPhSpin',
+    'hakiauraMicWaveA',
+    'hakiauraMicWaveB',
+    'hakiauraMicWaveC',
+    'hakiauraMicRecDot',
+    'hakiauraMicRingBreathe',
+    'hakiauraOrbitSpin',
+    'hakiauraStatsSpin',
+    'hakiauraPsOrbitSpin',
+    'hakiauraPsNucleusBreath',
+    'hakiauraPsSheen',
+    'hakiauraMascotPxBreathe',
+    'hakiauraMascotPxSway',
+    'hakiauraMascotPxDoze',
+    'hakiauraMascotPxType',
+    'hakiauraMascotPxBounce',
+    'hakiauraMascotPxCheer',
+    'hakiauraMascotPxSquish',
+    'hakiauraMascotPxShake',
+    'hakiauraMascotPxNom',
+    'hakiauraMascotPxDangle',
+    'hakiauraMascotClonePxLoaf',
+    'hakiauraMascotPxOrbitStar',
+  ]);
+
+  let motionFps = normalizeMotionFps(Hakiaura.getPref(MOTION_FPS_PREF, 0));
+  const managedAnims = new Map();
+  let sleepTimer = 0;
+  let rafId = 0;
+  let lastTickAt = 0;
+  let nextHandleId = 1;
+  const nativeHandles = new Map();
+  const throttledCallbacks = new Map();
+  const motionListeners = new Set();
+
+  const isOffscreenFrozen = (anim) => {
+    const target = anim?.effect?.target;
+    return Boolean(
+      target &&
+      typeof target.closest === 'function' &&
+      target.closest(`[${OFFSCREEN_ATTR}="1"]`),
+    );
+  };
+
+  const isEligibleAnimation = (anim) => {
+    if (!anim || typeof anim.pause !== 'function' || typeof anim.play !== 'function') return false;
+    if (anim.playState !== 'running') return false;
+    if (!THROTTLED_ANIM_NAMES.has(anim.animationName)) return false;
+    const timing = anim.effect?.getComputedTiming?.() || anim.effect?.getTiming?.();
+    if (timing?.iterations !== Infinity) return false;
+    if (anim.effect?.target?.isConnected === false || isOffscreenFrozen(anim)) return false;
+    return true;
+  };
+
+  const isPausedClock = () =>
+    Boolean(Hakiaura.destroyed || document.hidden || Hakiaura.isWindowSleeping?.());
+
+  let clockWasPaused = isPausedClock();
+
+  const stopClock = () => {
+    if (sleepTimer) {
+      clearTimeout(sleepTimer);
+      sleepTimer = 0;
+    }
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const releaseAnimation = (anim, shouldPlay = true) => {
+    if (!anim) return;
+    managedAnims.delete(anim);
+    if (shouldPlay) {
+      const target = anim.effect?.target;
+      if (target?.isConnected !== false && !isOffscreenFrozen(anim)) {
+        try { anim.play(); } catch {}
+      }
+    }
+  };
+
+  const releaseAllAnimations = (shouldPlay = true) => {
+    const anims = Array.from(managedAnims.keys());
+    for (let i = 0; i < anims.length; i += 1) {
+      releaseAnimation(anims[i], shouldPlay);
+    }
+  };
+
+  const reanchorManagedAnimations = (now) => {
+    for (const [anim, entry] of managedAnims.entries()) {
+      const cur = Number(anim.currentTime);
+      if (Number.isFinite(cur)) entry.baseTime = cur;
+      entry.baseNow = now;
+    }
+  };
+
+  const scheduleNextTick = () => {
+    if (
+      isPausedClock() ||
+      motionFps <= 0 ||
+      (managedAnims.size === 0 && throttledCallbacks.size === 0)
+    ) {
+      stopClock();
+      return;
+    }
+    if (sleepTimer || rafId) return;
+    const intervalMs = 1000 / motionFps;
+    const now = performance.now();
+    const elapsed = lastTickAt > 0 ? Math.max(0, now - lastTickAt) : intervalMs;
+    const remaining = intervalMs - elapsed;
+    if (remaining > FRAME_REQUEST_LEAD_MS) {
+      sleepTimer = setTimeout(() => {
+        sleepTimer = 0;
+        if (
+          !isPausedClock() &&
+          motionFps > 0 &&
+          (managedAnims.size > 0 || throttledCallbacks.size > 0)
+        ) {
+          rafId = requestAnimationFrame(onClockTick);
+        }
+      }, Math.max(1, Math.floor(remaining - FRAME_REQUEST_LEAD_MS)));
+    } else {
+      rafId = requestAnimationFrame(onClockTick);
+    }
+  };
+
+  function onClockTick(now) {
+    rafId = 0;
+    if (isPausedClock() || motionFps <= 0) return;
+    lastTickAt = now;
+
+    // Phase A: batch read & prune disconnected/frozen/finished/ineligible animations
+    const toRelease = [];
+    const toWrite = [];
+    for (const [anim, entry] of managedAnims.entries()) {
+      const target = anim.effect?.target;
+      const playState = anim.playState;
+      if (
+        target?.isConnected === false ||
+        isOffscreenFrozen(anim) ||
+        playState === 'finished' ||
+        playState === 'idle'
+      ) {
+        toRelease.push(anim);
+        continue;
+      }
+      if (playState === 'running') {
+        if (!isEligibleAnimation(anim)) {
+          toRelease.push(anim);
+          continue;
+        }
+        try {
+          anim.pause();
+        } catch {
+          toRelease.push(anim);
+          continue;
+        }
+        const cur = Number(anim.currentTime);
+        if (Number.isFinite(cur)) entry.baseTime = cur;
+        entry.baseNow = now;
+      }
+      const nextTime = entry.baseTime + Math.max(0, now - entry.baseNow) * entry.playbackRate;
+      toWrite.push({ anim, nextTime });
+    }
+    for (let i = 0; i < toRelease.length; i += 1) {
+      releaseAnimation(toRelease[i], false);
+    }
+
+    // Phase B: batch write stepped animation times
+    for (let i = 0; i < toWrite.length; i += 1) {
+      const { anim, nextTime } = toWrite[i];
+      try {
+        anim.currentTime = nextTime;
+      } catch {
+        releaseAnimation(anim, false);
+      }
+    }
+
+    // Phase C: invoke subscribed throttled frame callbacks
+    if (throttledCallbacks.size > 0) {
+      const cbs = Array.from(throttledCallbacks.values());
+      throttledCallbacks.clear();
+      for (let i = 0; i < cbs.length; i += 1) {
+        try {
+          cbs[i](now);
+        } catch (err) {
+          console.warn('[hakiaura] motion frame callback error:', err);
+        }
+      }
+    }
+
+    scheduleNextTick();
+  }
+
+  const adoptAnimation = (anim, now) => {
+    if (motionFps <= 0 || managedAnims.has(anim) || !isEligibleAnimation(anim)) return;
+    const rawTime = Number(anim.currentTime);
+    const baseTime = Number.isFinite(rawTime) ? rawTime : 0;
+    const rawRate = Number(anim.playbackRate);
+    const playbackRate = Number.isFinite(rawRate) && rawRate !== 0 ? rawRate : 1;
+    try {
+      anim.pause();
+    } catch {
+      return;
+    }
+    managedAnims.set(anim, { baseTime, baseNow: now, playbackRate });
+    scheduleNextTick();
+  };
+
+  const scanAnimations = () => {
+    if (motionFps <= 0 || Hakiaura.destroyed) return;
+    let anims;
+    try {
+      anims = document.getAnimations?.();
+    } catch {
+      return;
+    }
+    if (!Array.isArray(anims) || anims.length === 0) return;
+    const now = performance.now();
+    for (let i = 0; i < anims.length; i += 1) {
+      adoptAnimation(anims[i], now);
+    }
+  };
+
+  const onAnimationStart = (ev) => {
+    if (motionFps <= 0 || Hakiaura.destroyed || !ev) return;
+    if (!THROTTLED_ANIM_NAMES.has(ev.animationName)) return;
+    let anims;
+    try {
+      anims = ev.target?.getAnimations?.();
+    } catch {
+      return;
+    }
+    if (!Array.isArray(anims) || anims.length === 0) return;
+    const now = performance.now();
+    for (let i = 0; i < anims.length; i += 1) {
+      adoptAnimation(anims[i], now);
+    }
+  };
+
+  const requestFrame = (cb) => {
+    if (typeof cb !== 'function' || Hakiaura.destroyed) return 0;
+    const handle = nextHandleId++;
+    if (motionFps <= 0) {
+      const nativeId = requestAnimationFrame((ts) => {
+        nativeHandles.delete(handle);
+        if (Hakiaura.destroyed) return;
+        try {
+          cb(ts);
+        } catch (err) {
+          console.warn('[hakiaura] motion frame callback error:', err);
+        }
+      });
+      nativeHandles.set(handle, nativeId);
+    } else {
+      throttledCallbacks.set(handle, cb);
+      scheduleNextTick();
+    }
+    return handle;
+  };
+
+  const cancelFrame = (handle) => {
+    if (!handle) return;
+    if (nativeHandles.has(handle)) {
+      cancelAnimationFrame(nativeHandles.get(handle));
+      nativeHandles.delete(handle);
+      return;
+    }
+    throttledCallbacks.delete(handle);
+    if (managedAnims.size === 0 && throttledCallbacks.size === 0) {
+      stopClock();
+    }
+  };
+
+  const applyMotionFps = (rawFps) => {
+    const next = normalizeMotionFps(rawFps);
+    if (next === motionFps) return;
+    const prev = motionFps;
+    motionFps = next;
+    if (next === 0) {
+      stopClock();
+      releaseAllAnimations(true);
+      const pending = Array.from(throttledCallbacks.entries());
+      throttledCallbacks.clear();
+      for (let i = 0; i < pending.length; i += 1) {
+        const [handle, cb] = pending[i];
+        const nativeId = requestAnimationFrame((ts) => {
+          nativeHandles.delete(handle);
+          if (Hakiaura.destroyed) return;
+          try {
+            cb(ts);
+          } catch (err) {
+            console.warn('[hakiaura] motion frame callback error:', err);
+          }
+        });
+        nativeHandles.set(handle, nativeId);
+      }
+    } else {
+      stopClock();
+      if (prev > 0) reanchorManagedAnimations(performance.now());
+      lastTickAt = 0;
+      scanAnimations();
+      scheduleNextTick();
+    }
+    for (const cb of Array.from(motionListeners)) {
+      try {
+        cb(motionFps);
+      } catch (err) {
+        console.warn('[hakiaura] motion listener error:', err);
+      }
+    }
+  };
+
+  const onVisibilityOrSleep = () => {
+    const paused = isPausedClock();
+    if (paused) {
+      clockWasPaused = true;
+      stopClock();
+      return;
+    }
+    if (!clockWasPaused && (sleepTimer || rafId)) return;
+    clockWasPaused = false;
+    if (motionFps <= 0) return;
+    reanchorManagedAnimations(performance.now());
+    lastTickAt = 0;
+    scanAnimations();
+    scheduleNextTick();
+  };
+
+  Hakiaura.motion = {
+    VALID_FPS: Object.freeze([0, 60, 45, 30, 24, 15]),
+    getFps: () => motionFps,
+    setFps: (fps) => Hakiaura.setPref(MOTION_FPS_PREF, normalizeMotionFps(fps)),
+    getFrameIntervalMs: () => (motionFps > 0 ? 1000 / motionFps : 0),
+    onChange: (cb) => {
+      if (typeof cb !== 'function') return () => {};
+      motionListeners.add(cb);
+      return () => {
+        motionListeners.delete(cb);
+      };
+    },
+    requestFrame,
+    cancelFrame,
+    scan: scanAnimations,
+    getManagedCount: () => managedAnims.size,
+    isWhitelistedName: (name) => THROTTLED_ANIM_NAMES.has(name),
+  };
+
   const unsubFreezePref = Hakiaura.onPrefChange(FREEZE_PREF, (val) => {
     offscreenEnabled = Boolean(val);
     syncOffscreenTurns();
@@ -228,15 +604,43 @@
     if (val) reindexHostStylesheets();
   });
 
+  const unsubMotionPref = Hakiaura.onPrefChange(MOTION_FPS_PREF, applyMotionFps);
+
+  const unsubSleep =
+    typeof Hakiaura.onSleepChange === 'function'
+      ? Hakiaura.onSleepChange(onVisibilityOrSleep)
+      : () => {};
+
+  document.addEventListener('visibilitychange', onVisibilityOrSleep);
+  document.addEventListener('animationstart', onAnimationStart, true);
+
   Hakiaura.subscribeSync(() => {
     reindexHostStylesheets();
     syncOffscreenTurns();
     syncHostImages();
+    if (motionFps > 0) scanAnimations();
   });
+
+  if (motionFps > 0) {
+    try { scanAnimations(); } catch {}
+  }
 
   Hakiaura.registerCleanup(() => {
     unsubFreezePref();
     unsubReindexPref();
+    unsubMotionPref();
+    unsubSleep();
+    document.removeEventListener('visibilitychange', onVisibilityOrSleep);
+    document.removeEventListener('animationstart', onAnimationStart, true);
+    for (const nativeId of nativeHandles.values()) {
+      cancelAnimationFrame(nativeId);
+    }
+    nativeHandles.clear();
+    throttledCallbacks.clear();
+    motionListeners.clear();
+    stopClock();
+    releaseAllAnimations(true);
+    delete Hakiaura.motion;
     unobserveAllTurns();
     document.querySelectorAll(`[${OFFSCREEN_ATTR}]`).forEach((el) => el.removeAttribute(OFFSCREEN_ATTR));
     document.querySelectorAll(`[${DECODED_ATTR}]`).forEach((el) => el.removeAttribute(DECODED_ATTR));

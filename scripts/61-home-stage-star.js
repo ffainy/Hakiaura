@@ -22,6 +22,19 @@
     isMotionReduced: getMotionReduced,
   } = homeStages.utils;
 
+  const scheduleRaf = (cb) => (
+    typeof Hakiaura.motion?.requestFrame === 'function'
+      ? Hakiaura.motion.requestFrame(cb)
+      : requestAnimationFrame(cb)
+  );
+  const cancelRaf = (id) => {
+    if (typeof Hakiaura.motion?.cancelFrame === 'function') {
+      Hakiaura.motion.cancelFrame(id);
+    } else {
+      cancelAnimationFrame(id);
+    }
+  };
+
   const STAR_CANVAS_CLASS = 'hakiaura-home-star-canvas';
   const HAKIMI_CANVAS_CLASS = 'hakiaura-home-hakimi-canvas';
   const PARTICLE_CANVAS_CLASS = 'hakiaura-home-particles-canvas';
@@ -1387,7 +1400,7 @@
 
     const stop = () => {
       if (rafId) {
-        cancelAnimationFrame(rafId);
+        cancelRaf(rafId);
         rafId = 0;
       }
       const wasPlaying = startedAt >= 0;
@@ -1479,7 +1492,7 @@
         drawFrame(now);
       }
       if (startedAt >= 0) {
-        rafId = requestAnimationFrame(tick);
+        rafId = scheduleRaf(tick);
       }
     };
 
@@ -1498,7 +1511,7 @@
       if (typeof onExitProgress === 'function') onExitProgress(0);
       if (typeof onActiveChange === 'function') onActiveChange(true, entry.meta);
       drawFrame(startedAt);
-      if (!rafId) rafId = requestAnimationFrame(tick);
+      if (!rafId) rafId = scheduleRaf(tick);
       return true;
     };
 
@@ -2175,15 +2188,19 @@
         if (!drawnOnce || bufferDirty) drawSingleFrame(0);
         return;
       }
-      if (!bufferDirty && lastPaint > 0 && now - lastPaint < ACTIVE_FRAME_MS) {
-        rafId = requestAnimationFrame(frame);
+      const motionMs = Hakiaura.motion?.getFrameIntervalMs?.() || 0;
+      const minFrameMs = motionMs > 0
+        ? (motionMs >= ACTIVE_FRAME_MS ? 0 : Math.max(0, ACTIVE_FRAME_MS - 2))
+        : ACTIVE_FRAME_MS;
+      if (!bufferDirty && lastPaint > 0 && minFrameMs > 0 && now - lastPaint < minFrameMs) {
+        rafId = scheduleRaf(frame);
         return;
       }
-      const dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
+      const dt = Math.min(0.1, Math.max(0, (now - lastNow) * 0.001));
       lastNow = now;
       lastPaint = now;
       drawSingleFrame(dt);
-      rafId = requestAnimationFrame(frame);
+      rafId = scheduleRaf(frame);
     };
 
     const wake = () => {
@@ -2195,12 +2212,12 @@
       if (rafId) return;
       lastNow = performance.now();
       lastPaint = 0;
-      rafId = requestAnimationFrame(frame);
+      rafId = scheduleRaf(frame);
     };
 
     const stopLoop = () => {
       if (rafId) {
-        cancelAnimationFrame(rafId);
+        cancelRaf(rafId);
         rafId = 0;
       }
     };

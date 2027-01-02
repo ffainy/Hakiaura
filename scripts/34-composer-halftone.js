@@ -37,6 +37,19 @@
   let lastTick = 0;
   let lastDraw = 0;
 
+  const scheduleRaf = (cb) => (
+    typeof Hakiaura.motion?.requestFrame === 'function'
+      ? Hakiaura.motion.requestFrame(cb)
+      : requestAnimationFrame(cb)
+  );
+  const cancelRaf = (id) => {
+    if (typeof Hakiaura.motion?.cancelFrame === 'function') {
+      Hakiaura.motion.cancelFrame(id);
+    } else {
+      cancelAnimationFrame(id);
+    }
+  };
+
   // Cached prefers-reduced-motion listener (avoids per-frame matchMedia allocations)
   const reducedMql = typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -417,6 +430,7 @@
   let workerState = 'idle'; // 'idle' | 'probing' | 'ready' | 'fallback'
   let workerProbeTimer = null;
   let workerSleepingSent = null;
+  let workerFpsCapSent = null;
 
   function buildWorkerSource() {
     return `(() => {
@@ -433,6 +447,7 @@
       let rafId = 0;
       let sleeping = false;
       let reduced = false;
+      let fpsCap = 0;
       let lastTick = 0;
       let lastDraw = 0;
 
@@ -633,7 +648,9 @@
         rafId = requestAnimationFrame(tick);
 
         const nowSec = now * 0.001;
-        const targetMs = reduced ? REDUCED_FRAME_MS : (needsHighFps(nowSec) ? 0 : IDLE_FRAME_MS);
+        const baseTargetMs = reduced ? REDUCED_FRAME_MS : (needsHighFps(nowSec) ? 0 : IDLE_FRAME_MS);
+        const capMs = fpsCap > 0 ? Math.max(0, 1000 / fpsCap - 1.5) : 0;
+        const targetMs = Math.max(baseTargetMs, capMs);
         if (targetMs > 0 && now - lastDraw < targetMs) return;
 
         const dt = Math.min(0.1, Math.max(0.001, (now - lastTick) * 0.001));
@@ -751,6 +768,9 @@
           case 'reduced':
             reduced = Boolean(msg.value);
             break;
+          case 'fpsCap':
+            fpsCap = Number(msg.fps) || 0;
+            break;
           case 'dispose':
             stopLoop();
             for (const id of Array.from(insts.keys())) destroyInst(id);
@@ -804,6 +824,7 @@
       }
     }
     workerSleepingSent = null;
+    workerFpsCapSent = null;
   }
 
   function fallbackToMainThread() {
@@ -853,7 +874,9 @@
           }
           workerState = 'ready';
           workerSleepingSent = null;
+          workerFpsCapSent = null;
           postWorkerMessage({ type: 'reduced', value: isMotionReduced });
+          syncWorkerFpsCap();
           for (const inst of instances.values()) {
             if (!inst.offscreenTransferred && !inst.glState) {
               inst.attachRenderer();
@@ -1566,7 +1589,7 @@
 
   function stopLoop() {
     if (rafId) {
-      cancelAnimationFrame(rafId);
+      cancelRaf(rafId);
       rafId = 0;
     }
   }
@@ -1598,6 +1621,15 @@
     }
   }
 
+  function syncWorkerFpsCap() {
+    if (workerState !== 'ready' || !sharedWorker) return;
+    const nextFps = Number(Hakiaura.motion?.getFps?.() ?? Hakiaura.getPref?.('perfMotionFps', 0) ?? 0) || 0;
+    if (nextFps !== workerFpsCapSent) {
+      workerFpsCapSent = nextFps;
+      postWorkerMessage({ type: 'fpsCap', fps: nextFps });
+    }
+  }
+
   function shouldRun() {
     return !isGloballyPaused() && hasVisibleMainInstance();
   }
@@ -1617,13 +1649,17 @@
   function tick(now) {
     rafId = 0;
     if (!shouldRun()) return;
-    rafId = requestAnimationFrame(tick);
+    rafId = scheduleRaf(tick);
 
     const nowSec = now * 0.001;
-    const targetMs = isMotionReduced
+    const baseTargetMs = isMotionReduced
       ? REDUCED_FRAME_MS
       : (mainNeedsActiveFps(nowSec) ? FALLBACK_ACTIVE_MS : IDLE_FRAME_MS);
-    if (targetMs > 16 && now - lastDraw < targetMs) return;
+    const motionMs = Hakiaura.motion?.getFrameIntervalMs?.() || 0;
+    const effectiveTargetMs = motionMs > 0
+      ? (motionMs >= baseTargetMs ? 0 : Math.max(0, baseTargetMs - 2))
+      : baseTargetMs;
+    if (effectiveTargetMs > 16 && now - lastDraw < effectiveTargetMs) return;
 
     const dt = Math.min(0.1, Math.max(0.001, (now - lastTick) * 0.001));
     lastTick = now;
@@ -1644,7 +1680,7 @@
     if (!rafId) {
       lastTick = performance.now();
       lastDraw = 0;
-      rafId = requestAnimationFrame(tick);
+      rafId = scheduleRaf(tick);
     }
   }
 
@@ -1727,6 +1763,10 @@
     syncCards();
   });
 
+  const unsubMotion = Hakiaura.motion?.onChange
+    ? Hakiaura.motion.onChange(() => { syncWorkerFpsCap(); })
+    : Hakiaura.onPrefChange?.('perfMotionFps', () => { syncWorkerFpsCap(); });
+
   Hakiaura.subscribeSync(syncCards);
   Hakiaura.registerCleanup(() => {
     stopLoop();
@@ -1736,6 +1776,7 @@
     try { unsubTheme?.(); } catch {}
     try { unsubSleep?.(); } catch {}
     try { unsubPref?.(); } catch {}
+    try { unsubMotion?.(); } catch {}
     for (const inst of instances.values()) destroyInstance(inst);
     instances.clear();
     instancesById.clear();
