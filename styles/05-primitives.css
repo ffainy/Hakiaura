@@ -617,6 +617,238 @@ html[data-hakiaura] body :is(
 }
 
 /* ----------------------------------------------------------------------------
+   4b. Unified Floating Overlay Motion (Overview-inspired expo-out + isotropic scale)
+   Steady state omits transform & will-change so nested portals keep crisp glass blur.
+   ---------------------------------------------------------------------------- */
+html[data-hakiaura] body .animate-slideIn {
+  transform-origin: top center;
+  transition:
+    opacity var(--hakiaura-popover-enter) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-popover-enter) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-ending-style] {
+  transition:
+    opacity var(--hakiaura-popover-exit) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-popover-exit) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-instant] {
+  transition: none !important;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-side="top"] {
+  transform-origin: bottom center;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-side="right"] {
+  transform-origin: left center;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-side="left"] {
+  transform-origin: right center;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-side="top-right"] {
+  transform-origin: right top;
+}
+
+html[data-hakiaura] body .animate-slideIn:is([data-starting-style], [data-ending-style]) {
+  opacity: 0 !important;
+  transform: translateY(-6px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-side="top"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(6px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-side="right"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(-6px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-side="left"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(6px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body .animate-slideIn[data-side="top-right"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(-8px) scale(0.95) !important;
+}
+
+/* Non-.animate-slideIn Base UI floating popups */
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn):not([data-instant]) {
+  transform-origin: top center;
+  transition:
+    opacity var(--hakiaura-popover-enter) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-popover-enter) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn):not([data-instant])[data-ending-style] {
+  transition:
+    opacity var(--hakiaura-popover-exit) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-popover-exit) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn)[data-instant] {
+  transition: none !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn)[data-side="top"] {
+  transform-origin: bottom center;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn)[data-side="right"] {
+  transform-origin: left center;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn)[data-side="left"] {
+  transform-origin: right center;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn):not([data-instant]):is([data-starting-style], [data-ending-style]) {
+  opacity: 0 !important;
+  transform: translateY(-6px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn):not([data-instant])[data-side="top"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(6px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn):not([data-instant])[data-side="right"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(-6px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is(
+  [data-popover-popup],
+  [data-menu-popup],
+  [data-select-popup],
+  [data-hover-card-popup]
+):not(.animate-slideIn):not([data-instant])[data-side="left"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(6px) scale(0.96) !important;
+}
+
+/* Tooltips: crisp faster rhythm */
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip):not([data-instant]) {
+  transform-origin: top center;
+  transition:
+    opacity var(--hakiaura-tooltip-enter) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-tooltip-enter) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip):not([data-instant])[data-ending-style] {
+  transition:
+    opacity var(--hakiaura-tooltip-exit) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-tooltip-exit) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip)[data-instant] {
+  transition: none !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip)[data-side="top"] {
+  transform-origin: bottom center;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip)[data-side="right"] {
+  transform-origin: left center;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip)[data-side="left"] {
+  transform-origin: right center;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip):not([data-instant]):is([data-starting-style], [data-ending-style]) {
+  opacity: 0 !important;
+  transform: translateY(-4px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip):not([data-instant])[data-side="top"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(4px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip):not([data-instant])[data-side="right"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(-4px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] :is([role="tooltip"], .compact-tooltip):not([data-instant])[data-side="left"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(4px) scale(0.96) !important;
+}
+
+/* Host centered modal dialogs & backdrops (FastPick & Hakiaura drawers manage their own) */
+html[data-hakiaura] body [role="dialog"][data-modal-shell]:not(.agy-fastpick):not(.quick-input-widget):not(:has(.agy-fastpick)):not(:has(.quick-input-widget)):not(.hakiaura-ps-drawer):not(.hakiaura-settings-drawer) {
+  transition:
+    opacity var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body [role="dialog"][data-modal-shell]:not(.agy-fastpick):not(.quick-input-widget):not(:has(.agy-fastpick)):not(:has(.quick-input-widget)):not(.hakiaura-ps-drawer):not(.hakiaura-settings-drawer)[data-ending-style] {
+  transition:
+    opacity var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body [role="dialog"][data-modal-shell]:not(.agy-fastpick):not(.quick-input-widget):not(:has(.agy-fastpick)):not(:has(.quick-input-widget)):not(.hakiaura-ps-drawer):not(.hakiaura-settings-drawer):is([data-starting-style], [data-ending-style]) {
+  opacity: 0 !important;
+  transform: translateY(8px) scale(0.96) !important;
+}
+
+html[data-hakiaura] body [data-testid="modal-backdrop"] {
+  transition: opacity var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body [data-testid="modal-backdrop"][data-ending-style] {
+  transition: opacity var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) !important;
+}
+
+html[data-hakiaura] body [data-testid="modal-backdrop"]:is([data-starting-style], [data-ending-style]) {
+  opacity: 0 !important;
+}
+
+/* ----------------------------------------------------------------------------
    5. Unified Static Cards, Callouts, Banners, Pills & Keycaps
    (No backdrop-filter on static cards to keep frame times crisp)
    ---------------------------------------------------------------------------- */

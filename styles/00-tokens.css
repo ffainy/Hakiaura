@@ -30,6 +30,12 @@
   --hakiaura-dur-fast: 120ms;
   --hakiaura-dur-base: 180ms;
   --hakiaura-dur-enter: 260ms;
+  --hakiaura-overlay-enter: 320ms;
+  --hakiaura-overlay-exit: 210ms;
+  --hakiaura-popover-enter: 240ms;
+  --hakiaura-popover-exit: 170ms;
+  --hakiaura-tooltip-enter: 180ms;
+  --hakiaura-tooltip-exit: 130ms;
   --hakiaura-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --hakiaura-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --hakiaura-press-scale: 0.97;
