@@ -299,15 +299,17 @@ html[data-hakiaura][data-hakiaura-sleeping="1"] [data-testid="model-selector-tri
   animation-play-state: paused !important;
 }
 
-/* Host brand logo SVG inside model capsule */
-html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] > svg:not(:last-of-type) {
+/* Host brand logo SVG/IMG & Orchestrator fallback icon inside model capsule */
+html[data-hakiaura] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] > :is(svg:not(:last-of-type), img[data-testid="model-selector-icon"], .hakiaura-model-icon) {
   display: block !important;
-  width: 14.5px !important;
-  height: 14.5px !important;
+  width: 14px !important;
+  height: 14px !important;
+  object-fit: contain !important;
+  user-select: none !important;
   flex-shrink: 0 !important;
 }
 
-html[data-hakiaura][data-hakiaura-scheme="dark"] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] > svg:not(:last-of-type) {
+html[data-hakiaura][data-hakiaura-scheme="dark"] [data-testid="model-selector-trigger"][data-hakiaura-model-styled="1"] > :is(svg:not(:last-of-type), img[data-testid="model-selector-icon"], .hakiaura-model-icon) {
   filter: drop-shadow(0 0 4px rgba(var(--hakiaura-model-dot-rgb), 0.32));
 }
 
