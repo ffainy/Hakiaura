@@ -391,6 +391,8 @@
   const boundIframeHandlers = new Map();
   const pushedSigByIframe = new WeakMap();
   let cachedThemePayloads = null;
+  let cachedTypoText = '';
+  let cachedHostFontAttr = '';
 
   const isMcpAppIframe = (iframe) => {
     if (!iframe) return false;
@@ -662,7 +664,24 @@
     } catch {}
   };
 
+  const getThemePayloads = (force = false) => {
+    const curTypoText = document.getElementById('hakiaura-typography')?.textContent || '';
+    const curHostFontAttr = document.body?.getAttribute?.('data-agy-font') || '';
+    if (
+      force ||
+      !cachedThemePayloads ||
+      curTypoText !== cachedTypoText ||
+      curHostFontAttr !== cachedHostFontAttr
+    ) {
+      cachedTypoText = curTypoText;
+      cachedHostFontAttr = curHostFontAttr;
+      cachedThemePayloads = buildThemePayloads();
+    }
+    return cachedThemePayloads;
+  };
+
   const syncPluginIframes = (force = false) => {
+    if (force) cachedThemePayloads = null;
     if (!iframeBridgeEnabled || Hakiaura.destroyed) return;
     for (const [tracked, handler] of boundIframeHandlers.entries()) {
       if (!tracked.isConnected) {
@@ -672,17 +691,14 @@
     }
     const iframes = document.querySelectorAll(PLUGIN_IFRAME_SELECTOR);
     if (iframes.length === 0) return;
-    if (force) cachedThemePayloads = null;
-    if (!cachedThemePayloads) cachedThemePayloads = buildThemePayloads();
-    const bundle = cachedThemePayloads;
+    const bundle = getThemePayloads(force);
     for (let i = 0; i < iframes.length; i += 1) {
       const iframe = iframes[i];
       pushThemeToIframe(iframe, bundle, force);
       if (!boundIframeHandlers.has(iframe)) {
         const onLoad = () => {
           if (iframeBridgeEnabled && !Hakiaura.destroyed) {
-            if (!cachedThemePayloads) cachedThemePayloads = buildThemePayloads();
-            pushThemeToIframe(iframe, cachedThemePayloads, true);
+            pushThemeToIframe(iframe, getThemePayloads(false), true);
           }
         };
         boundIframeHandlers.set(iframe, onLoad);
@@ -732,6 +748,8 @@
     }
     boundIframeHandlers.clear();
     cachedThemePayloads = null;
+    cachedTypoText = '';
+    cachedHostFontAttr = '';
     stopMiddleScroll();
     if (focusPatched) {
       focusPatched = false;
