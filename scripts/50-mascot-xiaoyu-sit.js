@@ -11,7 +11,10 @@
 
   const SKINS = {
     'xiaoyu-sit-pixel': {
-      label: '小鱼 · 全身',
+      label: 'DeepSeek · 全身',
+      character: 'deepseek',
+      pose: 'full',
+      accent: '#4fc3e8',
       icon: 'chibi',
       food: 'rice',
       order: 4,
@@ -127,7 +130,7 @@
           { id: 'stretch', name: '伸懒腰冒星', pose: 'happy', anim: 'cheer', fx: 'gemini-stars' },
         ],
         drag: [
-          { id: 'xiaoyu-drag', name: '被拎后领', pose: 'drag', anim: 'dangle', fx: 'shock', text: '呜哇！别拎着小鱼后衣领呀！' },
+          { id: 'xiaoyu-drag', name: '被拎后领', pose: 'drag', anim: 'dangle', fx: 'shock', text: '呜哇！别拎着我后衣领呀！' },
         ],
         delegating: [
           { id: 'swarm-lead', name: '分身总指挥', pose: 'delegating', anim: 'cheer', fx: 'swarm-stars' },
@@ -163,7 +166,7 @@
       reactions: {
         headpat: [
           { id: 'xiaoyu-pat1', pose: 'shy', anim: 'shy', fx: 'hearts', text: '唔…鳍耳被摸得软乎乎的~', holdMs: 2200 },
-          { id: 'xiaoyu-pat2', pose: 'shy', anim: 'shy', fx: 'hearts', text: '再多摸两下嘛…小鱼最乖了~', holdMs: 2200 },
+          { id: 'xiaoyu-pat2', pose: 'shy', anim: 'shy', fx: 'hearts', text: '再多摸两下嘛…我最乖了~', holdMs: 2200 },
           { id: 'pat3', pose: 'happy', anim: 'cheer', fx: 'stars-soft', text: '被主人摸头了，满血复活 ✨', holdMs: 2100 },
         ],
         click: [
@@ -174,7 +177,7 @@
           { id: 'xiaoyu-rice', pose: 'eating', anim: 'nom', fx: 'rice', text: '这碗大白饭好香好软糯 🍚', holdMs: 2050 },
         ],
         tickle: { id: 'tickle', pose: 'happy', anim: 'tickle', fx: 'tickle-burst', text: '哈哈哈哈好痒别戳啦 ><', holdMs: 2200 },
-        hiss: { id: 'xiaoyu-hiss', pose: 'hiss', anim: 'hiss', fx: 'paw', text: '哼…！再乱戳小鱼要拍尾巴了哦！', holdMs: 2200 },
+        hiss: { id: 'xiaoyu-hiss', pose: 'hiss', anim: 'hiss', fx: 'paw', text: '哼…！再乱戳我要拍尾巴了哦！', holdMs: 2200 },
         feed: [
           { id: 'xiaoyu-feed1', pose: 'eating', anim: 'nom', fx: 'rice', text: '啊呜！谢谢投喂一大碗热腾腾的大白饭 🍚✨', holdMs: 2600 },
           { id: 'xiaoyu-feed2', pose: 'eating', anim: 'nom', fx: 'hearts', text: '香喷喷的大白饭炫完啦！满血继续干活~', holdMs: 2600 },

@@ -12,6 +12,9 @@
   const SKINS = {
     'claude-pixel': {
       label: 'Claude · 半身',
+      character: 'claude',
+      pose: 'half',
+      accent: '#e59a58',
       icon: 'chibi',
       food: 'cake',
       order: 5,

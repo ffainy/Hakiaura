@@ -1847,6 +1847,78 @@
       .filter(([, cfg]) => Boolean(cfg && cfg.label))
       .sort((a, b) => (a[1].order ?? 99) - (b[1].order ?? 99));
 
+  const SKIN_ID_PATTERN = /^([a-z0-9_-]+?)(-sit)?-pixel$/i;
+  const LEGACY_CHAR_ALIASES = {
+    hakimi: 'gemini',
+    xiaoyu: 'deepseek',
+  };
+  const CHARACTER_LABEL_KEYS = {
+    gemini: 'mascot.character.gemini.label',
+    deepseek: 'mascot.character.deepseek.label',
+    claude: 'mascot.character.claude.label',
+  };
+
+  const resolveSkinMeta = (id, cfg) => {
+    const match = String(id || '').match(SKIN_ID_PATTERN);
+    const rawChar = String(cfg?.character || (match ? match[1] : '') || '').toLowerCase();
+    const character = LEGACY_CHAR_ALIASES[rawChar] || rawChar || null;
+    const pose = String(cfg?.pose || (match ? (match[2] ? 'full' : 'half') : '') || '').toLowerCase() || null;
+    return {
+      id,
+      cfg,
+      label: skinLabel(id, cfg),
+      character,
+      pose,
+      accent: cfg?.accent || null,
+      food: cfg?.food || 'fish',
+      pixelated: Boolean(cfg?.pixelated),
+    };
+  };
+
+  const characterLabel = (charId, fallback) => {
+    const knownKey = CHARACTER_LABEL_KEYS[charId];
+    if (knownKey) return t(knownKey);
+    return trOr(`mascot.character.${charId}.label`, fallback || charId);
+  };
+
+  const POSE_LABEL_KEYS = {
+    half: 'mascot.pose.half.label',
+    full: 'mascot.pose.full.label',
+  };
+
+  const poseLabel = (poseId) => {
+    const knownKey = POSE_LABEL_KEYS[poseId];
+    if (knownKey) return t(knownKey);
+    return trOr(`mascot.pose.${poseId}.label`, poseId);
+  };
+
+  const listCharacterGroups = () => {
+    const entries = listSwitchableSkins();
+    const byChar = new Map();
+    const standalone = [];
+    for (const [id, cfg] of entries) {
+      const meta = resolveSkinMeta(id, cfg);
+      if (!meta.character || !meta.pose) {
+        standalone.push(meta);
+        continue;
+      }
+      if (!byChar.has(meta.character)) {
+        byChar.set(meta.character, {
+          id: meta.character,
+          label: characterLabel(meta.character, meta.label),
+          accent: meta.accent,
+          food: meta.food,
+          poses: new Map(),
+          defaultSkin: meta.id,
+        });
+      }
+      const group = byChar.get(meta.character);
+      if (!group.accent && meta.accent) group.accent = meta.accent;
+      group.poses.set(meta.pose, meta);
+    }
+    return { groups: [...byChar.values()], standalone };
+  };
+
   const triggerReactionPayload = (payload, onDone = null) => {
     if (!payload) return;
     if (state.stage.reactionClearTimer) {
@@ -2100,14 +2172,15 @@
     }
   };
 
-  const switchSkin = (nextName) => {
+  const switchSkin = (nextName, opts = {}) => {
     if (!nextName || !Skins.skins[nextName] || nextName === activeName) return;
-    closeSkinMenu();
+    const keepMenuOpen = Boolean(opts?.keepMenuOpen);
+    if (!keepMenuOpen) closeSkinMenu();
     const prevRunning = state.wasRunning;
     const prevLevel = state.stage?.level || { state: 'idle', priority: 1 };
     const anchor = state.anchor;
 
-    unmountMascot();
+    unmountMascot({ keepMenuOpen });
     activeName = nextName;
     skin = Skins.skins[activeName];
     Skins.active = activeName;
@@ -2127,53 +2200,80 @@
     }
   };
 
+  // Unified Lucide stroke icons (24x24, round caps/joins, currentColor)
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const MENU_ICON_SHAPES = {
-    pixel: [
-      ['rect', { x: '3.5', y: '3.5', width: '7', height: '7', rx: '1.6' }],
-      ['rect', { x: '13.5', y: '3.5', width: '7', height: '7', rx: '1.6' }],
-      ['rect', { x: '3.5', y: '13.5', width: '7', height: '7', rx: '1.6' }],
-      ['rect', { x: '13.5', y: '13.5', width: '7', height: '7', rx: '1.6' }],
-    ],
-    chibi: [
-      ['path', { d: 'M10.5 4.2C11.1 8.6 12.7 10.2 17 10.8C12.7 11.4 11.1 13 10.5 17.4C9.9 13 8.3 11.4 4 10.8C8.3 10.2 9.9 8.6 10.5 4.2Z' }],
-      ['path', { d: 'M18.5 3.5V7.5M16.5 5.5H20.5' }],
-      ['path', { d: 'M18 16.5V19.5M16.5 18H19.5' }],
-    ],
-    dice: [
-      ['rect', { x: '3.5', y: '3.5', width: '17', height: '17', rx: '3.6' }],
-      ['circle', { cx: '8.5', cy: '8.5', r: '1.25', fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: '12', cy: '12', r: '1.25', fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: '15.5', cy: '15.5', r: '1.25', fill: 'currentColor', stroke: 'none' }],
-    ],
     fish: [
-      ['path', { d: 'M3.2 12C5.8 7.2 11.2 6.4 16.2 12C11.2 17.6 5.8 16.8 3.2 12Z' }],
-      ['path', { d: 'M16.2 12L20.8 7.8C20.1 10.6 20.1 13.4 20.8 16.2Z' }],
-      ['path', { d: 'M10.8 9.2C10.1 10.8 10.1 13.2 10.8 14.8' }],
-      ['circle', { cx: '7.5', cy: '11.3', r: '1.05', fill: 'currentColor', stroke: 'none' }],
+      ['path', { d: 'M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z' }],
+      ['path', { d: 'M18 12v.5' }],
+      ['path', { d: 'M16 17.93a9.77 9.77 0 0 1 0-11.86' }],
+      ['path', { d: 'M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33' }],
+      ['path', { d: 'M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4' }],
+      ['path', { d: 'm16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98' }],
     ],
     rice: [
-      ['path', { d: 'M4 13.5H20C19.6 17.2 16.4 19.5 12 19.5C7.6 19.5 4.4 17.2 4 13.5Z' }],
-      ['path', { d: 'M5.5 13.5C6.2 9.2 8.8 6.8 12 6.8C15.2 6.8 17.8 9.2 18.5 13.5' }],
-      ['path', { d: 'M9 19.5H15' }],
+      ['path', { d: 'M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z' }],
+      ['path', { d: 'M7 21h10' }],
+      ['path', { d: 'M19.5 12 22 6' }],
+      ['path', { d: 'M16.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.73 1.62' }],
+      ['path', { d: 'M11.25 3c.27.1.8.53.74 1.36-.05.83-.93 1.2-.98 2.02-.06.78.33 1.24.72 1.62' }],
+      ['path', { d: 'M6.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.74 1.62' }],
     ],
     cake: [
-      ['path', { d: 'M5 12H19V18.5C19 19.3 18.3 20 17.5 20H6.5C5.7 20 5 19.3 5 18.5V12Z' }],
-      ['path', { d: 'M5 15.5C7 16.8 9 14.2 12 15.5C15 16.8 17 14.2 19 15.5' }],
-      ['path', { d: 'M6 12C6.8 9.4 9.2 8 12 8C14.8 8 17.2 9.4 18 12' }],
-      ['circle', { cx: '12', cy: '5.5', r: '1.6' }],
+      ['circle', { cx: '9', cy: '7', r: '2' }],
+      ['path', { d: 'M7.2 7.9 3 11v9c0 .6.4 1 1 1h16c.6 0 1-.4 1-1v-9c0-2-3-6-7-8l-3.6 2.6' }],
+      ['path', { d: 'M16 13H3' }],
+      ['path', { d: 'M16 17H3' }],
     ],
-    quiet: [
+    dices: [
+      ['rect', { width: '12', height: '12', x: '2', y: '10', rx: '2', ry: '2' }],
+      ['path', { d: 'm17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6' }],
+      ['path', { d: 'M6 18h.01' }],
+      ['path', { d: 'M10 14h.01' }],
+      ['path', { d: 'M15 6h.01' }],
+      ['path', { d: 'M18 9h.01' }],
+    ],
+    moon: [
       ['path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }],
     ],
-    settings: [
-      ['path', { d: 'M12 3c.6 5.4 3.6 8.4 9 9-5.4.6-8.4 3.6-9 9-.6-5.4-3.6-8.4-9-9 5.4-.6 8.4-3.6 9-9Z' }],
+    rotateCcw: [
+      ['path', { d: 'M3 12a9 9 0 1 0 3-6.7L3 8' }],
+      ['path', { d: 'M3 3v5h5' }],
+    ],
+    poseHalf: [
+      ['circle', { cx: '12', cy: '8', r: '5' }],
+      ['path', { d: 'M20 21a8 8 0 0 0-16 0' }],
+    ],
+    poseFull: [
+      ['circle', { cx: '12', cy: '5', r: '1' }],
+      ['path', { d: 'm9 20 3-6 3 6' }],
+      ['path', { d: 'm6 8 6 2 6-2' }],
+      ['path', { d: 'M12 10v4' }],
+    ],
+    slidersHorizontal: [
+      ['line', { x1: '21', x2: '14', y1: '4', y2: '4' }],
+      ['line', { x1: '10', x2: '3', y1: '4', y2: '4' }],
+      ['line', { x1: '21', x2: '12', y1: '12', y2: '12' }],
+      ['line', { x1: '8', x2: '3', y1: '12', y2: '12' }],
+      ['line', { x1: '21', x2: '16', y1: '20', y2: '20' }],
+      ['line', { x1: '12', x2: '3', y1: '20', y2: '20' }],
+      ['line', { x1: '14', x2: '14', y1: '2', y2: '6' }],
+      ['line', { x1: '8', x2: '8', y1: '10', y2: '14' }],
+      ['line', { x1: '16', x2: '16', y1: '18', y2: '22' }],
+    ],
+    chevronRight: [
+      ['path', { d: 'm9 18 6-6-6-6' }],
+    ],
+    sparkles: [
+      ['path', { d: 'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0Z' }],
+      ['path', { d: 'M20 3v4' }],
+      ['path', { d: 'M22 5h-4' }],
     ],
   };
 
-  const buildMenuIcon = (iconKey) => {
+  const buildMenuIcon = (iconKey, className = 'hakiaura-mascot-menu-icon', strokeWidth = '1.75') => {
     const slot = document.createElement('span');
-    slot.className = 'hakiaura-mascot-menu-icon';
+    slot.className = className;
     slot.setAttribute('aria-hidden', 'true');
     const shapes = iconKey ? MENU_ICON_SHAPES[iconKey] : null;
     if (shapes) {
@@ -2181,7 +2281,7 @@
       svg.setAttribute('viewBox', '0 0 24 24');
       svg.setAttribute('fill', 'none');
       svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '1.85');
+      svg.setAttribute('stroke-width', String(strokeWidth));
       svg.setAttribute('stroke-linecap', 'round');
       svg.setAttribute('stroke-linejoin', 'round');
       for (const [tag, attrs] of shapes) {
@@ -2196,90 +2296,306 @@
     return slot;
   };
 
+  const positionSkinMenu = (menu, anchorX, anchorY) => {
+    const rect = menu.getBoundingClientRect();
+    const pad = 10;
+    const x = Math.max(pad, Math.min(anchorX - rect.width * 0.5, window.innerWidth - rect.width - pad));
+    const preferTop = anchorY - rect.height - 10;
+    const y = preferTop >= pad
+      ? preferTop
+      : Math.max(pad, Math.min(anchorY + 8, window.innerHeight - rect.height - pad));
+    menu.style.left = `${Math.round(x)}px`;
+    menu.style.top = `${Math.round(y)}px`;
+  };
+
+  const renderSkinMenuContent = (menu, anchor) => {
+    menu.replaceChildren();
+    const { groups, standalone } = listCharacterGroups();
+    const activeMeta = resolveSkinMeta(activeName, skin);
+    const activeGroup = groups.find((g) => g.id === activeMeta.character) || null;
+    const scalePct = Math.round(state.userScale * 100);
+    const isScaled = Math.abs(state.userScale - 1) >= 0.01;
+
+    // 1) Compact header: title + active mascot badge
+    const header = document.createElement('div');
+    header.className = 'hakiaura-mascot-menu-header';
+
+    const title = document.createElement('span');
+    title.className = 'hakiaura-mascot-menu-title';
+    title.textContent = t('mascot.menu.title');
+    header.appendChild(title);
+
+    const badge = document.createElement('span');
+    badge.className = 'hakiaura-mascot-menu-badge';
+    if (activeMeta.accent) badge.style.setProperty('--char-accent', activeMeta.accent);
+    const badgeDot = document.createElement('span');
+    badgeDot.className = 'hakiaura-mascot-menu-dot';
+    const badgeText = document.createElement('span');
+    badgeText.className = 'hakiaura-mascot-menu-badge-text';
+    badgeText.textContent = activeMeta.label;
+    badge.append(badgeDot, badgeText);
+    header.appendChild(badge);
+    menu.appendChild(header);
+
+    // 2) Top 4-icon quick action dock (Feed / Random Action / Quiet / Reset Size)
+    const dock = document.createElement('div');
+    dock.className = 'hakiaura-mascot-menu-dock';
+    dock.setAttribute('role', 'group');
+
+    const addDockAction = ({ icon, label, titleText, active = false, accentHint = false, disabled = false, pressed = null, onClick }) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `hakiaura-mascot-dock-btn${active ? ' is-active' : ''}${accentHint ? ' is-hint' : ''}`;
+      btn.setAttribute('role', 'menuitem');
+      if (titleText) {
+        btn.title = titleText;
+        btn.setAttribute('aria-label', titleText);
+      }
+      if (pressed !== null) btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+      if (disabled) btn.disabled = true;
+
+      btn.appendChild(buildMenuIcon(icon, 'hakiaura-mascot-dock-icon', '1.75'));
+
+      const lbl = document.createElement('span');
+      lbl.className = 'hakiaura-mascot-dock-label';
+      lbl.textContent = label;
+      btn.appendChild(lbl);
+
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (disabled) return;
+        onClick();
+      });
+      dock.appendChild(btn);
+    };
+
+    const foodType = skin?.food || 'fish';
+    const feedIcon = foodType === 'rice' ? 'rice' : foodType === 'cake' ? 'cake' : 'fish';
+    const feedKey = foodType === 'rice' ? 'mascot.menu.feedRice' : foodType === 'cake' ? 'mascot.menu.feedCake' : 'mascot.menu.feed';
+    addDockAction({
+      icon: feedIcon,
+      label: t('mascot.menu.action.feed'),
+      titleText: t(feedKey),
+      onClick: () => {
+        closeSkinMenu();
+        triggerFeed();
+      },
+    });
+
+    addDockAction({
+      icon: 'dices',
+      label: t('mascot.menu.action.random'),
+      titleText: t('mascot.menu.randomAction'),
+      onClick: () => {
+        closeSkinMenu();
+        const curKey = state.stage.current?.key || 'idle';
+        const nextVar = pickVariantForState(curKey, true);
+        applyVariant(curKey, nextVar);
+        showBubble(variantName(nextVar), 1400, true);
+        scheduleVariantRoll(curKey);
+      },
+    });
+
+    addDockAction({
+      icon: 'moon',
+      label: t('mascot.menu.action.quiet'),
+      titleText: t('mascot.menu.quiet'),
+      active: state.quietMode,
+      pressed: state.quietMode,
+      onClick: () => {
+        toggleQuietMode();
+        if (state.menu === menu) renderSkinMenuContent(menu, anchor);
+      },
+    });
+
+    addDockAction({
+      icon: 'rotateCcw',
+      label: `${scalePct}%`,
+      titleText: isScaled
+        ? t('mascot.menu.resetScale', { pct: scalePct })
+        : t('mascot.menu.scaleStandard'),
+      accentHint: isScaled,
+      disabled: !isScaled,
+      onClick: () => {
+        applyUserScale(1, true);
+        showBubble(t('mascot.bubble.scaleReset'), 1400, true);
+        if (state.menu === menu) renderSkinMenuContent(menu, anchor);
+      },
+    });
+
+    menu.appendChild(dock);
+
+    // 3) Decoupled Character Grid + Pose Segmented Control
+    if (groups.length > 0 || standalone.length > 0) {
+      const sep1 = document.createElement('div');
+      sep1.className = 'hakiaura-mascot-menu-sep';
+      menu.appendChild(sep1);
+
+      const skinSection = document.createElement('div');
+      skinSection.className = 'hakiaura-mascot-menu-section';
+
+      if (groups.length > 0) {
+        const charGrid = document.createElement('div');
+        charGrid.className = 'hakiaura-mascot-char-grid';
+        charGrid.dataset.cols = String(Math.min(3, Math.max(1, groups.length)));
+        charGrid.setAttribute('role', 'radiogroup');
+        charGrid.setAttribute('aria-label', t('mascot.menu.characterGroup'));
+
+        for (const group of groups) {
+          const isSelected = activeGroup?.id === group.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `hakiaura-mascot-char-pill${isSelected ? ' is-active' : ''}`;
+          btn.setAttribute('role', 'menuitemradio');
+          btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+          if (group.accent) btn.style.setProperty('--char-accent', group.accent);
+
+          const dot = document.createElement('span');
+          dot.className = 'hakiaura-mascot-menu-dot';
+          const nameEl = document.createElement('span');
+          nameEl.className = 'hakiaura-mascot-char-name';
+          nameEl.textContent = group.label;
+          btn.append(dot, nameEl);
+
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const preferredPose = activeMeta.pose || 'half';
+            const target = group.poses.get(preferredPose) || group.poses.get('half') || [...group.poses.values()][0];
+            if (!target || target.id === activeName) return;
+            switchSkin(target.id, { keepMenuOpen: true });
+            if (state.menu === menu) {
+              renderSkinMenuContent(menu, anchor);
+              positionSkinMenu(menu, anchor.x, anchor.y);
+            }
+          });
+          charGrid.appendChild(btn);
+        }
+        skinSection.appendChild(charGrid);
+
+        // Pose segmented control for the currently active character (when >= 2 poses exist)
+        const posesForChar = activeGroup ? [...activeGroup.poses.entries()] : [];
+        if (posesForChar.length >= 2) {
+          const poseSeg = document.createElement('div');
+          poseSeg.className = 'hakiaura-mascot-pose-seg';
+          poseSeg.setAttribute('role', 'radiogroup');
+          poseSeg.setAttribute('aria-label', t('mascot.menu.poseGroup'));
+
+          for (const [poseId, meta] of posesForChar) {
+            const isSelected = meta.id === activeName;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `hakiaura-mascot-pose-btn${isSelected ? ' is-active' : ''}`;
+            btn.setAttribute('role', 'menuitemradio');
+            btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+
+            const poseIcon = poseId === 'half' ? 'poseHalf' : poseId === 'full' ? 'poseFull' : 'sparkles';
+            btn.appendChild(buildMenuIcon(poseIcon, 'hakiaura-mascot-pose-icon', '1.8'));
+            const lbl = document.createElement('span');
+            lbl.className = 'hakiaura-mascot-pose-label';
+            lbl.textContent = poseLabel(poseId);
+            btn.appendChild(lbl);
+
+            btn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              if (meta.id === activeName) return;
+              switchSkin(meta.id, { keepMenuOpen: true });
+              if (state.menu === menu) {
+                renderSkinMenuContent(menu, anchor);
+                positionSkinMenu(menu, anchor.x, anchor.y);
+              }
+            });
+            poseSeg.appendChild(btn);
+          }
+          skinSection.appendChild(poseSeg);
+        }
+      }
+
+      // Fallback list for any custom third-party skins without character/pose grouping
+      if (standalone.length > 0) {
+        const extraList = document.createElement('div');
+        extraList.className = 'hakiaura-mascot-standalone-list';
+        for (const meta of standalone) {
+          const isSelected = meta.id === activeName;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `hakiaura-mascot-menu-item${isSelected ? ' is-active' : ''}`;
+          btn.setAttribute('role', 'menuitemradio');
+          btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+
+          const main = document.createElement('span');
+          main.className = 'hakiaura-mascot-menu-main';
+          main.appendChild(buildMenuIcon('sparkles'));
+          const lbl = document.createElement('span');
+          lbl.className = 'hakiaura-mascot-menu-label';
+          lbl.textContent = meta.label;
+          main.appendChild(lbl);
+
+          const check = document.createElement('span');
+          check.className = 'hakiaura-mascot-menu-check';
+          check.textContent = isSelected ? '✓' : '';
+
+          btn.append(main, check);
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (meta.id === activeName) return;
+            switchSkin(meta.id, { keepMenuOpen: true });
+            if (state.menu === menu) {
+              renderSkinMenuContent(menu, anchor);
+              positionSkinMenu(menu, anchor.x, anchor.y);
+            }
+          });
+          extraList.appendChild(btn);
+        }
+        skinSection.appendChild(extraList);
+      }
+
+      menu.appendChild(skinSection);
+    }
+
+    // 4) Footer settings entry
+    const sepSettings = document.createElement('div');
+    sepSettings.className = 'hakiaura-mascot-menu-sep';
+    menu.appendChild(sepSettings);
+
+    const settingsBtn = document.createElement('button');
+    settingsBtn.type = 'button';
+    settingsBtn.className = 'hakiaura-mascot-menu-item hakiaura-mascot-menu-settings';
+    settingsBtn.setAttribute('role', 'menuitem');
+
+    const settingsMain = document.createElement('span');
+    settingsMain.className = 'hakiaura-mascot-menu-main';
+    settingsMain.appendChild(buildMenuIcon('slidersHorizontal'));
+    const settingsLbl = document.createElement('span');
+    settingsLbl.className = 'hakiaura-mascot-menu-label';
+    settingsLbl.textContent = t('mascot.menu.settings');
+    settingsMain.appendChild(settingsLbl);
+
+    settingsBtn.append(
+      settingsMain,
+      buildMenuIcon('chevronRight', 'hakiaura-mascot-menu-chevron', '2'),
+    );
+    settingsBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeSkinMenu();
+      Hakiaura.openSettings?.();
+    });
+    menu.appendChild(settingsBtn);
+  };
+
   const openSkinMenu = (clientX, clientY) => {
     closeSkinMenu();
-    const entries = listSwitchableSkins();
-    if (entries.length === 0) return;
+    if (listSwitchableSkins().length === 0) return;
 
     const menu = document.createElement('div');
     menu.className = 'hakiaura-mascot-menu';
     menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', t('mascot.menu.title'));
 
-    const title = document.createElement('div');
-    title.className = 'hakiaura-mascot-menu-title';
-    title.textContent = t('mascot.menu.title');
-    menu.appendChild(title);
-
-    const addAction = (iconKey, label, active, onClick) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `hakiaura-mascot-menu-item${active ? ' is-active' : ''}`;
-      btn.setAttribute('role', 'menuitem');
-
-      const main = document.createElement('span');
-      main.className = 'hakiaura-mascot-menu-main';
-      main.appendChild(buildMenuIcon(iconKey));
-
-      const left = document.createElement('span');
-      left.className = 'hakiaura-mascot-menu-label';
-      left.textContent = label;
-      main.appendChild(left);
-
-      const check = document.createElement('span');
-      check.className = 'hakiaura-mascot-menu-check';
-      check.textContent = active ? '✓' : '';
-
-      btn.appendChild(main);
-      btn.appendChild(check);
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        closeSkinMenu();
-        onClick();
-      });
-      menu.appendChild(btn);
-    };
-
-    for (const [id, cfg] of entries) {
-      const iconKey = cfg.icon || (cfg.pixelated ? 'pixel' : 'chibi');
-      addAction(iconKey, skinLabel(id, cfg), id === activeName, () => switchSkin(id));
-    }
-
-    const sep = document.createElement('div');
-    sep.className = 'hakiaura-mascot-menu-sep';
-    menu.appendChild(sep);
-
-    addAction('dice', t('mascot.menu.randomAction'), false, () => {
-      const curKey = state.stage.current?.key || 'idle';
-      const nextVar = pickVariantForState(curKey, true);
-      applyVariant(curKey, nextVar);
-      showBubble(variantName(nextVar), 1400, true);
-      scheduleVariantRoll(curKey);
-    });
-    const foodType = skin?.food || 'fish';
-    const feedIcon = foodType === 'rice' ? 'rice' : foodType === 'cake' ? 'cake' : 'fish';
-    const feedKey = foodType === 'rice' ? 'mascot.menu.feedRice' : foodType === 'cake' ? 'mascot.menu.feedCake' : 'mascot.menu.feed';
-    addAction(feedIcon, t(feedKey), false, triggerFeed);
-    addAction('quiet', t('mascot.menu.quiet'), state.quietMode, toggleQuietMode);
-    if (Math.abs(state.userScale - 1) >= 0.01) {
-      addAction('dice', t('mascot.menu.resetScale', { pct: Math.round(state.userScale * 100) }), false, () => {
-        applyUserScale(1, true);
-        showBubble(t('mascot.bubble.scaleReset'), 1400, true);
-      });
-    }
-
-    const sepSettings = document.createElement('div');
-    sepSettings.className = 'hakiaura-mascot-menu-sep';
-    menu.appendChild(sepSettings);
-    addAction('settings', t('mascot.menu.settings'), false, () => {
-      Hakiaura.openSettings?.();
-    });
+    const anchor = { x: clientX, y: clientY };
+    renderSkinMenuContent(menu, anchor);
 
     document.body.appendChild(menu);
-    const rect = menu.getBoundingClientRect();
-    const x = Math.max(8, Math.min(clientX, window.innerWidth - rect.width - 10));
-    const y = Math.max(8, Math.min(clientY - rect.height - 8 < 8 ? clientY : clientY - rect.height - 6, window.innerHeight - rect.height - 10));
-    menu.style.left = `${Math.round(x)}px`;
-    menu.style.top = `${Math.round(y)}px`;
+    positionSkinMenu(menu, anchor.x, anchor.y);
     state.menu = menu;
   };
 
@@ -2514,8 +2830,8 @@
     }
   };
 
-  const unmountMascot = () => {
-    closeSkinMenu();
+  const unmountMascot = (opts = {}) => {
+    if (!opts?.keepMenuOpen) closeSkinMenu();
     stopLiveLoop();
     if (state.stage.timer) clearTimeout(state.stage.timer);
     if (state.stage.variantTimer) clearTimeout(state.stage.variantTimer);
@@ -2930,10 +3246,28 @@
       sulking: state.stage.sulking,
       annoyance: Number(state.stage.annoyance.toFixed(1)),
     }),
-    listSkins: () => listSwitchableSkins().map(([id, cfg]) => ({
-      id,
-      label: skinLabel(id, cfg),
-      pixelated: Boolean(cfg.pixelated),
+    listSkins: () => listSwitchableSkins().map(([id, cfg]) => {
+      const meta = resolveSkinMeta(id, cfg);
+      return {
+        id: meta.id,
+        label: meta.label,
+        character: meta.character,
+        pose: meta.pose,
+        accent: meta.accent,
+        food: meta.food,
+        pixelated: meta.pixelated,
+      };
+    }),
+    listCharacters: () => listCharacterGroups().groups.map((g) => ({
+      id: g.id,
+      label: g.label,
+      accent: g.accent,
+      food: g.food,
+      poses: [...g.poses.entries()].map(([poseId, meta]) => ({
+        id: poseId,
+        label: poseLabel(poseId),
+        skinId: meta.id,
+      })),
     })),
     setSkin: (id) => switchSkin(id),
     setQuiet: (val) => setQuietMode(val),
