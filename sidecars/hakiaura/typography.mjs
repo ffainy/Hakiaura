@@ -330,12 +330,14 @@ export const ZONE_DEFINITIONS = [
   },
   {
     path: 'sidebar.sectionHeaders',
-    description: '左侧栏第 1 层：区块眉标（Plugins / Pinned / Conversations / Projects）',
+    description: '左侧栏第 1 层：区块眉标（Plugins / Active / Pinned / Conversations / Projects）',
     selectors: [
       'html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"]',
       'html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid="section-header"] :is(h2, h2 button, span)',
       'html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"]',
       'html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hakiaura-plugins-section="1"] > [data-testid="plugins-button"] > span.truncate',
+      'html[data-hakiaura] body .hakiaura-sidebar-monitor-header',
+      'html[data-hakiaura] body .hakiaura-sidebar-monitor-heading',
     ],
     inspectSelector: '[data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2',
   },
@@ -356,6 +358,8 @@ export const ZONE_DEFINITIONS = [
       'html[data-hakiaura] body [data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > div :is(span, p):not(.agy-row-status):not(.agy-row-status *):not([data-screenshot-volatile]):not([data-testid="sidebar-row-shortcut-badge"])',
       'html[data-hakiaura] body [data-testid="plugin-nav-items"] :is([data-testid="plugin-sidebar-mcp-app-item"], [data-testid="plugin-sidebar-item"])',
       'html[data-hakiaura] body [data-testid="plugin-nav-items"] :is([data-testid="plugin-sidebar-mcp-app-item"], [data-testid="plugin-sidebar-item"]) > span.truncate',
+      'html[data-hakiaura] body .hakiaura-sidebar-monitor-row',
+      'html[data-hakiaura] body .hakiaura-sidebar-monitor-title',
     ],
     inspectSelector: '[data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > div span.truncate, [data-testid="plugin-nav-items"] [data-testid="plugin-sidebar-mcp-app-item"] > span.truncate',
   },
@@ -375,8 +379,9 @@ export const ZONE_DEFINITIONS = [
     description: '左侧栏会话行右侧相对时间（1h / 2h / 4d）',
     selectors: [
       'html[data-hakiaura] body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile]',
+      'html[data-hakiaura] body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile][data-hakiaura-date-replace]::after',
     ],
-    inspectSelector: '[data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile]',
+    inspectSelector: '[data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile]:not([data-hakiaura-date-replace])',
   },
   {
     path: 'sidebar.rowBadges',
