@@ -32,6 +32,7 @@
   const PRIMARY_ACTION_SEL = '[data-testid="send-button"], .agy-send-button, [data-testid="voice-live-pill"], [data-testid="input-cancel-button"]';
 
   const DISPLAY_CLASS = 'hakiaura-model-display';
+  const ICON_CLASS = 'hakiaura-model-icon';
   const ORCH_CLASS = 'hakiaura-model-orch-pill';
   const CONTROLS_CLASS = 'hakiaura-model-controls';
   const EFFORT_BTN_CLASS = 'hakiaura-effort-trigger';
@@ -1538,6 +1539,29 @@
     });
   };
 
+  const resolveFallbackIconUri = (ctrlState) => {
+    const candidates = [
+      ctrlState?.activePlannerOpt?.iconDetails?.uri,
+      ctrlState?.activeOpt?.iconDetails?.uri,
+      ctrlState?.canonicalOrchOpt?.iconDetails?.uri,
+      ctrlState?.fp?.selectedModel?.iconDetails?.uri,
+    ];
+    for (let i = 0; i < candidates.length; i += 1) {
+      const uri = typeof candidates[i] === 'string' ? candidates[i].trim() : '';
+      if (uri) return uri;
+    }
+    return '';
+  };
+
+  const hasNativeBrandIcon = (btn) => Boolean(
+    btn.querySelector(
+      ':scope > [data-testid="model-selector-icon"]:not([data-hakiaura-own="1"]), ' +
+      ':scope > [data-icon]:not([data-hakiaura-own="1"]), ' +
+      ':scope > img:not([data-hakiaura-own="1"]), ' +
+      ':scope > svg:not(:last-of-type)',
+    ),
+  );
+
   const renderTrigger = (btn) => {
     if (!btn || !btn.isConnected) return;
     const raw = getRawLabel(btn);
@@ -1545,12 +1569,17 @@
 
     const existingDisplay = btn.querySelector(`:scope > .${DISPLAY_CLASS}`);
     const existingOrch = btn.querySelector(`:scope > .${ORCH_CLASS}`);
+    const existingIcon = btn.querySelector(`:scope > .${ICON_CLASS}`);
     const parsed = parseModelTriggerLabel(raw, btn);
     const ctrlState = resolveControlState(btn, raw, parsed, false);
     if (ctrlState.isOrchActive && ctrlState.activeBase) {
       if (parsed.tone === 'default') parsed.tone = classifyTone(ctrlState.activeBase);
       if (!parsed.modelName) parsed.modelName = ctrlState.modelShortName;
     }
+
+    const nativeIconPresent = hasNativeBrandIcon(btn);
+    const fallbackIconUri = nativeIconPresent ? '' : resolveFallbackIconUri(ctrlState);
+
     const sig = [
       raw,
       ctrlState.effortTotal,
@@ -1562,13 +1591,20 @@
       ctrlState.showOrchBtn ? 1 : 0,
       ctrlState.orchPlannerPreview,
       ctrlState.isDisabled ? 1 : 0,
+      nativeIconPresent ? '1' : '0',
+      fallbackIconUri,
     ].join('|');
 
     const splitMounted = syncModelControls(btn, ctrlState);
     const showInlineOrch = parsed.isOrchestrator && !(splitMounted && ctrlState.showOrchBtn);
     const hideInlineEffort = Boolean(splitMounted && ctrlState.showEffortBtn);
 
-    if (btn.dataset.hakiauraModelSig === sig && existingDisplay && Boolean(existingOrch) === showInlineOrch) {
+    if (
+      btn.dataset.hakiauraModelSig === sig &&
+      existingDisplay &&
+      Boolean(existingOrch) === showInlineOrch &&
+      Boolean(existingIcon) === Boolean(fallbackIconUri)
+    ) {
       syncCardToneAttrs(btn, parsed);
       return;
     }
@@ -1600,6 +1636,32 @@
       btn.appendChild(display);
     }
 
+    // Restore brand emblem when host omits triggerIconDetails (e.g. collapsed Orchestrator mode)
+    if (fallbackIconUri) {
+      const iconEl = existingIcon || document.createElement('img');
+      if (!existingIcon) {
+        iconEl.className = ICON_CLASS;
+        iconEl.setAttribute('data-hakiaura-own', '1');
+        iconEl.setAttribute('alt', '');
+        iconEl.setAttribute('aria-hidden', 'true');
+        iconEl.setAttribute('draggable', 'false');
+        iconEl.setAttribute('referrerpolicy', 'no-referrer');
+        iconEl.width = 14;
+        iconEl.height = 14;
+        iconEl.addEventListener('error', () => {
+          try { iconEl.remove(); } catch {}
+        });
+      }
+      if (iconEl.getAttribute('src') !== fallbackIconUri) {
+        iconEl.setAttribute('src', fallbackIconUri);
+      }
+      if (iconEl.parentNode !== btn || iconEl.nextElementSibling !== display) {
+        btn.insertBefore(iconEl, display);
+      }
+    } else if (existingIcon) {
+      existingIcon.remove();
+    }
+
     btn.setAttribute('data-hakiaura-model-styled', '1');
     btn.setAttribute('data-hakiaura-model-tone', parsed.tone);
     btn.setAttribute('data-hakiaura-model-sig', sig);
@@ -1614,11 +1676,21 @@
 
   const ensureTriggerObserved = (btn) => {
     if (!btn || triggerObservers.has(btn) || typeof MutationObserver !== 'function') return;
-    const obs = new MutationObserver(() => {
+    const obs = new MutationObserver((records) => {
       if (Hakiaura.destroyed) return;
+      const onlyOwnChildChanges = records.every((r) => {
+        if (r.type !== 'childList') return false;
+        const nodes = [...r.addedNodes, ...r.removedNodes];
+        return nodes.length > 0 && nodes.every((n) => n.nodeType === 1 && n.getAttribute?.('data-hakiaura-own') === '1');
+      });
+      if (onlyOwnChildChanges) return;
       renderTrigger(btn);
     });
-    obs.observe(btn, { attributes: true, attributeFilter: ['data-model-label', 'aria-disabled', 'disabled'] });
+    obs.observe(btn, {
+      attributes: true,
+      attributeFilter: ['data-model-label', 'aria-disabled', 'disabled'],
+      childList: true,
+    });
     triggerObservers.set(btn, obs);
   };
 
@@ -2058,7 +2130,7 @@
     }
     trayResizeCleanups.clear();
 
-    document.querySelectorAll(`.${DISPLAY_CLASS}, .${ORCH_CLASS}, .${CONTROLS_CLASS}, .${EFFORT_POPOVER_CLASS}, .${MIC_WAVE_CLASS}, .${AUX_TRAY_BG_CLASS}`).forEach((el) => {
+    document.querySelectorAll(`.${DISPLAY_CLASS}, .${ICON_CLASS}, .${ORCH_CLASS}, .${CONTROLS_CLASS}, .${EFFORT_POPOVER_CLASS}, .${MIC_WAVE_CLASS}, .${AUX_TRAY_BG_CLASS}`).forEach((el) => {
       try { el.remove(); } catch {}
     });
     document.querySelectorAll(TRIGGER_SELECTOR).forEach((btn) => {
