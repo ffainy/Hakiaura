@@ -1940,6 +1940,10 @@
   gap: var(--hakiaura-space-3);
 }
 
+.hakiaura-settings-row:has(> .hakiaura-settings-seg.is-multi) > .hakiaura-settings-row-text {
+  flex: 0 0 auto;
+}
+
 .hakiaura-settings-row:hover {
   background: var(--hakiaura-row-hover-bg);
 }
@@ -2060,6 +2064,11 @@
   gap: 3px;
 }
 
+.hakiaura-settings-seg.is-compact .hakiaura-settings-seg-btn {
+  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+
 .hakiaura-settings-seg-btn {
   position: relative;
   display: inline-flex;
@@ -2130,6 +2139,10 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--hakiaura-space-3);
+  }
+
+  .hakiaura-settings-row:has(> .hakiaura-settings-seg) > .hakiaura-settings-row-text {
+    flex: 0 0 auto;
   }
 
   .hakiaura-settings-row > .hakiaura-settings-seg:not(.is-multi) {

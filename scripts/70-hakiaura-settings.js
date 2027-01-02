@@ -691,10 +691,11 @@
     actionsSlot.insertBefore(toggleBtn, actionsSlot.firstChild || null);
   };
 
-  const createSegmented = (options, currentId, onSelect) => {
+  const createSegmented = (options, currentId, onSelect, opts = {}) => {
     const seg = createTextEl('div', 'hakiaura-settings-seg');
     seg.setAttribute('role', 'group');
-    if (options.length >= 4) seg.classList.add('is-multi');
+    if (opts?.compact) seg.classList.add('is-compact');
+    else if (options.length >= 4) seg.classList.add('is-multi');
     for (const opt of options) {
       const btn = document.createElement('button');
       const isActive = currentId === opt.id;
@@ -2520,6 +2521,7 @@
         Hakiaura.setPref('pasteLongTextThreshold', Number(nextId) || 4000);
         renderActiveTab();
       },
+      { compact: true },
     );
     const pasteThresholdRow = createRow(
       t('settings.pref.pasteLongTextThreshold.title'),
@@ -2728,6 +2730,7 @@
         else Hakiaura.setPref('perfMotionFps', nextFps);
         renderActiveTab();
       },
+      { compact: true },
     );
     card.appendChild(createRow(
       t('settings.pref.perfMotionFps.title'),
