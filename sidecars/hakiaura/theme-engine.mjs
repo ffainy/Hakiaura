@@ -1581,6 +1581,60 @@ html, body {
     '--hakiaura-icon-chip-indicator-glow': rgba(accentRgb, isLight ? 0.56 : 0.66),
   };
 
+  const pluginHakiauraTokenNames = [
+    '--hakiaura-canvas',
+    '--hakiaura-sidebar-bg',
+    '--hakiaura-recessed',
+    '--hakiaura-surface',
+    '--hakiaura-surface-raised',
+    '--hakiaura-fg',
+    '--hakiaura-fg-secondary',
+    '--hakiaura-fg-muted',
+    '--hakiaura-fg-placeholder',
+    '--hakiaura-fg-on-primary-btn',
+    '--hakiaura-accent',
+    '--hakiaura-accent-bright',
+    '--hakiaura-accent-deep',
+    '--hakiaura-gold',
+    '--hakiaura-border-subtle',
+    '--hakiaura-border-strong',
+    '--hakiaura-card-highlight',
+    '--hakiaura-card-shadow-sm',
+    '--hakiaura-item-hover-bg',
+    '--hakiaura-row-hover-bg',
+    '--hakiaura-primary-btn-bg',
+    '--hakiaura-primary-btn-hover-bg',
+    '--hakiaura-primary-btn-border',
+    '--hakiaura-primary-btn-shadow',
+    '--hakiaura-backdrop-focus-scrim',
+    '--hakiaura-glass-modal-surface',
+    '--hakiaura-glass-modal-border',
+    '--hakiaura-glass-modal-shadow',
+    '--hakiaura-scrollbar-thumb',
+    '--hakiaura-scrollbar-thumb-hover',
+    '--hakiaura-success',
+    '--hakiaura-warning',
+    '--hakiaura-danger',
+    '--hakiaura-info',
+    '--hakiaura-important',
+    '--hakiaura-quota-gemini-ink',
+    '--hakiaura-quota-gemini-bar-a',
+    '--hakiaura-quota-gemini-bar-b',
+    '--hakiaura-quota-claude-ink',
+    '--hakiaura-quota-claude-bar-a',
+    '--hakiaura-quota-claude-bar-b',
+  ];
+  // Non-!important Hakiaura & chart tokens eliminate first-frame flash in Hakiaura-aware
+  // Sidecar iframes (e.g. Hakiprism) while allowing live postMessage inline overrides.
+  const pluginHakiauraTokens = {};
+  for (const key of pluginHakiauraTokenNames) {
+    if (rootTokens[key] !== undefined) pluginHakiauraTokens[key] = rootTokens[key];
+  }
+  for (let i = 1; i <= 6; i += 1) {
+    const chartKey = `--chart-${i}`;
+    if (hostTokens[chartKey] !== undefined) pluginHakiauraTokens[chartKey] = hostTokens[chartKey];
+  }
+
   const grainSpec = {
     isLight,
     bgBase: theme.home.starBgBase,
@@ -1590,6 +1644,9 @@ html, body {
   const pluginCss = `/* Hakiaura Plugin Iframe Theme Bridge (${theme.id} / ${theme.scheme}) */
 :root {
 ${fmtDecls(pluginCssTokens, true)}
+}
+:root {
+${fmtDecls(pluginHakiauraTokens, false)}
 }
 html[data-hakiaura-grain="1"] {
   background-color: var(--background) !important;

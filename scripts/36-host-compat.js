@@ -317,19 +317,76 @@
     '--hakiaura-fg-secondary',
     '--hakiaura-fg-muted',
     '--hakiaura-fg-placeholder',
+    '--hakiaura-fg-on-primary-btn',
     '--hakiaura-accent',
     '--hakiaura-accent-bright',
+    '--hakiaura-accent-deep',
     '--hakiaura-gold',
     '--hakiaura-border-subtle',
     '--hakiaura-border-strong',
+    '--hakiaura-card-highlight',
+    '--hakiaura-card-shadow-sm',
+    '--hakiaura-item-hover-bg',
+    '--hakiaura-row-hover-bg',
+    '--hakiaura-primary-btn-bg',
+    '--hakiaura-primary-btn-hover-bg',
+    '--hakiaura-primary-btn-border',
+    '--hakiaura-primary-btn-shadow',
+    '--hakiaura-backdrop-focus-scrim',
+    '--hakiaura-glass-modal-surface',
+    '--hakiaura-glass-modal-border',
+    '--hakiaura-glass-modal-shadow',
+    '--hakiaura-scrollbar-thumb',
+    '--hakiaura-scrollbar-thumb-hover',
     '--hakiaura-success',
     '--hakiaura-warning',
     '--hakiaura-danger',
     '--hakiaura-info',
+    '--hakiaura-important',
+    '--hakiaura-quota-gemini-ink',
+    '--hakiaura-quota-gemini-bar-a',
+    '--hakiaura-quota-gemini-bar-b',
+    '--hakiaura-quota-claude-ink',
+    '--hakiaura-quota-claude-bar-a',
+    '--hakiaura-quota-claude-bar-b',
+    '--chart-1',
+    '--chart-2',
+    '--chart-3',
+    '--chart-4',
+    '--chart-5',
+    '--chart-6',
+    '--hakiaura-typo-font-ui',
+    '--hakiaura-typo-font-stats',
+    '--hakiaura-typo-font-code',
     '--font-sans',
     '--font-mono',
     '--editor-font-family',
   ];
+
+  const FONT_SYNC_VAR_SET = new Set([
+    '--hakiaura-typo-font-ui',
+    '--hakiaura-typo-font-stats',
+    '--hakiaura-typo-font-code',
+    '--font-sans',
+    '--font-mono',
+    '--editor-font-family',
+  ]);
+
+  const GENERIC_FONT_TOKENS = new Set([
+    'serif',
+    'sans-serif',
+    'monospace',
+    'cursive',
+    'fantasy',
+    'system-ui',
+    'ui-serif',
+    'ui-sans-serif',
+    'ui-monospace',
+    'ui-rounded',
+    'emoji',
+    'math',
+    'fangsong',
+  ]);
 
   const boundIframeHandlers = new Map();
   const pushedSigByIframe = new WeakMap();
@@ -340,6 +397,140 @@
     if (iframe.getAttribute('data-testid') === 'mcp-app-view') return true;
     const src = iframe.getAttribute('src') || '';
     return src.includes('/antigravity-mcp-app/');
+  };
+
+  const splitCssFontList = (raw) => {
+    const str = String(raw || '').trim();
+    if (!str) return [];
+    const parts = [];
+    let cur = '';
+    let quote = null;
+    let escaped = false;
+    for (let i = 0; i < str.length; i += 1) {
+      const ch = str[i];
+      if (quote) {
+        cur += ch;
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+        cur += ch;
+        continue;
+      }
+      if (ch === ',') {
+        if (cur.trim()) parts.push(cur.trim());
+        cur = '';
+        continue;
+      }
+      cur += ch;
+    }
+    if (cur.trim()) parts.push(cur.trim());
+    return parts;
+  };
+
+  const unwrapFontToken = (token) => {
+    const t = String(token || '').trim();
+    if (
+      t.length >= 2 &&
+      ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")))
+    ) {
+      return t.slice(1, -1).replace(/\\(["'\\])/g, '$1');
+    }
+    return t;
+  };
+
+  const formatFontToken = (name) => {
+    const clean = unwrapFontToken(name);
+    if (!clean) return '';
+    if (GENERIC_FONT_TOKENS.has(clean.toLowerCase()) || clean === '-apple-system' || clean === 'BlinkMacSystemFont') {
+      return clean;
+    }
+    if (/^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(clean)) return clean;
+    return `"${clean.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  };
+
+  // Parse local() families behind virtual Hakiaura-CJK-* / Hakiaura-Latin-* @font-face rules
+  // so sandboxed iframes without host @font-face rules still resolve custom Latin + CJK fonts.
+  const collectVirtualFontFaceMap = () => {
+    const map = new Map();
+    const css = document.getElementById('hakiaura-typography')?.textContent || '';
+    if (!css || !css.includes('@font-face')) return map;
+    const blockRe = /@font-face\s*\{([^}]*)\}/gi;
+    let match;
+    while ((match = blockRe.exec(css)) !== null) {
+      const body = match[1] || '';
+      const famMatch = body.match(/font-family\s*:\s*([^;]+);/i);
+      if (!famMatch) continue;
+      const famName = unwrapFontToken(famMatch[1]);
+      if (!/^Hakiaura-(?:CJK|Latin)-/i.test(famName)) continue;
+      const srcMatch = body.match(/src\s*:\s*([^;]+);/i);
+      if (!srcMatch) continue;
+      let locals = map.get(famName);
+      if (!locals) {
+        locals = [];
+        map.set(famName, locals);
+      }
+      const localRe = /local\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)]+))\s*\)/gi;
+      let lm;
+      while ((lm = localRe.exec(srcMatch[1])) !== null) {
+        const rawLocal = (lm[1] ?? lm[2] ?? lm[3] ?? '').replace(/\\(["'\\])/g, '$1').trim();
+        if (rawLocal && !locals.includes(rawLocal)) locals.push(rawLocal);
+      }
+    }
+    return map;
+  };
+
+  const expandVirtualFontStack = (stack, virtualMap) => {
+    if (!stack || !virtualMap || virtualMap.size === 0 || !stack.includes('Hakiaura-')) {
+      return stack;
+    }
+    const tokens = splitCssFontList(stack);
+    if (tokens.length === 0) return stack;
+
+    const existingLower = new Set(tokens.map((t) => unwrapFontToken(t).toLowerCase()));
+    const out = [];
+    const deferredCjk = [];
+
+    for (let i = 0; i < tokens.length; i += 1) {
+      const tok = tokens[i];
+      const name = unwrapFontToken(tok);
+      const locals = virtualMap.get(name);
+      if (locals && locals.length > 0) {
+        out.push(tok);
+        if (/^Hakiaura-CJK-/i.test(name)) {
+          for (let j = 0; j < locals.length; j += 1) {
+            const loc = locals[j];
+            const lower = loc.toLowerCase();
+            if (!existingLower.has(lower)) {
+              existingLower.add(lower);
+              deferredCjk.push(formatFontToken(loc));
+            }
+          }
+        } else {
+          for (let j = 0; j < locals.length; j += 1) {
+            const loc = locals[j];
+            const lower = loc.toLowerCase();
+            if (!existingLower.has(lower)) {
+              existingLower.add(lower);
+              out.push(formatFontToken(loc));
+            }
+          }
+        }
+        continue;
+      }
+      if (deferredCjk.length > 0 && GENERIC_FONT_TOKENS.has(name.toLowerCase())) {
+        out.push(...deferredCjk);
+        deferredCjk.length = 0;
+      }
+      out.push(tok);
+    }
+    if (deferredCjk.length > 0) {
+      out.push(...deferredCjk);
+    }
+    return out.filter(Boolean).join(', ');
   };
 
   const firstVar = (vars, keys) => {
@@ -368,8 +559,8 @@
     const danger = firstVar(vars, ['--hakiaura-danger', '--error']);
     const success = firstVar(vars, ['--hakiaura-success', '--hakiaura-accent']);
     const warning = firstVar(vars, ['--hakiaura-warning', '--hakiaura-gold']);
-    const fontSans = firstVar(vars, ['--font-sans']);
-    const fontMono = firstVar(vars, ['--font-mono', '--editor-font-family']);
+    const fontSans = firstVar(vars, ['--hakiaura-typo-font-ui', '--font-sans']);
+    const fontMono = firstVar(vars, ['--hakiaura-typo-font-code', '--font-mono', '--editor-font-family']);
 
     const raw = {
       '--color-background-primary': bgPrimary,
@@ -415,10 +606,14 @@
 
   const buildThemePayloads = () => {
     const cs = getComputedStyle(document.documentElement);
+    const virtualFontMap = collectVirtualFontFaceMap();
     const vars = {};
     for (let i = 0; i < SYNC_VAR_NAMES.length; i += 1) {
       const name = SYNC_VAR_NAMES[i];
-      const val = cs.getPropertyValue(name).trim();
+      let val = cs.getPropertyValue(name).trim();
+      if (val && FONT_SYNC_VAR_SET.has(name)) {
+        val = expandVirtualFontStack(val, virtualFontMap);
+      }
       if (val) vars[name] = val;
     }
     const state = Hakiaura.getThemeState();
@@ -439,7 +634,17 @@
         },
       },
     };
-    const sig = `${state.activeId}|${scheme}|${vars['--hakiaura-canvas'] || vars['--background'] || ''}|${vars['--hakiaura-accent'] || vars['--primary'] || ''}|${vars['--hakiaura-fg'] || vars['--foreground'] || ''}|${vars['--font-sans'] || ''}`;
+    const sig = [
+      state.activeId,
+      scheme,
+      vars['--hakiaura-canvas'] || vars['--background'] || '',
+      vars['--hakiaura-accent'] || vars['--primary'] || '',
+      vars['--hakiaura-fg'] || vars['--foreground'] || '',
+      vars['--font-sans'] || '',
+      vars['--hakiaura-typo-font-ui'] || '',
+      vars['--hakiaura-typo-font-stats'] || '',
+      vars['--hakiaura-typo-font-code'] || '',
+    ].join('|');
     return { themeVarsPayload, mcpContextPayload, sig };
   };
 
