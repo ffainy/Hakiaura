@@ -359,13 +359,13 @@ html[data-hakiaura] body :is([data-slot="toggle-group"], [data-hakiaura-settings
 /* ----------------------------------------------------------------------------
    3. Tier 2 Glass-Float Surfaces (Portals, Context Menu, Mention, Toast, Pill)
    ---------------------------------------------------------------------------- */
-html[data-hakiaura] body [data-base-ui-portal] :is(
-  .surface-glass:not(.agy-fastpick):not(.quick-input-widget):not(.agy-dialog):not([role="tooltip"]):not(.compact-tooltip),
+html[data-hakiaura] body [data-base-ui-portal] :where(
+  .surface-glass:not(.agy-fastpick):not(.quick-input-widget):not(.agy-dialog):not([data-modal-shell]):not([role="tooltip"]):not(.compact-tooltip),
   [data-popover-popup],
   [data-menu-popup],
   [data-select-popup],
   [data-hover-card-popup],
-  [data-side]:is([role="menu"], [role="listbox"], [role="dialog"], .bg-popover, .bg-card:not([role="tooltip"]):not(.compact-tooltip))
+  [data-side]:is([role="menu"], [role="listbox"], [role="dialog"]:not([data-modal-shell]), .bg-popover, .bg-card:not([role="tooltip"]):not(.compact-tooltip))
 ),
 html[data-hakiaura] body [data-testid="title-menu-bar"] [role="menu"],
 html[data-hakiaura] body [data-testid^="app-logo-menu"][role="menu"],
@@ -389,52 +389,56 @@ html[data-hakiaura] body [data-testid="browser-autocomplete-dropdown"] {
 
 /* Base UI renders nested submenu portals inside the parent menu element. A parent
    menu with backdrop-filter creates a backdrop root, blocking the nested submenu's
-   blur. Render every menu's glass on its own ::before layer (a child pseudo, not an
-   ancestor of nested portals), so parent and nested submenus both blur the real page
-   backdrop. Styles are constant from open time (no :has state switch on submenu
-   hover), avoiding reposition jumps and losing the border / rim highlight. */
-html[data-hakiaura] body [data-base-ui-portal] div[role="presentation"][data-open][data-side] > [role="menu"].surface-glass {
+   blur. However, moving backdrop-filter to ::before before a submenu opens causes a
+   visible blur pop when the menu's enter opacity transition finishes (opacity < 1
+   creates a backdrop root that blocks ::before). Keep position/isolation/border/
+   shadow constant from open time and render glass directly on the menu during open,
+   idle, and exit; hand off only background + backdrop-filter to ::before while a
+   nested submenu ([data-nested]) is mounted at steady opacity: 1. */
+html[data-hakiaura] body [data-base-ui-portal] div[role="presentation"][data-side] > [role="menu"].surface-glass:has([aria-haspopup="menu"]) {
+  position: relative !important;
+  isolation: isolate !important;
+}
+
+html[data-hakiaura] body [data-base-ui-portal] div[role="presentation"][data-side] > [role="menu"].surface-glass:has([data-nested]):not([data-starting-style]):not([data-ending-style]) {
   position: relative !important;
   isolation: isolate !important;
   background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-html[data-hakiaura] body [data-base-ui-portal] div[role="presentation"][data-open][data-side] > [role="menu"].surface-glass::before {
+html[data-hakiaura] body [data-base-ui-portal] div[role="presentation"][data-side] > [role="menu"].surface-glass:has([data-nested]):not([data-starting-style]):not([data-ending-style])::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: var(--hakiaura-radius-overlay-md);
+  border-radius: calc(var(--hakiaura-radius-overlay-md) - 1px);
   background: var(--hakiaura-glass-float-surface);
   backdrop-filter: var(--hakiaura-glass-float-blur);
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
-  border: 1px solid var(--hakiaura-glass-float-border);
-  box-shadow: var(--hakiaura-glass-float-shadow);
-  box-sizing: border-box;
   pointer-events: none;
 }
 
 /* Keep inner containers inside frosted popovers transparent so glass stays crisp */
-html[data-hakiaura] body [data-base-ui-portal] :is(
+html[data-hakiaura] body [data-base-ui-portal] :where(
   [data-popover-popup],
   [data-menu-popup],
   [data-select-popup],
-  [data-hover-card-popup]
-) :is(.bg-popover, .bg-background, .bg-card):not(button):not([role="button"]):not([role="switch"]):not(.agy-button):not(.agy-card) {
+  [data-hover-card-popup],
+  .surface-glass:not(.agy-fastpick):not(.quick-input-widget):not(.agy-dialog):not([data-modal-shell]):not([role="tooltip"]):not(.compact-tooltip)
+) :where(.bg-popover, .bg-background, .bg-card):not(button):not([role="button"]):not([role="switch"]):not(.agy-button):not(.agy-card):not(.surface-glass):not(.agy-overlay):not([role="menu"]):not([role="listbox"]):not([role="dialog"]) {
   background-color: transparent !important;
   background-image: none !important;
 }
 
-html[data-hakiaura] body [data-base-ui-portal] :is(
+html[data-hakiaura] body [data-base-ui-portal] :where(
   [data-popover-popup],
   [data-menu-popup],
   [data-select-popup],
-  [data-hover-card-popup]
-) .border-border {
+  [data-hover-card-popup],
+  .surface-glass:not(.agy-fastpick):not(.quick-input-widget):not(.agy-dialog):not([data-modal-shell]):not([role="tooltip"]):not(.compact-tooltip)
+) .border-border:not(.surface-glass):not(.agy-overlay):not([role="menu"]):not([role="listbox"]):not([role="dialog"]) {
   border-color: var(--hakiaura-border-subtle) !important;
 }
 
