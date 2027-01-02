@@ -1470,8 +1470,18 @@ html[data-hakiaura] [data-testid="holiday-frost-dismiss-button"]:hover {
   image-rendering: crisp-edges;
 }
 
-/* Live multi-frame sprite skins animate natively inside the canvas; disable redundant rig wobble except drag/recoil */
-.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig:not([data-anim="dangle"]):not([data-anim="recoil"]) {
+/* Live multi-frame sprite skins animate natively inside the canvas; keep calm poses crisp while enabling rim-locked expressive motions */
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="none"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="breathe"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="doze"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="tilt"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="lean"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="type"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="work"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="draw"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="nom"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="shy"],
+.hakiaura-mascot[data-live-sprite="1"] .hakiaura-mascot-rig[data-anim="sulk"] {
   animation: none !important;
 }
 

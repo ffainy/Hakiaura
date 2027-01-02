@@ -1,11 +1,11 @@
 /*
- * Hakiaura Core Desktop Mascot Engine — Hakimi V4 Modular Pixel Rig (AGY Desktop Exclusive)
- * - Dual grid-locked pixel skins: half-body (hakimi-pixel 72x68) & sitting full-body (hakimi-sit-pixel 80x96)
- * - Full modular layered character rig: behind-body dynamic 4-state tail + earless/tailless body + front-mounted 4-state cat ears
- * - Natural random blinking (half/full + double-blink + idle glance) decoupled from CSS motion
- * - Native hard-alpha frame swaps for 4-state cat ears (normal/droop/perk/flat) & 4-state cat tail (idle/swish/droop/bristle)
- * - 2x pixel sprite matrix head FX + soft rounded bubble
- * - Real AGY desktop states x 3-5 variants + headpat rub, click, progressive annoyance/sulk, collar drag, feed, quiet mode
+ * Hakiaura Core Desktop Mascot Engine — V6 "Alive" Multi-Variant Pixel Director (AGY Desktop Exclusive)
+ * - Supports multi-clip per-pose variants (variant.clip -> fallback pose), 3-6 rich variants per scene
+ * - Organic non-uniform frame sequencer (living breath/blink/peek/burst/sleep pacing + tempo multipliers)
+ * - Context-weighted variant director (time of day, state duration, post-task recovery, typing cadence, quota)
+ * - Grounded rim-locked canvas micro-life (cursor attention lean, bottom-anchored squash impulses, headpat nudge)
+ * - Character-specific 2x pixel FX palettes + 34 crisp pixel sprite matrices + soft rounded bubble
+ * - Full backwards compatibility with V5 live skins & V4 modular rigs
  */
 (() => {
   const Hakiaura = globalThis.__hakiaura;
@@ -102,6 +102,16 @@
   ];
 
   const GEMINI_COLORS = ['#9ca8ff', '#f376b8', '#f4c85b', '#72d19e'];
+  const CHARACTER_FX_PALETTES = {
+    gemini:   ['#9ca8ff', '#f376b8', '#f4c85b', '#72d19e'],
+    deepseek: ['#56ccf2', '#72e0d4', '#a8d8ff', '#7ce8ff'],
+    claude:   ['#f0a45e', '#f7cf86', '#f2b89b', '#e8825b'],
+  };
+  const getFxPalette = () => {
+    if (Array.isArray(skin?.fxPalette) && skin.fxPalette.length > 0) return skin.fxPalette;
+    const ch = String(skin?.character || '').toLowerCase();
+    return CHARACTER_FX_PALETTES[ch] || GEMINI_COLORS;
+  };
   const CODE_TOKENS = ['const', '=>', '{}', '01', 'async', 'await', '<✦/>', 'fn()', '&&'];
   const THOUGHT_TOKENS = ['if ?', 'O(n)', 'λ', '=>', 'ast', 'diff'];
 
@@ -448,6 +458,105 @@
       ],
       pal: { '1': '#2a2240', '2': '#f4c85b', 'W': '#ffffff', 'B': '#9ca8ff', 'G': '#72d19e' },
     },
+    'mug-steam': {
+      grid: [
+        '...11....',
+        '..1WW1...',
+        '.1WW1....',
+        '..1WW1...',
+        '...1WW1..',
+        '..1WW1...',
+        '...11....',
+      ],
+      pal: { '1': '#5c465e', 'W': '#fff7f2' },
+    },
+    'double-note': {
+      grid: [
+        '...1111111',
+        '...1222221',
+        '...1211121',
+        '...121.121',
+        '.11121.121',
+        '12W2211121',
+        '1222212W21',
+        '.111112221',
+        '......111.',
+      ],
+      pal: { '1': '#242040', '2': '$A', 'W': '#ffffff' },
+    },
+    rune: {
+      grid: [
+        '....1....',
+        '...121...',
+        '..12W21..',
+        '.12W3W21.',
+        '..12W21..',
+        '...121...',
+        '....1....',
+      ],
+      pal: { '1': '#25264a', '2': '$A', '3': '$B', 'W': '#ffffff' },
+    },
+    spiral: {
+      grid: [
+        '..11111..',
+        '.1222221.',
+        '121111221',
+        '121221121',
+        '1212W2121',
+        '121112121',
+        '.1222211.',
+        '..1111...',
+      ],
+      pal: { '1': '#3b2042', '2': '$A', 'W': '#ffffff' },
+    },
+    scroll: {
+      grid: [
+        '.1111111.',
+        '122222221',
+        '.133W331.',
+        '.1333331.',
+        '.13W3331.',
+        '122222221',
+        '.1111111.',
+      ],
+      pal: { '1': '#3c2c24', '2': '#d8a660', '3': '#f7e6c4', 'W': '#fffaf0' },
+    },
+    crown: {
+      grid: [
+        '1...1...1',
+        '12.121.21',
+        '1222W2221',
+        '12R2G2B21',
+        '122222221',
+        '.1111111.',
+      ],
+      pal: { '1': '#3d2814', '2': '#ffd452', 'W': '#fffbe0', 'R': '#ff74a8', 'G': '#72d19e', 'B': '#8cc8ff' },
+    },
+    pen: {
+      grid: [
+        '......11.',
+        '.....12W1',
+        '....1221.',
+        '...1221..',
+        '..1221...',
+        '.1331....',
+        '1W31.....',
+        '111......',
+      ],
+      pal: { '1': '#2d2244', '2': '$A', '3': '#ffd452', 'W': '#ffffff' },
+    },
+    bubble: {
+      grid: [
+        '..1111..',
+        '.12WW21.',
+        '12W33221',
+        '12333321',
+        '12333221',
+        '.122221.',
+        '..1111..',
+      ],
+      pal: { '1': '#284a66', '2': '#9ce8ff', '3': '#d8f6ff', 'W': '#ffffff' },
+    },
   };
 
   const pixelSpriteCache = new Map();
@@ -656,8 +765,10 @@
     listeningUntil: 0,
     current: null,
     pose: 'idle',
+    clipKey: 'idle',
     variant: null,
     lastVariantByKey: Object.create(null),
+    recentVariantsByKey: Object.create(null),
     lastClickIdx: -1,
     eyeFrame: '',
     earStateL: 'normal',
@@ -670,10 +781,18 @@
     liveTimer: null,
     liveFrame: 0,
     livePose: '',
+    liveBeat: 0,
+    liveQueue: [],
     gazeDx: 0,
     gazeDy: 0,
+    gazeLeanX: 0,
     petNudgeX: 0,
+    squashPx: 0,
+    squashTimer: null,
     lastGazeAt: 0,
+    stateEnteredAt: now,
+    lastTaskFinishedAt: 0,
+    recentKeyTimes: [],
     fxTimer: null,
     fxKind: null,
     blinkTimer: null,
@@ -700,6 +819,7 @@
     subagentCount: 0,
     previewSubagentCount: null,
     previewState: null,
+    previewVariantId: null,
   });
 
   const state = {
@@ -785,10 +905,22 @@
     placeModularPart(state.tailImg, `tail_${st}`, anchor.tail[0], anchor.tail[1], parts.tail[st]);
   };
 
-  const resolvePoseBottomOffset = (pose) => {
+  const resolvePoseBottomOffset = (pose, clipKey = null) => {
+    if (clipKey && Number.isFinite(skin?.poseBottomOffsets?.[clipKey])) {
+      return skin.poseBottomOffsets[clipKey];
+    }
     if (!pose) return 0;
     const raw = skin?.poseBottomOffsets?.[pose];
     return Number.isFinite(raw) ? raw : 0;
+  };
+
+  const resolveClipKey = (variant, fallbackPose = 'idle') => {
+    const clips = skin?.clips;
+    if (!clips) return fallbackPose || 'idle';
+    if (variant?.clip && clips[variant.clip]) return variant.clip;
+    if (variant?.pose && clips[variant.pose]) return variant.pose;
+    if (fallbackPose && clips[fallbackPose]) return fallbackPose;
+    return 'idle';
   };
 
   const stopLiveLoop = () => {
@@ -796,6 +928,22 @@
       clearTimeout(state.stage.liveTimer);
       state.stage.liveTimer = null;
     }
+  };
+
+  const triggerCanvasSquash = (px = 2, holdMs = 135) => {
+    if (!isLiveSprite() || !state.canvas || motionReduced() || document.hidden) return;
+    if (state.stage.squashTimer) {
+      clearTimeout(state.stage.squashTimer);
+      state.stage.squashTimer = null;
+    }
+    state.stage.squashPx = Math.max(0, Math.min(3, px));
+    renderLiveCanvas();
+    state.stage.squashTimer = setTimeout(() => {
+      state.stage.squashTimer = null;
+      if (Hakiaura.destroyed) return;
+      state.stage.squashPx = 0;
+      renderLiveCanvas();
+    }, holdMs);
   };
 
   const drawLiveEyeGaze = (ctx, pose, frameIdx, scale, nudgeX) => {
@@ -846,53 +994,144 @@
   const renderLiveCanvas = () => {
     if (!state.canvas || !state.ctx || !isLiveSprite()) return;
     const pose = state.stage.pose || 'idle';
-    const clip = skin.clips?.[pose] || skin.clips?.idle;
+    const clipKey = state.stage.clipKey || resolveClipKey(state.stage.variant, pose);
+    const clip = skin.clips?.[clipKey] || skin.clips?.[pose] || skin.clips?.idle;
     if (!clip || !clip.url) return;
-    const img = getLiveClipImg(activeName, skin.clips?.[pose] ? pose : 'idle', clip.url);
+    const resolvedKey = skin.clips?.[clipKey] ? clipKey : (skin.clips?.[pose] ? pose : 'idle');
+    const img = getLiveClipImg(activeName, resolvedKey, clip.url);
     if (!img || !img.complete || !img.naturalWidth) return;
 
     const lw = skin.width || 88;
     const lh = skin.height || 80;
     const scale = Number.isFinite(skin.scale) ? skin.scale : 2;
     const frames = Math.max(1, clip.frames || Math.floor(img.naturalWidth / lw) || 1);
-    const frameIdx = state.stage.liveFrame % frames;
-    const nudgeX = state.stage.petNudgeX || 0;
+    const frameIdx = ((state.stage.liveFrame % frames) + frames) % frames;
+    const nudgeX = (state.stage.petNudgeX || 0) + (state.stage.gazeLeanX || 0);
+    const squashPx = state.stage.squashPx || 0;
+    const drawY = squashPx * scale;
+    const drawH = Math.max(20, (lh - squashPx) * scale);
 
     const ctx = state.ctx;
     ctx.clearRect(0, 0, state.canvas.width, state.canvas.height);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, frameIdx * lw, 0, lw, lh, nudgeX, 0, lw * scale, lh * scale);
+    ctx.drawImage(img, frameIdx * lw, 0, lw, lh, nudgeX, drawY, lw * scale, drawH);
     drawLiveEyeGaze(ctx, pose, frameIdx, scale, nudgeX);
+  };
+
+  const computeNextLiveStep = (clipKey, curFrames, baseMs, variant) => {
+    const speed = Math.max(0.5, Math.min(1.8, Number(variant?.speed) || 1));
+    const organic = variant?.organic || (clipKey === 'idle' && curFrames >= 6 ? 'idle' : null);
+    const jitter = () => 0.93 + Math.random() * 0.14;
+
+    if (organic === 'idle' && curFrames >= 6) {
+      if (state.stage.liveQueue.length === 0) {
+        const beat = state.stage.liveBeat;
+        state.stage.liveBeat += 1;
+        if (beat > 0 && beat % 5 === 0 && Math.random() < 0.42) {
+          // Curious brief side-peek then settle back
+          state.stage.liveQueue.push(
+            { f: 5, ms: Math.round(baseMs * 1.65 * speed) },
+            { f: 0, ms: Math.round(baseMs * 1.15 * speed) },
+          );
+        } else if (beat > 0 && (beat % 3 === 0 || Math.random() < 0.28)) {
+          // Natural single or double blink
+          if (Math.random() < 0.28) {
+            state.stage.liveQueue.push(
+              { f: 3, ms: Math.round(145 * speed) },
+              { f: 0, ms: Math.round(125 * speed) },
+              { f: 3, ms: Math.round(135 * speed) },
+              { f: 0, ms: Math.round(baseMs * 1.25 * speed) },
+            );
+          } else {
+            state.stage.liveQueue.push(
+              { f: 3, ms: Math.round(155 * speed) },
+              { f: 0, ms: Math.round(baseMs * 1.25 * speed) },
+            );
+          }
+        } else {
+          // Calm natural breathing between frames 0 and 1
+          const nextF = state.stage.liveFrame === 1 ? 0 : 1;
+          state.stage.liveQueue.push({ f: nextF, ms: Math.round(baseMs * 1.32 * speed * jitter()) });
+        }
+      }
+      return state.stage.liveQueue.shift();
+    }
+
+    if (organic === 'peek' && curFrames >= 6) {
+      if (state.stage.liveQueue.length === 0) {
+        const roll = Math.random();
+        if (roll < 0.52) {
+          state.stage.liveQueue.push(
+            { f: 5, ms: Math.round(baseMs * 1.8 * speed) },
+            { f: 0, ms: Math.round(baseMs * 0.9 * speed) },
+          );
+        } else if (roll < 0.78) {
+          state.stage.liveQueue.push(
+            { f: 3, ms: Math.round(145 * speed) },
+            { f: 5, ms: Math.round(baseMs * 1.45 * speed) },
+          );
+        } else {
+          state.stage.liveQueue.push(
+            { f: 1, ms: Math.round(baseMs * 1.15 * speed) },
+            { f: 0, ms: Math.round(baseMs * 0.95 * speed) },
+          );
+        }
+      }
+      return state.stage.liveQueue.shift();
+    }
+
+    if (organic === 'sleep' && curFrames >= 4) {
+      const nextF = (state.stage.liveFrame + 1) % curFrames;
+      const mult = (nextF === 0 || nextF === 2) ? 1.35 : 0.92;
+      return { f: nextF, ms: Math.round(baseMs * mult * speed * jitter()) };
+    }
+
+    if (organic === 'burst' && curFrames >= 4) {
+      state.stage.liveBeat += 1;
+      const nextF = (state.stage.liveFrame + 1) % curFrames;
+      const isPause = state.stage.liveBeat % 7 === 0;
+      const mult = isPause ? 1.45 : 0.86;
+      return { f: nextF, ms: Math.round(baseMs * mult * speed * jitter()) };
+    }
+
+    const nextF = (state.stage.liveFrame + 1) % curFrames;
+    return { f: nextF, ms: Math.round(baseMs * speed * jitter()) };
   };
 
   const startLiveLoop = (resetFrame = false) => {
     stopLiveLoop();
     if (!isLiveSprite() || !state.canvas) return;
     const pose = state.stage.pose || 'idle';
-    if (resetFrame || state.stage.livePose !== pose) {
+    const clipKey = state.stage.clipKey || resolveClipKey(state.stage.variant, pose);
+    if (resetFrame || state.stage.livePose !== clipKey) {
       state.stage.liveFrame = 0;
-      state.stage.livePose = pose;
+      state.stage.livePose = clipKey;
+      state.stage.liveBeat = 0;
+      state.stage.liveQueue = [];
     }
     renderLiveCanvas();
     if (document.hidden || Hakiaura.isWindowSleeping?.() || motionReduced()) return;
 
-    const clip = skin.clips?.[pose] || skin.clips?.idle;
+    const clip = skin.clips?.[clipKey] || skin.clips?.[pose] || skin.clips?.idle;
     const frames = Math.max(1, clip?.frames || 1);
     if (frames <= 1) return;
     const baseStepMs = Math.max(60, Number(clip?.ms) || 160);
-    const stepMs = Math.max(baseStepMs, Math.round(Hakiaura.motion?.getFrameIntervalMs?.() || 0));
+    const speed = Math.max(0.5, Math.min(1.8, Number(state.stage.variant?.speed) || 1));
+    const stepMs = Math.max(Math.round(baseStepMs * speed), Math.round(Hakiaura.motion?.getFrameIntervalMs?.() || 0));
 
     const tick = () => {
       state.stage.liveTimer = null;
       if (Hakiaura.destroyed || !state.canvas || !isLiveSprite()) return;
       if (document.hidden || Hakiaura.isWindowSleeping?.() || motionReduced()) return;
       const curPose = state.stage.pose || 'idle';
-      const curClip = skin.clips?.[curPose] || skin.clips?.idle;
+      const curClipKey = state.stage.clipKey || resolveClipKey(state.stage.variant, curPose);
+      const curClip = skin.clips?.[curClipKey] || skin.clips?.[curPose] || skin.clips?.idle;
       const curFrames = Math.max(1, curClip?.frames || 1);
-      state.stage.liveFrame = (state.stage.liveFrame + 1) % curFrames;
+      const curBaseMs = Math.max(60, Number(curClip?.ms) || baseStepMs);
+      const step = computeNextLiveStep(curClipKey, curFrames, curBaseMs, state.stage.variant);
+      state.stage.liveFrame = step.f;
       renderLiveCanvas();
-      const baseNextMs = Math.max(60, Number(curClip?.ms) || baseStepMs);
-      const nextMs = Math.max(baseNextMs, Math.round(Hakiaura.motion?.getFrameIntervalMs?.() || 0));
+      const nextMs = Math.max(60, step.ms, Math.round(Hakiaura.motion?.getFrameIntervalMs?.() || 0));
       state.stage.liveTimer = setTimeout(tick, nextMs);
     };
     state.stage.liveTimer = setTimeout(tick, stepMs);
@@ -900,11 +1139,12 @@
 
   const refreshRigImages = () => {
     const pose = state.stage.pose || 'idle';
+    const clipKey = state.stage.clipKey || resolveClipKey(state.stage.variant, pose);
     if (state.rig) {
-      state.rig.style.setProperty('--hakiaura-mascot-pose-bottom', `${resolvePoseBottomOffset(pose)}px`);
+      state.rig.style.setProperty('--hakiaura-mascot-pose-bottom', `${resolvePoseBottomOffset(pose, clipKey)}px`);
     }
     if (isLiveSprite()) {
-      startLiveLoop(state.stage.livePose !== pose);
+      startLiveLoop(state.stage.livePose !== clipKey);
       return;
     }
     if (!state.bodyImg) return;
@@ -1392,18 +1632,46 @@
     if (!fxKind || document.hidden || motionReduced() || state.quietMode) return;
     const rand = (min, max) => min + Math.random() * (max - min);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const pal = getFxPalette();
 
     switch (fxKind) {
       case 'music':
-        spawnPixel({ sprite: 'note', colorA: pick(GEMINI_COLORS), startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-12, 12), dy: -32, duration: 1350 });
+        spawnPixel({ sprite: 'note', colorA: pick(pal), startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-12, 12), dy: -32, duration: 1350 });
+        break;
+      case 'music-vibe':
+        spawnPixel({ sprite: pick(['double-note', 'note', 'star-sm']), colorA: pick(pal), colorB: '#ffffff', startX: rand(-34, 34), startY: rand(10, 26), dx: rand(-16, 16), dy: -34, duration: 1280 });
+        break;
+      case 'tea-steam':
+        spawnPixel({ sprite: pick(['mug-steam', 'star-sm']), colorA: pick(pal), startX: rand(-16, 16), startY: rand(14, 26), dx: rand(-6, 8), dy: -30, duration: 1450 });
+        break;
+      case 'stretch-spark':
+        spawnPixel({ sprite: pick(['star-lg', 'star-sm']), colorA: pick(pal), colorB: '#ffffff', startX: rand(-38, 38), startY: rand(8, 22), dx: rand(-18, 18), dy: -26, duration: 1180 });
+        break;
+      case 'pen-spark':
+        spawnPixel({ sprite: pick(['pen', 'star-sm']), colorA: pick(pal), colorB: '#ffd452', startX: rand(-30, 28), startY: rand(10, 24), dx: rand(-12, 12), dy: -30, duration: 1220 });
+        break;
+      case 'holo-runes':
+        spawnPixel({ sprite: pick(['rune', 'star-sm']), colorA: pick(pal), colorB: pick(pal), startX: rand(-36, 36), startY: rand(12, 28), dx: rand(-14, 14), dy: -32, duration: 1150 });
+        break;
+      case 'dizzy-swirls':
+        spawnPixel({ sprite: pick(['spiral', 'star-sm', 'drop']), colorA: pick(pal), startX: rand(-32, 32), startY: rand(8, 22), dx: rand(-16, 16), dy: -28, duration: 920 });
+        break;
+      case 'scroll-glow':
+        spawnPixel({ sprite: pick(['scroll', 'star-sm']), colorA: pick(pal), colorB: '#fff6d6', startX: rand(-30, 30), startY: rand(12, 26), dx: rand(-10, 10), dy: -30, duration: 1280 });
+        break;
+      case 'victory-crown':
+        spawnPixel({ sprite: pick(['crown', 'star-lg', 'heart']), colorA: pick(pal), colorB: '#ffffff', startX: rand(-32, 32), startY: rand(10, 26), dx: rand(-26, 26), dy: rand(-40, -22), duration: 1050 });
+        break;
+      case 'bubbles':
+        spawnPixel({ sprite: 'bubble', colorA: pick(pal), startX: rand(-32, 32), startY: rand(12, 28), dx: rand(-12, 12), dy: -34, duration: 1380 });
         break;
       case 'stars-soft':
-        spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-40, 40), startY: rand(16, 36), dx: rand(-10, 10), dy: -28, duration: 1450 });
+        spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(pal), colorB: '#ffffff', startX: rand(-40, 40), startY: rand(16, 36), dx: rand(-10, 10), dy: -28, duration: 1450 });
         break;
       case 'gemini-stars':
         for (let i = 0; i < 2; i += 1) {
-          const col = pick(GEMINI_COLORS);
-          spawnPixel({ sprite: pick(['star-lg', 'star-sm']), colorA: col, colorB: pick(GEMINI_COLORS), startX: rand(-38, 38), startY: rand(10, 32), dx: rand(-18, 18), dy: rand(-38, -22), duration: 1080 });
+          const col = pick(pal);
+          spawnPixel({ sprite: pick(['star-lg', 'star-sm']), colorA: col, colorB: pick(pal), startX: rand(-38, 38), startY: rand(10, 32), dx: rand(-18, 18), dy: rand(-38, -22), duration: 1080 });
         }
         break;
       case 'code-thought':
@@ -1413,10 +1681,10 @@
         spawnPixelTag({ text: pick(['TODO', 'SPEC', 'NOTE', '✦']), cls: 'is-badge', startX: rand(-28, 28), startY: rand(12, 24), dx: rand(-8, 8), dy: -28, duration: 1250 });
         break;
       case 'question':
-        spawnPixel({ sprite: 'question', colorA: pick(['#f4c85b', '#9ca8ff']), startX: rand(-26, 28), startY: rand(10, 24), dx: rand(-8, 10), dy: -28, duration: 1150 });
+        spawnPixel({ sprite: 'question', colorA: pick([pal[2] || '#f4c85b', pal[0] || '#9ca8ff']), startX: rand(-26, 28), startY: rand(10, 24), dx: rand(-8, 10), dy: -28, duration: 1150 });
         break;
       case 'radar':
-        spawnPixel({ sprite: pick(['star-sm', 'question']), colorA: '#72d19e', startX: rand(-34, 34), startY: 12, dx: rand(-16, 16), dy: -30, duration: 1000 });
+        spawnPixel({ sprite: pick(['star-sm', 'question']), colorA: pal[3] || '#72d19e', startX: rand(-34, 34), startY: 12, dx: rand(-16, 16), dy: -30, duration: 1000 });
         break;
       case 'terminal':
         spawnPixel({ sprite: 'terminal', startX: rand(-32, 32), startY: rand(12, 26), dx: rand(-12, 12), dy: -34, duration: 1120 });
@@ -1431,7 +1699,7 @@
         spawnPixelTag({ text: pick(CODE_TOKENS), cls: 'is-code', startX: rand(-36, 36), startY: rand(14, 30), dx: rand(-12, 12), dy: -38, duration: 980 });
         break;
       case 'token-stream':
-        spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(16, 34), dx: rand(-18, 18), dy: -38, duration: 880 });
+        spawnPixel({ sprite: pick(['star-sm', 'star-lg']), colorA: pick(pal), startX: rand(-36, 36), startY: rand(16, 34), dx: rand(-18, 18), dy: -38, duration: 880 });
         break;
       case 'spark-rush':
         spawnPixel({ sprite: pick(['bolt', 'star-sm']), colorA: '#f4c85b', startX: rand(-38, 38), startY: rand(14, 32), dx: rand(-20, 20), dy: -34, duration: 760 });
@@ -1441,7 +1709,7 @@
         break;
       case 'confetti':
         for (let i = 0; i < 2; i += 1) {
-          const col = pick(GEMINI_COLORS);
+          const col = pick(pal);
           spawnPixel({ sprite: pick(['star-lg', 'star-sm', 'heart']), colorA: col, colorB: '#ffffff', startX: rand(-30, 30), startY: rand(14, 28), dx: rand(-34, 34), dy: rand(-42, -20), duration: 1020 });
         }
         break;
@@ -1495,11 +1763,11 @@
         break;
       case 'tickle-burst':
         for (let i = 0; i < 3; i += 1) {
-          spawnPixel({ sprite: pick(['heart', 'star-lg', 'note']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-34, 34), startY: rand(12, 30), dx: rand(-40, 40), dy: rand(-44, -18), duration: 880 });
+          spawnPixel({ sprite: pick(['heart', 'star-lg', 'note']), colorA: pick(pal), colorB: '#ffffff', startX: rand(-34, 34), startY: rand(12, 30), dx: rand(-40, 40), dy: rand(-44, -18), duration: 880 });
         }
         break;
       case 'palette':
-        spawnPixel({ sprite: pick(['palette', 'star-sm']), colorA: pick(GEMINI_COLORS), colorB: '#ffffff', startX: rand(-32, 32), startY: rand(10, 26), dx: rand(-16, 16), dy: -34, duration: 1120 });
+        spawnPixel({ sprite: pick(['palette', 'star-sm']), colorA: pick(pal), colorB: '#ffffff', startX: rand(-32, 32), startY: rand(10, 26), dx: rand(-16, 16), dy: -34, duration: 1120 });
         break;
       case 'compact':
         spawnPixel({ sprite: 'compact', startX: rand(-24, 24), startY: rand(10, 24), dx: rand(-8, 8), dy: -28, duration: 960 });
@@ -1508,7 +1776,7 @@
         spawnPixel({ sprite: pick(['steam', 'bang']), colorA: '#ff7086', startX: rand(-28, 28), startY: rand(8, 22), dx: rand(-16, 16), dy: -34, duration: 860 });
         break;
       case 'swarm-stars':
-        spawnPixel({ sprite: pick(['swarm-star', 'star-sm']), colorA: pick(GEMINI_COLORS), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -34, duration: 1080 });
+        spawnPixel({ sprite: pick(['swarm-star', 'star-sm']), colorA: pick(pal), startX: rand(-36, 36), startY: rand(10, 26), dx: rand(-18, 18), dy: -34, duration: 1080 });
         break;
       default:
         break;
@@ -1523,7 +1791,7 @@
     if (fxKind === 'orbit') {
       const box = document.createElement('span');
       box.className = 'hakiaura-mascot-px-orbit';
-      const cols = ['#f376b8', '#f4c85b', '#9ca8ff', '#72d19e'];
+      const cols = getFxPalette();
       cols.forEach((c, idx) => {
         const sp = renderPixelSprite('star-sm', c, '#ffffff');
         if (!sp) return;
@@ -1543,10 +1811,10 @@
 
     runFxTick(fxKind);
     let pace = 760;
-    if (fxKind === 'code-rain' || fxKind === 'token-stream' || fxKind === 'spark-rush' || fxKind === 'tickle-burst') {
+    if (fxKind === 'code-rain' || fxKind === 'token-stream' || fxKind === 'spark-rush' || fxKind === 'tickle-burst' || fxKind === 'dizzy-swirls') {
       pace = 400;
-    } else if (fxKind === 'music' || fxKind === 'stars-soft' || fxKind === 'zzz' || fxKind === 'coffee') {
-      pace = 1100;
+    } else if (fxKind === 'music' || fxKind === 'music-vibe' || fxKind === 'stars-soft' || fxKind === 'zzz' || fxKind === 'coffee' || fxKind === 'tea-steam' || fxKind === 'bubbles') {
+      pace = 1050;
     }
     state.stage.fxTimer = setInterval(() => runFxTick(fxKind), pace);
   };
@@ -1588,9 +1856,31 @@
   /* ============================================================================
      State Machine & Variant Selection (12 AGY States × 3-5 Variants)
      ============================================================================ */
-  const isLateNight = () => {
+  const getTimeBucket = () => {
     const h = new Date().getHours();
-    return h >= 0 && h < 5;
+    if (h >= 5 && h < 11) return 'morning';
+    if (h >= 11 && h < 18) return 'day';
+    if (h >= 18 && h < 23) return 'evening';
+    return 'night';
+  };
+
+  const isLateNight = () => getTimeBucket() === 'night';
+
+  const getDirectorContext = (meta = null) => {
+    const now = Date.now();
+    const stateElapsedSec = Math.max(0, (now - (state.stage.stateEnteredAt || now)) / 1000);
+    const afterTask = Boolean(state.stage.lastTaskFinishedAt && (now - state.stage.lastTaskFinishedAt) < 35000);
+    const recentKeys = (state.stage.recentKeyTimes || []).filter((ts) => now - ts < 2500);
+    state.stage.recentKeyTimes = recentKeys;
+    return {
+      timeBucket: getTimeBucket(),
+      stateElapsedSec,
+      afterTask,
+      fastTyping: recentKeys.length >= 8,
+      longTask: Boolean(meta?.longTask),
+      quotaMood: quotaMood(),
+      subagents: state.stage.previewSubagentCount ?? state.stage.subagentCount ?? 0,
+    };
   };
 
   const isLowQuota = () => {
@@ -1660,41 +1950,116 @@
     return { key: 'idle', mode: 'loop', priority: 1 };
   };
 
+  const recordVariantHistory = (key, variantId) => {
+    state.stage.lastVariantByKey[key] = variantId;
+    const hist = state.stage.recentVariantsByKey[key] || [];
+    const next = [variantId, ...hist.filter((id) => id !== variantId)].slice(0, 3);
+    state.stage.recentVariantsByKey[key] = next;
+  };
+
   const pickVariantForState = (key, avoidSame = true, meta = null) => {
     const list = skin.variants?.[key] || EXTRA_VARIANTS[key] || skin.variants?.idle || [];
     if (list.length === 0) return { id: key, pose: 'idle', anim: 'breathe', fx: null };
     if (list.length === 1) return list[0];
 
-    // Special contextual weighting
-    if (key === 'happy' && meta?.longTask) {
-      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'fish' || v.id === 'xiaoyu-rice' || v.id === 'claude-cake');
-      if (grandPool.length > 0) return grandPool[Math.floor(Math.random() * grandPool.length)];
+    if (state.stage.previewVariantId) {
+      const exact = list.find((v) => v.id === state.stage.previewVariantId);
+      if (exact) {
+        recordVariantHistory(key, exact.id);
+        return exact;
+      }
     }
-    if (key === 'sleeping' && isLateNight() && Math.random() < 0.45) {
-      const nightVar = list.find((v) => v.id === 'late-night');
-      if (nightVar) return nightVar;
+
+    const ctx = getDirectorContext(meta);
+    const hist = state.stage.recentVariantsByKey[key] || [];
+
+    // Special contextual weighting: grand celebration on long task completion
+    if (key === 'happy' && ctx.longTask) {
+      const grandPool = list.filter((v) => v.id === 'grand' || v.id === 'confetti' || v.id === 'wink-peace' || v.id === 'fish' || v.id === 'xiaoyu-rice' || v.id === 'claude-cake');
+      if (grandPool.length > 0) {
+        const chosen = grandPool[Math.floor(Math.random() * grandPool.length)];
+        recordVariantHistory(key, chosen.id);
+        return chosen;
+      }
     }
-    if (key === 'idle' && !avoidSame && Math.random() < 0.58) {
+
+    // Idle start: if just finished a task, reward with a cozy recovery skit (stretch/tea/snack) first!
+    if (key === 'idle' && !avoidSame && ctx.afterTask) {
+      const recovery = list.filter((v) => v.when?.afterTask || v.id === 'idle-stretch' || v.id === 'idle-tea' || v.id === 'snack');
+      if (recovery.length > 0) {
+        state.stage.lastTaskFinishedAt = 0;
+        const chosen = recovery[Math.floor(Math.random() * recovery.length)];
+        recordVariantHistory(key, chosen.id);
+        return chosen;
+      }
+    }
+
+    if (key === 'idle' && !avoidSame && Math.random() < 0.48) {
       const calm = list.find((v) => v.id === 'breathe');
       if (calm) {
-        state.stage.lastVariantByKey[key] = calm.id;
+        recordVariantHistory(key, calm.id);
         return calm;
       }
     }
 
-    const lastId = state.stage.lastVariantByKey[key];
-    let candidate = list[Math.floor(Math.random() * list.length)];
-    if (avoidSame && candidate.id === lastId) {
-      const idx = list.indexOf(candidate);
-      candidate = list[(idx + 1) % list.length];
+    // Context-weighted selection with anti-repetition memory across last 3 picks
+    let totalW = 0;
+    const weighted = list.map((v) => {
+      let w = Math.max(0.1, Number(v.weight) || 1);
+      const cond = v.when;
+      if (cond) {
+        if (Array.isArray(cond.time)) {
+          w *= cond.time.includes(ctx.timeBucket) ? 2.4 : 0.65;
+        }
+        if (typeof cond.minSec === 'number') {
+          w *= ctx.stateElapsedSec >= cond.minSec ? 2.3 : 0.25;
+        }
+        if (typeof cond.maxSec === 'number' && ctx.stateElapsedSec > cond.maxSec) {
+          w *= 0.45;
+        }
+        if (cond.afterTask && ctx.afterTask) w *= 2.5;
+        if (cond.fastTyping) w *= ctx.fastTyping ? 2.8 : 0.55;
+        if (cond.longTask && ctx.longTask) w *= 2.6;
+        if (Array.isArray(cond.quota)) {
+          w *= cond.quota.includes(ctx.quotaMood) ? 2.4 : 0.6;
+        }
+      }
+      if (key === 'sleeping' && ctx.timeBucket === 'night' && v.id === 'late-night') {
+        w *= 2.2;
+      }
+      if (avoidSame && hist.length > 0) {
+        const recIdx = hist.indexOf(v.id);
+        if (recIdx === 0) w *= 0.04;
+        else if (recIdx === 1) w *= 0.35;
+        else if (recIdx === 2) w *= 0.68;
+      }
+      totalW += w;
+      return { v, w };
+    });
+
+    let r = Math.random() * totalW;
+    let candidate = weighted[weighted.length - 1].v;
+    for (const item of weighted) {
+      r -= item.w;
+      if (r <= 0) {
+        candidate = item.v;
+        break;
+      }
     }
-    state.stage.lastVariantByKey[key] = candidate.id;
+    recordVariantHistory(key, candidate.id);
     return candidate;
   };
 
   const applyVariant = (stateKey, variant) => {
+    const prevClip = state.stage.clipKey;
     state.stage.variant = variant;
     state.stage.pose = variant?.pose || 'idle';
+    state.stage.clipKey = resolveClipKey(variant, state.stage.pose);
+    state.stage.liveBeat = 0;
+    state.stage.liveQueue = [];
+    if (stateKey !== 'idle' && stateKey !== 'listening' && stateKey !== 'waiting') {
+      state.stage.gazeLeanX = 0;
+    }
     clearBlinkSeq();
     state.stage.eyeFrame = '';
     if (state.rig) {
@@ -1703,8 +2068,12 @@
     if (state.root) {
       state.root.setAttribute('data-animation', stateKey);
       state.root.setAttribute('data-variant', variant?.id || stateKey);
+      state.root.setAttribute('data-clip', state.stage.clipKey || state.stage.pose);
     }
     refreshRigImages();
+    if (isLiveSprite() && prevClip && prevClip !== state.stage.clipKey && stateKey !== 'drag' && stateKey !== 'sleeping') {
+      triggerCanvasSquash(1, 110);
+    }
     applyBaseEarPosture(baseEarMoodFor(stateKey, state.stage.pose, variant?.id));
     applyBaseTailPosture(baseTailMoodFor(stateKey, state.stage.pose, variant?.id));
     startFx(variant?.fx || null);
@@ -1712,29 +2081,43 @@
     if (variant?.glance) triggerGlance();
   };
 
+  const cycleNextVariant = (announce = true) => {
+    const curKey = state.stage.current?.key || 'idle';
+    const list = skin.variants?.[curKey] || EXTRA_VARIANTS[curKey];
+    if (!Array.isArray(list) || list.length <= 1) return null;
+    const curId = state.stage.variant?.id;
+    const curIdx = list.findIndex((v) => v.id === curId);
+    const nextVar = list[(curIdx + 1) % list.length];
+    recordVariantHistory(curKey, nextVar.id);
+    applyVariant(curKey, nextVar);
+    if (announce) showBubble(variantName(nextVar), 1450, true);
+    scheduleVariantRoll(curKey);
+    return nextVar;
+  };
+
   const scheduleVariantRoll = (key) => {
     if (state.stage.variantTimer) {
       clearTimeout(state.stage.variantTimer);
       state.stage.variantTimer = null;
     }
-    if (state.stage.reaction) return;
+    if (state.stage.reaction || state.stage.previewVariantId) return;
     const list = skin.variants?.[key] || EXTRA_VARIANTS[key];
     if (!Array.isArray(list) || list.length <= 1) return;
 
-    // For idle: stay calm most of the time, run a brief 4.5-6.5s skit every 22-40s then return to calm breathe
+    // For idle: breathe calmly for 14-24s, then perform a 6-10s living skit (tea/stretch/play/music/peek/snack) and settle back
     let delay;
     let returnToCalm = false;
     if (key === 'idle') {
       if (state.stage.variant && state.stage.variant.id !== 'breathe') {
-        delay = 4800 + Math.random() * 2200;
-        returnToCalm = true;
+        delay = 6200 + Math.random() * 3800;
+        returnToCalm = Math.random() < 0.72;
       } else {
-        delay = 22000 + Math.random() * 18000;
+        delay = 14000 + Math.random() * 10000;
       }
     } else if (key === 'sleeping') {
-      delay = 14000 + Math.random() * 10000;
+      delay = 11000 + Math.random() * 9000;
     } else {
-      delay = 6500 + Math.random() * 4500;
+      delay = 5500 + Math.random() * 4000;
     }
 
     state.stage.variantTimer = setTimeout(() => {
@@ -1776,6 +2159,9 @@
 
   const showStage = (next, now) => {
     if (!state.root) return;
+    if (!state.stage.current || state.stage.current.key !== next.key) {
+      state.stage.stateEnteredAt = now;
+    }
     state.stage.current = { key: next.key, mode: next.mode, priority: next.priority, start: now };
     if (state.stage.reaction && state.stage.reaction.key === next.key) {
       state.stage.reaction.fresh = false;
@@ -2396,11 +2782,7 @@
       titleText: t('mascot.menu.randomAction'),
       onClick: () => {
         closeSkinMenu();
-        const curKey = state.stage.current?.key || 'idle';
-        const nextVar = pickVariantForState(curKey, true);
-        applyVariant(curKey, nextVar);
-        showBubble(variantName(nextVar), 1400, true);
-        scheduleVariantRoll(curKey);
+        cycleNextVariant(true);
       },
     });
 
@@ -2784,6 +3166,7 @@
       if (lifted) {
         state.stage.reaction = null;
         stepMascot();
+        triggerCanvasSquash(2, 150);
         showBubble(t('mascot.bubble.landed'), 1400);
         return;
       }
@@ -2847,6 +3230,7 @@
     if (state.stage.bubbleTimer) clearTimeout(state.stage.bubbleTimer);
     if (state.stage.blinkTimer) clearTimeout(state.stage.blinkTimer);
     if (state.stage.earAutoTimer) clearTimeout(state.stage.earAutoTimer);
+    if (state.stage.squashTimer) clearTimeout(state.stage.squashTimer);
     clearSulkTimer();
     clearBlinkSeq();
     clearEarSeq();
@@ -3008,6 +3392,7 @@
       } else if (wasCancelled) {
         takeMoment(state.stage, 'cancelled', now);
       } else {
+        state.stage.lastTaskFinishedAt = now;
         takeMoment(state.stage, 'happy', now, { longTask: elapsed >= LONG_TASK_MS });
       }
       state.runStartedAt = 0;
@@ -3174,16 +3559,38 @@
     if (now - state.stage.lastGazeAt < 85) return;
     state.stage.lastGazeAt = now;
     const pose = state.stage.pose || 'idle';
+    const curKey = state.stage.current?.key || 'idle';
+    const rect = state.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    // Gentle 1-logical-px attentive lean toward nearby cursor in calm states
+    let changed = false;
+    const canLean = (curKey === 'idle' || curKey === 'listening' || curKey === 'waiting') && !state.stage.reaction && !state.stage.sulking;
+    let nextLeanX = 0;
+    if (canLean) {
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const dxC = ev.clientX - cx;
+      const dyC = ev.clientY - cy;
+      const distC = Math.hypot(dxC, dyC);
+      if (distC > 36 && distC < 320 && Math.abs(dxC) > 42) {
+        nextLeanX = dxC > 0 ? 2 : -2;
+      }
+    }
+    if (nextLeanX !== state.stage.gazeLeanX) {
+      state.stage.gazeLeanX = nextLeanX;
+      changed = true;
+    }
+
     if (!skin?.eyeTrack?.poses?.includes(pose)) {
       if (state.stage.gazeDx !== 0 || state.stage.gazeDy !== 0) {
         state.stage.gazeDx = 0;
         state.stage.gazeDy = 0;
-        renderLiveCanvas();
+        changed = true;
       }
+      if (changed) renderLiveCanvas();
       return;
     }
-    const rect = state.canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
     const eyeCx = rect.left + rect.width * 0.47;
     const eyeCy = rect.top + rect.height * 0.48;
     const dx = ev.clientX - eyeCx;
@@ -3198,8 +3605,9 @@
     if (nextDx !== state.stage.gazeDx || nextDy !== state.stage.gazeDy) {
       state.stage.gazeDx = nextDx;
       state.stage.gazeDy = nextDy;
-      renderLiveCanvas();
+      changed = true;
     }
+    if (changed) renderLiveCanvas();
   };
 
   const onComposerInput = (ev) => {
@@ -3211,11 +3619,16 @@
     const wasListening = state.stage.listeningUntil > now;
     state.stage.listeningUntil = now + LISTENING_HOLD_MS;
     state.stage.keyTickCount += 1;
+    state.stage.recentKeyTimes.push(now);
+    if (state.stage.recentKeyTimes.length > 24) {
+      state.stage.recentKeyTimes.splice(0, state.stage.recentKeyTimes.length - 24);
+    }
     if (!wasListening) {
       stepMascot();
     } else if (state.stage.current?.key === 'listening' && state.stage.keyTickCount % 6 === 0) {
       if (isLiveSprite()) {
-        const curClip = skin.clips?.[state.stage.pose || 'idle'] || skin.clips?.idle;
+        const curClipKey = state.stage.clipKey || resolveClipKey(state.stage.variant, state.stage.pose || 'idle');
+        const curClip = skin.clips?.[curClipKey] || skin.clips?.idle;
         const curFrames = Math.max(1, curClip?.frames || 4);
         state.stage.liveFrame = (state.stage.liveFrame + 1) % curFrames;
         renderLiveCanvas();
@@ -3250,10 +3663,30 @@
       hidden: state.hidden,
       scale: state.userScale,
       currentState: state.stage.current?.key || 'idle',
+      currentVariant: state.stage.variant?.id || null,
+      currentClip: state.stage.clipKey || state.stage.pose || 'idle',
+      timeBucket: getTimeBucket(),
+      clipCount: Object.keys(skin?.clips || {}).length,
       subagents: state.stage.previewSubagentCount ?? state.stage.subagentCount,
       sulking: state.stage.sulking,
       annoyance: Number(state.stage.annoyance.toFixed(1)),
     }),
+    listStates: () => Object.keys(skin?.variants || {}),
+    listVariants: (stateKey) => {
+      const key = stateKey || state.stage.current?.key || 'idle';
+      const list = skin?.variants?.[key] || EXTRA_VARIANTS[key] || [];
+      return list.map((v) => ({
+        id: v.id,
+        name: variantName(v),
+        pose: v.pose || 'idle',
+        clip: resolveClipKey(v, v.pose || 'idle'),
+        anim: v.anim || 'breathe',
+        fx: v.fx || null,
+        speed: v.speed || 1,
+        organic: v.organic || null,
+      }));
+    },
+    nextVariant: () => cycleNextVariant(true),
     listSkins: () => listSwitchableSkins().map(([id, cfg]) => {
       const meta = resolveSkinMeta(id, cfg);
       return {
@@ -3282,11 +3715,18 @@
     setHidden: (val) => setHiddenMode(val),
     setScale: (val) => applyUserScale(val, true),
     feed: () => triggerFeed(),
-    previewState: (key, subagents = null) => {
+    previewState: (key, subagents = null, variantId = null) => {
       state.stage.previewState = key || null;
+      state.stage.previewVariantId = variantId || null;
       state.stage.previewSubagentCount = typeof subagents === 'number' ? subagents : null;
       renderClones(state.stage.previewSubagentCount ?? state.stage.subagentCount);
+      if (key && variantId) {
+        state.stage.current = null;
+      }
       stepMascot();
+    },
+    previewVariant: (key, variantId) => {
+      Hakiaura.mascot.previewState(key, null, variantId);
     },
   };
 
