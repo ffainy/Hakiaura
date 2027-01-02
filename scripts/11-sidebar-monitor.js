@@ -3,7 +3,7 @@
  * - Feature A (`sidebarRunningGroup`, default false): Active conversations panel pinned above the virtualized list
  * - Feature B (`sidebarRunningGlow`, default false): Ambient status glow via `data-hakiaura-monitor-state`
  * - Feature C (`windowUnreadBadge`, default true): Unread done + background approval count in document.title
- * - Feature D (`sidebarDatePrefix`, default false): Zero-mutation MM-DD CSS prefix via `data-hakiaura-date-prefix`
+ * - Feature D (`sidebarDatePrefix`, default false): Zero-mutation right-side MM-DD date replacement for sessions older than 24h via `data-hakiaura-date-replace`
  *
  * Strictly read-only with respect to host Redux state, virtualized list internals,
  * top navigation plugins, and `data-hakiaura-row-thinking` (owned by 10-sidebar-peek.js).
@@ -25,6 +25,8 @@
   const MONITOR_CLASS = 'hakiaura-sidebar-monitor';
   const MONITOR_STATE_ATTR = 'data-hakiaura-monitor-state';
   const DATE_PREFIX_ATTR = 'data-hakiaura-date-prefix';
+  const DATE_REPLACE_ATTR = 'data-hakiaura-date-replace';
+  const RELATIVE_OLD_RE = /^\d+\s*(?:d|w|mo|y|天|周|个月|年)$/i;
   const BADGE_PREFIX_RE = /^\(\d+\)\s+/;
 
   const STATE_PRIORITY = Object.freeze({
@@ -481,26 +483,31 @@
   };
 
   const applyDatePrefixes = (datePrefixById) => {
+    const legacy = document.querySelectorAll(`[${DATE_PREFIX_ATTR}]`);
+    for (let i = 0; i < legacy.length; i += 1) {
+      legacy[i].removeAttribute(DATE_PREFIX_ATTR);
+    }
     if (!prefs.datePrefix) {
-      const existing = document.querySelectorAll(`[${DATE_PREFIX_ATTR}]`);
+      const existing = document.querySelectorAll(`[${DATE_REPLACE_ATTR}]`);
       for (let i = 0; i < existing.length; i += 1) {
-        existing[i].removeAttribute(DATE_PREFIX_ATTR);
+        existing[i].removeAttribute(DATE_REPLACE_ATTR);
       }
       return;
     }
     const rows = document.querySelectorAll('[data-testid="conversation-row-sidebar"]');
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
-      const titleEl = row.querySelector('span.truncate');
-      if (!titleEl) continue;
+      const timeEl = row.querySelector('.agy-row-status span[data-screenshot-volatile]');
+      if (!timeEl) continue;
       const id = row.getAttribute('data-cascade-id');
-      const prefix = id ? datePrefixById.get(id) : '';
-      if (prefix) {
-        if (titleEl.getAttribute(DATE_PREFIX_ATTR) !== prefix) {
-          titleEl.setAttribute(DATE_PREFIX_ATTR, prefix);
+      const dateStr = id ? datePrefixById.get(id) : '';
+      const isOld = RELATIVE_OLD_RE.test((timeEl.textContent || '').trim());
+      if (isOld && dateStr) {
+        if (timeEl.getAttribute(DATE_REPLACE_ATTR) !== dateStr) {
+          timeEl.setAttribute(DATE_REPLACE_ATTR, dateStr);
         }
-      } else if (titleEl.hasAttribute(DATE_PREFIX_ATTR)) {
-        titleEl.removeAttribute(DATE_PREFIX_ATTR);
+      } else if (timeEl.hasAttribute(DATE_REPLACE_ATTR)) {
+        timeEl.removeAttribute(DATE_REPLACE_ATTR);
       }
     }
   };
@@ -812,6 +819,10 @@
     const dateEls = document.querySelectorAll(`[${DATE_PREFIX_ATTR}]`);
     for (let i = 0; i < dateEls.length; i += 1) {
       dateEls[i].removeAttribute(DATE_PREFIX_ATTR);
+    }
+    const dateReplaceEls = document.querySelectorAll(`[${DATE_REPLACE_ATTR}]`);
+    for (let i = 0; i < dateReplaceEls.length; i += 1) {
+      dateReplaceEls[i].removeAttribute(DATE_REPLACE_ATTR);
     }
 
     if (hasModifiedTitle && typeof baseTitle === 'string' && document.title !== baseTitle) {

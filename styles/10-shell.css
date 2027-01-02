@@ -364,12 +364,12 @@ div[data-hakiaura-nav-empty="1"] + div.h-px + div {
 
 [data-hakiaura-nav-wrap="1"]:not([data-hakiaura-nav-empty="1"]) + div.h-px {
   height: 0 !important;
-  margin: var(--hakiaura-space-2) 0 0 !important;
+  margin: var(--hakiaura-space-1) 0 0 !important;
   background: transparent !important;
 }
 
 [data-hakiaura-nav-wrap="1"]:not([data-hakiaura-nav-empty="1"]) + div.h-px + div {
-  padding-top: var(--hakiaura-space-2) !important;
+  padding-top: var(--hakiaura-space-1) !important;
 }
 
 /* Unified eyebrow header on the top inline "Plugins" section (matches Pinned & Projects) */
@@ -395,7 +395,7 @@ html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hak
   box-shadow: none !important;
   transform: none !important;
   font-family: var(--hakiaura-typo-font-sidebarSection, var(--hakiaura-typo-font-ui, inherit));
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0.055em;
@@ -456,7 +456,7 @@ html[data-hakiaura] body [data-testid="sidebar-navigation-items"] > div[data-hak
   min-width: 16px;
   height: 1px;
   margin-left: 2px;
-  background: linear-gradient(90deg, var(--hakiaura-border-subtle) 0%, transparent 94%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hakiaura-section-title-color) 28%, var(--hakiaura-border-subtle)) 0%, transparent 94%);
   pointer-events: none;
 }
 
@@ -508,9 +508,9 @@ html[data-hakiaura] body [data-testid="plugin-nav-items"] :is(
   gap: 9px !important;
   border-radius: var(--hakiaura-radius-sm) !important;
   font-family: var(--hakiaura-typo-font-sidebarItem, var(--hakiaura-typo-font-ui, inherit));
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.32;
   color: color-mix(in srgb, var(--foreground) 86%, transparent) !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -825,7 +825,7 @@ button[data-hakiaura-footer-proxy]:active svg {
   box-sizing: content-box !important;
 }
 
-/* Unified frameless sticky section eyebrow headers (Plugins / Pinned / Projects) */
+/* Unified frameless sticky section eyebrow headers (Plugins / Active / Pinned / Projects) */
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) {
   padding: 10px 0 6px !important;
   background: color-mix(in srgb, var(--hakiaura-canvas) 94%, transparent) !important;
@@ -896,7 +896,7 @@ html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid=
   margin: 0 !important;
   opacity: 1 !important;
   font-family: var(--hakiaura-typo-font-sidebarSection, var(--hakiaura-typo-font-ui, inherit));
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0.055em;
@@ -908,7 +908,7 @@ html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid=
   flex: 1 1 auto;
   min-width: 14px;
   height: 1px;
-  background: linear-gradient(90deg, var(--hakiaura-border-subtle) 0%, transparent 94%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hakiaura-section-title-color) 28%, var(--hakiaura-border-subtle)) 0%, transparent 94%);
   pointer-events: none;
 }
 
@@ -987,10 +987,16 @@ html[data-hakiaura] body [data-testid="conversation-list-sidebar"] [data-testid=
 }
 
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="project-header-container"]) {
-  padding-top: 6px !important;
+  padding-top: 2px !important;
   padding-bottom: 0 !important;
-  margin-top: 2px !important;
-  border-top: 1px solid rgba(var(--hakiaura-tint-rgb), 0.055) !important;
+  margin-top: 0 !important;
+  border-top: none !important;
+}
+
+[data-testid="conversation-list-sidebar"] > div > div:not(:has(> [data-testid="section-header"])):not(:has(> [data-testid="project-header-container"])) + div:has(> [data-testid="project-header-container"]) {
+  padding-top: 6px !important;
+  margin-top: 0 !important;
+  border-top: 1px solid rgba(var(--hakiaura-tint-rgb), 0.06) !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div:has(> [data-testid="section-header"]) + div:has(> [data-testid="project-header-container"]) {
@@ -1031,21 +1037,25 @@ html body button[data-testid="project-header"]:hover [data-testid="project-heade
   opacity: 1 !important;
 }
 
-/* Tighter tree indent to reclaim horizontal title space; hairline aligned under folder icon */
+/* Tree guide aligned to folder icon center (x=24); child titles aligned with folder label (x=39) */
 [data-testid="conversation-list-sidebar"] > div > div.pl-5 {
-  padding-left: 15px !important;
+  padding-left: 21px !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div.pl-5::before {
   content: "";
   position: absolute;
-  left: 11px;
+  left: 15.5px;
   top: 2px;
   bottom: 4px;
   width: 1px;
   background: var(--hakiaura-tree-guide-color);
   pointer-events: none;
   transition: background-color 180ms ease;
+}
+
+[data-testid="conversation-list-sidebar"] > div > div.pl-5 [data-testid="conversation-row-sidebar"] {
+  padding-left: 9px !important;
 }
 
 [data-testid="conversation-list-sidebar"] > div > div.pl-5[data-hakiaura-group-thinking="1"]:not(:has([data-selected="true"]))::before {
@@ -1099,7 +1109,7 @@ html body :is([data-testid="conversation-row-sidebar"], [data-testid="conversati
 html[data-hakiaura] body [data-testid="conversation-row-sidebar"] > div.pointer-events-none > div > span {
   margin-top: 1px !important;
   gap: 5px !important;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.3;
   font-weight: 400;
   color: color-mix(in srgb, var(--muted-foreground) 78%, transparent) !important;
@@ -1258,11 +1268,23 @@ html body [data-testid="conversation-row-sidebar"] [data-testid="status-loading-
 
 html body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile] {
   font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace));
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   opacity: 0.56 !important;
   transition: opacity 150ms ease, color 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):not(:hover) .agy-row-status svg:not([data-testid="status-loading-spinner"]):not([data-testid="status-loading-spinner"] *) {
+  opacity: 0.66 !important;
+  filter: saturate(0.75) !important;
+  transition: opacity 150ms ease, filter 150ms ease !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-row-sidebar"]:is(:hover, [data-selected="true"]) .agy-row-status svg:not([data-testid="status-loading-spinner"]):not([data-testid="status-loading-spinner"] *) {
+  opacity: 0.96 !important;
+  filter: none !important;
+  transition: opacity 150ms ease, filter 150ms ease !important;
 }
 
 html body [data-testid="conversation-row-sidebar"][data-selected="true"] .agy-row-status span[data-screenshot-volatile] {
@@ -2522,17 +2544,16 @@ html[data-hakiaura] [role="menuitem"][data-hakiaura-has-pin="1"] {
 }
 
 /* ============================================================================
-   Sidebar Monitor (Active group panel, row status glow & MM-DD date prefix)
-   Theme-variable-only; all font sizes >= 11.5px.
+   Sidebar Monitor (Active eyebrow header, elevated live cards, row glow & smart right-side MM-DD)
+   Theme-variable-only; all visible font sizes >= 11.5px.
    ============================================================================ */
 html[data-hakiaura] .hakiaura-sidebar-monitor {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
   margin: 0;
-  padding: 6px 8px 8px;
-  border-bottom: 1px solid var(--hakiaura-border-subtle);
+  padding: 6px 8px 4px;
 }
 
 html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
@@ -2543,30 +2564,64 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  min-height: 22px;
-  padding: 0 4px;
+  gap: 8px;
+  min-height: 24px;
+  padding: 0 4px 0 8px;
   font-family: var(--hakiaura-typo-font-sidebarSection, var(--hakiaura-typo-font-ui, inherit));
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.25;
-  color: color-mix(in srgb, var(--muted-foreground) 86%, var(--foreground));
+  letter-spacing: 0.055em;
+  color: color-mix(in srgb, var(--hakiaura-section-title-color) 86%, var(--muted-foreground));
 }
 
 .hakiaura-sidebar-monitor-header-left {
-  display: inline-flex;
+  flex: 1 1 auto;
+  display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
+.hakiaura-sidebar-monitor-header-left::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 27 27' fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 27 27' fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/%3E%3C/svg%3E");
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  opacity: 0.84;
+  pointer-events: none;
+}
+
+.hakiaura-sidebar-monitor-header-left::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: 14px;
+  height: 1px;
+  margin-left: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hakiaura-section-title-color) 28%, var(--hakiaura-border-subtle)) 0%, transparent 94%);
+  pointer-events: none;
+}
+
 .hakiaura-sidebar-monitor-heading {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .hakiaura-sidebar-monitor-count {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2578,6 +2633,7 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
   font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
   line-height: 1;
   color: var(--hakiaura-accent-bright, var(--hakiaura-accent));
   background: rgba(var(--hakiaura-accent-rgb), 0.14);
@@ -2594,6 +2650,7 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
   font-family: var(--hakiaura-typo-font-sidebarSection, var(--hakiaura-typo-font-ui, inherit));
   font-size: 11.5px;
   font-weight: 500;
+  letter-spacing: 0;
   line-height: 1.25;
   cursor: pointer;
   transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
@@ -2610,7 +2667,7 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
 .hakiaura-sidebar-monitor-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   max-height: 220px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -2619,65 +2676,110 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
 .hakiaura-sidebar-monitor-row {
   --hsm-color: var(--hakiaura-accent);
   --hsm-rgb: var(--hakiaura-accent-rgb);
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
-  min-height: 28px;
-  padding: 4px 8px;
+  min-height: 36px;
+  padding: 6px 9px 6px 13px;
   border: 1px solid transparent;
   border-radius: var(--hakiaura-radius-sm);
   background: transparent;
   color: var(--foreground);
   font-family: var(--hakiaura-typo-font-sidebarItem, var(--hakiaura-typo-font-ui, inherit));
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: 14.5px;
+  line-height: 1.32;
   text-align: left;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.hakiaura-sidebar-monitor-row::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: var(--hsm-color);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hsm-color) 58%, transparent);
+  pointer-events: none;
 }
 
 .hakiaura-sidebar-monitor-row[data-state="running"] {
   --hsm-color: var(--hakiaura-thinking-row-color, var(--hakiaura-accent-bright));
   --hsm-rgb: var(--hakiaura-accent-bright-rgb, var(--hakiaura-accent-rgb));
   background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--hsm-color) 10%, transparent) 0%,
-    transparent 100%
+    108deg,
+    color-mix(in srgb, var(--hsm-color) 16%, transparent) 0%,
+    color-mix(in srgb, var(--hsm-color) 6%, var(--hakiaura-surface, transparent)) 56%,
+    color-mix(in srgb, var(--hsm-color) 3%, transparent) 100%
   );
+  border-color: color-mix(in srgb, var(--hsm-color) 30%, transparent);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight), var(--hakiaura-card-shadow-sm);
+}
+
+.hakiaura-sidebar-monitor-row[data-state="running"]::before {
+  animation: hakiauraThinkingBarPulse 2.2s ease-in-out infinite;
 }
 
 .hakiaura-sidebar-monitor-row[data-state="approval"] {
   --hsm-color: var(--hakiaura-warning);
   --hsm-rgb: var(--hakiaura-warning-rgb);
-  background: rgba(var(--hakiaura-warning-rgb), 0.11);
-  border-color: rgba(var(--hakiaura-warning-rgb), 0.34);
+  background: linear-gradient(
+    108deg,
+    rgba(var(--hakiaura-warning-rgb), 0.20) 0%,
+    rgba(var(--hakiaura-warning-rgb), 0.08) 65%,
+    rgba(var(--hakiaura-warning-rgb), 0.04) 100%
+  );
+  border-color: rgba(var(--hakiaura-warning-rgb), 0.44);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight), var(--hakiaura-card-shadow-sm);
 }
 
 .hakiaura-sidebar-monitor-row[data-state="unread"] {
   --hsm-color: var(--hakiaura-accent);
   --hsm-rgb: var(--hakiaura-accent-rgb);
-  background: rgba(var(--hakiaura-accent-rgb), 0.08);
-  border-color: rgba(var(--hakiaura-accent-rgb), 0.20);
+  background: linear-gradient(
+    108deg,
+    rgba(var(--hakiaura-accent-rgb), 0.16) 0%,
+    rgba(var(--hakiaura-accent-rgb), 0.06) 65%,
+    rgba(var(--hakiaura-accent-rgb), 0.03) 100%
+  );
+  border-color: rgba(var(--hakiaura-accent-rgb), 0.30);
+  box-shadow: inset 0 1px 0 var(--hakiaura-card-highlight), var(--hakiaura-card-shadow-sm);
 }
 
 .hakiaura-sidebar-monitor-row:hover,
 .hakiaura-sidebar-monitor-row:focus-visible {
-  background: color-mix(in srgb, var(--hsm-color) 14%, var(--hakiaura-item-hover-bg, transparent));
-  border-color: color-mix(in srgb, var(--hsm-color) 36%, transparent);
+  background: linear-gradient(
+    108deg,
+    color-mix(in srgb, var(--hsm-color) 22%, transparent) 0%,
+    color-mix(in srgb, var(--hsm-color) 9%, var(--hakiaura-surface, transparent)) 60%,
+    color-mix(in srgb, var(--hsm-color) 5%, transparent) 100%
+  );
+  border-color: color-mix(in srgb, var(--hsm-color) 48%, transparent);
   outline: none;
 }
 
 .hakiaura-sidebar-monitor-row[data-state="approval"]:hover,
 .hakiaura-sidebar-monitor-row[data-state="approval"]:focus-visible {
-  background: rgba(var(--hakiaura-warning-rgb), 0.18);
-  border-color: rgba(var(--hakiaura-warning-rgb), 0.50);
+  background: linear-gradient(
+    108deg,
+    rgba(var(--hakiaura-warning-rgb), 0.25) 0%,
+    rgba(var(--hakiaura-warning-rgb), 0.12) 65%,
+    rgba(var(--hakiaura-warning-rgb), 0.06) 100%
+  );
+  border-color: rgba(var(--hakiaura-warning-rgb), 0.58);
 }
 
 .hakiaura-sidebar-monitor-row.is-active {
+  border-color: color-mix(in srgb, var(--hsm-color) 48%, transparent);
   box-shadow:
-    inset 0 0 0 1px rgba(var(--hsm-rgb), 0.38),
-    inset 0 1px 0 var(--hakiaura-card-highlight);
+    inset 0 1px 0 var(--hakiaura-card-highlight),
+    var(--hakiaura-card-shadow-sm);
 }
 
 .hakiaura-sidebar-monitor-dot {
@@ -2686,7 +2788,9 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
   height: 7px;
   border-radius: var(--hakiaura-radius-pill);
   background: var(--hsm-color);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--hsm-color) 55%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--hsm-color) 20%, transparent),
+    0 0 7px color-mix(in srgb, var(--hsm-color) 55%, transparent);
 }
 
 .hakiaura-sidebar-monitor-row[data-state="running"] .hakiaura-sidebar-monitor-dot {
@@ -2694,7 +2798,9 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
 }
 
 .hakiaura-sidebar-monitor-row[data-state="approval"] .hakiaura-sidebar-monitor-dot {
-  box-shadow: 0 0 8px rgba(var(--hakiaura-warning-rgb), 0.70);
+  box-shadow:
+    0 0 0 3px rgba(var(--hakiaura-warning-rgb), 0.22),
+    0 0 8px rgba(var(--hakiaura-warning-rgb), 0.70);
 }
 
 .hakiaura-sidebar-monitor-title {
@@ -2703,17 +2809,20 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14.5px;
+  font-weight: 560;
+  line-height: 1.32;
+  color: var(--foreground);
 }
 
 .hakiaura-sidebar-monitor-badge {
   flex-shrink: 0;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: var(--hakiaura-radius-pill);
   font-size: 11.5px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
   color: var(--hsm-color);
   background: color-mix(in srgb, var(--hsm-color) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--hsm-color) 28%, transparent);
@@ -2730,7 +2839,7 @@ html[data-hakiaura] .hakiaura-sidebar-monitor[hidden] {
   }
 }
 
-/* Row status glow overrides (`data-hakiaura-monitor-state`, independent of `data-hakiaura-row-thinking`) */
+/* Row status glow overrides (`data-hakiaura-monitor-state`, driven via unified ::before pill to prevent double bars) */
 html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-monitor-state="running"]:not([data-selected="true"]) {
   background: linear-gradient(
     270deg,
@@ -2738,12 +2847,26 @@ html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-
     color-mix(in srgb, var(--hakiaura-thinking-row-color, var(--hakiaura-accent-bright)) 4%, transparent) 62%,
     transparent 100%
   ) !important;
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--hakiaura-thinking-row-color, var(--hakiaura-accent-bright)) 72%, transparent) !important;
+  box-shadow: none !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-monitor-state="running"]:not([data-selected="true"])::before {
+  opacity: 0.85;
+  transform: translateY(-50%) scaleY(0.86);
+  background: var(--hakiaura-thinking-row-color, var(--hakiaura-accent-bright));
+  box-shadow: 0 0 7px color-mix(in srgb, var(--hakiaura-thinking-row-color, var(--hakiaura-accent-bright)) 50%, transparent);
+  animation: hakiauraThinkingBarPulse 2.2s ease-in-out infinite;
 }
 
 html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-monitor-state="running"][data-selected="true"] {
+  background:
+    linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--hakiaura-thinking-row-color, var(--hakiaura-accent-bright)) 14%, transparent) 0%,
+      transparent 52%
+    ),
+    var(--hakiaura-item-active-bg) !important;
   box-shadow:
-    inset 2px 0 0 var(--hakiaura-thinking-row-color, var(--hakiaura-accent-bright)),
     inset 0 0 0 1px rgba(var(--hakiaura-accent-bright-rgb), 0.28),
     inset 0 1px 0 var(--hakiaura-card-highlight) !important;
 }
@@ -2755,9 +2878,14 @@ html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-
     rgba(var(--hakiaura-warning-rgb), 0.05) 68%,
     transparent 100%
   ) !important;
-  box-shadow:
-    inset 2px 0 0 var(--hakiaura-warning),
-    inset 0 0 0 1px rgba(var(--hakiaura-warning-rgb), 0.36) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--hakiaura-warning-rgb), 0.36) !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-monitor-state="approval"]::before {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
+  background: var(--hakiaura-warning);
+  box-shadow: 0 0 8px rgba(var(--hakiaura-warning-rgb), 0.58);
 }
 
 html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-monitor-state="approval"]:hover {
@@ -2767,9 +2895,7 @@ html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-
     rgba(var(--hakiaura-warning-rgb), 0.08) 72%,
     transparent 100%
   ) !important;
-  box-shadow:
-    inset 2px 0 0 var(--hakiaura-warning),
-    inset 0 0 0 1px rgba(var(--hakiaura-warning-rgb), 0.52) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--hakiaura-warning-rgb), 0.52) !important;
 }
 
 html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-monitor-state="approval"] span.truncate {
@@ -2784,7 +2910,14 @@ html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-
     rgba(var(--hakiaura-accent-rgb), 0.03) 65%,
     transparent 100%
   ) !important;
-  box-shadow: inset 2px 0 0 rgba(var(--hakiaura-accent-rgb), 0.78) !important;
+  box-shadow: none !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-monitor-state="unread"]:not([data-selected="true"])::before {
+  opacity: 0.92;
+  transform: translateY(-50%) scaleY(0.86);
+  background: var(--hakiaura-accent);
+  box-shadow: 0 0 7px rgba(var(--hakiaura-accent-rgb), 0.5);
 }
 
 html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-monitor-state="unread"]:not([data-selected="true"]) span.truncate {
@@ -2803,15 +2936,20 @@ html[data-hakiaura] body [data-testid="conversation-row-sidebar"][data-hakiaura-
     var(--hakiaura-item-hover-bg) !important;
 }
 
-/* Zero-mutation MM-DD date prefix (`data-hakiaura-date-prefix` on span.truncate) */
-html[data-hakiaura] [data-testid="conversation-row-sidebar"] span.truncate[data-hakiaura-date-prefix]::before {
-  content: attr(data-hakiaura-date-prefix);
-  display: inline-block;
-  margin-right: 6px;
-  font-family: var(--hakiaura-typo-font-stats, var(--hakiaura-typo-font-code, ui-monospace, Consolas, monospace));
-  font-size: 11.5px;
-  font-weight: 400;
+/* Zero-mutation smart right-side MM-DD date replacement (>24h sessions) */
+html[data-hakiaura] body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile][data-hakiaura-date-replace] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+
+html[data-hakiaura] body [data-testid="conversation-row-sidebar"] .agy-row-status span[data-screenshot-volatile][data-hakiaura-date-replace]::after {
+  content: attr(data-hakiaura-date-replace);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
-  color: color-mix(in srgb, var(--muted-foreground) 80%, transparent);
 }
