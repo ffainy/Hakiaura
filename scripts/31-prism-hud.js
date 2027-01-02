@@ -1458,14 +1458,24 @@
     scheduleRunningPoll();
   };
 
-  const closePopover = () => {
+  const closePopover = (immediate) => {
+    const isImmediate = immediate === true;
     if (!popoverOpen) return;
     popoverOpen = false;
     popoverAnchorEl = null;
     if (popoverEl) {
-      popoverEl.removeAttribute('data-open');
-      popoverEl.remove();
+      const closing = popoverEl;
       popoverEl = null;
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closing, {
+          immediate: isImmediate,
+          clearOpenAttr: 'data-open',
+          timeoutMs: 240,
+        });
+      } else {
+        closing.removeAttribute('data-open');
+        closing.remove();
+      }
     }
     renderAllHudBars();
     scheduleRunningPoll();
@@ -1573,7 +1583,7 @@
   };
 
   const unmountAll = () => {
-    closePopover();
+    closePopover(true);
     for (const [footer, rec] of mountedFooters.entries()) {
       try { rec.resizeUnsub?.(); } catch {}
       try { rec.el?.remove(); } catch {}

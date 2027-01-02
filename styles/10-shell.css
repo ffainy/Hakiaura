@@ -1332,22 +1332,22 @@ html body [data-testid="conversation-row-sidebar"][data-selected="true"] .agy-ro
 @keyframes hakiauraFastpickShellIn {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-8px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes hakiauraFastpickShellOut {
   from {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
   to {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-6px) scale(0.96);
   }
 }
 
@@ -1377,7 +1377,7 @@ html body [data-testid="fast-pick-viewport"] > * {
 }
 
 html body [data-testid="fast-pick-viewport"][data-open]::before {
-  animation: hakiauraFastpickBackdropIn 160ms ease-out !important;
+  animation: hakiauraFastpickBackdropIn var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring) !important;
 }
 
 html body [data-testid="fast-pick-viewport"][data-closed] {
@@ -1385,17 +1385,17 @@ html body [data-testid="fast-pick-viewport"][data-closed] {
 }
 
 html body [data-testid="fast-pick-viewport"][data-closed]::before {
-  animation: hakiauraFastpickBackdropOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+  animation: hakiauraFastpickBackdropOut var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) forwards !important;
   transition: none !important;
 }
 
 /* Do NOT retain forwards/will-change on modal-shell, otherwise Chromium creates a backdrop-root that blocks .agy-fastpick blur */
 html body [data-testid="fast-pick-viewport"] [data-modal-shell][data-open] {
-  animation: hakiauraFastpickShellIn 180ms var(--hakiaura-ease-spring) !important;
+  animation: hakiauraFastpickShellIn var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring) !important;
 }
 
 html body [data-testid="fast-pick-viewport"] [data-modal-shell][data-closed] {
-  animation: hakiauraFastpickShellOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+  animation: hakiauraFastpickShellOut var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) forwards !important;
   transition: none !important;
   pointer-events: none !important;
 }
@@ -1907,17 +1907,6 @@ html[data-hakiaura] body [data-testid="fastpick"] [data-testid="fastpick-input"]
   opacity: 0.9;
 }
 
-@keyframes hakiauraFastpickMenuIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 html body [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) {
   border-radius: var(--hakiaura-radius-overlay-md) !important;
   background: var(--hakiaura-glass-float-surface) !important;
@@ -1925,7 +1914,6 @@ html body [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) {
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur) !important;
   border: 1px solid var(--hakiaura-glass-float-border) !important;
   box-shadow: var(--hakiaura-glass-float-shadow) !important;
-  animation: hakiauraFastpickMenuIn 150ms var(--hakiaura-ease-spring) !important;
 }
 
 [data-select-popup]:has([data-testid^="fastpick-prefix-option-"]) [role="listbox"] {

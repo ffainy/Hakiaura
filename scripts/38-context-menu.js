@@ -9,10 +9,20 @@
   let enabled = Hakiaura.getPref(PREF_KEY, true);
   let menuEl = null;
 
-  const closeMenu = () => {
+  const closeMenu = (immediate) => {
+    const isImmediate = immediate === true;
     if (menuEl) {
-      menuEl.remove();
+      const closing = menuEl;
       menuEl = null;
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closing, {
+          immediate: isImmediate,
+          clearOpenAttr: 'data-open',
+          timeoutMs: 200,
+        });
+      } else {
+        closing.remove();
+      }
     }
   };
 
@@ -124,7 +134,7 @@
   };
 
   const openMenuAt = (ev, zone, fileMention = null) => {
-    closeMenu();
+    closeMenu(true);
     const target = ev.target;
     const selText = String(window.getSelection?.()?.toString() || '').trim();
     const codeBlock = target?.closest?.('pre');
@@ -315,7 +325,7 @@
   Hakiaura.registerCleanup(() => {
     unsubPref();
     unsubLocale?.();
-    closeMenu();
+    closeMenu(true);
     document.removeEventListener('contextmenu', onContextMenu, true);
     document.removeEventListener('mousedown', onMouseDown, true);
     document.removeEventListener('keydown', onKeyDown, true);

@@ -215,6 +215,54 @@
     }
   };
 
+  // ── 4. Shared Overlay Exit Helper (bidirectional transitions + safe cleanup) ─
+  const dismissElement = (el, opts = {}) => {
+    if (!el) return;
+    const immediate = opts === true || Boolean(opts?.immediate) || Hakiaura.destroyed;
+    const attr = opts?.attr || 'data-hakiaura-closing';
+    const timeoutMs = Number.isFinite(opts?.timeoutMs) ? opts.timeoutMs : 230;
+    const onDone = typeof opts?.onDone === 'function' ? opts.onDone : null;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      try { el.remove(); } catch {}
+      if (onDone) {
+        try { onDone(); } catch {}
+      }
+    };
+    const reducedMotion = Boolean(
+      typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    );
+    if (immediate || !el.isConnected || reducedMotion) {
+      finish();
+      return;
+    }
+    if (el.getAttribute(attr) === '1') return;
+    el.setAttribute(attr, '1');
+    try { el.style.pointerEvents = 'none'; } catch {}
+    if (opts?.clearOpenAttr) {
+      try { el.removeAttribute(opts.clearOpenAttr); } catch {}
+    }
+    let timer = null;
+    const cleanup = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      el.removeEventListener('transitionend', onEnd);
+      el.removeEventListener('animationend', onEnd);
+      finish();
+    };
+    const onEnd = (ev) => {
+      if (ev.target === el) cleanup();
+    };
+    el.addEventListener('transitionend', onEnd);
+    el.addEventListener('animationend', onEnd);
+    timer = setTimeout(cleanup, timeoutMs);
+  };
+
   Hakiaura.color = {
     parseRgb255,
     parseRgb01,
@@ -239,6 +287,10 @@
     importSnapshot,
   };
 
+  Hakiaura.overlay = {
+    dismiss: dismissElement,
+  };
+
   Hakiaura.subscribeSync(syncModelTriggerObservers);
   Hakiaura.registerCleanup(() => {
     for (const obs of observedTriggers.values()) {
@@ -249,5 +301,6 @@
     delete Hakiaura.color;
     delete Hakiaura.models;
     delete Hakiaura.prefs;
+    delete Hakiaura.overlay;
   });
 })();

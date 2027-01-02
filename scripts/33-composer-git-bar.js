@@ -667,6 +667,7 @@
 
   const openPopover = () => {
     if (!enabled || !workspacePath || !context?.ok || !context?.isGit || !pillBtn) return;
+    if (popoverEl) closePopover(true);
     popoverOpen = true;
     branchFilter = '';
     branchError = '';
@@ -685,18 +686,24 @@
     });
   };
 
-  const closePopover = () => {
+  const closePopover = (immediate) => {
+    const isImmediate = immediate === true;
     popoverOpen = false;
     branchSeq += 1;
     branchSwitching = false;
     if (pillBtn) pillBtn.setAttribute('aria-expanded', 'false');
     if (popoverEl) {
-      popoverEl.remove();
+      const closing = popoverEl;
       popoverEl = null;
       searchInputEl = null;
       errorEl = null;
       listEl = null;
       footBtnEl = null;
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closing, { immediate: isImmediate, timeoutMs: 200 });
+      } else {
+        closing.remove();
+      }
     }
   };
 
@@ -847,7 +854,7 @@
 
   Hakiaura.registerCleanup(() => {
     clearPassiveTimer();
-    closePopover();
+    closePopover(true);
     removeBar();
     unsubPref();
     unsubSync();

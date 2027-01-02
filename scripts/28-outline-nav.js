@@ -155,19 +155,25 @@
     }
   };
 
-  const closePanel = () => {
+  const closePanel = (immediate) => {
+    const isImmediate = immediate === true;
     isOpen = false;
     window.removeEventListener('resize', closePanel);
     if (panelEl) {
-      panelEl.remove();
+      const closing = panelEl;
       panelEl = null;
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closing, { immediate: isImmediate, timeoutMs: 240 });
+      } else {
+        closing.remove();
+      }
     }
     if (triggerBtn) triggerBtn.classList.remove('is-active');
   };
 
   const openPanel = () => {
     if (!enabled || Hakiaura.destroyed) return;
-    closePanel();
+    closePanel(true);
     const turns = getUserTurns();
     const currentTurnIdx = findCurrentTurnIndex(turns);
 
@@ -525,7 +531,7 @@
     document.querySelectorAll('.hakiaura-turn-pulse').forEach((el) => {
       el.classList.remove('hakiaura-turn-pulse');
     });
-    closePanel();
+    closePanel(true);
     triggerBtn?.remove();
     triggerBtn = null;
     document.removeEventListener('keydown', onKeyDown, true);

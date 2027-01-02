@@ -616,13 +616,23 @@ html[data-hakiaura] .agy-composer-footer :is(.hakiaura-effort-trigger, .hakiaura
 
 /* Effort Quick-Pick Floating Popover */
 @keyframes hakiauraEffortPopUp {
-  from { opacity: 0; transform: translateY(5px) scale(0.97); }
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes hakiauraEffortPopDown {
-  from { opacity: 0; transform: translateY(-5px) scale(0.97); }
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hakiauraEffortPopUpOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.96); }
+}
+
+@keyframes hakiauraEffortPopDownOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-6px) scale(0.96); }
 }
 
 .hakiaura-effort-popover {
@@ -643,12 +653,20 @@ html[data-hakiaura] .agy-composer-footer :is(.hakiaura-effort-trigger, .hakiaura
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   box-sizing: border-box;
   transform-origin: bottom center;
-  animation: hakiauraEffortPopUp 140ms var(--hakiaura-ease-spring);
+  animation: hakiauraEffortPopUp var(--hakiaura-popover-enter) var(--hakiaura-ease-spring);
 }
 
 .hakiaura-effort-popover[data-placement="bottom"] {
   transform-origin: top center;
-  animation: hakiauraEffortPopDown 140ms var(--hakiaura-ease-spring);
+  animation: hakiauraEffortPopDown var(--hakiaura-popover-enter) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-effort-popover[data-hakiaura-closing="1"] {
+  animation: hakiauraEffortPopUpOut var(--hakiaura-popover-exit) var(--hakiaura-ease-spring) forwards;
+}
+
+.hakiaura-effort-popover[data-placement="bottom"][data-hakiaura-closing="1"] {
+  animation: hakiauraEffortPopDownOut var(--hakiaura-popover-exit) var(--hakiaura-ease-spring) forwards;
 }
 
 .hakiaura-effort-pop-head {
@@ -1729,11 +1747,11 @@ html[data-hakiaura] .hakiaura-prism-popover {
   color: var(--foreground);
   overflow: hidden;
   opacity: 0;
-  transform: translateY(6px) scale(0.985);
+  transform: translateY(8px) scale(0.96);
   transform-origin: bottom right;
   transition:
-    opacity var(--hakiaura-dur-fast) ease,
-    transform var(--hakiaura-dur-base) var(--hakiaura-ease-spring);
+    opacity var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring);
   /* Prism breakdown semantic palette (dark scheme, aligned with Hakiprism side panel) */
   --ph-seg-system: oklch(0.72 0.14 285);
   --ph-seg-tools: oklch(0.74 0.13 235);
@@ -1761,6 +1779,10 @@ html[data-hakiaura][data-hakiaura-scheme="light"] .hakiaura-prism-popover {
 html[data-hakiaura] .hakiaura-prism-popover[data-open="1"] {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+html[data-hakiaura] .hakiaura-prism-popover[data-hakiaura-closing="1"] {
+  transition-duration: var(--hakiaura-overlay-exit);
 }
 
 html[data-hakiaura] .hakiaura-ph-pop-head {
@@ -2866,12 +2888,20 @@ html[data-hakiaura] .hakiaura-git-popover {
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   overflow: hidden;
   transform-origin: bottom left;
-  animation: hakiauraEffortPopUp 140ms var(--hakiaura-ease-spring);
+  animation: hakiauraEffortPopUp var(--hakiaura-popover-enter) var(--hakiaura-ease-spring);
 }
 
 html[data-hakiaura] .hakiaura-git-popover[data-placement="bottom"] {
   transform-origin: top left;
-  animation: hakiauraEffortPopDown 140ms var(--hakiaura-ease-spring);
+  animation: hakiauraEffortPopDown var(--hakiaura-popover-enter) var(--hakiaura-ease-spring);
+}
+
+html[data-hakiaura] .hakiaura-git-popover[data-hakiaura-closing="1"] {
+  animation: hakiauraEffortPopUpOut var(--hakiaura-popover-exit) var(--hakiaura-ease-spring) forwards;
+}
+
+html[data-hakiaura] .hakiaura-git-popover[data-placement="bottom"][data-hakiaura-closing="1"] {
+  animation: hakiauraEffortPopDownOut var(--hakiaura-popover-exit) var(--hakiaura-ease-spring) forwards;
 }
 
 html[data-hakiaura] .hakiaura-git-popover-search-wrap {

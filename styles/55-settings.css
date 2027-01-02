@@ -9,12 +9,21 @@
   background: var(--hakiaura-backdrop-focus-scrim);
   backdrop-filter: var(--hakiaura-backdrop-focus-blur);
   -webkit-backdrop-filter: var(--hakiaura-backdrop-focus-blur);
-  animation: hakiauraSettingsFadeIn 150ms ease-out;
+  animation: hakiauraSettingsFadeIn var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-settings-backdrop[data-hakiaura-closing="1"] {
+  animation: hakiauraSettingsFadeOut var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) forwards;
 }
 
 @keyframes hakiauraSettingsFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes hakiauraSettingsFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 .hakiaura-settings-drawer {
@@ -41,12 +50,21 @@
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   font-size: 0.875rem;
   line-height: 1.45;
-  animation: hakiauraSettingsPopIn 180ms var(--hakiaura-ease-spring);
+  animation: hakiauraSettingsPopIn var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-settings-drawer[data-hakiaura-closing="1"] {
+  animation: hakiauraSettingsPopOut var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) forwards;
 }
 
 @keyframes hakiauraSettingsPopIn {
-  from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(0.97); }
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(0.96); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes hakiauraSettingsPopOut {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(0.96); }
 }
 
 .hakiaura-settings-header {
@@ -646,6 +664,26 @@
   box-shadow: var(--hakiaura-glass-float-shadow);
   backdrop-filter: var(--hakiaura-glass-float-blur);
   -webkit-backdrop-filter: var(--hakiaura-glass-float-blur);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transform-origin: top center;
+  transition:
+    opacity var(--hakiaura-popover-enter) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-popover-enter) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-font-picker-menu[data-placement="top"] {
+  transform-origin: bottom center;
+  transform: translateY(6px) scale(0.96);
+}
+
+.hakiaura-font-picker-menu[data-open="1"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.hakiaura-font-picker-menu[data-hakiaura-closing="1"] {
+  transition-duration: var(--hakiaura-popover-exit);
 }
 
 .hakiaura-font-picker-option {
