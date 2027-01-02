@@ -717,10 +717,31 @@
 
   const receiveSystemFonts = (payload) => {
     if (destroyed || !payload || typeof payload !== 'object') return;
-    systemFontsState = payload;
+    const incomingSource = payload.source === 'local-api' ? 'local-api' : 'sidecar';
+    // Guard against a stale unforced Sidecar response overwriting a richer local-api catalog
+    if (
+      systemFontsState?.ok &&
+      systemFontsState.source === 'local-api' &&
+      Array.isArray(systemFontsState.catalog) &&
+      systemFontsState.catalog.length > 0 &&
+      incomingSource !== 'local-api' &&
+      !payload.force
+    ) {
+      return;
+    }
+    const nextState = { ...payload };
+    if (payload.source !== undefined) nextState.source = incomingSource;
+    else if (!nextState.source && Array.isArray(payload.fonts)) nextState.source = 'sidecar';
+    if (Array.isArray(payload.catalog)) nextState.catalog = payload.catalog;
+    if (typeof payload.updatedAt === 'number' && Number.isFinite(payload.updatedAt)) {
+      nextState.updatedAt = payload.updatedAt;
+    } else if (payload.ok && !nextState.updatedAt) {
+      nextState.updatedAt = Date.now();
+    }
+    systemFontsState = nextState;
     for (let i = 0; i < systemFontsListeners.length; i += 1) {
       try {
-        systemFontsListeners[i](payload);
+        systemFontsListeners[i](nextState);
       } catch (err) {
         console.warn('[hakiaura] system fonts listener error:', err);
       }

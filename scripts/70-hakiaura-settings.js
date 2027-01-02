@@ -157,6 +157,7 @@
   let typographyDraft = null;
   let activeFontPicker = null;
   let fontStatusEl = null;
+  let refreshTypographyWeightsUi = null;
   let systemFontsRequested = false;
   let searchInput = null;
   let searchQuery = '';
@@ -298,10 +299,11 @@
   const FONT_ZONE_FIELDS = [
     { key: 'family', labelKey: 'settings.fonts.zone.family', kind: 'family' },
     { key: 'size', labelKey: 'settings.fonts.zone.size', kind: 'text', placeholder: '14px' },
-    { key: 'weight', labelKey: 'settings.fonts.zone.weight', kind: 'text', placeholder: '400' },
+    { key: 'weight', labelKey: 'settings.fonts.zone.weight', kind: 'weight' },
     { key: 'lineHeight', labelKey: 'settings.fonts.zone.lineHeight', kind: 'text', placeholder: '1.6' },
     { key: 'letterSpacing', labelKey: 'settings.fonts.zone.letterSpacing', kind: 'text', placeholder: '0em' },
   ];
+  const STANDARD_FONT_WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
   const AVATAR_SLOT_ORDER = [
     'user', 'hakimi', 'happy', 'thinking', 'error',
     'neon', 'carbon', 'helium', 'hydrogen', 'argon', 'gemini',
@@ -954,7 +956,10 @@
     if (fontStatusEl) {
       const state = getSystemFontsState();
       if (state?.ok && Array.isArray(state.fonts)) {
-        fontStatusEl.textContent = t('settings.fonts.systemLoaded', { count: state.fonts.length });
+        const key = state.source === 'local-api'
+          ? 'settings.fonts.systemLoadedLocalApi'
+          : 'settings.fonts.systemLoadedSidecar';
+        fontStatusEl.textContent = t(key, { count: state.fonts.length });
         fontStatusEl.classList.remove('is-error');
         fontStatusEl.title = '';
       } else if (state && state.ok === false) {
@@ -970,10 +975,12 @@
       }
     }
     activeFontPicker?.refresh?.();
+    if (typeof refreshTypographyWeightsUi === 'function') refreshTypographyWeightsUi();
   };
 
   const requestSystemFonts = (force = false) => {
-    if (!Hakiaura.requestSystemFonts) {
+    const localFonts = Hakiaura.localFonts;
+    if (!localFonts?.query && !Hakiaura.requestSystemFonts) {
       if (fontStatusEl) {
         fontStatusEl.textContent = t('settings.fonts.systemError');
         fontStatusEl.classList.add('is-error');
@@ -986,6 +993,30 @@
         ? t('settings.fonts.systemRefreshing')
         : t('settings.fonts.systemLoading');
       fontStatusEl.classList.remove('is-error');
+    }
+    if (localFonts?.query) {
+      localFonts.query({ force: Boolean(force) }).then(
+        (res) => {
+          if (res?.ok) {
+            systemFontsRequested = false;
+            refreshFontStatus();
+          } else if (res && res.fallback === 'sidecar' && res.sent === false) {
+            systemFontsRequested = false;
+            if (fontStatusEl) {
+              fontStatusEl.textContent = t('settings.fonts.systemError');
+              fontStatusEl.classList.add('is-error');
+            }
+          }
+        },
+        () => {
+          systemFontsRequested = false;
+          if (fontStatusEl) {
+            fontStatusEl.textContent = t('settings.fonts.systemError');
+            fontStatusEl.classList.add('is-error');
+          }
+        },
+      );
+      return;
     }
     const sent = Hakiaura.requestSystemFonts(Boolean(force));
     if (sent === false) {
@@ -1027,17 +1058,31 @@
     let positionRaf = 0;
 
     const getAvailableFonts = () => {
+      const localFonts = Hakiaura.localFonts;
       const state = getSystemFontsState();
-      const installed = state?.ok && Array.isArray(state.fonts) ? state.fonts : [];
+      const installed = localFonts?.getCatalog
+        ? localFonts.getCatalog()
+        : (state?.ok && Array.isArray(state.fonts)
+            ? state.fonts.map((name) => ({ family: String(name ?? '').trim(), weights: [], source: 'sidecar' }))
+            : []);
+      const presetItems = localFonts?.enrichWithAliases
+        ? localFonts.enrichWithAliases(FONT_PRESETS.map((name) => ({ family: name, weights: [], source: 'sidecar' })))
+        : FONT_PRESETS.map((name) => ({ family: name, weights: [], source: 'sidecar' }));
       const merged = [];
       const seen = new Set();
-      for (const rawName of [...installed, ...FONT_PRESETS]) {
-        const name = String(rawName ?? '').trim();
-        if (!name) continue;
-        const key = name.toLowerCase();
+      for (const item of [...installed, ...presetItems]) {
+        const family = String(item?.family ?? '').trim();
+        if (!family) continue;
+        const key = family.toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
-        merged.push(name);
+        merged.push({
+          family,
+          cn: typeof item.cn === 'string' ? item.cn : '',
+          tw: typeof item.tw === 'string' ? item.tw : '',
+          weights: Array.isArray(item.weights) ? item.weights : [],
+          source: item.source === 'local-api' ? 'local-api' : 'sidecar',
+        });
       }
       return merged;
     };
@@ -1130,22 +1175,62 @@
       if (!isOpen) return;
       const query = filtering ? input.value.trim().toLowerCase() : '';
       const currentLower = input.value.trim().toLowerCase();
+      const isZh = String(I18n?.getLocale?.() || '').toLowerCase().startsWith('zh');
       const allFonts = getAvailableFonts();
-      filteredFonts = query ? allFonts.filter((name) => name.toLowerCase().includes(query)) : allFonts;
+      filteredFonts = query
+        ? allFonts.filter((item) =>
+            item.family.toLowerCase().includes(query) ||
+            (item.cn && item.cn.toLowerCase().includes(query)) ||
+            (item.tw && item.tw.toLowerCase().includes(query)),
+          )
+        : allFonts;
       menu.replaceChildren();
       if (filteredFonts.length === 0) {
         menu.appendChild(createTextEl('div', 'hakiaura-font-picker-empty', t('settings.fonts.noMatches')));
         return;
       }
-      for (const name of filteredFonts) {
+      for (const item of filteredFonts) {
+        const name = item.family;
         const opt = document.createElement('button');
         opt.type = 'button';
         const isSelected = Boolean(currentLower) && name.toLowerCase() === currentLower;
         opt.className = `hakiaura-font-picker-option${isSelected ? ' is-selected' : ''}`;
         opt.setAttribute('role', 'option');
         opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-        opt.textContent = name;
         opt.style.fontFamily = `"${String(name).replace(/"/g, '\\"')}", sans-serif`;
+
+        const cjkAlias = item.cn || item.tw || '';
+        const hasDistinctCjk = Boolean(cjkAlias && cjkAlias.toLowerCase() !== name.toLowerCase());
+        const queryMatchesCjk = Boolean(
+          query && (
+            (item.cn && item.cn.toLowerCase().includes(query)) ||
+            (item.tw && item.tw.toLowerCase().includes(query))
+          ),
+        );
+        let mainLabel = name;
+        let subLabel = '';
+        if (isZh && hasDistinctCjk) {
+          mainLabel = cjkAlias;
+          subLabel = name;
+        } else if (!isZh && hasDistinctCjk && queryMatchesCjk) {
+          mainLabel = name;
+          subLabel = cjkAlias;
+        }
+
+        const textWrap = createTextEl('span', 'hakiaura-font-picker-option-text');
+        textWrap.appendChild(createTextEl('span', 'hakiaura-font-picker-option-main', mainLabel));
+        if (subLabel) {
+          textWrap.appendChild(createTextEl('span', 'hakiaura-font-picker-option-sub', subLabel));
+        }
+        opt.appendChild(textWrap);
+
+        if (item.weights.length > 0) {
+          const weightText = item.weights.length <= 3
+            ? item.weights.join('·')
+            : t('settings.fonts.weightsCount', { count: item.weights.length });
+          opt.appendChild(createTextEl('span', 'hakiaura-font-picker-option-weights', weightText));
+        }
+
         opt.addEventListener('pointerdown', (ev) => {
           ev.preventDefault();
         });
@@ -1209,9 +1294,13 @@
       if (ev.key === 'Enter' && isOpen) {
         ev.preventDefault();
         const wanted = input.value.trim().toLowerCase();
-        const exact = filteredFonts.find((name) => name.toLowerCase() === wanted);
-        if (exact) choose(exact);
-        else if (filteredFonts.length > 0) choose(filteredFonts[0]);
+        const exact = filteredFonts.find((item) =>
+          item.family.toLowerCase() === wanted ||
+          (item.cn && item.cn.toLowerCase() === wanted) ||
+          (item.tw && item.tw.toLowerCase() === wanted),
+        );
+        if (exact) choose(exact.family);
+        else if (filteredFonts.length > 0) choose(filteredFonts[0].family);
         else close();
       }
     });
@@ -1303,6 +1392,62 @@
     overviewCard.appendChild(previewBox);
 
     const inheritedPickerPlaceholders = [];
+    const weightRefreshers = [];
+
+    const resolveDefaultFamilyForZone = (zonePath) => {
+      const p = String(zonePath || '');
+      if (
+        p === 'global.code' ||
+        p === 'conversation.inlineCode' ||
+        p === 'conversation.codeBlock' ||
+        p === 'overlays.editor' ||
+        p === 'overlays.terminal' ||
+        p === 'rightPane.gitTreeDiff'
+      ) {
+        return 'code';
+      }
+      if (p === 'home.eyebrow') return 'homeEyebrow';
+      if (p === 'home.quote') return 'homeQuote';
+      if (p === 'home.author') return 'homeAuthor';
+      if (p === 'sidebar.sectionHeaders') return 'sidebarSection';
+      if (p === 'sidebar.workspaceHeaders') return 'sidebarWorkspace';
+      if (
+        p === 'sidebar.conversationRows' ||
+        p === 'sidebar.rowSubtext' ||
+        p === 'sidebar.rowTime' ||
+        p === 'sidebar.rowBadges'
+      ) {
+        return 'sidebarItem';
+      }
+      if (p === 'composer.statsMonitor') return 'stats';
+      if (p === 'conversation.headings' || /^conversation\.h[1-4]$/.test(p)) return 'heading';
+      if (
+        p === 'conversation.prose' ||
+        p === 'conversation.strong' ||
+        p === 'conversation.blockquote' ||
+        p === 'conversation.table' ||
+        p === 'conversation.userBubble'
+      ) {
+        return 'prose';
+      }
+      return 'ui';
+    };
+
+    const resolveInstalledWeightsForRole = (families, familyKey) => {
+      const localFonts = Hakiaura.localFonts;
+      if (!localFonts?.resolveInstalledWeights) return [];
+      const spec = resolveEffectiveFamilySpec(families, familyKey);
+      return localFonts.resolveInstalledWeights([
+        normalizeFontValue(spec.cjk),
+        normalizeFontValue(spec.latin),
+      ]);
+    };
+
+    refreshTypographyWeightsUi = () => {
+      for (let i = 0; i < weightRefreshers.length; i += 1) {
+        weightRefreshers[i]();
+      }
+    };
 
     const updatePreview = () => {
       const merged = mergeConfigObjects(base, typographyDraft || {});
@@ -1354,6 +1499,7 @@
           : t('settings.fonts.inheritsPlaceholderEmpty', { parent: parentLabel });
       }
       previewBox.classList.toggle('is-disabled', merged.enabled === false);
+      if (typeof refreshTypographyWeightsUi === 'function') refreshTypographyWeightsUi();
     };
 
     const saveTypographyDraft = () => {
@@ -1498,6 +1644,22 @@
           row.appendChild(picker.el);
           famCard.appendChild(row);
         }
+
+        const weightsHintEl = createTextEl('div', 'hakiaura-settings-font-weights-hint');
+        weightsHintEl.hidden = true;
+        famCard.appendChild(weightsHintEl);
+        weightRefreshers.push(() => {
+          const merged = mergeConfigObjects(base, typographyDraft || {});
+          const families = isPlainObject(merged.families) ? merged.families : {};
+          const weights = resolveInstalledWeightsForRole(families, familyKey);
+          if (weights.length > 0) {
+            weightsHintEl.textContent = t('settings.fonts.installedWeights', { weights: weights.join(' · ') });
+            weightsHintEl.hidden = false;
+          } else {
+            weightsHintEl.textContent = '';
+            weightsHintEl.hidden = true;
+          }
+        });
 
         const cleanupFamilyOverride = () => {
           const draftFams = typographyDraft.families;
@@ -1769,6 +1931,7 @@
         };
 
         const zoneControls = [];
+        let refreshZoneWeight = null;
         for (const fieldDef of FONT_ZONE_FIELDS) {
           const overrideZoneInit = getOverrideZone();
           const hasOverrideField = Object.prototype.hasOwnProperty.call(overrideZoneInit, fieldDef.key);
@@ -1781,6 +1944,7 @@
           fieldWrap.appendChild(createTextEl('span', 'hakiaura-settings-font-field-label', t(fieldDef.labelKey)));
 
           let control;
+          let weightWarnEl = null;
           if (fieldDef.kind === 'family') {
             control = document.createElement('select');
             control.className = 'hakiaura-settings-select';
@@ -1798,6 +1962,64 @@
               control.appendChild(opt);
             }
             control.value = current;
+          } else if (fieldDef.kind === 'weight') {
+            control = document.createElement('select');
+            control.className = 'hakiaura-settings-select';
+            const optionValues = STANDARD_FONT_WEIGHTS.slice();
+            const current = normalizeZoneValue(displayValue);
+            if (current && !optionValues.includes(current)) optionValues.push(current);
+            const emptyOpt = document.createElement('option');
+            emptyOpt.value = '';
+            emptyOpt.textContent = t('settings.fonts.zone.none');
+            control.appendChild(emptyOpt);
+            const weightOptEls = [];
+            for (const w of optionValues) {
+              const opt = document.createElement('option');
+              opt.value = w;
+              opt.textContent = w;
+              control.appendChild(opt);
+              weightOptEls.push({ opt, value: w, isStandard: STANDARD_FONT_WEIGHTS.includes(w) });
+            }
+            control.value = current;
+            weightWarnEl = createTextEl('div', 'hakiaura-settings-font-weight-warn');
+            weightWarnEl.hidden = true;
+            refreshZoneWeight = () => {
+              const merged = mergeConfigObjects(base, typographyDraft || {});
+              const families = isPlainObject(merged.families) ? merged.families : {};
+              const mergedZone = isPlainObject(getByDotPath(merged.zones, zoneDef.path))
+                ? getByDotPath(merged.zones, zoneDef.path)
+                : {};
+              const explicitFam = typeof mergedZone.family === 'string' && isPlainObject(families[mergedZone.family])
+                ? mergedZone.family
+                : '';
+              const roleKey = explicitFam || resolveDefaultFamilyForZone(zoneDef.path);
+              const knownWeights = resolveInstalledWeightsForRole(families, roleKey);
+              const knownSet = new Set(knownWeights.map(String));
+              for (const item of weightOptEls) {
+                if (item.isStandard && knownWeights.length > 0 && !knownSet.has(item.value)) {
+                  item.opt.textContent = t('settings.fonts.weightSyntheticOption', { weight: item.value });
+                } else {
+                  item.opt.textContent = item.value;
+                }
+              }
+              const activeWeightStr = String(control.value || normalizeZoneValue(baseValue) || '').trim();
+              const activeWeightNum = Number(activeWeightStr);
+              if (
+                knownWeights.length > 0 &&
+                activeWeightStr !== '' &&
+                Number.isFinite(activeWeightNum) &&
+                activeWeightNum >= 100 &&
+                activeWeightNum <= 900 &&
+                !knownSet.has(String(Math.round(activeWeightNum)))
+              ) {
+                weightWarnEl.textContent = t('settings.fonts.weightSyntheticWarn', { weight: activeWeightStr });
+                weightWarnEl.hidden = false;
+              } else {
+                weightWarnEl.textContent = '';
+                weightWarnEl.hidden = true;
+              }
+            };
+            weightRefreshers.push(refreshZoneWeight);
           } else {
             control = document.createElement('input');
             control.type = 'text';
@@ -1809,6 +2031,7 @@
           }
           zoneControls.push({ control, baseValue });
           fieldWrap.appendChild(control);
+          if (weightWarnEl) fieldWrap.appendChild(weightWarnEl);
           fieldsRow.appendChild(fieldWrap);
 
           const handleZoneChange = (commit) => {
@@ -1832,6 +2055,7 @@
               Object.prototype.hasOwnProperty.call(getOverrideZone(), fieldDef.key),
             );
             refreshZoneMeta();
+            if (typeof refreshZoneWeight === 'function') refreshZoneWeight();
             updatePreview();
             if (commit) saveTypographyDraft();
           };
@@ -2734,6 +2958,42 @@
         latestLink,
       ));
     }
+
+    // 4. Loopback & Env Proxy Diagnostics
+    const envProxyLeak = isPlainObject(snapshot?.diagnostics?.envProxyLeak)
+      ? snapshot.diagnostics.envProxyLeak
+      : null;
+    const proxyDetected = Boolean(envProxyLeak?.detected);
+    const { card: diagCard } = createSection(page, t('settings.about.diag.section'), {
+      collapsible: false,
+      icon: 'wrench',
+    });
+    const varNames = [];
+    if (proxyDetected) {
+      if (Array.isArray(envProxyLeak.triggers)) {
+        for (const name of envProxyLeak.triggers) {
+          if (typeof name === 'string' && name.trim()) varNames.push(name.trim());
+        }
+      }
+      if (Array.isArray(envProxyLeak.proxyVars)) {
+        for (const name of envProxyLeak.proxyVars) {
+          if (typeof name === 'string' && name.trim() && !varNames.includes(name.trim())) {
+            varNames.push(name.trim());
+          }
+        }
+      }
+    }
+    const diagPill = createTextEl(
+      'span',
+      `hakiaura-about-diag-status ${proxyDetected ? 'is-warn' : 'is-ok'}`,
+      t(proxyDetected ? 'settings.about.diag.envProxy.warn' : 'settings.about.diag.envProxy.ok'),
+    );
+    const diagDesc = proxyDetected
+      ? t('settings.about.diag.envProxy.warnDesc', { vars: varNames.join(', ') || 'NODE_USE_ENV_PROXY' })
+      : t('settings.about.diag.envProxy.okDesc');
+    const diagRow = createRow(t('settings.about.diag.envProxy.title'), diagDesc, diagPill);
+    diagRow.setAttribute('data-search-key', 'diagnostics envProxyLeak proxy agent');
+    diagCard.appendChild(diagRow);
   };
 
   const TAB_RENDERERS = {
@@ -2755,6 +3015,7 @@
     }
     closeActiveFontPicker();
     fontStatusEl = null;
+    refreshTypographyWeightsUi = null;
     pageScrollTops.set(activeTab, contentEl.scrollTop);
     contentEl.replaceChildren();
     const tabMeta = TABS.find((tab) => tab.id === activeTab) || TABS[0];
@@ -2858,6 +3119,7 @@
     pushItem('config', t('settings.section.backup'), t('settings.config.hint'));
     pushItem('about', t('settings.about.ecosystem.section'), 'Hakiprism Hakimem');
     pushItem('about', t('settings.updates.currentTitle'), t('settings.updates.currentDesc'));
+    pushItem('about', t('settings.about.diag.section'), `${t('settings.about.diag.envProxy.title')} NODE_USE_ENV_PROXY proxy`);
 
     return results.slice(0, 80);
   };
@@ -2926,6 +3188,7 @@
     }
     closeActiveFontPicker();
     fontStatusEl = null;
+    refreshTypographyWeightsUi = null;
     const results = collectSearchResults(query);
     lastSearchResults = results;
     contentEl.replaceChildren();
