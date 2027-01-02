@@ -1056,5 +1056,20 @@
   "fastpick.footer.items": "{count} items",
   "userCode.copy": "Copy code",
   "userCode.copied": "Copied",
-  "userCode.codeLabel": "code"
+  "userCode.codeLabel": "code",
+  "sidebarMonitor.groupTitle": "Active",
+  "sidebarMonitor.status.running": "Running",
+  "sidebarMonitor.status.approval": "Needs approval",
+  "sidebarMonitor.status.unread": "Done",
+  "sidebarMonitor.untitled": "Untitled conversation",
+  "sidebarMonitor.clearUnread": "Mark all read",
+  "settings.section.sidebarMonitor": "Sidebar Monitor & Alerts",
+  "settings.pref.sidebarRunningGroup.title": "Top active-sessions group",
+  "settings.pref.sidebarRunningGroup.desc": "Dynamically pin running, approval-waiting, and unread completed sessions at the top of the sidebar; auto-hides when idle.",
+  "settings.pref.sidebarRunningGlow.title": "Running & approval row glow",
+  "settings.pref.sidebarRunningGlow.desc": "Add subtle theme glow to running sidebar rows and switch to high-visibility amber borders when awaiting approval.",
+  "settings.pref.windowUnreadBadge.title": "Window title unread badge",
+  "settings.pref.windowUnreadBadge.desc": "Prefix the window title with (N) when background sessions finish or await approval; clears automatically on view.",
+  "settings.pref.sidebarDatePrefix.title": "Sidebar creation date prefix",
+  "settings.pref.sidebarDatePrefix.desc": "Show a subtle tabular MM-DD creation date before sidebar titles via CSS without altering native text, search, or rename."
 }

@@ -1056,5 +1056,20 @@
   "fastpick.footer.items": "{count} 项",
   "userCode.copy": "复制代码",
   "userCode.copied": "已复制",
-  "userCode.codeLabel": "code"
+  "userCode.codeLabel": "code",
+  "sidebarMonitor.groupTitle": "进行中",
+  "sidebarMonitor.status.running": "运行中",
+  "sidebarMonitor.status.approval": "待审批",
+  "sidebarMonitor.status.unread": "已完成",
+  "sidebarMonitor.untitled": "未命名对话",
+  "sidebarMonitor.clearUnread": "全部标为已读",
+  "settings.section.sidebarMonitor": "侧栏监控与提醒",
+  "settings.pref.sidebarRunningGroup.title": "侧栏顶部「进行中」分组",
+  "settings.pref.sidebarRunningGroup.desc": "存在运行中、待审批或未读完成对话时，在侧栏顶部动态显示快捷监控分组；全部空闲已读后自动隐藏。",
+  "settings.pref.sidebarRunningGlow.title": "运行态与待审批微光提示",
+  "settings.pref.sidebarRunningGlow.desc": "为运行中的会话行叠加柔和微光，等待审批时自动切换为高辨识度琥珀警示边框。",
+  "settings.pref.windowUnreadBadge.title": "窗口标题未读计数",
+  "settings.pref.windowUnreadBadge.desc": "后台会话完成或等待审批时在窗口标题前缀显示 (N)，切回查看后自动归零。",
+  "settings.pref.sidebarDatePrefix.title": "侧栏创建日期前缀",
+  "settings.pref.sidebarDatePrefix.desc": "在侧栏对话标题前以等宽轻量样式显示 MM-DD 创建日期，不修改原生文本且不影响搜索或重命名。"
 }

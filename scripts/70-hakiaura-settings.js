@@ -785,6 +785,12 @@
     'inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard', 'userBubbleCode',
     'composerDrafts', 'contextMenu', 'fileMentionLink', 'outlineNav', 'prismHud',
   ];
+  const SIDEBAR_MONITOR_PREF_DEFAULTS = Object.freeze({
+    sidebarRunningGroup: false,
+    sidebarRunningGlow: false,
+    windowUnreadBadge: true,
+    sidebarDatePrefix: false,
+  });
   const ATMOSPHERE_PAGE_PREFS = ['homeStage', 'dotGrid', 'composerHalftone', 'homeStatsCard'];
   const PERFORMANCE_PAGE_PREFS = [
     'perfTailwindReindex', 'perfOffscreenFreeze', 'middleAutoscroll',
@@ -2431,6 +2437,9 @@
   const renderReadingTab = (page) => {
     appendPageResetBar(page, () => {
       resetPrefKeys(READ_PAGE_PREFS);
+      for (const [key, defaultVal] of Object.entries(SIDEBAR_MONITOR_PREF_DEFAULTS)) {
+        Hakiaura.setPref(key, defaultVal);
+      }
       renderActiveTab();
     });
     const readingKeys = ['inkTextRender', 'streamInk', 'readingLock', 'codeBlockFold', 'singleTildeGuard', 'userBubbleCode'];
@@ -2461,6 +2470,21 @@
       ? t('settings.pref.prismHud.descActive')
       : t('settings.pref.prismHud.descMissing');
     appendPrefSwitchRow(toolsCard, 'prismHud', true, t('settings.pref.prismHud.title'), prismDesc);
+
+    const monitorEntries = Object.entries(SIDEBAR_MONITOR_PREF_DEFAULTS);
+    const countMonitorOn = monitorEntries.reduce(
+      (acc, [key, defaultVal]) => acc + (Hakiaura.getPref(key, defaultVal) ? 1 : 0),
+      0,
+    );
+    const monitorCard = createSection(page, t('settings.section.sidebarMonitor'), {
+      key: 'reading:sidebarMonitor',
+      icon: 'panelLeft',
+      summaryMeta: t('settings.section.meta.enabledCount', { on: countMonitorOn, total: monitorEntries.length }),
+    }).card;
+    appendPrefSwitchRow(monitorCard, 'sidebarRunningGroup', SIDEBAR_MONITOR_PREF_DEFAULTS.sidebarRunningGroup, t('settings.pref.sidebarRunningGroup.title'), t('settings.pref.sidebarRunningGroup.desc'));
+    appendPrefSwitchRow(monitorCard, 'sidebarRunningGlow', SIDEBAR_MONITOR_PREF_DEFAULTS.sidebarRunningGlow, t('settings.pref.sidebarRunningGlow.title'), t('settings.pref.sidebarRunningGlow.desc'));
+    appendPrefSwitchRow(monitorCard, 'windowUnreadBadge', SIDEBAR_MONITOR_PREF_DEFAULTS.windowUnreadBadge, t('settings.pref.windowUnreadBadge.title'), t('settings.pref.windowUnreadBadge.desc'));
+    appendPrefSwitchRow(monitorCard, 'sidebarDatePrefix', SIDEBAR_MONITOR_PREF_DEFAULTS.sidebarDatePrefix, t('settings.pref.sidebarDatePrefix.title'), t('settings.pref.sidebarDatePrefix.desc'));
   };
 
   // ---------------------------------------------------------------------------
@@ -3137,7 +3161,12 @@
     pushItem('identity', t('settings.mascot.pose.title'), t('settings.mascot.pose.desc'));
     pushItem('identity', t('settings.mascot.quiet.title'), t('settings.mascot.quiet.desc'));
 
-    // 5) Home Stage, Home Aura, Motion FPS Cap, Config/Backup & About/Ecosystem
+    // 5) Sidebar Monitor, Home Stage, Home Aura, Motion FPS Cap, Config/Backup & About/Ecosystem
+    const sidebarMonitorKeys = Object.keys(SIDEBAR_MONITOR_PREF_DEFAULTS);
+    pushItem('reading', t('settings.section.sidebarMonitor'), sidebarMonitorKeys.join(' '));
+    for (const key of sidebarMonitorKeys) {
+      pushItem('reading', t(`settings.pref.${key}.title`), `${t(`settings.pref.${key}.desc`)} ${key}`);
+    }
     pushItem('performance', t('settings.pref.perfMotionFps.title'), t('settings.pref.perfMotionFps.desc'));
     pushItem('atmosphere', t('settings.homeStage.select.title'), t('settings.homeStage.select.desc'));
     pushItem('atmosphere', t('settings.aura.preset.title'), t('settings.aura.preset.desc'));
