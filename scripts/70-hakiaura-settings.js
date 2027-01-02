@@ -522,9 +522,10 @@
     }
   };
 
-  const closeSettings = () => {
+  const closeSettings = (immediate) => {
+    const isImmediate = immediate === true;
     if (!isOpen) return;
-    closeActiveFontPicker();
+    closeActiveFontPicker(isImmediate);
     if (searchDebounce !== null) {
       clearTimeout(searchDebounce);
       searchDebounce = null;
@@ -538,14 +539,28 @@
     pendingSearchHighlight = '';
     lastSearchResults = [];
     isOpen = false;
-    backdropEl?.remove();
-    drawerEl?.remove();
+    const closingBackdrop = backdropEl;
+    const closingDrawer = drawerEl;
     backdropEl = null;
     drawerEl = null;
     contentEl = null;
     subtitleEl = null;
     navButtons.clear();
     typographyDraft = null;
+    if (closingBackdrop) {
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closingBackdrop, { immediate: isImmediate, timeoutMs: 240 });
+      } else {
+        closingBackdrop.remove();
+      }
+    }
+    if (closingDrawer) {
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closingDrawer, { immediate: isImmediate, timeoutMs: 240 });
+      } else {
+        closingDrawer.remove();
+      }
+    }
     updateTriggerActiveState();
   };
 
@@ -958,8 +973,8 @@
     themeSec.appendChild(createRow(t('settings.modelMode.title'), t('settings.modelMode.desc'), modeSeg));
   };
 
-  const closeActiveFontPicker = () => {
-    if (activeFontPicker?.close) activeFontPicker.close();
+  const closeActiveFontPicker = (immediate) => {
+    if (activeFontPicker?.close) activeFontPicker.close(immediate === true);
   };
 
   const getSystemFontsState = () => Hakiaura.getSystemFonts?.() || null;
@@ -1068,6 +1083,8 @@
     let instance = null;
     let scrollHost = null;
     let positionRaf = 0;
+    let closeTimer = null;
+    let closeEndHandler = null;
 
     const getAvailableFonts = () => {
       const localFonts = Hakiaura.localFonts;
@@ -1150,7 +1167,29 @@
       });
     };
 
-    const close = () => {
+    const clearPendingClose = () => {
+      if (closeTimer !== null) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      if (closeEndHandler) {
+        menu.removeEventListener('transitionend', closeEndHandler);
+        closeEndHandler = null;
+      }
+    };
+
+    const finishHideMenu = () => {
+      clearPendingClose();
+      menu.removeAttribute('data-open');
+      menu.removeAttribute('data-hakiaura-closing');
+      menu.style.pointerEvents = '';
+      menu.hidden = true;
+      menu.replaceChildren();
+      menu.remove();
+    };
+
+    const close = (immediate) => {
+      const isImmediate = immediate === true;
       if (!isOpen) return;
       isOpen = false;
       if (positionRaf) {
@@ -1161,12 +1200,29 @@
       window.removeEventListener('resize', schedulePosition);
       scrollHost?.removeEventListener('scroll', schedulePosition);
       scrollHost = null;
-      menu.hidden = true;
-      menu.replaceChildren();
-      menu.remove();
       wrap.classList.remove('is-open');
       input.setAttribute('aria-expanded', 'false');
       if (activeFontPicker === instance) activeFontPicker = null;
+      const reducedMotion = Boolean(
+        typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      );
+      if (isImmediate || Hakiaura.destroyed || !menu.isConnected || reducedMotion) {
+        finishHideMenu();
+        return;
+      }
+      clearPendingClose();
+      menu.removeAttribute('data-open');
+      menu.setAttribute('data-hakiaura-closing', '1');
+      menu.style.pointerEvents = 'none';
+      closeEndHandler = (ev) => {
+        if (ev.target !== menu) return;
+        if (!isOpen) finishHideMenu();
+      };
+      menu.addEventListener('transitionend', closeEndHandler);
+      closeTimer = setTimeout(() => {
+        if (!isOpen) finishHideMenu();
+      }, 200);
     };
 
     const onDocPointerDown = (ev) => {
@@ -1263,6 +1319,10 @@
       }
       if (!getSystemFontsState()) requestSystemFonts(false);
       closeActiveFontPicker();
+      clearPendingClose();
+      menu.removeAttribute('data-hakiaura-closing');
+      menu.removeAttribute('data-open');
+      menu.style.pointerEvents = '';
       isOpen = true;
       filtering = Boolean(shouldFilter);
       if (menu.parentElement !== document.body) document.body.appendChild(menu);
@@ -1277,6 +1337,9 @@
       scrollHost?.addEventListener('scroll', schedulePosition, { passive: true });
       renderList();
       positionMenu();
+      requestAnimationFrame(() => {
+        if (isOpen) menu.setAttribute('data-open', '1');
+      });
     };
 
     input.addEventListener('focus', () => open(false));
@@ -3722,14 +3785,14 @@
     unsubscribeLocalConfig?.();
     unsubscribeSystemFonts?.();
     unsubscribeUpdateCheck?.();
-    closeActiveFontPicker();
+    closeActiveFontPicker(true);
     clearAvatarNoticeTimer();
     clearTypographyNoticeTimer();
     clearConfigNoticeTimer();
     if (searchDebounce !== null) clearTimeout(searchDebounce);
     if (searchHighlightTimer !== null) clearTimeout(searchHighlightTimer);
     document.removeEventListener('keydown', onKeyDown, true);
-    closeSettings();
+    closeSettings(true);
     toolbarBtnEl?.remove();
     footerBtnEl?.remove();
     toolbarBtnEl = null;

@@ -625,13 +625,19 @@
   };
 
   // ── Independent Effort Popover & Orchestrator Toggle Controls ──────────────
-  const closeEffortPopover = () => {
+  const closeEffortPopover = (immediate) => {
+    const isImmediate = immediate === true;
     if (effortPopoverOwner?.effortBtn?.isConnected) {
       effortPopoverOwner.effortBtn.setAttribute('aria-expanded', 'false');
     }
     if (effortPopoverEl) {
-      try { effortPopoverEl.remove(); } catch {}
+      const closing = effortPopoverEl;
       effortPopoverEl = null;
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closing, { immediate: isImmediate, timeoutMs: 200 });
+      } else {
+        try { closing.remove(); } catch {}
+      }
     }
     effortPopoverOwner = null;
   };
@@ -814,7 +820,7 @@
       closeEffortPopover();
       return;
     }
-    closeEffortPopover();
+    closeEffortPopover(true);
 
     const raw = getRawLabel(triggerBtn);
     const parsed = parseModelTriggerLabel(raw, triggerBtn);
@@ -1635,7 +1641,7 @@
   Hakiaura.registerCleanup(() => {
     try { unsubTheme?.(); } catch {}
     unsubLocale?.();
-    closeEffortPopover();
+    closeEffortPopover(true);
     document.removeEventListener('pointerdown', onDocPointerDownForPopover, true);
     document.removeEventListener('keydown', onDocKeyDownForPopover, true);
     window.removeEventListener('resize', onWindowDismissPopover);

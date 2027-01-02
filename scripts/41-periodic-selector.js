@@ -92,21 +92,42 @@
     }
   };
 
-  const closeDrawer = () => {
+  const closeDrawer = (immediate) => {
+    const isImmediate = immediate === true;
     cleanupSpotlight();
     lastAtomKey = '';
     lastPreviewKey = '';
-    document.documentElement?.removeAttribute?.('data-hakiaura-ps-open');
-    if (backdropEl) {
-      backdropEl.remove();
-      backdropEl = null;
-    }
-    if (drawerEl) {
-      drawerEl.remove();
-      drawerEl = null;
-    }
+    const closingBackdrop = backdropEl;
+    const closingDrawer = drawerEl;
+    backdropEl = null;
+    drawerEl = null;
     activeModelBtn = null;
     hoveredTile = null;
+
+    if (closingBackdrop) {
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closingBackdrop, { immediate: isImmediate, timeoutMs: 240 });
+      } else {
+        closingBackdrop.remove();
+      }
+    }
+    if (closingDrawer) {
+      const clearPsAttr = () => {
+        if (!drawerEl) document.documentElement?.removeAttribute?.('data-hakiaura-ps-open');
+      };
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closingDrawer, {
+          immediate: isImmediate,
+          timeoutMs: 240,
+          onDone: clearPsAttr,
+        });
+      } else {
+        closingDrawer.remove();
+        clearPsAttr();
+      }
+    } else if (isImmediate) {
+      document.documentElement?.removeAttribute?.('data-hakiaura-ps-open');
+    }
   };
 
   const rememberFamilyEffort = (famId, effortId) => Hakiaura.models?.rememberFamilyEffort?.(famId, effortId);
@@ -687,7 +708,7 @@
   };
 
   const openDrawer = (modelBtn) => {
-    closeDrawer();
+    closeDrawer(true);
     activeModelBtn = modelBtn;
     activeTab = 'periodic';
     hoveredTile = null;
@@ -789,6 +810,6 @@
     document.removeEventListener('mousedown', onCaptureMouseDown, true);
     document.removeEventListener('click', onCaptureClick, true);
     document.removeEventListener('keydown', onKeyDown, true);
-    closeDrawer();
+    closeDrawer(true);
   });
 })();

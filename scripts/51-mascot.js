@@ -1837,10 +1837,16 @@
   /* ============================================================================
      Right-Click Context Menu & Skin / Quiet / Feed Controls
      ============================================================================ */
-  const closeSkinMenu = () => {
+  const closeSkinMenu = (immediate) => {
+    const isImmediate = immediate === true;
     if (state.menu) {
-      state.menu.remove();
+      const closing = state.menu;
       state.menu = null;
+      if (Hakiaura.overlay?.dismiss) {
+        Hakiaura.overlay.dismiss(closing, { immediate: isImmediate, timeoutMs: 200 });
+      } else {
+        closing.remove();
+      }
     }
   };
 
@@ -2585,7 +2591,7 @@
   };
 
   const openSkinMenu = (clientX, clientY) => {
-    closeSkinMenu();
+    closeSkinMenu(true);
     if (listSwitchableSkins().length === 0) return;
 
     const menu = document.createElement('div');
@@ -2833,7 +2839,7 @@
   };
 
   const unmountMascot = (opts = {}) => {
-    if (!opts?.keepMenuOpen) closeSkinMenu();
+    if (!opts?.keepMenuOpen) closeSkinMenu(true);
     stopLiveLoop();
     if (state.stage.timer) clearTimeout(state.stage.timer);
     if (state.stage.variantTimer) clearTimeout(state.stage.variantTimer);

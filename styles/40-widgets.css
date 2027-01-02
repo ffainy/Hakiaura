@@ -10,12 +10,21 @@
   background: var(--hakiaura-backdrop-focus-scrim);
   backdrop-filter: var(--hakiaura-backdrop-focus-blur);
   -webkit-backdrop-filter: var(--hakiaura-backdrop-focus-blur);
-  animation: hakiauraPsFadeIn 150ms ease-out;
+  animation: hakiauraPsFadeIn var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-ps-backdrop[data-hakiaura-closing="1"] {
+  animation: hakiauraPsFadeOut var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) forwards;
 }
 
 @keyframes hakiauraPsFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes hakiauraPsFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 .hakiaura-ps-drawer {
@@ -70,7 +79,11 @@
   flex-direction: column;
   box-sizing: border-box;
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
-  animation: hakiauraPsPopIn 190ms var(--hakiaura-ease-spring);
+  animation: hakiauraPsPopIn var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-ps-drawer[data-hakiaura-closing="1"] {
+  animation: hakiauraPsPopOut var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) forwards;
 }
 
 /* Isolate the frosted backdrop onto a static leaf layer (::after) so animated
@@ -118,8 +131,13 @@ html[data-hakiaura-ps-open="1"] :is(
 }
 
 @keyframes hakiauraPsPopIn {
-  from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(0.97); }
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(0.96); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes hakiauraPsPopOut {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(0.96); }
 }
 
 .hakiaura-ps-header {
@@ -1837,12 +1855,22 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   gap: 6px;
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   color: var(--foreground);
-  animation: hakiauraMascotMenuIn 140ms var(--hakiaura-ease-spring) forwards;
+  transform-origin: bottom center;
+  animation: hakiauraMascotMenuIn var(--hakiaura-popover-enter) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-mascot-menu[data-hakiaura-closing="1"] {
+  animation: hakiauraMascotMenuOut var(--hakiaura-popover-exit) var(--hakiaura-ease-spring) forwards;
 }
 
 @keyframes hakiauraMascotMenuIn {
   from { opacity: 0; transform: translateY(6px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hakiauraMascotMenuOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.96); }
 }
 
 .hakiaura-mascot-menu-header {
@@ -2344,14 +2372,20 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   box-shadow: var(--hakiaura-glass-float-shadow);
   color: var(--foreground);
   opacity: 0;
-  transform: scale(0.96);
+  transform: translateY(-6px) scale(0.96);
   transform-origin: top left;
-  transition: opacity 120ms ease, transform 140ms var(--hakiaura-ease-spring);
+  transition:
+    opacity var(--hakiaura-popover-enter) var(--hakiaura-ease-spring),
+    transform var(--hakiaura-popover-enter) var(--hakiaura-ease-spring);
 }
 
 .hakiaura-ctx-menu[data-open="1"] {
   opacity: 1;
-  transform: scale(1);
+  transform: translateY(0) scale(1);
+}
+
+.hakiaura-ctx-menu[data-hakiaura-closing="1"] {
+  transition-duration: var(--hakiaura-popover-exit);
 }
 
 .hakiaura-ctx-rail {
@@ -2580,11 +2614,22 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
 @keyframes hakiauraOutlineIn {
   from {
     opacity: 0;
-    transform: translateY(-5px) scale(0.985);
+    transform: translateY(-8px) scale(0.96);
   }
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hakiauraOutlineOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
   }
 }
 
@@ -2613,7 +2658,11 @@ html[data-hakiaura-sleeping="1"] .hakiaura-mascot-rig {
   font-family: var(--hakiaura-typo-font-ui, var(--font-sans, system-ui, sans-serif));
   box-sizing: border-box;
   transform-origin: top right;
-  animation: hakiauraOutlineIn 150ms var(--hakiaura-ease-spring);
+  animation: hakiauraOutlineIn var(--hakiaura-overlay-enter) var(--hakiaura-ease-spring);
+}
+
+.hakiaura-outline-panel[data-hakiaura-closing="1"] {
+  animation: hakiauraOutlineOut var(--hakiaura-overlay-exit) var(--hakiaura-ease-spring) forwards;
 }
 
 .hakiaura-outline-head {
